@@ -4,7 +4,7 @@ import { memo, type CSSProperties } from "react";
 import { instancesChip } from "../../../src/core/views/index.ts";
 import type { BoxData, RouteData } from "../Canvas.tsx";
 import { Icon, type IconName } from "../Icon.tsx";
-import { ENGINES, LABEL_LINE, labelLines, labelSize, LOOKS, PROTO } from "./proto.ts";
+import { EDGE_HOVER, ENGINES, LABEL_LINE, labelLines, labelSize, LOOKS, PROTO } from "./proto.ts";
 import "./proto.css";
 
 const look = PROTO?.look ?? "control";
@@ -199,7 +199,7 @@ export function ProtoRoute({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
 
 /** The floating switch bar. A switch reloads the page with new search params; the place, in the hash, stays. */
 export function ProtoBar() {
-  const go = (key: "look" | "engine" | null, value?: string) => {
+  const go = (key: "look" | "engine" | "hover" | null, value?: string) => {
     const p = new URLSearchParams(window.location.search);
     if (key === null) {
       p.delete("look");
@@ -226,6 +226,10 @@ export function ProtoBar() {
           {e}
         </button>
       ))}
+      <span>Edge hover</span>
+      <button type="button" aria-pressed={PROTO !== undefined && EDGE_HOVER} onClick={() => go("hover", EDGE_HOVER && PROTO ? "off" : "on")} title="Light an edge when the pointer is on it or its label">
+        {PROTO && EDGE_HOVER ? "on" : "off"}
+      </button>
       <button type="button" aria-pressed={!PROTO} onClick={() => go(null)} title="Today's viewer, no prototype">
         off
       </button>

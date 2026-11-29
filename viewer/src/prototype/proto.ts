@@ -17,6 +17,9 @@ const pick = <T extends string>(list: readonly T[], value: string | null, fallba
 export const PROTO: { look: Look; engine: Engine } | undefined =
   params.has("look") || params.has("engine") ? { look: pick(LOOKS, params.get("look"), "control"), engine: pick(ENGINES, params.get("engine"), "current") } : undefined;
 
+/** Whether hovering an edge or its label lights it. Off unless `?hover=on`; with the prototype off, today's hover stays. */
+export const EDGE_HOVER = !PROTO || params.get("hover") === "on";
+
 export interface Size {
   width: number;
   height: number;

@@ -29,7 +29,7 @@ import { CtrlWheelZoom } from "./wheel.tsx";
 import { listAdrs } from "../../src/core/adrs.ts";
 import type { ProtoEdge } from "./prototype/engines.ts";
 import { ProtoBox, ProtoRoute } from "./prototype/Looks.tsx";
-import { PROTO } from "./prototype/proto.ts";
+import { EDGE_HOVER, PROTO } from "./prototype/proto.ts";
 
 /** The sub-label under a box's name, as the Variant D prototype writes it: "System · 4 Services", "datastore · Postgres", "External System". */
 function describe(node: ViewNode, element: BundleElement | undefined, technology: string | null, holds: string | undefined, deployedAt: string | undefined): string {
@@ -180,10 +180,11 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   // The hovered edge, while it is still on screen: it lights over any Lens or selection, which return when it is left.
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const hovered = useMemo(() => layout.edges.find((e) => `${e.from}>${e.to}` === hoveredId), [layout, hoveredId]);
-  const onHover = useCallback((id: string, on: boolean) => setHoveredId((current) => (on ? id : current === id ? null : current)), []);
+  const onHover = useCallback((id: string, on: boolean) => EDGE_HOVER && setHoveredId((current) => (on ? id : current === id ? null : current)), []);
   // PROTOTYPE (#231): the hovered edge moves to the end of the drawing, and a moved element never gets its
   // mouseleave, so a fast pointer left it lit. The edge under the pointer is read on every move instead.
   const onPointerOver = useCallback((event: { target: EventTarget }) => {
+    if (!EDGE_HOVER) return;
     const hit = (event.target as Element).closest?.("[data-edge-hit]");
     setHoveredId(hit?.getAttribute("data-edge-hit") ?? null);
   }, []);
