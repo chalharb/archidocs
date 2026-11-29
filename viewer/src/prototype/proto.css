@@ -106,3 +106,5 @@
 .proto-bar button:disabled { opacity: 0.4; cursor: default; }
 .proto-bar span { white-space: nowrap; }
 .proto-bar .proto-exit { margin-left: 14px; border-style: dashed; white-space: nowrap; }
+/* A logo keeps its brand colour, so its tile is light in both modes: several logos are near-black. */
+.proto-tech-tile.proto-logo { background: #f3f5f7; }

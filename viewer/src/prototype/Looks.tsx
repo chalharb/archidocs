@@ -5,6 +5,7 @@ import { instancesChip } from "../../../src/core/views/index.ts";
 import type { BoxData, RouteData } from "../Canvas.tsx";
 import { Icon, type IconName } from "../Icon.tsx";
 import { EDGE_HOVER, ENGINES, LABEL_LINE, labelLines, labelSize, LOOKS, PROTO } from "./proto.ts";
+import { techIcon } from "./tech-icons.ts";
 import "./proto.css";
 
 const look = PROTO?.look ?? "control";
@@ -44,6 +45,7 @@ export const ProtoBox = memo(function ProtoBox({ data, selected, width = 0, heig
   const { node, type, team, container, toggle, onToggle, element, adrs, mark, hover } = data;
   const kind = type ?? node.kind;
   const technology = element && "technology" in element ? (element.technology ?? null) : null;
+  const logo = techIcon(technology ?? undefined, element?.metadata?.icon);
   const description = element?.description ?? "";
   const links = element?.links ?? [];
   const chip = node.instances === undefined ? undefined : instancesChip(node.instances);
@@ -107,8 +109,14 @@ export const ProtoBox = memo(function ProtoBox({ data, selected, width = 0, heig
       <div className="proto-band" />
       <div className="proto-card-head">
         {technology ? (
-          <span className="proto-tech-tile" title={technology}>
-            {monogram(technology)}
+          <span className={logo ? "proto-tech-tile proto-logo" : "proto-tech-tile"} title={logo ? `${logo.title} (${technology})` : technology}>
+            {logo ? (
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path d={logo.path} fill={`#${logo.hex}`} />
+              </svg>
+            ) : (
+              monogram(technology)
+            )}
           </span>
         ) : (
           <span className="proto-tech-tile proto-kind-tile">
