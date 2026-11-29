@@ -189,6 +189,8 @@ function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInpu
     "elk.layered.spacing.edgeNodeBetweenLayers": "24",
     "elk.layered.spacing.edgeEdgeBetweenLayers": "12",
   };
+  // PROTOTYPE (#231): a label already holds two layers apart, so the gaps around it can shrink.
+  if (labels) Object.assign(common, { "elk.spacing.nodeNode": "28", "elk.layered.spacing.nodeNodeBetweenLayers": "24", "elk.spacing.edgeNode": "12", "elk.layered.spacing.edgeNodeBetweenLayers": "12" });
   const [outSide, inSide] = PORT_SIDES[direction];
   const ports = new Map<string, Map<string, string>>();
   const addPort = (container: string, id: string, side: string) => {

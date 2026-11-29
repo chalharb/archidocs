@@ -42,12 +42,25 @@ export function labelLines(relationships: readonly BundleRelationship[], look: L
   if (relationships.length === 0) return [{ text: "uses", small: false }];
   const shown = look === "everything" ? relationships : relationships.slice(0, 1);
   const more = look === "everything" || relationships.length === 1 ? "" : `  +${relationships.length - 1}`;
-  return shown.flatMap((r, i) => [{ text: words(r) + (i === 0 ? more : ""), small: false }, ...(r.technology ? [{ text: r.technology, small: true }] : [])]);
+  return shown.flatMap((r, i) => [...wrap(words(r) + (i === 0 ? more : ""), false), ...(r.technology ? wrap(r.technology, true) : [])]);
+}
+
+/** A label is at most this wide; longer words wrap, so a label costs the layout little room along the flow. */
+const LABEL_MAX = 112;
+const lineWidth = (text: string, small: boolean) => (small ? textWidth(text, 10) : textWidth(text, 11, 700));
+function wrap(text: string, small: boolean): LabelLine[] {
+  const lines: string[] = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const last = lines.at(-1);
+    if (last !== undefined && lineWidth(`${last} ${word}`, small) <= LABEL_MAX) lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines.map((t) => ({ text: t, small }));
 }
 
 export const LABEL_LINE = 13;
 export function labelSize(lines: LabelLine[]): Size {
-  const width = Math.max(...lines.map((l) => (l.small ? textWidth(l.text, 10) : textWidth(l.text, 11, 700))));
+  const width = Math.max(...lines.map((l) => lineWidth(l.text, l.small)));
   return { width: Math.ceil(width) + 10, height: lines.length * LABEL_LINE + 6 };
 }
 
@@ -69,7 +82,7 @@ function leafSize(node: ViewNode, workspace: Workspace, look: Look): Size {
     if (type === "broker") return { width: clamp(name + 56, 180, 340), height: 64 };
     return { width: clamp(name + 32, 150, 300), height: 60 };
   }
-  if (look === "cards") return { width: clamp(name + 80, 220, 340), height: 92 };
+  if (look === "cards") return { width: clamp(name + 72, 180, 300), height: 80 };
   const element = workspace.byId.get(node.element ?? node.id);
   const description = element?.description ?? "";
   const lines = description ? Math.ceil(textWidth(description, 11) / 270) : 0;
