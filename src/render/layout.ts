@@ -211,9 +211,13 @@ function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInpu
     const [fromBranch, toBranch] = [from[i]!, to[i]!];
     // e.from → out-ports of its containers up to the branch → in-ports down to e.to.
     type Stop = { node: string; ref: string; inPort: boolean };
-    const stops: Stop[] = [{ node: edge.from, ref: edge.from, inPort: false }];
-    for (let k = from.length - 2; k >= i; k--) stops.push({ node: from[k]!, ref: addPort(from[k]!, `${from[k]}#out>${toBranch}`, outSide), inPort: false });
-    for (let k = i; k <= to.length - 2; k++) stops.push({ node: to[k]!, ref: addPort(to[k]!, `${to[k]}#in<${fromBranch}`, inSide), inPort: true });
+    // PROTOTYPE (#231): with labels, ports are per source node, not per branch, and a leaf's edges all leave by
+    // one port. One node's edges then share a trunk until they part, and two nodes' edges never share a line.
+    const bySource = labels !== undefined;
+    const leaf = (graph.childrenOf.get(edge.from) ?? []).length === 0;
+    const stops: Stop[] = [{ node: edge.from, ref: bySource && leaf ? addPort(edge.from, `${edge.from}#src`, outSide) : edge.from, inPort: false }];
+    for (let k = from.length - 2; k >= i; k--) stops.push({ node: from[k]!, ref: addPort(from[k]!, `${from[k]}#out>${bySource ? edge.from : toBranch}`, outSide), inPort: false });
+    for (let k = i; k <= to.length - 2; k++) stops.push({ node: to[k]!, ref: addPort(to[k]!, `${to[k]}#in<${bySource ? edge.from : fromBranch}`, inSide), inPort: true });
     stops.push({ node: edge.to, ref: edge.to, inPort: false });
     const route: string[] = [];
     for (const [k, a] of stops.slice(0, -1).entries()) {
@@ -223,9 +227,9 @@ function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInpu
       if (!pieces.has(id)) pieces.set(id, { id, owner: a.inPort ? a.node : (graph.byId.get(a.node)?.parent ?? null), source: a.ref, target: b.ref, labels: [] });
       route.push(id);
     }
-    // The label rides the middle piece: between two containers, the run that joins them.
+    // The label rides the last piece, the only one no other edge shares.
     const size = labels?.[index];
-    if (size) pieces.get(route[Math.floor(route.length / 2)]!)!.labels.push({ id: `label#${index}`, text: "_", ...size, layoutOptions: { "elk.edgeLabels.inline": "true" } }); // ELK skips a label with no text
+    if (size) pieces.get(route.at(-1)!)!.labels.push({ id: `label#${index}`, text: "_", ...size, layoutOptions: { "elk.edgeLabels.inline": "true" } }); // ELK skips a label with no text
     routes.set(index, route);
   }
 
