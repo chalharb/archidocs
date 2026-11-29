@@ -3,6 +3,7 @@ import "./styles.css";
 import { Component, StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
+import { ProtoBar } from "./prototype/Looks.tsx";
 
 /** A render crash shows what went wrong instead of an empty page. */
 class Crash extends Component<{ children: ReactNode }, { error?: Error }> {
@@ -28,6 +29,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <Crash>
       <App />
+      <ProtoBar />
     </Crash>
   </StrictMode>,
 );

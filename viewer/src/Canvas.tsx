@@ -26,6 +26,10 @@ import { useReducedMotion } from "./motion.ts";
 import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "./place.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
+import { listAdrs } from "../../src/core/adrs.ts";
+import type { ProtoEdge } from "./prototype/engines.ts";
+import { ProtoBox, ProtoRoute } from "./prototype/Looks.tsx";
+import { PROTO } from "./prototype/proto.ts";
 
 /** The sub-label under a box's name, as the Variant D prototype writes it: "System · 4 Services", "datastore · Postgres", "External System". */
 function describe(node: ViewNode, element: BundleElement | undefined, technology: string | null, holds: string | undefined, deployedAt: string | undefined): string {
@@ -104,7 +108,7 @@ export interface CanvasProps {
   onSettled: (laidOut: LaidOut) => void;
 }
 
-interface BoxData extends Record<string, unknown> {
+export interface BoxData extends Record<string, unknown> {
   node: ViewNode;
   /** A Service's (or its Deployment's) type, when not a plain app: drawn as its own shape and glyph. */
   type: "datastore" | "broker" | undefined;
@@ -131,9 +135,12 @@ interface BoxData extends Record<string, unknown> {
   change: CompareMark | undefined;
   /** Set while an edge is hovered: whether this box is one of its two ends, or fades with the rest. */
   hover: "end" | "faded" | undefined;
+  /** PROTOTYPE (#231): what the new looks draw. */
+  element: BundleElement | undefined;
+  adrs: number;
 }
 
-interface RouteData extends Record<string, unknown> {
+export interface RouteData extends Record<string, unknown> {
   points: { x: number; y: number }[];
   faded: boolean;
   /** The edge is the one shown in the Relationship panel. */
@@ -146,6 +153,9 @@ interface RouteData extends Record<string, unknown> {
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
   onHover: (id: string, on: boolean) => void;
+  /** PROTOTYPE (#231): the label's words and where the engine put it. */
+  relationships: readonly BundleRelationship[];
+  label: { x: number; y: number } | undefined;
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -231,6 +241,8 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           picked: picks.includes(box.id),
           change: node.change,
           hover: hovered ? (box.id === hovered.from || box.id === hovered.to ? "end" : "faded") : undefined,
+          element,
+          adrs: PROTO && element ? listAdrs(workspace.bundle, { element: element.id }).length : 0,
         },
       };
     });
@@ -243,6 +255,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     const names = new Map(view.nodes.map((n) => [n.id, n.name]));
     return new Map(view.edges.map((e) => [`${e.from}>${e.to}`, edgeTooltip(names.get(e.from) ?? e.from, names.get(e.to) ?? e.to, e.relationships)]));
   }, [view]);
+  const relationshipsOf = useMemo(() => new Map(view.edges.map((e) => [`${e.from}>${e.to}`, e.relationships])), [view]);
   const pickedEdge = selectedEdge ? `${selectedEdge.from}>${selectedEdge.to}` : null;
   const edges = useMemo<Edge<RouteData>[]>(() => {
     const drawn = layout.edges.map(
@@ -264,12 +277,14 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           to: e.to,
           tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
           onHover,
+          relationships: relationshipsOf.get(`${e.from}>${e.to}`) ?? [],
+          label: (e as ProtoEdge).label,
         },
       }),
     );
     // The hovered edge draws last, over the others.
     return hovered ? [...drawn.filter((e) => e.data!.lit !== true), ...drawn.filter((e) => e.data!.lit === true)] : drawn;
-  }, [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, hovered, onHover, edgeZ]);
+  }, [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, hovered, onHover, edgeZ, relationshipsOf]);
 
   return (
     <ReactFlow
@@ -723,5 +738,5 @@ function midpoint(points: { x: number; y: number }[]): { x: number; y: number } 
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
-const nodeTypes = { box: Box };
-const edgeTypes = { route: Route };
+const nodeTypes = { box: PROTO && PROTO.look !== "control" ? ProtoBox : Box };
+const edgeTypes = { route: PROTO ? ProtoRoute : Route };

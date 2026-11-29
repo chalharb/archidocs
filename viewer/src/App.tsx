@@ -12,6 +12,7 @@ import { fileName, picture, save, type ExportFormat } from "./export.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
+import { measure, PROTO } from "./prototype/proto.ts";
 import { LocationBar } from "./LocationBar.tsx";
 import { HOME, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type Place } from "./place.ts";
 import { Rail } from "./Rail.tsx";
@@ -125,7 +126,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   }, [plain, place.view]);
   /** The direction on screen: the one the viewer turned it to, else the View's own. */
   const direction = place.direction ?? view?.direction;
-  const { laidOut, error } = useLayout(view, direction);
+  const protoSizes = useMemo(() => (PROTO && view ? measure(view, workspace, PROTO) : undefined), [view, workspace]);
+  const { laidOut, error } = useLayout(view, direction, protoSizes);
   /** The boxes that show a − to close them: those opened, and on the C2 Landscape every open System. */
   const closable = useMemo(() => {
     const systems = (view?.nodes ?? []).filter((n) => !n.collapsed && landscapeSystem(workspace, place.view, n.id) && workspace.children(n.id).length > 0).map((n) => n.id);

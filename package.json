@@ -66,6 +66,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "@vitest/coverage-v8": "5.1.1",
+    "@viz-js/viz": "3.31.0",
     "@xyflow/react": "12.12.1",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
@@ -80,6 +81,7 @@
     "typescript-eslint": "^8.73.0",
     "vite": "8.3.8",
     "vitest": "^5.1.1",
+    "webcola": "3.4.0",
     "wrangler": "^4.167.0"
   },
   "packageManager": "pnpm@10.32.1"
