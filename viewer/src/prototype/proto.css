@@ -7,6 +7,21 @@
 .proto-k-component { --k: #4f5966; --kbg: #eef0f2; }
 .proto-k-target { --k: #616a76; --kbg: #f3f4f1; }
 
+/* Dark mode: the kind's colour lightens to read on dark paper, and its tint becomes a dark wash. */
+@media (prefers-color-scheme: dark) {
+  .proto-k-person { --k: #a995f0; --kbg: #2a2447; }
+  .proto-k-system { --k: #6ea8e8; --kbg: #182a42; }
+  .proto-k-service, .proto-k-deployment { --k: #5cc08a; --kbg: #173326; }
+  .proto-k-datastore { --k: #e8a34d; --kbg: #3a2a14; }
+  .proto-k-broker { --k: #e87aae; --kbg: #3b1d2c; }
+  .proto-k-component { --k: #a9b2bd; --kbg: #262f3b; }
+  .proto-k-target { --k: #a9b2bd; --kbg: #222b36; }
+  .proto-cards:not(.proto-container), .proto-everything:not(.proto-container) { box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+  .proto-more { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); }
+  .proto-team { color: #10151c; }
+  .proto-label rect { stroke: var(--line); }
+}
+
 .proto-node {
   position: relative;
   box-sizing: border-box;
