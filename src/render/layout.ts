@@ -254,7 +254,9 @@ function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInpu
     id: "root",
     layoutOptions: {
       ...common,
-      "elk.hierarchyHandling": "SEPARATE_CHILDREN",
+      // PROTOTYPE (#231): with labels, the whole hierarchy is laid out in one pass, so a box's inside is ordered
+      // by where its edges come from outside. The cost: an edit in one System can move another's inside.
+      "elk.hierarchyHandling": labels ? "INCLUDE_CHILDREN" : "SEPARATE_CHILDREN",
       "elk.json.edgeCoords": "ROOT",
       "elk.padding": "[top=0,left=0,bottom=0,right=0]",
     },
