@@ -91,7 +91,8 @@
 .proto-event { stroke-dasharray: 6 4; }
 .proto-lit .arc-edge { stroke: var(--ink); stroke-width: 2.5; }
 .proto-label rect { fill: var(--paper); stroke: var(--rule); }
-.proto-label { cursor: pointer; }
+/* React Flow turns pointer events off inside an edge; the label takes them back, over the whole of its box. */
+.react-flow__edge .proto-label, .react-flow__edge .proto-label * { pointer-events: all; cursor: pointer; }
 .proto-lit .proto-label rect { stroke: var(--ink); stroke-width: 1.5; }
 .proto-label text { font: 700 11px "Overpass", sans-serif; fill: var(--ink); }
 .proto-label .proto-small { font-weight: 400; font-size: 10px; fill: var(--muted); }
