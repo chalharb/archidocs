@@ -181,6 +181,12 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const hovered = useMemo(() => layout.edges.find((e) => `${e.from}>${e.to}` === hoveredId), [layout, hoveredId]);
   const onHover = useCallback((id: string, on: boolean) => setHoveredId((current) => (on ? id : current === id ? null : current)), []);
+  // PROTOTYPE (#231): the hovered edge moves to the end of the drawing, and a moved element never gets its
+  // mouseleave, so a fast pointer left it lit. The edge under the pointer is read on every move instead.
+  const onPointerOver = useCallback((event: { target: EventTarget }) => {
+    const hit = (event.target as Element).closest?.("[data-edge-hit]");
+    setHoveredId(hit?.getAttribute("data-edge-hit") ?? null);
+  }, []);
 
   // Stacking, bottom to top: open boxes by depth, then every edge, then the boxes with nothing open inside them.
   // Edges sit over the open boxes they cross, so those never take the pointer from an edge's hover target.
@@ -293,6 +299,8 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       edges={edges}
       nodeTypes={nodeTypes}
       edgeTypes={edgeTypes}
+      onMouseMove={onPointerOver}
+      onMouseLeave={() => setHoveredId(null)}
       minZoom={0.05}
       maxZoom={2}
       zoomOnDoubleClick={false}
