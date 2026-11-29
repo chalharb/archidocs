@@ -182,7 +182,8 @@ export function ProtoRoute({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
       <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`} onMouseEnter={() => onHover(`${from}>${to}`, true)} onMouseLeave={() => onHover(`${from}>${to}`, false)}>
         <title>{tooltip}</title>
       </path>
-      <g className="proto-label" pointerEvents="none">
+      <g className="proto-label" onMouseEnter={() => onHover(`${from}>${to}`, true)} onMouseLeave={() => onHover(`${from}>${to}`, false)}>
+        <title>{tooltip}</title>
         <rect x={at.x - size.width / 2} y={at.y - size.height / 2} width={size.width} height={size.height} rx={3} />
         <text textAnchor="middle">
           {lines.map((l, i) => (
