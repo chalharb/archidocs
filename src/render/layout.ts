@@ -22,6 +22,8 @@ export interface LaidOutEdge {
   from: string;
   to: string;
   points: { x: number; y: number }[];
+  /** PROTOTYPE (#231): the centre of the room kept for the edge's label. */
+  label?: { x: number; y: number };
 }
 
 /** A View's Layout: nodes in the View's order, edges in the View's order, and the drawing's size. */
@@ -40,6 +42,8 @@ export interface LayoutOptionsInput {
   elk?: ELK;
   /** PROTOTYPE (#231): a leaf box's size by node id, in place of `nodeSize`. */
   sizes?: Record<string, { width: number; height: number }>;
+  /** PROTOTYPE (#231): each edge label's size, by edge index; the layout keeps room for it on the edge. */
+  labels?: { width: number; height: number }[];
 }
 
 /** The least size of a node per kind; `nodeSize` widens it for a long name. Containers are sized by their contents. */
@@ -129,7 +133,7 @@ export async function layoutView(view: ResolvedView, options: LayoutOptionsInput
   const direction = options.direction ?? view.direction;
   const elk = options.elk ?? (sharedElk ??= new ElkConstructor());
   const graph = new ViewGraph(view);
-  const { root, routes } = toElk(graph, direction, options.sizes);
+  const { root, routes } = toElk(graph, direction, options.sizes, options.labels);
   const result = await elk.layout(root);
   return fromElk(result, graph, routes, direction);
 }
@@ -168,10 +172,11 @@ interface Piece {
   owner: string | null;
   source: string;
   target: string;
+  labels: NonNullable<ElkExtendedEdge["labels"]>;
 }
 
 /** Builds the ELK graph, returning with it each View edge's pieces in order (keyed by edge index). */
-function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInput["sizes"]): { root: ElkNode; routes: Map<number, string[]> } {
+function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInput["sizes"], labels?: LayoutOptionsInput["labels"]): { root: ElkNode; routes: Map<number, string[]> } {
   const common: LayoutOptions = {
     "elk.algorithm": "layered",
     "elk.direction": ELK_DIRECTION[direction],
@@ -213,9 +218,12 @@ function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInpu
       const b = stops[k + 1]!;
       const id = `${a.ref}=>${b.ref}`;
       // A piece leaving an in-port runs inside that container; any other runs beside its start node.
-      pieces.set(id, { id, owner: a.inPort ? a.node : (graph.byId.get(a.node)?.parent ?? null), source: a.ref, target: b.ref });
+      if (!pieces.has(id)) pieces.set(id, { id, owner: a.inPort ? a.node : (graph.byId.get(a.node)?.parent ?? null), source: a.ref, target: b.ref, labels: [] });
       route.push(id);
     }
+    // The label rides the middle piece: between two containers, the run that joins them.
+    const size = labels?.[index];
+    if (size) pieces.get(route[Math.floor(route.length / 2)]!)!.labels.push({ id: `label#${index}`, text: "_", ...size, layoutOptions: { "elk.edgeLabels.inline": "true" } }); // ELK skips a label with no text
     routes.set(index, route);
   }
 
@@ -249,7 +257,7 @@ function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInpu
   };
   for (const piece of [...pieces.values()].sort(byId)) {
     const owner = piece.owner === null ? root : elkNodes.get(piece.owner)!;
-    owner.edges!.push({ id: piece.id, sources: [piece.source], targets: [piece.target] } satisfies ElkExtendedEdge);
+    owner.edges!.push({ id: piece.id, sources: [piece.source], targets: [piece.target], ...(piece.labels.length > 0 ? { labels: piece.labels } : {}) } satisfies ElkExtendedEdge);
   }
   return { root, routes };
 }
@@ -257,10 +265,12 @@ function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInpu
 function fromElk(result: ElkNode, graph: ViewGraph, routes: Map<number, string[]>, direction: Direction): Layout {
   const boxes = new Map<string, LaidOutNode>();
   const sections = new Map<string, { x: number; y: number }[]>();
+  const labelAt = new Map<number, { x: number; y: number }>();
   const walk = (n: ElkNode, ox: number, oy: number) => {
     for (const e of n.edges ?? []) {
       const s = e.sections?.[0];
       if (s) sections.set(e.id, [s.startPoint, ...(s.bendPoints ?? []), s.endPoint]);
+      for (const l of e.labels ?? []) labelAt.set(Number(l.id!.slice(6)), { x: (l.x ?? 0) + (l.width ?? 0) / 2, y: (l.y ?? 0) + (l.height ?? 0) / 2 });
     }
     for (const c of n.children ?? []) {
       const [x, y] = [ox + (c.x ?? 0), oy + (c.y ?? 0)];
@@ -273,7 +283,7 @@ function fromElk(result: ElkNode, graph: ViewGraph, routes: Map<number, string[]
   for (const [index, edge] of graph.view.edges.entries()) {
     const route = routes.get(index);
     if (!route) continue;
-    edges.push({ from: edge.from, to: edge.to, points: simplify(route.flatMap((id) => sections.get(id) ?? [])) });
+    edges.push({ from: edge.from, to: edge.to, points: simplify(route.flatMap((id) => sections.get(id) ?? [])), ...(labelAt.has(index) ? { label: labelAt.get(index)! } : {}) });
   }
   return {
     direction,

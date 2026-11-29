@@ -22,7 +22,7 @@ function tree(view: ResolvedView) {
 }
 
 export function protoLayout(view: ResolvedView, direction: Direction, sizes: ProtoSizes, elk: ELK): Promise<Layout> {
-  if (sizes.engine === "current") return layoutView(view, { direction, elk, sizes: sizes.nodes });
+  if (sizes.engine === "current") return layoutView(view, { direction, elk, sizes: sizes.nodes, labels: sizes.labels });
   if (sizes.engine === "dot") return dot(view, direction, sizes);
   if (sizes.engine === "cola") return cola(view, direction, sizes);
   return elkTuned(view, direction, sizes, elk);
