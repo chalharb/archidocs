@@ -227,11 +227,13 @@ export function ProtoBar() {
         </button>
       ))}
       <span>Edge hover</span>
-      <button type="button" aria-pressed={PROTO !== undefined && EDGE_HOVER} onClick={() => go("hover", EDGE_HOVER && PROTO ? "off" : "on")} title="Light an edge when the pointer is on it or its label">
-        {PROTO && EDGE_HOVER ? "on" : "off"}
-      </button>
-      <button type="button" aria-pressed={!PROTO} onClick={() => go(null)} title="Today's viewer, no prototype">
-        off
+      {(["on", "off"] as const).map((v) => (
+        <button key={v} type="button" disabled={!PROTO} aria-pressed={PROTO !== undefined && EDGE_HOVER === (v === "on")} onClick={() => go("hover", v)} title={v === "on" ? "Light an edge when the pointer is on it or its label" : "Hovering an edge does nothing"}>
+          {v}
+        </button>
+      ))}
+      <button type="button" className="proto-exit" aria-pressed={!PROTO} onClick={() => go(null)} title="Today's viewer, no prototype">
+        {PROTO ? "Exit prototype" : "Prototype is off"}
       </button>
     </div>
   );
