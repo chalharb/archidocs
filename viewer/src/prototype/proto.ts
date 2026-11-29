@@ -6,7 +6,8 @@ import { textWidth } from "../../../src/render/text.ts";
 import type { Workspace } from "../workspace.ts";
 
 export const LOOKS = ["control", "shapes", "cards", "everything"] as const;
-export const ENGINES = ["elk", "dot", "cola"] as const;
+/** `current` is today's layout and routing (`layoutView`), at the look's box sizes. */
+export const ENGINES = ["current", "elk", "dot", "cola"] as const;
 export type Look = (typeof LOOKS)[number];
 export type Engine = (typeof ENGINES)[number];
 
@@ -14,7 +15,7 @@ const params = new URLSearchParams(window.location.search);
 const pick = <T extends string>(list: readonly T[], value: string | null, fallback: T): T => (list.includes(value as T) ? (value as T) : fallback);
 /** Read once at load; neither param leaves the viewer as it is. */
 export const PROTO: { look: Look; engine: Engine } | undefined =
-  params.has("look") || params.has("engine") ? { look: pick(LOOKS, params.get("look"), "control"), engine: pick(ENGINES, params.get("engine"), "elk") } : undefined;
+  params.has("look") || params.has("engine") ? { look: pick(LOOKS, params.get("look"), "control"), engine: pick(ENGINES, params.get("engine"), "current") } : undefined;
 
 export interface Size {
   width: number;

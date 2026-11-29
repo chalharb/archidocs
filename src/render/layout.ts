@@ -38,6 +38,8 @@ export interface LayoutOptionsInput {
   direction?: Direction;
   /** The ELK instance to run, such as one backed by a web worker in the browser; defaults to the bundled, in-thread one. */
   elk?: ELK;
+  /** PROTOTYPE (#231): a leaf box's size by node id, in place of `nodeSize`. */
+  sizes?: Record<string, { width: number; height: number }>;
 }
 
 /** The least size of a node per kind; `nodeSize` widens it for a long name. Containers are sized by their contents. */
@@ -127,7 +129,7 @@ export async function layoutView(view: ResolvedView, options: LayoutOptionsInput
   const direction = options.direction ?? view.direction;
   const elk = options.elk ?? (sharedElk ??= new ElkConstructor());
   const graph = new ViewGraph(view);
-  const { root, routes } = toElk(graph, direction);
+  const { root, routes } = toElk(graph, direction, options.sizes);
   const result = await elk.layout(root);
   return fromElk(result, graph, routes, direction);
 }
@@ -169,7 +171,7 @@ interface Piece {
 }
 
 /** Builds the ELK graph, returning with it each View edge's pieces in order (keyed by edge index). */
-function toElk(graph: ViewGraph, direction: Direction): { root: ElkNode; routes: Map<number, string[]> } {
+function toElk(graph: ViewGraph, direction: Direction, sizes?: LayoutOptionsInput["sizes"]): { root: ElkNode; routes: Map<number, string[]> } {
   const common: LayoutOptions = {
     "elk.algorithm": "layered",
     "elk.direction": ELK_DIRECTION[direction],
@@ -223,7 +225,7 @@ function toElk(graph: ViewGraph, direction: Direction): { root: ElkNode; routes:
     const nodePorts = [...(ports.get(n.id) ?? [])].sort(([a], [b]) => cmp(a, b));
     const node: ElkNode = {
       id: n.id,
-      ...(children.length > 0 ? { children } : nodeSize(n)),
+      ...(children.length > 0 ? { children } : (sizes?.[n.id] ?? nodeSize(n))),
       ...(nodePorts.length > 0 ? { ports: nodePorts.map(([id, side]) => ({ id, width: 0, height: 0, layoutOptions: { "elk.port.side": side } })) } : {}),
       layoutOptions: {
         ...(children.length > 0 ? { ...common, "elk.padding": CONTAINER_PADDING, "elk.nodeSize.constraints": "MINIMUM_SIZE", "elk.nodeSize.minimum": `(${containerMinWidth(n)},0)` } : {}),

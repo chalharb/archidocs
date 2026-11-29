@@ -1,7 +1,7 @@
 // PROTOTYPE (#231), throwaway: the three candidate layout engines, each returning the canvas's Layout plus label centres.
 import type { ELK, ElkExtendedEdge, ElkNode } from "elkjs/lib/elk-api.js";
 import type { ResolvedView } from "../../../src/core/views/index.ts";
-import { containerMinWidth, CONTAINER_HEADER, type Direction, type LaidOutEdge, type LaidOutNode, type Layout } from "../../../src/render/layout.ts";
+import { containerMinWidth, CONTAINER_HEADER, layoutView, type Direction, type LaidOutEdge, type LaidOutNode, type Layout } from "../../../src/render/layout.ts";
 import type { ProtoSizes, Size } from "./proto.ts";
 
 type Point = { x: number; y: number };
@@ -22,6 +22,7 @@ function tree(view: ResolvedView) {
 }
 
 export function protoLayout(view: ResolvedView, direction: Direction, sizes: ProtoSizes, elk: ELK): Promise<Layout> {
+  if (sizes.engine === "current") return layoutView(view, { direction, elk, sizes: sizes.nodes });
   if (sizes.engine === "dot") return dot(view, direction, sizes);
   if (sizes.engine === "cola") return cola(view, direction, sizes);
   return elkTuned(view, direction, sizes, elk);

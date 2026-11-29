@@ -155,13 +155,25 @@ function curved(p: Point[]): string {
   return `${d} L${r(last.x)} ${r(last.y)}`;
 }
 
+/** Today's layout keeps no room for a label: it sits on the middle of the route's longest run. */
+function longestMiddle(p: Point[]): Point {
+  let best = { x: p[0]?.x ?? 0, y: p[0]?.y ?? 0 };
+  let longest = -1;
+  for (let i = 0; i < p.length - 1; i++) {
+    const length = Math.abs(p[i + 1]!.x - p[i]!.x) + Math.abs(p[i + 1]!.y - p[i]!.y);
+    if (length > longest) [longest, best] = [length, { x: (p[i]!.x + p[i + 1]!.x) / 2, y: (p[i]!.y + p[i + 1]!.y) / 2 }];
+  }
+  return best;
+}
+
 export function ProtoRoute({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
   const { points, relationships, label, from, to, faded, lit, picked, tooltip, onHover } = data!;
-  const d = look === "cards" || look === "everything" ? curved(points) : straight(points);
+  const current = PROTO?.engine === "current";
+  const d = !current && (look === "cards" || look === "everything") ? curved(points) : straight(points);
   const event = relationships.length > 0 && relationships.every((x) => x.interaction === "async");
   const lines = labelLines(relationships, look);
   const size = labelSize(lines);
-  const at = label ?? points[Math.floor(points.length / 2)] ?? { x: 0, y: 0 };
+  const at = label ?? longestMiddle(points);
   const dim = !picked && (lit === undefined ? faded : !lit);
   const top = at.y - size.height / 2 + 3;
   return (
@@ -193,7 +205,7 @@ export function ProtoBar() {
       p.delete("engine");
     } else {
       p.set("look", PROTO?.look ?? "control");
-      p.set("engine", PROTO?.engine ?? "elk");
+      p.set("engine", PROTO?.engine ?? "current");
       p.set(key, value!);
     }
     window.location.assign(`?${p.toString()}${window.location.hash}`);
