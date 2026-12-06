@@ -1,0 +1,56 @@
+name: Links
+
+# Checks the external links in README.md and the docs site's pages (website/src/content) once a week
+# with lychee, and opens an issue titled "External links are broken" when one fails, unless that issue
+# is already open. Internal links are checked by the docs build. Run it by hand from Actions → Links →
+# Run workflow. A scheduled workflow runs from the default branch (`beta`).
+#
+# Excluded: localhost and loopback, `example`-style placeholder hosts used as sample URLs, `<owner>`
+# templates, and the demo and beta sites, which only exist once a release has deployed them.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check external links
+        id: lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          args: >-
+            --no-progress --scheme http --scheme https
+            --root-dir "${{ github.workspace }}"
+            --max-retries 3 --retry-wait-time 10 --accept '200..=299,429'
+            --exclude-loopback
+            --exclude '^https?://[^/]*\.?example(\.com|\.org)?(/|$)'
+            --exclude '^https?://[^/]*\.example(/|$)'
+            --exclude '[<>{}$]'
+            --exclude '^https://(beta\.)?(big-bank\.|kitchen-sink\.)?archidocs\.dev'
+            README.md website/src/content
+          fail: false
+      - name: Open an issue when a link is broken
+        if: steps.lychee.outputs.exit_code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: External links are broken
+        run: |
+          if [ -n "$(gh issue list --state open --search "$TITLE in:title" --json title --jq ".[] | select(.title == \"$TITLE\") | .title")" ]; then
+            echo "An issue is already open."
+            exit 0
+          fi
+          gh issue create --title "$TITLE" --body "The weekly link check found broken links. See the run: $RUN_URL
+
+          $(cat lychee/out.md)"
