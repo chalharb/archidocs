@@ -1,13 +1,12 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { listPages, type ListableEntry } from "../src/lib/page-list.ts";
 import { repoPath } from "../src/lib/repo.ts";
 import { pageMarkdown } from "../src/render-markdown.ts";
-import { buildSite, type BuildResult } from "./support.ts";
+import { sharedSite } from "./support.ts";
 
-let site: BuildResult;
-const file = (path: string) => join(site.outDir, path);
+const file = (path: string) => join(sharedSite(), path);
 const read = (path: string) => readFileSync(file(path), "utf8");
 
 /** The six sidebar groups, each with its folder under `/docs/` and the folders whose pages its index lists. */
@@ -35,11 +34,6 @@ const pagesIn = (folder: string): string[] =>
   readdirSync(repoPath(`website/src/content/docs/docs/${folder}`))
     .filter((name) => /\.mdx?$/.test(name) && !name.startsWith("index."))
     .map((name) => `/docs/${folder}/${name.replace(/\.mdx?$/, "")}/`);
-
-beforeAll(async () => {
-  site = await buildSite();
-  if (!site.ok) throw new Error(`The site didn't build:\n${site.output}`);
-});
 
 describe("the docs home", () => {
   it("shows six cards, each linking the demo or a page that exists", () => {

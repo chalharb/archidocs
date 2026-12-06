@@ -1,13 +1,18 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DIAGRAM_SOURCES } from "../src/lib/examples.ts";
-import { buildExampleSite, captureShots, findShot, launchBrowser, liveShotUrl, openSite, siteHash, type Browser, type Shot, type SiteServer } from "../src/lib/screenshots.ts";
+import { buildExampleSite as buildExample, captureShots, findShot, launchBrowser, liveShotUrl, openSite, siteHash, type Browser, type Shot, type SiteServer } from "../src/lib/screenshots.ts";
 import { pageMarkdown } from "../src/render-markdown.ts";
 import { SHOTS } from "../src/screenshots.ts";
+import { removeAfter, tempDir } from "./support.ts";
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+const buildExampleSite = async (...args: Parameters<typeof buildExample>): Promise<string> => {
+  const site = await buildExample(...args);
+  removeAfter(join(site, ".."));
+  return site;
+};
 const shot = (id: string, url: `#/${string}`): Shot => ({ id, example: "quick-start", url, viewport: { width: 800, height: 500 } });
 
 describe("the shot list", () => {
@@ -92,7 +97,7 @@ describe("capturing", () => {
 
 describe("the cache", () => {
   it("hashes a site by its files, so a change to any file is a new key", () => {
-    const dir = mkdtempSync(join(tmpdir(), "archidocs-hash-"));
+    const dir = tempDir("archidocs-hash-");
     writeFileSync(join(dir, "index.html"), "<p>one</p>");
     const before = siteHash(dir);
     expect(siteHash(dir)).toBe(before);
@@ -101,7 +106,7 @@ describe("the cache", () => {
   });
 
   it("captures an unchanged site's shots once, then serves them from the cache", async () => {
-    const cacheDir = mkdtempSync(join(tmpdir(), "archidocs-screenshot-cache-"));
+    const cacheDir = tempDir("archidocs-screenshot-cache-");
     const shots = [shot("landscape", "#/view/c2")];
     const first = await captureShots(shots, { cacheDir });
     expect(first.captured).toBe(2);
