@@ -103,7 +103,7 @@ export const commands = {
       },
     ],
     exitCodes: [
-      { code: EXIT.ok, meaning: "The Workspace and the agent skills are set up, or already were. Each file written or updated is printed. In `AGENTS.md` and `CLAUDE.md` it replaces only an `## Architecture model` section that names the archidocs skill; a section of your own with that heading is kept, and the pointer is appended after it." },
+      { code: EXIT.ok, meaning: "The Workspace and the agent skills are set up, or already were. Each file written or updated is printed. In `AGENTS.md` and `CLAUDE.md` it replaces an `## Architecture model` section that names the `archidocs-authoring` skill in place. Otherwise it appends the pointer, after any section of your own with that heading, unless the file already names that skill." },
       { code: EXIT.couldNotRun, meaning: `It could not run: ${USAGE_ERROR}, \`--workspace\` without \`--skill\`, or a file it could not write.` },
     ],
   },
