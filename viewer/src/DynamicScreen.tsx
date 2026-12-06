@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { dynamicViewsUsing, stepViews, type ResolvedDynamicView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { layoutSequence, type MessageStyle } from "../../src/render/sequence.ts";
 import { go } from "./history.ts";
-import { fileName, save, sequencePicture } from "./export.ts";
-import { CopyLink, ExportMenu, RecentMenu } from "./LocationBar.tsx";
+import { fileName, sequencePicture } from "./export.ts";
+import { CopyLink, ExportMenu, RecentMenu, useExport } from "./LocationBar.tsx";
 import type { Place } from "./place.ts";
 import { SequenceChart } from "./SequenceChart.tsx";
 import { StepGraph } from "./StepGraph.tsx";
@@ -44,7 +44,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
   const layout = useMemo(() => layoutSequence(view, { name, brokers: place.brokers }), [view, name, place.brokers]);
   const fitKey = `${view.id}|${place.brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}`;
   const [settled, setSettled] = useState<string>();
-  const [exportError, setExportError] = useState<string>();
+  const [exportFailure, runExport] = useExport(view.id);
 
   const select = useCallback((n: number | null) => go({ ...place, step: n }, { replace: true }), [place]);
   const selectAt = useCallback((i: number) => select(steps[Math.max(0, Math.min(steps.length - 1, i))]?.n ?? null), [select, steps]);
@@ -158,20 +158,11 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
             <CopyLink />
             <ExportMenu
               picks={0}
-              onExport={(_, format) => {
-                setExportError(undefined);
-                sequencePicture(workspace, view, place.brokers, format)
-                  .then((blob) => save(blob, fileName(view.id, format)))
-                  .catch((e: unknown) => setExportError(e instanceof Error ? e.message : String(e)));
-              }}
+              onExport={(_, format) => runExport(sequencePicture(workspace, view, place.brokers, format), fileName(view.id, format))}
             />
           </div>
         </header>
-        {exportError && (
-          <p className="arc-banner" role="alert">
-            Export failed: {exportError}
-          </p>
-        )}
+        {exportFailure}
         <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
           {place.graph ? (
             <StepGraph key={fitKey} workspace={workspace} view={view} brokers={place.brokers} fitKey={fitKey} selected={step?.n ?? null} onSelect={select} onSettled={setSettled} />

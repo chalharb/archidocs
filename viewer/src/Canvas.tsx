@@ -39,6 +39,9 @@ function describe(node: ViewNode, element: BundleElement | undefined, technology
   return [KIND_LABEL[node.kind], technology].filter(Boolean).join(" · ");
 }
 
+/** The key a Deployment is looked up by: its Service and the Deployment Target it runs on. */
+const deploymentKey = (service?: string, target?: string) => `${service}>${target}`;
+
 /** A Deployment's sub-label, as the prototype writes it: its URL's host and path, else the Deployment Target it runs on. */
 function deployedAt(workspace: Workspace, deployment: BundleDeployment | undefined, node: ViewNode): string | undefined {
   if (deployment?.url) return deployment.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
@@ -187,7 +190,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const boxes = useMemo<Node<BoxData>[]>(() => {
     const byId = new Map(view.nodes.map((n) => [n.id, n]));
     const containers = new Set(view.nodes.map((n) => n.parent).filter((p) => p !== null));
-    const deployments = new Map(workspace.bundle.deployments.filter((d) => d.environment === view.environment).map((d) => [`${d.service}>${d.target}`, d]));
+    const deployments = new Map(workspace.bundle.deployments.filter((d) => d.environment === view.environment).map((d) => [deploymentKey(d.service, d.target), d]));
     const targetDepth = (id: string): number => {
       const node = byId.get(id);
       return node?.kind !== "target" ? 0 : 1 + (node.parent === null ? 0 : targetDepth(node.parent));
@@ -217,7 +220,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           type: element?.kind === "service" && element.type !== "app" ? element.type : undefined,
           sublabel: target
             ? target.kind
-            : describe(node, element, technology, containers.has(box.id) ? undefined : countInside(workspace, element?.id), node.kind === "deployment" ? deployedAt(workspace, deployments.get(`${node.element}>${node.target}`), node) : undefined),
+            : describe(node, element, technology, containers.has(box.id) ? undefined : countInside(workspace, element?.id), node.kind === "deployment" ? deployedAt(workspace, deployments.get(deploymentKey(node.element, node.target)), node) : undefined),
           team: workspace.teams.get(element?.owner ?? target?.owner ?? ""),
           container: containers.has(box.id),
           targetStep: node.kind === "target" ? targetStep(targetDepth(box.id)) : undefined,

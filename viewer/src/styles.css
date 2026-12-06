@@ -1374,7 +1374,7 @@ select.arc-tool option {
 }
 
 .arc-results li[role="option"]:hover,
-.arc-results li[role="option"][aria-selected="true"] {
+.arc-results[data-keyed] li[role="option"][aria-selected="true"] {
   background: var(--tint);
 }
 

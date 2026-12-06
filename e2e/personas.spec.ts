@@ -177,9 +177,13 @@ test.describe("Find keyboard", () => {
     expect(await options.count()).toBeGreaterThan(1);
     const box = page.getByRole("dialog", { name: "Find" }).getByRole("searchbox");
     await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+    const background = (i: number) => options.nth(i).evaluate((li) => getComputedStyle(li).backgroundColor);
+    // Until the arrow keys move it, the active result looks like any other, as it does for a mouse user.
+    expect(await background(0)).toBe(await background(1));
     await page.keyboard.press("ArrowDown");
     await expect(options.nth(0)).toHaveAttribute("aria-selected", "false");
     await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
+    expect(await background(1)).not.toBe(await background(0));
     await expect(box).toHaveAttribute("aria-activedescendant", (await options.nth(1).getAttribute("id"))!);
     await page.keyboard.press("ArrowUp");
     await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");

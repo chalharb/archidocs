@@ -22,6 +22,8 @@ export interface FindProps {
 export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
+  // The active result is tinted only once the arrow keys move it, so a mouse user sees no change.
+  const [keyed, setKeyed] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const results = useMemo(() => (query.trim() ? search(workspace.bundle, query, { fields: ["team", "technology"] }).slice(0, LIMIT) : []), [workspace, query]);
 
@@ -58,11 +60,12 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
             if (e.key === "Enter" && results[active]) onPick(results[active].element.id);
             else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
-              setActive((i) => Math.min(results.length - 1, Math.max(0, i + (e.key === "ArrowDown" ? 1 : -1))));
+              setKeyed(true);
+              setActive((i) => Math.max(0, Math.min(results.length - 1, i + (e.key === "ArrowDown" ? 1 : -1))));
             }
           }}
         />
-        <ul className="arc-results" id="arc-find-results" role="listbox" aria-label="Results">
+        <ul className="arc-results" id="arc-find-results" role="listbox" aria-label="Results" data-keyed={keyed || undefined}>
           {results.map(({ element, deployment }, i) => {
             const team = workspace.teams.get(element.owner);
             return (

@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { describeLens, parseViewId } from "../../src/core/views/index.ts";
-import type { ExportFormat } from "./export.ts";
+import { save, type ExportFormat } from "./export.ts";
 import { directions, formatPlace, viewPlace, type Direction, type Lens, type Place } from "./place.ts";
 import { readRecent, type RecentPlace } from "./recent.ts";
 import type { Workspace } from "./workspace.ts";
@@ -129,6 +129,24 @@ const DIRECTION_LABEL: Record<Direction, string> = { LR: "Left → right", RL: "
 const DIRECTION_SHORT: Record<Direction, string> = { LR: "→", RL: "←", TB: "↓", BT: "↑" };
 /** Below this width the plate's secondary tools drop their words and keep their pictograms. */
 export const COMPACT_TOOLS = "(max-width: 1279px)";
+
+/** Saves an export as `name`, and its "Export failed" alert, which lasts until the next export or until `view` changes. */
+export function useExport(view: string) {
+  const [failure, setFailure] = useState<{ view: string; message: string }>();
+  const run = useCallback(
+    (picture: Promise<Blob>, name: string) => {
+      setFailure(undefined);
+      picture.then((blob) => save(blob, name)).catch((e: unknown) => setFailure({ view, message: e instanceof Error ? e.message : String(e) }));
+    },
+    [view],
+  );
+  const alert = failure?.view === view && (
+    <p className="arc-banner" role="alert">
+      Export failed: {failure.message}
+    </p>
+  );
+  return [alert, run] as const;
+}
 
 /** Export: the whole View, or the picks once there are any, as SVG or PNG. */
 export function ExportMenu({ picks, onExport }: { picks: number; onExport: LocationBarProps["onExport"] }) {
