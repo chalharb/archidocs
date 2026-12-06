@@ -49,9 +49,10 @@ export interface SiteReader {
  * A browser-safe {@link SiteReader} over `fetch`, rooted at `base` (a URL
  * or a relative path such as `"./"`), reading with `fetch` (the global one
  * unless given). It never uses the HTTP cache: the validators it is given go
- * out as `If-None-Match` and `If-Modified-Since`.
+ * out as `If-None-Match` and `If-Modified-Since`. With a `fetch` given, its
+ * messages name only `base`: that `fetch` may read from an internal origin.
  */
-export function fetchReader(base: string, fetch: typeof globalThis.fetch = globalThis.fetch): SiteReader {
+export function fetchReader(base: string, fetch?: typeof globalThis.fetch): SiteReader {
   const root = base.endsWith("/") ? base : `${base}/`;
   const location = (path: string) => `${root}${path}`;
   return {
@@ -61,13 +62,19 @@ export function fetchReader(base: string, fetch: typeof globalThis.fetch = globa
       const headers: Record<string, string> = { accept: "application/json" };
       if (validators?.etag) headers["if-none-match"] = validators.etag;
       if (validators?.lastModified) headers["if-modified-since"] = validators.lastModified;
-      const response = await fetch(where, { headers, cache: "no-store" });
+      let response: Response;
+      try {
+        response = await (fetch ?? globalThis.fetch)(where, { headers, cache: "no-store" });
+      } catch (error) {
+        if (fetch) throw new Error(`${where} could not be read.`);
+        throw error;
+      }
       if (response.status === 304) return { kind: "not_modified" };
       if (response.status === 404) return { kind: "missing" };
       if (!response.ok) throw new Error(`${where} answered ${response.status} ${response.statusText}`.trim());
       // A gate's login page, reached directly or by a redirect, would otherwise read as a Bundle that "is not JSON".
       if (response.headers.get("content-type")?.includes("text/html")) {
-        const redirected = response.redirected ? ` (redirected to ${response.url})` : "";
+        const redirected = response.redirected && !fetch ? ` (redirected to ${response.url})` : "";
         throw new Error(`${where} answered with an HTML page${redirected}, not JSON: the site may be gated or redirected.`);
       }
       const etag = response.headers.get("etag");
