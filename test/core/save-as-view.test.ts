@@ -112,6 +112,18 @@ describe("Save as View", () => {
     expect(ids(view)).toEqual(ids(structuralView(bundle as Bundle, "shop:mine")));
   });
 
+  it("keeps the boxes the reader opened or closed on a Saved View", async () => {
+    const files: Files = {
+      ...landscapeWorkspace,
+      "shop/views.yaml": `views:\n  structural:\n    mine:\n      title: Mine\n      level: c2\n      include: [{ element: checkout, with: children }, payments:payments-api]\n      expand: [payments:payments-api]\n`,
+    };
+    const opened = await saved(screen({ view: "shop:mine", open: ["shop:cart"], closed: ["payments:payments-api"] }), files);
+    expect(opened.definition).toMatchObject({ expand: ["cart"], collapse: ["payments:payments-api"] });
+    expect(ids(opened.view)).toEqual(ids(opened.screenView));
+    expect(ids(opened.view)).toContain("shop:checkout-ui");
+    expect(ids(opened.view)).not.toContain("payments:charges");
+  });
+
   it("keeps a free-form value that starts with the Project prefix, and still localises ids", async () => {
     const files: Files = {
       ...landscapeWorkspace,

@@ -84,8 +84,9 @@ export interface ResolveOptions {
    */
   expand?: readonly string[];
   /**
-   * Systems the C2 Landscape shows closed; it opens every other System.
-   * Viewer state, like `expand`, and read by no other View. A System that is
+   * Systems the C2 Landscape shows closed (it opens every other System), or
+   * boxes a Saved View opens that the viewer closes. Viewer state, like
+   * `expand`; other Generated Views ignore it. On the C2 Landscape a System
    * also in `expand` is open.
    */
   collapse?: readonly string[];

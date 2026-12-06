@@ -116,6 +116,13 @@ describe("the C2 Landscape", () => {
     expect(shape(closed)).toEqual(shape(structuralView(bundle, "c2", { collapse: ["shop:checkout"] })));
   });
 
+  it("opens a Service written before its closed System, as a Saved View does", async () => {
+    const { bundle } = await loadWorkspace(relationshipWorkspace);
+    const view = structuralView(bundle, "c2", { expand: ["shop:cart", "shop:checkout"], collapse: ["shop:checkout"] });
+
+    expect(view?.nodes.filter((n) => n.parent === "shop:cart").map((n) => n.id)).toEqual(["shop:checkout-ui"]);
+  });
+
   it("opens a System in both expand and collapse", async () => {
     const { bundle } = await loadWorkspace(relationshipWorkspace);
     const view = structuralView(bundle, "c2", { expand: ["shop:checkout"], collapse: ["shop:checkout"] });

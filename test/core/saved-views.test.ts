@@ -306,8 +306,8 @@ describe("expand and collapse", () => {
     const { bundle } = await resolved(`v:\n  title: Services\n  level: c2\n  collapse: [payments:payments]`);
     const nodes = (options: Parameters<typeof structuralView>[2]) => nodeIds(structuralView(bundle, "shop:v", options));
 
-    expect(nodes({})).not.toEqual(nodes({ expand: ["payments:payments"] }));
-    expect(nodes({ expand: ["payments:payments"] })!.length).toBeGreaterThan(nodes({})!.length);
+    expect(nodes({})).not.toContain("payments:payments-api");
+    expect(nodes({ expand: ["payments:payments"] })).toContain("payments:payments-api");
     expect(nodes({ collapse: ["shop:checkout"] })).not.toContain("shop:cart");
   });
 });

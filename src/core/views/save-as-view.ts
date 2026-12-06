@@ -2,7 +2,7 @@ import { stringify } from "yaml";
 import type { Bundle, BundleLens, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
 import { ModelIndex } from "../model-index.ts";
 import { parseViewId } from "./ids.ts";
-import { pickedView, resolveStructural } from "./resolve.ts";
+import { pickedView, resolveStructural, withViewerState } from "./resolve.ts";
 import { resolveSaved } from "./saved.ts";
 import type { ViewDirection, ViewKind } from "./types.ts";
 
@@ -43,7 +43,7 @@ const levelDepth: Record<Level, number> = { c1: 1, c2: 2, c3: 3 };
  * become `expand`; the Lens becomes an include selector (an Impact Lens
  * `upstream`/`downstream: all`, a Team Lens `{team}`, Connect to… a path
  * selector) and is kept as `lens:`. Nodes the Lens selector would add beyond
- * the screen are excluded. A Saved View with no picks keeps its own selectors.
+ * the screen are excluded. A Saved View with no picks keeps its own selectors, with the boxes the reader opened or closed.
  * A Deployment View is saved whole, over its Environment, its Lens as `lens:`.
  */
 export function saveAsView(bundle: Bundle, screen: Screen, target: { project: string; id: string; title: string }): SavedScreen {
@@ -60,10 +60,11 @@ export function saveAsView(bundle: Bundle, screen: Screen, target: { project: st
     const ref = parseViewId(screen.view);
     body = { level: "deployment", environment: ref?.form === "deployment" ? ref.environment : "" };
   } else if (own && screen.picks.length === 0) {
+    const { expand, collapse } = withViewerState(own, { expand: screen.open, collapse: screen.closed });
     body = {
       level: own.level,
       ...(own.include === null ? {} : { include: own.include }),
-      ...nonEmpty({ exclude: own.exclude, expand: own.expand, collapse: own.collapse, targets: own.targets }),
+      ...nonEmpty({ exclude: own.exclude, expand, collapse, targets: own.targets }),
       ...(own.environment === null ? {} : { environment: own.environment }),
     };
   } else {
@@ -104,6 +105,7 @@ export function saveAsView(bundle: Bundle, screen: Screen, target: { project: st
   };
 }
 
+// The fields of `BundleStructuralView` (src/schema/bundle.ts) that hold ids; a new one there belongs here too.
 const idKeys = new Set(["include", "exclude", "element", "from", "to", "impact", "expand", "collapse", "targets"]);
 
 /** Writes the target Project's own ids bare, as Load wants them inside that Project. Only fields that hold ids are touched; tags, teams and the rest are copied as written. */

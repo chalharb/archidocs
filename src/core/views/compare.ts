@@ -22,11 +22,13 @@ export function compareView(before: Bundle, after: Bundle, id: string, options: 
   const view = resolveStructural(both, model, id, options);
   if (!view) return undefined;
   const [b, a] = [before, after].map((side) => resolveStructural(side, new ModelIndex(side), id, options));
+  // Element and Target ids, and `<service>@<target>` Deployment node ids.
   const changed = new Set(
     diff(before, after).flatMap((c) => {
       if (c.kind === "element" || c.kind === "target") return [c.id];
+      if (c.kind !== "deployment") return [];
       const d = (c.after ?? c.before) as BundleDeployment;
-      return c.kind === "deployment" && d.environment === view.environment ? [deploymentNodeId(d)] : [];
+      return d.environment === view.environment ? [deploymentNodeId(d)] : [];
     }),
   );
   const holdsChange = (nodeId: string) => [...changed].some((c) => c !== nodeId && model.ancestry(c).includes(nodeId));

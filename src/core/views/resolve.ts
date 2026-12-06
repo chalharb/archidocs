@@ -38,11 +38,11 @@ function unlensed(bundle: Bundle, model: ModelIndex, id: string, options: Resolv
 }
 
 /** A Saved View's definition with the viewer's expand and collapse folded in; a box the viewer opens is no longer collapsed, and one it closes is no longer expanded. */
-function withViewerState(def: BundleStructuralView, { expand = [], collapse = [] }: ResolveOptions): BundleStructuralView {
+export function withViewerState(def: BundleStructuralView, { expand = [], collapse = [] }: ResolveOptions): BundleStructuralView {
   return {
     ...def,
-    expand: [...def.expand.filter((id) => !collapse.includes(id)), ...expand],
-    collapse: [...def.collapse.filter((id) => !expand.includes(id)), ...collapse],
+    expand: [...new Set([...def.expand.filter((id) => !collapse.includes(id)), ...expand])],
+    collapse: [...new Set([...def.collapse.filter((id) => !expand.includes(id)), ...collapse])],
   };
 }
 

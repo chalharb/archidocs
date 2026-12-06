@@ -5,7 +5,7 @@ import { pathsBetween } from "../paths.ts";
 import { lifter, type Level } from "../query.ts";
 import { resolveDeployment } from "./deployment.ts";
 import { applyLens, nodesOn } from "./lens.ts";
-import { build } from "./model.ts";
+import { build, shallowestFirst } from "./model.ts";
 import type { ResolvedView, ViewKind } from "./types.ts";
 
 /** An `expand` or `collapse` entry that can't apply: its id is not a node of the View, or it has no children. */
@@ -64,10 +64,9 @@ export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStruc
   const shown = new Set([...members].filter((id) => !isExcluded(id)).map(lift));
 
   const badExpand: BadExpand[] = [];
-  // Shallowest first, so a Service opens once its System has whatever order they are written in; `index` stays the written one.
-  const depth = (id: string) => model.ancestry(id).length;
+  // `index` stays the written one, so an issue points at the entry as written.
   const entries = {
-    expand: def.expand.map((id, index) => ({ id, index })).sort((a, b) => depth(a.id) - depth(b.id)),
+    expand: shallowestFirst(model, def.expand.map((id, index) => ({ id, index }))),
     collapse: def.collapse.map((id, index) => ({ id, index })),
   };
   for (const field of ["expand", "collapse"] as const) {
