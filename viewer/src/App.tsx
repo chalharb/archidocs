@@ -8,11 +8,11 @@ import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen } from "./DynamicScreen.tsx";
 import { ElementPanel } from "./ElementPanel.tsx";
 import { RelationshipPanel } from "./RelationshipPanel.tsx";
-import { fileName, picture, save, type ExportFormat } from "./export.ts";
+import { fileName, picture, type ExportFormat } from "./export.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
-import { LocationBar } from "./LocationBar.tsx";
+import { LocationBar, useExport } from "./LocationBar.tsx";
 import { HOME, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type Place } from "./place.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
@@ -149,9 +149,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   useEffect(() => {
     document.title = title ? `${title} · Archidocs` : "Archidocs";
     if (title) remember(place, title);
-    // Recent follows the URL, which `place` is read from.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formatPlace(place), title]);
+  }, [place, title]);
 
   /** Turns a Lens on, off or to another; a path Lens picks the nodes on its paths. */
   const setLens = useCallback(
@@ -262,14 +260,15 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   const pickView = useCallback((v: string) => go(viewPlace(v, null, structuralView(workspace.bundle, v, { lens: "own" })?.lens ?? place.lens, place)), [workspace, place]);
 
   const [saving, setSaving] = useState(false);
+  const [exportFailure, runExport] = useExport(place.view);
   const exportPicture = useCallback(
     (what: "view" | "picks", format: ExportFormat) => {
       const shown = lensed ?? view;
       if (!shown) return;
       const drawn = what === "picks" ? pickedView(shown, place.picks) : shown;
-      void picture(workspace, drawn, direction, format).then((blob) => save(blob, fileName(place.view, format, what === "picks")));
+      runExport(picture(workspace, drawn, direction, format), fileName(place.view, format, what === "picks"));
     },
-    [workspace, lensed, view, place.picks, place.view, direction],
+    [workspace, lensed, view, place.picks, place.view, direction, runExport],
   );
 
   /** Opens a Generated View from a Step: the boxes that show both ends of its Relationship open, its consumer (or what shows it) selected. */
@@ -316,7 +315,18 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
               focus(id);
             }}
           />}
-        <main className="arc-main arc-main-dynamic">
+        <main className={at || place.vs ? "arc-main arc-main-dynamic arc-has-notes" : "arc-main arc-main-dynamic"}>
+          {(at || place.vs) && (
+            <div>
+              {at && <AtBanner revision={at} place={place} />}
+              {place.vs && (
+                <p className="arc-at" role="status" aria-label="Compare">
+                  <span>Compare isn't shown on Dynamic Views.</span>
+                  <a href={formatPlace({ ...place, vs: null })}>Clear compare</a>
+                </p>
+              )}
+            </div>
+          )}
           <DynamicScreen workspace={plain} view={dynamic} place={place} keys={!finding} onOpenStepView={openStepView} onOpenView={(v) => go(viewPlace(v, null, null, place))} />
         </main>
       </div>
@@ -371,6 +381,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
           />
         )}
         {at && <AtBanner revision={at} place={place} />}
+        {exportFailure}
         {connectFrom !== null && (
           <p className="arc-banner" role="status">
             Pick the node to connect {workspace.name(connectFrom)} to: click it, or press / to find it. Escape cancels.

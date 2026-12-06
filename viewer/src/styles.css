@@ -1373,7 +1373,8 @@ select.arc-tool option {
   cursor: pointer;
 }
 
-.arc-results li[role="option"]:hover {
+.arc-results li[role="option"]:hover,
+.arc-results[data-keyed] li[role="option"][aria-selected="true"] {
   background: var(--tint);
 }
 
@@ -1893,6 +1894,10 @@ select.arc-tool option {
 .arc-main-dynamic {
   grid-template-rows: 1fr;
   min-height: 0;
+}
+
+.arc-main-dynamic.arc-has-notes {
+  grid-template-rows: auto minmax(0, 1fr);
 }
 
 .arc-dynamic {
@@ -2793,7 +2798,9 @@ button.arc-change:focus-visible {
 
 /* Phones: the Dynamic View screen stacks the chart over the walkthrough and the Step detail, and scrolls. */
 @media (max-width: 640px) {
-  .arc-main-dynamic {
+  .arc-main-dynamic,
+  .arc-main-dynamic.arc-has-notes {
+    grid-template-rows: none;
     overflow-y: auto;
   }
 
