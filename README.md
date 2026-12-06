@@ -30,7 +30,7 @@ Archidocs needs Node.js 22.18 or later. There is nothing to install: `npx` runs 
 **1. Create a Workspace from the example.**
 
 ```bash
-npx archidocs init --example quick-start   # writes archidocs/ and installs the agent skills
+npx archidocs init --example quick-start
 ```
 
 This copies the three files of [examples/quick-start/archidocs](examples/quick-start/archidocs) into `archidocs/`. For an empty Workspace instead, run `npx archidocs init`. Either way, `init` never overwrites a Workspace you already have.
@@ -57,7 +57,11 @@ systems:
 **2. Check it.**
 
 ```bash
-npx archidocs check   # prints: 0 errors, 0 warnings
+npx archidocs check
+```
+
+```text
+0 errors, 0 warnings
 ```
 
 **3. Open the viewer.**

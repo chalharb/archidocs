@@ -79,14 +79,15 @@ export function runQuickStart({ keep = false } = {}): void {
       const outside = services.filter((s) => s.parent !== systems[0]!.id).map((s) => s.id);
       if (outside.length > 0) throw new Error(`The quick start's Services should both be in ${systems[0]!.id}; ${outside.join(", ")} isn't.`);
 
-      // The README's Quick start follows the same steps: the same commands, and the same files in full.
-      const [onPage, inReadme] = [archidocsLines(page), archidocsLines(readme)];
+      // The README's Quick start follows the same steps, with `init --example quick-start` writing the files the page has the reader type.
+      const [onPage, inReadme] = [archidocsLines(page), archidocsLines(readme).map((line) => line.replace(/^(archidocs init) --example quick-start\b/, "$1"))];
       if (inReadme.join("\n") !== onPage.join("\n")) throw new Error(`The README's Quick start runs ${inReadme.join(", ")}; the quick start page runs ${onPage.join(", ")}.`);
+      if (!archidocsLines(readme).some((line) => line.startsWith("archidocs init --example quick-start"))) throw new Error("The README's Quick start should run `archidocs init --example quick-start`.");
+      // Each file the README shows is an excerpt of one in the finished Workspace.
       const finished = finishedRepo(QUICK_START.example);
-      const typed = readme.filter((fence) => fence.lang === "yaml").map((fence) => fence.body.trimEnd());
-      if (typed.length !== files.length) throw new Error(`The README's Quick start shows ${typed.length} files; the quick start page shows ${files.length}.`);
-      files.forEach((path, i) => {
-        if (typed[i] !== finished.get(path)!.trimEnd()) throw new Error(`File ${i + 1} in the README's Quick start differs from ${QUICK_START.example}${path}.`);
+      const whole = files.map((path) => finished.get(path)!);
+      readme.filter((fence) => fence.lang === "yaml").forEach((fence, i) => {
+        if (!whole.some((text) => text.includes(fence.body.trimEnd()))) throw new Error(`YAML block ${i + 1} in the README's Quick start isn't in ${QUICK_START.example}.`);
       });
     },
   });
