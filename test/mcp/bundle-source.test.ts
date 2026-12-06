@@ -124,8 +124,9 @@ describe("a Bundle source", () => {
     const { call } = await connectTo(bundleSource({ location: site.url }));
     expect((await call("get_workspace_info")).structuredContent).toMatchObject({
       code: "source_unavailable",
-      message: expect.stringContaining(`${site.url}workspace.bundle.json answered with an HTML page (redirected to ${new URL("/login", site.url).href}), not JSON: the site may be gated or redirected.`),
+      message: expect.stringContaining(`${site.url}workspace.bundle.json answered with an HTML page, not JSON: the site may be gated or redirected.`),
     });
+    expect(JSON.stringify((await call("get_workspace_info")).structuredContent)).not.toContain("/login");
   });
 
   it("reads a Bundle file by path, or the folder it was built into", async () => {

@@ -8,7 +8,6 @@ import {
   localhostAllowedOrigins,
   originValidationResponse,
 } from "@modelcontextprotocol/server";
-import { readOnlyEndpoint } from "./hosted.ts";
 import { createServer, type ServerOptions } from "./server.ts";
 
 export interface ServeHttpOptions extends ServerOptions {
@@ -40,9 +39,9 @@ export const DEFAULT_PORT = 3737;
 /**
  * Serves the MCP server over Streamable HTTP at `/mcp`, bound to localhost.
  * Each request gets a fresh, stateless server instance over the one shared
- * Source. Requests whose Host or Origin header isn't localhost are refused,
- * so a web page can't reach the server through DNS rebinding. Write tools
- * are off unless `allowWrites` is set.
+ * Source. Unless `public` is set, requests whose Host or Origin header isn't
+ * localhost are refused, so a web page can't reach the server through DNS
+ * rebinding. Write tools are off unless `allowWrites` is set.
  */
 export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allowWrites = false, public: hosted = false, ...options }: ServeHttpOptions): Promise<HttpServer> {
   const { source } = options;
@@ -57,19 +56,24 @@ export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allow
     throw new Error(`The HTTP server only binds to localhost (127.0.0.1, localhost or ::1), not "${host}": it has no authentication.${hint}`);
   }
   const handler = createMcpHandler(() => createServer({ ...options, allowWrites }));
-  const endpoint = hosted && source.kind === "bundle" ? readOnlyEndpoint({ ...options, source }) : undefined;
   const allowedHosts = localhostAllowedHostnames();
   const allowedOrigins = localhostAllowedOrigins();
+
+  const respond = async (request: Request): Promise<Response> => {
+    if (!hosted) {
+      const refused = hostHeaderValidationResponse(request, allowedHosts) ?? originValidationResponse(request, allowedOrigins);
+      if (refused) return refused;
+    }
+    if (new URL(request.url).pathname !== "/mcp") return new Response("Not found", { status: 404 });
+    return handler.fetch(request);
+  };
 
   const server = createHttpServer((req, res) => {
     void (async () => {
       const abort = new AbortController();
       res.on("close", () => abort.abort());
       const request = toRequest(req, boundOrigin, abort.signal);
-      const response =
-        (endpoint ? undefined : (hostHeaderValidationResponse(request, allowedHosts) ?? originValidationResponse(request, allowedOrigins))) ??
-        (new URL(request.url).pathname !== "/mcp" ? new Response("Not found", { status: 404 }) : endpoint ? await endpoint(request) : await handler.fetch(request));
-      await send(response, res);
+      await send(await respond(request), res);
     })().catch((error: unknown) => {
       options.log?.(`mcp http error: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
       if (!res.headersSent) res.writeHead(500);

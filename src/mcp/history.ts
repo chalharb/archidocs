@@ -2,11 +2,11 @@ import { bundleAt, buildHistory, resolvePoint, type History } from "../history/i
 import { timeSpan } from "../revisions/index.ts";
 import { commitInfo } from "../history/git.ts";
 import { reason } from "./errors.ts";
-import { bundlePast, findFailure, unavailable, type Past, type PastFailure } from "./past.ts";
-import type { CheckoutSource, Source } from "./source.ts";
+import { findFailure, unavailable, type Past, type PastFailure } from "./past.ts";
+import type { CheckoutSource } from "./source.ts";
 
-export function pastOf(source: Source): Past {
-  return source.kind === "checkout" ? failSoft(checkoutPast(source), source) : bundlePast(source);
+export function pastOf(source: CheckoutSource): Past {
+  return failSoft(checkoutPast(source), source);
 }
 
 /** A `git` call that throws (no commits, an unreadable ref) is `history_unavailable`, not an error past the contract. */

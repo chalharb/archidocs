@@ -15,8 +15,8 @@ export interface ToolHost {
   past: Past;
   /** The checkout write tools edit; undefined when the source or the transport doesn't allow writes. */
   writable: CheckoutSource | undefined;
-  /** Why `writable` is undefined, as `read_only` words it. */
-  readOnlyReason: string;
+  /** Why `writable` is undefined, as `read_only` words it; needed only where write tools are registered. */
+  readOnlyReason?: string;
   viewerUrl: string | undefined;
   log: Log | undefined;
   logReads: boolean;
@@ -64,7 +64,7 @@ export function defineTool<M extends Mode, I extends z.ZodObject>(host: ToolHost
   const input: z.ZodObject = isWrite ? config.input : config.input.extend({ at: At.optional() });
 
   const handle = async (raw: unknown): Promise<CallToolResult> => {
-    if (isWrite && !writable) return toResult(fail("read_only", host.readOnlyReason));
+    if (isWrite && !writable) return toResult(fail("read_only", host.readOnlyReason ?? "This server can't write."));
     if (isWrite && takesAt(raw)) return toResult(fail("invalid_input", atRefused));
     const parsed = input.safeParse(raw ?? {});
     if (!parsed.success) return toResult(fail("invalid_input", z.prettifyError(parsed.error)));

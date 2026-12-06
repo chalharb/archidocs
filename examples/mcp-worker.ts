@@ -5,13 +5,18 @@ interface Env {
   ASSETS: { fetch: typeof fetch };
 }
 
-let endpoint: ReturnType<typeof createMcpEndpoint> | undefined;
+const endpoints = new Map<string, ReturnType<typeof createMcpEndpoint>>();
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (new URL(request.url).pathname !== "/mcp") return env.ASSETS.fetch(request);
-    // The request's own origin names the site, so Previews, staging and production each describe themselves.
-    endpoint ??= createMcpEndpoint({ url: new URL("/", request.url).href, fetch: (input, init) => env.ASSETS.fetch(new Request(input, init)) });
+    const { origin, pathname } = new URL(request.url);
+    if (pathname !== "/mcp") return env.ASSETS.fetch(request);
+    // One isolate can serve the custom domain and a workers.dev Preview URL, so each origin gets its own endpoint naming it.
+    let endpoint = endpoints.get(origin);
+    if (!endpoint) {
+      endpoint = createMcpEndpoint({ url: `${origin}/`, fetch: (input, init) => env.ASSETS.fetch(new Request(input, init)) });
+      endpoints.set(origin, endpoint);
+    }
     return endpoint(request);
   },
 };

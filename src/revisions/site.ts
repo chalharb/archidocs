@@ -49,10 +49,10 @@ export interface SiteReader {
  * A browser-safe {@link SiteReader} over `fetch`, rooted at `base` (a URL
  * or a relative path such as `"./"`), reading with `fetch` (the global one
  * unless given). It never uses the HTTP cache: the validators it is given go
- * out as `If-None-Match` and `If-Modified-Since`. With a `fetch` given, its
- * messages name only `base`: that `fetch` may read from an internal origin.
+ * out as `If-None-Match` and `If-Modified-Since`. Its messages name only
+ * `base`: a given `fetch` may read from an internal origin.
  */
-export function fetchReader(base: string, fetch?: typeof globalThis.fetch): SiteReader {
+export function fetchReader(base: string, fetch: typeof globalThis.fetch = (...args) => globalThis.fetch(...args)): SiteReader {
   const root = base.endsWith("/") ? base : `${base}/`;
   const location = (path: string) => `${root}${path}`;
   return {
@@ -64,19 +64,15 @@ export function fetchReader(base: string, fetch?: typeof globalThis.fetch): Site
       if (validators?.lastModified) headers["if-modified-since"] = validators.lastModified;
       let response: Response;
       try {
-        response = await (fetch ?? globalThis.fetch)(where, { headers, cache: "no-store" });
+        response = await fetch(where, { headers, cache: "no-store" });
       } catch (error) {
-        if (fetch) throw new Error(`${where} could not be read.`, { cause: error });
-        throw error;
+        throw new Error(`${where} could not be read.`, { cause: error });
       }
       if (response.status === 304) return { kind: "not_modified" };
       if (response.status === 404) return { kind: "missing" };
       if (!response.ok) throw new Error(`${where} answered ${response.status} ${response.statusText}`.trim());
       // A gate's login page, reached directly or by a redirect, would otherwise read as a Bundle that "is not JSON".
-      if (response.headers.get("content-type")?.includes("text/html")) {
-        const redirected = response.redirected && !fetch ? ` (redirected to ${response.url})` : "";
-        throw new Error(`${where} answered with an HTML page${redirected}, not JSON: the site may be gated or redirected.`);
-      }
+      if (response.headers.get("content-type")?.includes("text/html")) throw new Error(`${where} answered with an HTML page, not JSON: the site may be gated or redirected.`);
       const etag = response.headers.get("etag");
       const lastModified = response.headers.get("last-modified");
       return { kind: "text", text: await response.text(), validators: { ...(etag ? { etag } : {}), ...(lastModified ? { lastModified } : {}) } };
@@ -114,7 +110,7 @@ export interface Site {
   latest(): Promise<Bundle>;
   /** The Revision index; `index: undefined` when the site has none, which is no history. */
   index(): Promise<{ ok: true; index: RevisionIndex | undefined } | HistoryUnavailable>;
-  /** A past Revision's Bundle, held while recently used; a failure is dropped so the next call asks again. */
+  /** A past Revision's Bundle, held while recently used; a failure isn't held, so the next call asks again. */
   bundle(revision: RevisionEntry): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>;
 }
 
@@ -183,7 +179,7 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
     (value) => value.ok,
   );
 
-  const held = new Map<string, Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>>();
+  const held = new Map<string, { ok: true; bundle: Bundle }>();
   const past = async (sha: string): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable> => {
     const short = sha.slice(0, 7);
     let read: SiteRead;
@@ -209,16 +205,18 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
         return unavailable("index", `The site has no readable Revision index (${INDEX_PATH}): ${errorText(error)}`);
       }
     },
-    bundle(revision) {
-      if (revision.bundle === false) return Promise.resolve(unavailable("dropped", `The Bundle at ${revision.sha.slice(0, 7)} (${revision.date}) was not kept on this site.`));
-      let read = held.get(revision.sha);
-      // Re-inserting marks it most recently used: a Map iterates in insertion order.
-      held.delete(revision.sha);
-      if (!read) {
-        read = past(revision.sha);
-        // A failure may be a host's hiccup; ask again next time.
-        void read.then((r) => !r.ok && held.get(revision.sha) === read && held.delete(revision.sha));
+    async bundle(revision) {
+      if (revision.bundle === false) return unavailable("dropped", `The Bundle at ${revision.sha.slice(0, 7)} (${revision.date}) was not kept on this site.`);
+      const kept = held.get(revision.sha);
+      if (kept) {
+        // Re-inserting marks it most recently used: a Map iterates in insertion order.
+        held.delete(revision.sha);
+        held.set(revision.sha, kept);
+        return kept;
       }
+      // Only a settled success is held: a long-lived host shares this cache across requests, and one request's read must not stall another's.
+      const read = await past(revision.sha);
+      if (!read.ok) return read;
       held.set(revision.sha, read);
       if (held.size > pastBundlesHeld) held.delete(held.keys().next().value!);
       return read;

@@ -20,7 +20,6 @@ export function tools(client: Client) {
 /** Starts the MCP server over `source` and connects an in-memory client to it. */
 export const connectTo = (source: Source, options: Omit<ServerOptions, "source"> = {}) => connectServer(createServer({ ...options, source }));
 
-/** Connects an in-memory client to `server`. */
 export async function connectServer(server: McpServer) {
   const client = new Client({ name: "archidocs-test", version: "0.0.0" });
   const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
