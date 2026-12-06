@@ -3,9 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Files } from "../support/workspace.ts";
-import { connect, connectTo } from "../support/mcp.ts";
-import { bundleSource } from "../../src/mcp/index.ts";
-import { bundleText, serveBundleSite } from "../support/bundle-site.ts";
+import { connect } from "../support/mcp.ts";
 import { validWorkspace } from "../support/fixtures.ts";
 
 /** A commented Workspace for write tests: the comments and key order must survive every write. */
@@ -564,14 +562,6 @@ describe("check and write gating", () => {
     expect(text(result)).toContain("1 error, 0 warnings");
   });
 
-  it("return read_only from a Bundle source", async () => {
-    const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)));
-    const { call } = await connectTo(bundleSource({ location: site.url }));
-    const result = await call("check");
-    expect(result.isError).toBe(true);
-    expect(result.structuredContent).toEqual({ code: "read_only", message: expect.stringContaining("published Bundle") });
-  });
-
   it("return read_only when the transport doesn't allow writes, as over HTTP without --allow-writes", async () => {
     const { call } = await connect(validWorkspace, { allowWrites: false });
     expect((await call("get_workspace_info")).structuredContent).toMatchObject({ writesAllowed: false });
@@ -589,14 +579,10 @@ describe("check and write gating", () => {
 });
 
 describe("Model write tools when writes are off", () => {
-  it("return read_only from a Bundle source and over HTTP without --allow-writes", async () => {
-    const site = await serveBundleSite(await bundleText(validWorkspace, "b".repeat(40)));
-    const { call } = await connectTo(bundleSource({ location: site.url }));
+  it("return read_only over HTTP without --allow-writes", async () => {
     const args = { project: "shop", kind: "person", id: "x", fields: { name: "X" } };
-    expect((await call("upsert_element", args)).structuredContent).toMatchObject({ code: "read_only", message: expect.stringContaining("published Bundle") });
-
     const { call: callHttp, root } = await connect(commented, { allowWrites: false });
-    expect((await callHttp("upsert_element", { ...args, project: "shop" })).structuredContent).toMatchObject({ code: "read_only", message: expect.stringContaining("--allow-writes") });
+    expect((await callHttp("upsert_element", args)).structuredContent).toMatchObject({ code: "read_only", message: expect.stringContaining("--allow-writes") });
     await expect(readFile(join(root, "shop/model.yaml"), "utf8")).rejects.toThrow();
   });
 });

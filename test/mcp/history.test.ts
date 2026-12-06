@@ -325,6 +325,25 @@ describe("history from a published Bundle site", () => {
     expect(shas(await call("list_history", { until: "2026-02-10T12:00:00+01:00" }))).toEqual([DROPPED]);
   });
 
+  it("holds a few past Bundles, dropping the least recently used and reading it again when asked", async () => {
+    const past = ["1", "2", "3", "4", "5"].map(sha);
+    const files: Record<string, string> = {
+      [INDEX_PATH]: serializeIndex({ schemaVersion: 1, revisions: [NOW, ...past].map((s, i) => entry(s, `2026-0${9 - i}-01T12:00:00Z`, [])) }),
+    };
+    for (const s of past) files[pastBundlePath(s)] = await bundleText(validWorkspace, s);
+    const served = await serveBundleSite(await bundleText(validWorkspace, NOW), { files });
+    const { call } = await connectTo(bundleSource({ location: served.url }));
+    const at = async (s: string) => expect((await call("get_workspace_info", { at: s })).structuredContent).toMatchObject({ commit: s });
+    const fetches = (s: string) => served.requests.filter((r) => r.path === `/site/${pastBundlePath(s)}`).length;
+
+    // Four fit; using the first again keeps it while the fifth pushes out the second.
+    for (const s of [...past.slice(0, 4), past[0]!, past[4]!]) await at(s);
+    expect(past.map(fetches)).toEqual([1, 1, 1, 1, 1]);
+    await at(past[0]!);
+    await at(past[1]!);
+    expect(past.map(fetches)).toEqual([1, 2, 1, 1, 1]);
+  });
+
   it("reads a site folder on disk the same way", async () => {
     const { current, files } = await siteFiles();
     const dir = await mkdtemp(join(tmpdir(), "archidocs-site-"));

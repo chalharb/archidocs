@@ -139,6 +139,21 @@ describe("openSite", () => {
     }
   });
 
+  it("reads every file through the fetch it is given", async () => {
+    const all: Record<string, string> = await files();
+    const seen: string[] = [];
+    const injected = async (url: string | URL | Request) => {
+      seen.push(String(url));
+      const text = all[String(url).replace("https://site.test/", "")];
+      return text === undefined ? new Response(null, { status: 404 }) : new Response(text);
+    };
+    vi.stubGlobal("fetch", () => Promise.reject(new Error("the global fetch was called")));
+    const site = openSite(fetchReader("https://site.test/", injected), { recheckMs: 60_000 });
+    expect((await site.latest()).commit).toBe(NOW);
+    expect(await site.bundle(entry(PAST))).toMatchObject({ ok: true });
+    expect(seen).toEqual([`https://site.test/${LATEST_BUNDLE_PATH}`, `https://site.test/${pastBundlePath(PAST)}`]);
+  });
+
   it("re-checks the latest Bundle and the index at most every recheckMs, with conditional requests", async () => {
     const clock = fakeClock();
     const memory = memoryReader(await files());
