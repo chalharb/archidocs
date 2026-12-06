@@ -14,9 +14,8 @@ export interface ReadServerOptions {
   source: BundleSource;
   /** Base URL of a published viewer; when set, results carry `viewerUrl` links. */
   viewerUrl?: string;
-  /** The archidocs version, reported to clients. */
   version?: string;
-  /** Where to log read calls, with `logReads`. */
+  /** Logs each read call to `log` when `logReads` is set. */
   log?: Log;
   logReads?: boolean;
 }
@@ -47,11 +46,9 @@ export function createReadServer(options: ReadServerOptions): McpServer {
     source,
     past: bundlePast(source),
     writable: undefined,
-    readOnlyReason: `This server reads a published Bundle (${source.location}); write tools need a checkout.`,
     viewerUrl: options.viewerUrl,
     log: options.log,
     logReads: options.logReads === true,
   });
   return server;
 }
-
