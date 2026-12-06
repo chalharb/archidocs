@@ -14,11 +14,12 @@
  * start section has drifted from the page. With `--keep` it leaves the temp
  * folder in place.
  */
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { repoPath } from "../src/lib/repo.ts";
-import { fences, finishedRepo, runWalkthrough, shellLines, type Fence, type Walkthrough } from "./walkthrough.ts";
+import { fences, runWalkthrough, shellLines, type Fence, type Walkthrough } from "./walkthrough.ts";
 
 export const QUICK_START: Walkthrough = {
   name: "quick start",
@@ -56,7 +57,7 @@ export function runQuickStart({ keep = false } = {}): void {
 
   runWalkthrough(QUICK_START, {
     keep,
-    verify({ tmp, files, archidocs }) {
+    verify({ tmp, archidocs }) {
       // `check` passes, and prints what the page and the README say it prints.
       const { issues } = JSON.parse(archidocs("check", "--format", "json")) as { issues: unknown[] };
       if (issues.length > 0) throw new Error(`\`archidocs check\` finds ${issues.length} issues in the quick start's Workspace.`);
@@ -79,15 +80,19 @@ export function runQuickStart({ keep = false } = {}): void {
       const outside = services.filter((s) => s.parent !== systems[0]!.id).map((s) => s.id);
       if (outside.length > 0) throw new Error(`The quick start's Services should both be in ${systems[0]!.id}; ${outside.join(", ")} isn't.`);
 
-      // The README's Quick start follows the same steps, with `init --example quick-start` writing the files the page has the reader type.
-      const [onPage, inReadme] = [archidocsLines(page), archidocsLines(readme).map((line) => line.replace(/^(archidocs init) --example quick-start\b/, "$1"))];
-      if (inReadme.join("\n") !== onPage.join("\n")) throw new Error(`The README's Quick start runs ${inReadme.join(", ")}; the quick start page runs ${onPage.join(", ")}.`);
-      if (!archidocsLines(readme).some((line) => line.startsWith("archidocs init --example quick-start"))) throw new Error("The README's Quick start should run `archidocs init --example quick-start`.");
-      // Each file the README shows is an excerpt of one in the finished Workspace.
-      const finished = finishedRepo(QUICK_START.example);
-      const whole = files.map((path) => finished.get(path)!);
+      // The README's Quick start is run as written, in a fresh repo of its own, and `check` prints what it shows.
+      const readmeRepo = join(tmp, "readme-repo");
+      mkdirSync(readmeRepo);
+      execFileSync("git", ["init", "--quiet"], { cwd: readmeRepo });
+      const run = (...args: string[]) => execFileSync(join(tmp, "bin", "archidocs"), args, { cwd: readmeRepo, encoding: "utf8", env: { ...process.env, npm_config_user_agent: "" } });
+      for (const line of archidocsLines(readme).filter((l) => l !== "archidocs dev")) {
+        const printed = run(...line.split(/\s+/).slice(1)).trim();
+        if (line === "archidocs check" && printed !== shownCheckOutput(readme, "The README's Quick start")) throw new Error(`The README's Quick start shows \`archidocs check\` printing something other than "${printed}".`);
+      }
+      // Each YAML block the README shows is an excerpt of the Workspace it scaffolded.
+      const scaffolded = readdirSync(join(readmeRepo, "archidocs"), { recursive: true, encoding: "utf8" }).filter((f) => /\.ya?ml$/.test(f)).map((f) => readFileSync(join(readmeRepo, "archidocs", f), "utf8"));
       readme.filter((fence) => fence.lang === "yaml").forEach((fence, i) => {
-        if (!whole.some((text) => text.includes(fence.body.trimEnd()))) throw new Error(`YAML block ${i + 1} in the README's Quick start isn't in ${QUICK_START.example}.`);
+        if (!scaffolded.some((text) => text.includes(fence.body.trimEnd()))) throw new Error(`YAML block ${i + 1} in the README's Quick start isn't in the Workspace its commands scaffold.`);
       });
     },
   });
