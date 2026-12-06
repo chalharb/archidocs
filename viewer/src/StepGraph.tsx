@@ -1,4 +1,4 @@
-import { Controls, EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, useStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
+import { Controls, EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
 import { memo, useEffect, useMemo } from "react";
 import type { ResolvedDynamicView, ResolvedView, ViewEdge } from "../../src/core/views/index.ts";
 import { sequenceMessages, sequenceParticipants, type SequenceMessage } from "../../src/render/sequence.ts";
@@ -132,8 +132,8 @@ function Graph({ workspace, view, brokers, fitKey, selected, onSelect, onSettled
 
 function GraphFitter({ width, height, edges, fitKey, onSettled }: { width: number; height: number; edges: number; fitKey: string; onSettled: (fitKey: string) => void }) {
   const { setViewport } = useReactFlow();
-  const w = useStore((s) => s.width);
-  const h = useStore((s) => s.height);
+  const w = useViewportStore((s) => s.width);
+  const h = useViewportStore((s) => s.height);
   useEffect(() => {
     if (w === 0 || h === 0) return;
     const pad = 32;

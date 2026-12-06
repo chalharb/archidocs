@@ -1,4 +1,4 @@
-import { Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow, useStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
+import { Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
 import { memo, useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { SEQUENCE, viaLine, type Activation, type SequenceColumn, type SequenceLayout, type SequenceRow } from "../../src/render/sequence.ts";
 import type { Workspace } from "./workspace.ts";
@@ -125,8 +125,8 @@ function Chart({ workspace, layout, fitKey, selected, playing, reducedMotion, on
 /** Fit: the whole chart at the zoom that shows it all, but never below MIN_ZOOM; then follows the selected Step. */
 function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }: Pick<SequenceChartProps, "layout" | "fitKey" | "selected" | "playing" | "reducedMotion" | "onSettled">) {
   const { setViewport, getViewport } = useReactFlow();
-  const width = useStore((s) => s.width);
-  const height = useStore((s) => s.height);
+  const width = useViewportStore((s) => s.width);
+  const height = useViewportStore((s) => s.height);
   const sized = width > 0 && height > 0;
   const fitted = useRef<string | null>(null);
 
@@ -188,7 +188,7 @@ function fitViewport(layout: SequenceLayout, width: number, height: number) {
 
 /** The participant headers, pinned to the top of the chart as it scrolls, and moving with it sideways. */
 function Headers({ workspace, layout }: { workspace: Workspace; layout: SequenceLayout }) {
-  const [x, y, zoom] = useStore((s) => s.transform);
+  const [x, y, zoom] = useViewportStore((s) => s.transform);
   const style: CSSProperties = { transform: `translate(${x}px, ${Math.max(y, 0)}px) scale(${zoom})` };
   return (
     <div className="arc-seq-headers" style={style}>
