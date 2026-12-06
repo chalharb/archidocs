@@ -26,6 +26,7 @@ export interface SearchOptions {
  */
 export function search(bundle: Bundle, query: string, options: SearchOptions = {}): SearchMatch[] {
   const q = normalise(query);
+  if (!q) return [];
   const urls = new Map<string, { environment: string; target: string; url: string }[]>();
   for (const d of bundle.deployments) {
     const list = urls.get(d.service) ?? [];
