@@ -1,5 +1,9 @@
+import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { INDEX_PATH, LATEST_BUNDLE_PATH, openSite, pastBundlePath, readIndex, type Migration, type RevisionEntry } from "../../src/revisions/index.ts";
+import { siteAt } from "../../src/mcp/site.ts";
+import { fetchReader, INDEX_PATH, LATEST_BUNDLE_PATH, openSite, pastBundlePath, readIndex, type Migration, type RevisionEntry } from "../../src/revisions/index.ts";
 import { bundleText } from "../support/bundle-site.ts";
 import { validWorkspace } from "../support/fixtures.ts";
 import { memoryReader } from "../support/site-reader.ts";
@@ -34,6 +38,7 @@ async function files() {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function fakeClock() {
@@ -116,6 +121,22 @@ describe("openSite", () => {
     expect(await open()).toEqual({ ok: true, index: undefined });
     expect(await open(indexText({ schemaVersion: 2 }))).toEqual({ ok: false, code: "history_unavailable", reason: "index", message: "The site's bundles/index.json holds no Revisions." });
     expect(await open("{ revisions")).toMatchObject({ ok: false, reason: "index", message: expect.stringContaining("no readable Revision index") });
+  });
+
+  it("refuses an index whose sha would read outside bundles/, through the file and the fetch reader", async () => {
+    const all: Record<string, string> = { ...(await files()), [INDEX_PATH]: JSON.stringify({ schemaVersion: 1, revisions: [entry("../../secret")] }) };
+    const root = await mkdtemp(join(tmpdir(), "archidocs-site-"));
+    for (const [path, text] of Object.entries({ ...all, "../secret.json": "{}" })) {
+      await mkdir(dirname(join(root, "site", path)), { recursive: true });
+      await writeFile(join(root, "site", path), text);
+    }
+    vi.stubGlobal("fetch", async (url: string) => {
+      const text = all[url.replace("https://site.test/", "")];
+      return text === undefined ? new Response(null, { status: 404 }) : new Response(text);
+    });
+    for (const reader of [siteAt(join(root, "site")).reader, fetchReader("https://site.test/")]) {
+      expect(await openSite(reader, { recheckMs: 60_000 }).index()).toEqual({ ok: false, code: "history_unavailable", reason: "index", message: "The site's bundles/index.json holds no Revisions." });
+    }
   });
 
   it("re-checks the latest Bundle and the index at most every recheckMs, with conditional requests", async () => {
