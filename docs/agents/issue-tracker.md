@@ -4,13 +4,13 @@ Work is tracked as GitHub issues in `chalharb/archidocs`, on the [Archidocs Proj
 
 The issue types follow Azure DevOps' Epic → Feature → Task, with sub-issues as the links:
 
-| Type      | What it is                                                                                                   | Sub-issues        |
-| --------- | ------------------------------------------------------------------------------------------------------------ | ----------------- |
-| `Epic`    | A large outcome spanning several features.                                                                   | `Feature`s        |
-| `Feature` | A decided feature. Its body is the **spec**: problem, solution, user stories, out of scope.                  | `Task`s           |
-| `Task`    | One piece of build work, closed by one PR. What the skills call a **ticket**.                                | none              |
-| `Bug`     | Something that doesn't work. A sub-issue of a `Feature` when it belongs to one.                              | none              |
-| `Request` | An untriaged request or idea: what someone wants, not yet how. Triage turns it into a `Feature` or `Task`, or `wontfix`. | none |
+| Type      | What it is                                                                                                                     | Sub-issues         |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------ |
+| `Epic`    | A large outcome spanning several features.                                                                                     | `Feature`s         |
+| `Feature` | A decided feature. Its body is the **spec**: problem, solution, user stories, out of scope.                                    | `Task`s            |
+| `Task`    | One piece of build work, closed by one PR. What the skills call a **ticket**.                                                  | none               |
+| `Bug`     | Something that doesn't work. A sub-issue of a `Feature` when it belongs to one.                                                | none               |
+| `Request` | An untriaged request or idea: what someone wants, not yet how. Triage turns it into a `Feature` or `Task`, or `wontfix`.       | none               |
 | `Map`     | Wayfinding: the destination is known but the decisions aren't. Once its questions are answered, a `Feature` states the result. | questions (`Task`) |
 
 User stories aren't issues: they're listed in the `Feature`'s spec, and each `Task` delivers a thin end-to-end slice of them.
@@ -40,7 +40,7 @@ Before 2026-11-27, specs and tickets were Markdown files under `.scratch/`, then
 
 `Priority` options: `P0` `79628723` (blocks a release or other work now), `P1` `0a877460` (next up), `P2` `da944a9c` (when there's time). An open `Feature` takes its most urgent open task's priority.
 
-`Model` options: `fable` `c02e5f28` (strongest judgment: architecture, ambiguous specs, hard trade-offs), `opus` `52f568ac` (bugs with an unknown cause, performance, changes across modules), `sonnet` `96f1cf36` (well-specified features and refactors), `haiku` `ef7387b3` (mechanical edits: renames, copy changes, config).
+`Model` options: `fable` `c02e5f28` (strongest judgment: architecture, ambiguous specs, hard trade-offs), `opus` `52f568ac` (bugs with an unknown cause, performance, changes across modules), `sonnet` `96f1cf36` (well-specified features and refactors, and mechanical edits: renames, copy changes, config), `haiku` `ef7387b3` (not used for tickets: tickets change files, so a ticket's `Model` is `sonnet` or higher).
 
 An issue's project item id: `gh project item-list 8 --owner chalharb --format json --limit 500 -q '.items[] | select(.content.number == <n>) | .id'`.
 
