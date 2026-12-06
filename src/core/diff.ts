@@ -1,3 +1,4 @@
+import { cmp } from "./sort.ts";
 import type { Bundle, BundleDeployment, BundleRelationship } from "../schema/bundle.ts";
 
 /** The kinds of Model item a Change can be about, in the order Changes are listed. */
@@ -168,4 +169,3 @@ function canonical(value: unknown): string {
   );
 }
 
-const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

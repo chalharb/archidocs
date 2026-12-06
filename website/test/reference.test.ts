@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/run.ts";
 import { commandList, NO_WORKSPACE, parseCommandLine, type CommandDefinition } from "../../src/cli/commands.ts";
 import type { Files } from "../../src/core/files.ts";
-import { ruleAreas, rules } from "../../src/core/rules.ts";
+import { ruleAreas, rules } from "../../src/core/rules/index.ts";
 import { skills, topics } from "../../src/guide/index.ts";
 import { archidocsArgs, checkMarkdown } from "../src/lib/command-lines.ts";
 import { repoPath } from "../src/lib/repo.ts";

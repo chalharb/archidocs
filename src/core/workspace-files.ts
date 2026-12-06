@@ -1,6 +1,6 @@
 /**
  * The one rule for which files make up a Workspace: `load`'s walk, the
- * Checkout's fingerprint and (later) dev's watcher all use it. Pure and
+ * Checkout's fingerprint and dev's watcher all use it. Pure and
  * browser-safe, so core can use it.
  */
 

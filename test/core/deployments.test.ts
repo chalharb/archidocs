@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { issueMessage } from "../../src/core/index.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
 import { deploymentWorkspace } from "../support/fixtures.ts";
 
@@ -51,7 +52,7 @@ describe("Deployments", () => {
 });
 
 const issuesOf = async (files: Files) =>
-  (await loadWorkspace({ ...deploymentWorkspace, ...files })).issues.map((i) => [i.file, i.line, i.rule, i.message]);
+  (await loadWorkspace({ ...deploymentWorkspace, ...files })).issues.map((i) => [i.file, i.line, i.rule, issueMessage(i)]);
 
 describe("duplicate-deployment", () => {
   it("is reported at the later location, matching bare and qualified ids, across files", async () => {

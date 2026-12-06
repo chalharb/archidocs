@@ -1,5 +1,5 @@
 import type { Files } from "./files.ts";
-import { rules as registry, type RuleDefinition } from "./rules.ts";
+import { rules as registry, type RuleDefinition } from "./rules/index.ts";
 
 /**
  * The rule catalogue as Markdown, generated from the rule registry: each
@@ -10,7 +10,7 @@ export function ruleCatalogue(rules: readonly RuleDefinition[] = registry): stri
   const out = [
     "# Check rules",
     "",
-    "<!-- Generated from the rule registry in src/core/rules.ts. Do not edit by hand. -->",
+    "<!-- Generated from the rule registry in src/core/rules/. Do not edit by hand. -->",
     "",
     "`archidocs check` reports each issue with one of these rule ids. Errors fail the check; warnings fail it only with `--strict`.",
     "",

@@ -258,6 +258,17 @@ describe("every write", () => {
     expect(await read("shop/a.yaml")).toContain("technology: Go");
   });
 
+  it("lets it through when the first declaration's file name has a space", async () => {
+    const { call, read } = await setup({
+      ...commented,
+      "shop/a one.yaml": "services:\n  x:\n    name: X\n  dup:\n    name: Dup\n",
+      "shop/b.yaml": "services:\n  dup:\n    name: Dup again\n",
+    });
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "x", fields: { description: "One", technology: "Go" } });
+    expect(result.isError).toBeFalsy();
+    expect(await read("shop/a one.yaml")).toContain("technology: Go");
+  });
+
   it("still refuses a write that adds a new error, naming only that error", async () => {
     const { call } = await setup(duplicated);
     const bad = await call("upsert_element", { project: "shop", kind: "service", id: "x", fields: { owner: "no-such-team" } });

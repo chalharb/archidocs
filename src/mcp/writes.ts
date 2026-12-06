@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { nodeFileSystem } from "../core/fs.ts";
-import { withDocs } from "../core/rules.ts";
+import { issueMessage, withDocs } from "../core/rules/index.ts";
 import { write, type SourceRef, type WriteItem, type WriteRequest, type WriteResult } from "../writer/index.ts";
 import { reason } from "./errors.ts";
 import { ElementKind } from "./schemas.ts";
@@ -286,7 +286,7 @@ function outcome(result: WriteResult): ToolOutcome {
     const { code, message, suggestions, issues, candidates, references } = result;
     const refs = (title: string, list: SourceRef[] | undefined) => (list?.length ? [title, ...list.map((r) => `- ${r.file}:${r.line} ${r.what}`)] : []);
     const detailText = [
-      ...(issues?.length ? ["Issues:", ...issues.map((i) => `- ${i.file}:${i.line} ${i.rule}: ${i.message}`)] : []),
+      ...(issues?.length ? ["Issues:", ...issues.map((i) => `- ${i.file}:${i.line} ${i.rule}: ${issueMessage(i)}`)] : []),
       ...refs("Candidates:", candidates),
       ...refs("Referenced by:", references),
     ].join("\n");

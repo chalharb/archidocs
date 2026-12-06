@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { removed, ruleDocsUrl, rules, type RuleDefinition } from "../../src/core/index.ts";
-import { ruleAreas } from "../../src/core/rules.ts";
+import { ruleAreas } from "../../src/core/rules/index.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 
 // The rules tickets 01, 03, 04 and 05 introduce; later tickets add to the registry.

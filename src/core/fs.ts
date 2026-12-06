@@ -23,12 +23,14 @@ export interface WritableFileSystem extends FileSystem {
   writeFile(path: string, text: string): Promise<void>;
 }
 
+/** A dotted sibling of `path`, so `load` skips it while a write is in flight. */
+const hiddenTempPath = (path: string) => join(dirname(path), `.${basename(path)}.${randomBytes(6).toString("hex")}.tmp`);
+
 export function nodeFileSystem(): WritableFileSystem {
   return {
     writeFile: async (path, text) => {
       await mkdir(dirname(path), { recursive: true });
-      // A hidden temp file beside it, which Load skips, then a rename over it.
-      const temp = join(dirname(path), `.${basename(path)}.${randomBytes(6).toString("hex")}.tmp`);
+      const temp = hiddenTempPath(path);
       try {
         await writeFile(temp, text);
         await rename(temp, path);

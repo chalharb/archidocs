@@ -1,5 +1,5 @@
 import type { Bundle, BundleElement } from "../schema/bundle.ts";
-import { cmp } from "./query.ts";
+import { cmp } from "./sort.ts";
 
 /** The fields a gap can name. `api-docs` and `deployments` are not fields but what the Model lacks. */
 export const gapNames = ["description", "technology", "repository", "deployments", "api-docs", "channel", "url"] as const;
