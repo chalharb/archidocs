@@ -8,3 +8,11 @@
  * (website/e2e/search.spec.ts).
  */
 export const PAGEFIND_RANKING = { pageLength: 0.1 } as const;
+
+/**
+ * Pagefind's indexing. Keeping `-` in words lets a `--flag` query match the
+ * flag's own heading rather than the bare word, so `--example` finds `init`
+ * while `example` still finds the Examples page. Hyphenated words are still
+ * indexed by their parts too, so `field` finds `unknown-field`.
+ */
+export const PAGEFIND_INDEX = { includeCharacters: "-" } as const;

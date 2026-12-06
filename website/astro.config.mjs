@@ -6,7 +6,7 @@ import starlight from "@astrojs/starlight";
 import starlightLinksValidator from "starlight-links-validator";
 import starlightLlmActions from "starlight-llm-actions";
 import starlightLlmsTxt from "starlight-llms-txt";
-import { PAGEFIND_RANKING } from "./src/lib/search.ts";
+import { PAGEFIND_INDEX, PAGEFIND_RANKING } from "./src/lib/search.ts";
 import { shareHead } from "./src/lib/share.ts";
 import commandLines from "./src/plugins/command-lines.ts";
 import identifierHeadings from "./src/plugins/identifier-headings.ts";
@@ -46,7 +46,7 @@ export default defineConfig({
       // The social card and app icon for link previews (src/lib/share.ts).
       head: shareHead(new URL(site)).map(({ tag, attrs }) => ({ tag, attrs: { ...attrs } })),
       customCss: ["./src/styles/brand.css", "./src/styles/diagram.css"],
-      pagefind: { ranking: PAGEFIND_RANKING },
+      pagefind: { ranking: PAGEFIND_RANKING, index: PAGEFIND_INDEX },
       // The date of each hand-written page's last commit, so the workflows that deploy the site check out
       // the full git history (`fetch-depth: 0`). A generated page has no file, so it shows no date.
       lastUpdated: true,
