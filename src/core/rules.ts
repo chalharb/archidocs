@@ -3,7 +3,7 @@ import type { Files } from "./files.ts";
 import { checkView, generatedViews, MAX_VIEW_NODES, parseViewId, type DynamicProblem, type DynamicResolution, type SavedResolution } from "./views/index.ts";
 import { Id, parentKindOf, type ElementKind } from "../schema/workspace.ts";
 import type { ElementDecl, Finding, IssueDraft, LoadedWorkspace, Project, RelationshipDecl, Severity, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
-import { qualified, qualify, referenceResolver, type Resolved } from "./refs.ts";
+import { indexByQualifiedId, qualified, qualify, referenceResolver, type Resolved } from "./refs.ts";
 import type { BundleDynamicView, BundleStructuralView } from "../schema/bundle.ts";
 import { didYouMean } from "./suggest.ts";
 import type { AdrDecl } from "./model.ts";
@@ -994,7 +994,7 @@ export const rules: RuleDefinition[] = [
       }),
     },
     check: (ws) => {
-      const targets = new Map(ws.targets.filter((t) => t.project.id !== undefined).map((t) => [`${t.project.id}:${t.id}`, t]));
+      const targets = indexByQualifiedId(ws.targets);
       return ws.views.flatMap((v) => {
         const env = v.data.environment;
         if (v.data.level !== "deployment" || typeof env !== "string" || !ws.environments.some((e) => e.id === env)) return [];
