@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { describeLens, parseViewId } from "../../src/core/views/index.ts";
-import type { ExportFormat } from "./export.ts";
+import { save, type ExportFormat } from "./export.ts";
 import { directions, formatPlace, viewPlace, type Direction, type Lens, type Place } from "./place.ts";
 import { readRecent, type RecentPlace } from "./recent.ts";
 import type { Workspace } from "./workspace.ts";
@@ -130,6 +130,24 @@ const DIRECTION_SHORT: Record<Direction, string> = { LR: "→", RL: "←", TB: "
 /** Below this width the plate's secondary tools drop their words and keep their pictograms. */
 export const COMPACT_TOOLS = "(max-width: 1279px)";
 
+export function useExport(view: string) {
+  const [failure, setFailure] = useState<{ view: string; message: string }>();
+  if (failure && failure.view !== view) setFailure(undefined);
+  const run = useCallback(
+    (picture: Promise<Blob>, name: string) => {
+      setFailure(undefined);
+      picture.then((blob) => save(blob, name)).catch((e: unknown) => setFailure({ view, message: e instanceof Error ? e.message : String(e) }));
+    },
+    [view],
+  );
+  const alert = failure && (
+    <p className="arc-banner" role="alert">
+      Export failed: {failure.message}
+    </p>
+  );
+  return [alert, run] as const;
+}
+
 /** Export: the whole View, or the picks once there are any, as SVG or PNG. */
 export function ExportMenu({ picks, onExport }: { picks: number; onExport: LocationBarProps["onExport"] }) {
   const [open, setOpen] = useState(false);
@@ -228,11 +246,11 @@ function DeploymentLinks({ workspace, place }: { workspace: Workspace; place: Pl
       </span>
       {links.map((l) =>
         l.view === place.view ? (
-          <a key={l.view} href={formatPlace(viewPlace(l.view))} aria-current="page" title={`Deployment View: ${l.label}`} className="arc-deployment-link arc-current">
+          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens, place))} aria-current="page" title={`Deployment View: ${l.label}`} className="arc-deployment-link arc-current">
             {l.label}
           </a>
         ) : (
-          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens))} title={`Deployment View: ${l.label}`} className="arc-deployment-link">
+          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens, place))} title={`Deployment View: ${l.label}`} className="arc-deployment-link">
             {l.label}
           </a>
         ),
