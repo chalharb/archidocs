@@ -8,7 +8,6 @@ type Panel = "Model" | "Views" | "Teams" | "Agent";
 const ICONS: Record<Panel, IconName> = { Model: "model", Teams: "teams", Views: "views", Agent: "agent" };
 const LABELS: Record<Panel, string> = { Model: "Model", Teams: "Teams", Views: "Views", Agent: "Connect an agent" };
 
-/** The published guide to connecting an agent. */
 const GUIDE_URL = "https://archidocs.dev/docs/guides/agents/connect-mcp/";
 type Grouping = "kind" | "team";
 
@@ -57,6 +56,77 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
 
   const current = (row: TreeRow) => (panel === "Views" ? row.view === view : row.element !== undefined && row.element === (selected ?? focusOf(view)));
 
+  const flyout = (open: Panel) => {
+    switch (open) {
+      case "Teams":
+        return (
+          <section className="arc-flyout" role="dialog" aria-label="Teams">
+            <header className="arc-flyout-head">
+              <h2>Teams</h2>
+              <Close onClose={() => setPanel(null)} />
+            </header>
+            <ul className="arc-team-list">
+              {[...workspace.bundle.teams]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map((team) => {
+                  const style = workspace.teams.get(team.id);
+                  return (
+                    <li key={team.id}>
+                      <button
+                        type="button"
+                        className="arc-row-label"
+                        onClick={() => {
+                          setPanel(null);
+                          onPickTeam(team.id);
+                        }}
+                      >
+                        <span className="arc-row-team" style={{ "--team": style?.color } as CSSProperties}>
+                          {style?.code}
+                        </span>{" "}
+                        {team.name}
+                      </button>
+                    </li>
+                  );
+                })}
+            </ul>
+          </section>
+        );
+      case "Agent":
+        return <ConnectAnAgent mcp={mcp} onClose={() => setPanel(null)} />;
+      case "Model":
+      case "Views":
+        return (
+          <section className="arc-flyout" role="dialog" aria-label={open}>
+            <header className="arc-flyout-head">
+              <h2>{open}</h2>
+              <Close onClose={() => setPanel(null)} />
+            </header>
+            <div className="arc-flyout-by">
+              <div className="arc-segmented" role="radiogroup" aria-label="Group">
+                {(["kind", "team"] as const).map((g) => (
+                  <label key={g}>
+                    <input type="radio" name={`group-${open}`} checked={grouping[open] === g} onChange={() => setGrouping({ ...grouping, [open]: g })} />
+                    <span>{g === "kind" ? "By kind" : "By Team"}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+            <Tree
+              key={`${open}:${grouping[open]}`}
+              label={open}
+              rows={rows}
+              isCurrent={current}
+              onPick={(row) => {
+                setPanel(null);
+                if (row.view !== undefined) onPickView(row.view);
+                else if (row.element !== undefined) onPickElement(row.element);
+              }}
+            />
+          </section>
+        );
+    }
+  };
+
   return (
     <>
       <nav className="arc-rail" aria-label="Rail">
@@ -94,77 +164,10 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
           </button>
         ))}
       </nav>
-      {panel === "Teams" && (
+      {panel && (
         <>
           <div className="arc-scrim" onClick={() => setPanel(null)} />
-          <section className="arc-flyout" role="dialog" aria-label="Teams">
-            <header className="arc-flyout-head">
-              <h2>Teams</h2>
-              <Close onClose={() => setPanel(null)} />
-            </header>
-            <ul className="arc-team-list">
-              {[...workspace.bundle.teams]
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map((team) => {
-                  const style = workspace.teams.get(team.id);
-                  return (
-                    <li key={team.id}>
-                      <button
-                        type="button"
-                        className="arc-row-label"
-                        onClick={() => {
-                          setPanel(null);
-                          onPickTeam(team.id);
-                        }}
-                      >
-                        <span className="arc-row-team" style={{ "--team": style?.color } as CSSProperties}>
-                          {style?.code}
-                        </span>{" "}
-                        {team.name}
-                      </button>
-                    </li>
-                  );
-                })}
-            </ul>
-          </section>
-        </>
-      )}
-      {panel === "Agent" && (
-        <>
-          <div className="arc-scrim" onClick={() => setPanel(null)} />
-          <ConnectAnAgent mcp={mcp} onClose={() => setPanel(null)} />
-        </>
-      )}
-      {panel && panel !== "Teams" && panel !== "Agent" && (
-        <>
-          <div className="arc-scrim" onClick={() => setPanel(null)} />
-          <section className="arc-flyout" role="dialog" aria-label={panel}>
-            <header className="arc-flyout-head">
-              <h2>{panel}</h2>
-              <Close onClose={() => setPanel(null)} />
-            </header>
-            <div className="arc-flyout-by">
-              <div className="arc-segmented" role="radiogroup" aria-label="Group">
-                {(["kind", "team"] as const).map((g) => (
-                  <label key={g}>
-                    <input type="radio" name={`group-${panel}`} checked={grouping[panel] === g} onChange={() => setGrouping({ ...grouping, [panel]: g })} />
-                    <span>{g === "kind" ? "By kind" : "By Team"}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-            <Tree
-              key={`${panel}:${grouping[panel]}`}
-              label={panel}
-              rows={rows}
-              isCurrent={current}
-              onPick={(row) => {
-                setPanel(null);
-                if (row.view !== undefined) onPickView(row.view);
-                else if (row.element !== undefined) onPickElement(row.element);
-              }}
-            />
-          </section>
+          {flyout(panel)}
         </>
       )}
     </>
@@ -209,7 +212,6 @@ function ConnectAnAgent({ mcp, onClose }: { mcp: string | undefined; onClose: ()
   );
 }
 
-/** Text to copy, shown as text. */
 function Copyable({ label, text }: { label: string; text: string }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
