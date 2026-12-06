@@ -56,6 +56,10 @@ test("a CLI flag only one command takes finds that command's page first", async 
   expect(await firstResults(page, Object.keys(expected))).toEqual(expected);
 });
 
+test("a bare word still finds the page that names it first", async ({ page }) => {
+  expect(await firstResults(page, ["example"])).toEqual({ example: "/docs/examples/" });
+});
+
 test("an MCP tool name finds the tool's own page first, for every tool", async ({ page }) => {
   const tools = await listTools();
   const expected = Object.fromEntries(tools.map((t) => [t.name, toolPath(t)]));
