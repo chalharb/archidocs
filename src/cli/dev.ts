@@ -134,9 +134,27 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
     }, wait);
   };
 
-  await rebuild();
-  const index = (await readFile(join(viewerDir, "index.html"), "utf8")).replace("</body>", `${CLIENT}</body>`);
-  const site = serializeSiteFile(await checkout.name());
+  // Watch before the first load: the native watcher starts asynchronously, so one
+  // started last would miss an edit made just as dev comes up.
+  const watcher: FSWatcher = watch(checkout.root, { recursive: true }, (_event, name) => {
+    // Only a Workspace file feeds the Bundle. Some platforms give no name, so reload then.
+    if (name && !isWorkspaceFile(name)) return;
+    schedule();
+  });
+
+  const stopWatching = () => {
+    clearTimeout(timer);
+    watcher.close();
+  };
+  let index: string, site: string;
+  try {
+    await (running = rebuild());
+    index = (await readFile(join(viewerDir, "index.html"), "utf8")).replace("</body>", `${CLIENT}</body>`);
+    site = serializeSiteFile(await checkout.name());
+  } catch (e) {
+    stopWatching();
+    throw e;
+  }
   const noHistory = serializeIndex({ schemaVersion: INDEX_VERSION, revisions: [] });
 
   const allowedHosts = LOOPBACK.has(host) ? localhostAllowedHostnames() : undefined;
@@ -178,14 +196,8 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
   });
 
   await new Promise<void>((done, fail) => {
-    server.once("error", fail);
+    server.once("error", (e) => (stopWatching(), fail(e)));
     server.listen(port, host, () => done());
-  });
-
-  const watcher: FSWatcher = watch(checkout.root, { recursive: true }, (_event, name) => {
-    // Only a Workspace file feeds the Bundle. Some platforms give no name, so reload then.
-    if (name && !isWorkspaceFile(name)) return;
-    schedule();
   });
 
   const { port: bound } = server.address() as AddressInfo;
@@ -196,8 +208,7 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
       await rebuild();
     },
     close: async () => {
-      clearTimeout(timer);
-      watcher.close();
+      stopWatching();
       for (const res of clients) res.end();
       const closed = new Promise<void>((done) => server.close(() => done()));
       // A browser holds idle keep-alive sockets open; without this, close waits on them.
