@@ -231,12 +231,13 @@ jobs:
     if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'beta')
     uses: ./.github/workflows/publish.yml
     # The most publish.yml's jobs need (a called workflow can't exceed them). npm needs id-token
-    # write on both this job and the called one.
+    # write on both this job and the called one, and the tarball attestation needs attestations write.
     permissions:
       contents: write
       issues: write
       pull-requests: write
       id-token: write
+      attestations: write
     # Only the secrets publish.yml reads, not every secret the repo holds.
     secrets:
       RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}

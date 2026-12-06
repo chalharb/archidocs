@@ -49,6 +49,9 @@ const outputs = [
   },
 ];
 
+// Untracked and outside package.json `files`, so neither the git plugin nor the package picks it up.
+const tarballDir = "npm-tarball";
+
 // Only `beta` commits its version; on `main` the Promote workflow already has.
 const git = ["@semantic-release/git", { assets: ["package.json"], message: "chore(release): ${nextRelease.version} [skip ci]" }];
 
@@ -58,9 +61,10 @@ export default {
   plugins: [
     ["@semantic-release/commit-analyzer", conventional],
     ["@semantic-release/release-notes-generator", conventional],
-    "@semantic-release/npm",
+    // Keeps the tarball it packs, for the GitHub Release and the workflow's attestation.
+    ["@semantic-release/npm", { tarballDir }],
     ...(branch === "beta" ? [git] : []),
-    ["@semantic-release/github", { successComment: false, releasedLabels: false }],
+    ["@semantic-release/github", { successComment: false, releasedLabels: false, assets: [`${tarballDir}/*.tgz`] }],
     outputs,
   ],
 };
