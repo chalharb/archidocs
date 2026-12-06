@@ -23,7 +23,8 @@ name: Release
 # the commit CI tested.
 #
 # npm authenticates with trusted publishing (OIDC), so the repo holds no npm token, and every
-# release, beta or stable, carries npm provenance. The release job runs in the `npm` environment.
+# release, beta or stable, carries npm provenance. Its tarball is also attached to the GitHub Release
+# with a GitHub artifact attestation. The release job runs in the `npm` environment.
 # npm checks the calling workflow, not this file: on npmjs.com the archidocs Trusted Publisher
 # names repository chalharb/archidocs, workflow ci.yml and that environment.
 #
@@ -58,6 +59,7 @@ jobs:
       issues: write
       pull-requests: write
       id-token: write # OIDC for trusted publishing and provenance
+      attestations: write # the attestation of the released tarball
     env:
       BRANCH: ${{ github.ref_name }}
       SHA: ${{ github.sha }}
@@ -117,6 +119,12 @@ jobs:
         run: pnpm exec semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+      # The tarball semantic-release packed (tarballDir in release.config.mjs) and attached to the
+      # GitHub Release. Check it with `gh attestation verify archidocs-X.Y.Z.tgz --repo chalharb/archidocs`.
+      - if: steps.release.outputs.published == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: npm-tarball/archidocs-${{ steps.release.outputs.version }}.tgz
 
   smoke:
     # The package as users get it: installable from the registry, and reporting its own version.
