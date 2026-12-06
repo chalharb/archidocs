@@ -105,6 +105,15 @@ describe("a Bundle source", () => {
     expect((await call("list_teams")).structuredContent).toMatchObject({ code: "source_unavailable", message: expect.stringContaining("not a Workspace Bundle") });
   });
 
+  it("returns source_unavailable naming a gate when the site redirects to a login page", async () => {
+    const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A), { gated: true });
+    const { call } = await connectTo(bundleSource({ location: site.url }));
+    expect((await call("get_workspace_info")).structuredContent).toMatchObject({
+      code: "source_unavailable",
+      message: expect.stringContaining(`${site.url}workspace.bundle.json answered with an HTML page (redirected to ${new URL("/login", site.url).href}), not JSON: the site may be gated or redirected.`),
+    });
+  });
+
   it("reads a Bundle file by path, or the folder it was built into", async () => {
     const out = await mkdtemp(join(tmpdir(), "archidocs-site-"));
     await writeFile(join(out, "workspace.bundle.json"), await bundleText(validWorkspace, SHA_A));

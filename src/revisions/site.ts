@@ -47,10 +47,11 @@ export interface SiteReader {
 
 /**
  * A browser-safe {@link SiteReader} over `fetch`, rooted at `base` (a URL
- * or a relative path such as `"./"`). It never uses the HTTP cache: the
- * validators it is given go out as `If-None-Match` and `If-Modified-Since`.
+ * or a relative path such as `"./"`), reading with `fetch` (the global one
+ * unless given). It never uses the HTTP cache: the validators it is given go
+ * out as `If-None-Match` and `If-Modified-Since`.
  */
-export function fetchReader(base: string): SiteReader {
+export function fetchReader(base: string, fetch: typeof globalThis.fetch = globalThis.fetch): SiteReader {
   const root = base.endsWith("/") ? base : `${base}/`;
   const location = (path: string) => `${root}${path}`;
   return {
@@ -64,6 +65,11 @@ export function fetchReader(base: string): SiteReader {
       if (response.status === 304) return { kind: "not_modified" };
       if (response.status === 404) return { kind: "missing" };
       if (!response.ok) throw new Error(`${where} answered ${response.status} ${response.statusText}`.trim());
+      // A gate's login page, reached directly or by a redirect, would otherwise read as a Bundle that "is not JSON".
+      if (response.headers.get("content-type")?.includes("text/html")) {
+        const redirected = response.redirected ? ` (redirected to ${response.url})` : "";
+        throw new Error(`${where} answered with an HTML page${redirected}, not JSON: the site may be gated or redirected.`);
+      }
       const etag = response.headers.get("etag");
       const lastModified = response.headers.get("last-modified");
       return { kind: "text", text: await response.text(), validators: { ...(etag ? { etag } : {}), ...(lastModified ? { lastModified } : {}) } };
@@ -99,9 +105,12 @@ export interface Site {
   latest(): Promise<Bundle>;
   /** The Revision index; `index: undefined` when the site has none, which is no history. */
   index(): Promise<{ ok: true; index: RevisionIndex | undefined } | HistoryUnavailable>;
-  /** A past Revision's Bundle, fetched once; a failure is dropped so the next call asks again. */
+  /** A past Revision's Bundle, held while recently used; a failure is dropped so the next call asks again. */
   bundle(revision: RevisionEntry): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>;
 }
+
+/** How many past Bundles a site holds at once; each can be megabytes, and one call reads at most two. */
+const PAST_BUNDLES_HELD = 4;
 
 const unavailable = (reason: UnavailableReason, message: string): HistoryUnavailable => ({ ok: false, code: "history_unavailable", reason, message });
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -139,7 +148,8 @@ const parseJson = (text: string): { ok: true; value: unknown } | { ok: false } =
 /**
  * Opens a published site through `reader`. The latest Bundle and the index
  * are re-checked at most every `recheckMs`, with conditional requests when
- * the host gave validators; past Bundles never change, so each is read once.
+ * the host gave validators. Past Bundles never change, so the
+ * {@link PAST_BUNDLES_HELD} most recently used are held and the rest read again.
  */
 export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = LATEST_BUNDLE_PATH, migrations: chain = migrations }: SiteOptions): Site {
   const location = reader.location(latestPath);
@@ -167,7 +177,7 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
     (value) => value.ok,
   );
 
-  const pending = new Map<string, Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>>();
+  const held = new Map<string, Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>>();
   const past = async (sha: string): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable> => {
     const short = sha.slice(0, 7);
     let read: SiteRead;
@@ -195,13 +205,16 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
     },
     bundle(revision) {
       if (revision.bundle === false) return Promise.resolve(unavailable("dropped", `The Bundle at ${revision.sha.slice(0, 7)} (${revision.date}) was not kept on this site.`));
-      let read = pending.get(revision.sha);
+      let read = held.get(revision.sha);
+      // Re-inserting marks it most recently used: a Map iterates in insertion order.
+      held.delete(revision.sha);
       if (!read) {
         read = past(revision.sha);
-        pending.set(revision.sha, read);
         // A failure may be a host's hiccup; ask again next time.
-        void read.then((r) => !r.ok && pending.delete(revision.sha));
+        void read.then((r) => !r.ok && held.get(revision.sha) === read && held.delete(revision.sha));
       }
+      held.set(revision.sha, read);
+      if (held.size > PAST_BUNDLES_HELD) held.delete(held.keys().next().value!);
       return read;
     },
   };
