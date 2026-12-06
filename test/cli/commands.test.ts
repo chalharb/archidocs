@@ -36,7 +36,7 @@ describe("CLI command definitions", () => {
         archidocs diff <from> [<to>] [--format text|json|markdown]
         archidocs history build [--since <ref|date|time>]
         archidocs mcp [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>] [--check]
-        archidocs mcp --http [--host <loopback>] [--port <n>] [--allow-writes] [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>]
+        archidocs mcp --http [--host <loopback>] [--port <n>] [--allow-writes] [--public] [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>]
       "
     `);
   });

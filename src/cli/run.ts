@@ -246,6 +246,7 @@ const handlers: Handlers = {
     if (values.workspace !== undefined && values.bundle !== undefined) throw new UsageError("Give --workspace or --bundle, not both.");
     if (values.http && values.check) throw new UsageError("--check runs the stdio server; leave out --http.");
     if (!values.http && values["allow-writes"]) throw new UsageError("--allow-writes only applies with --http; over stdio a checkout already takes writes.");
+    if (!values.http && values.public) throw new UsageError("--public only applies with --http.");
     if (!values.http && (values.host !== undefined || values.port !== undefined)) throw new UsageError("--host and --port only apply with --http.");
     const port = parsePort(values.port, DEFAULT_PORT);
 
@@ -264,7 +265,7 @@ const handlers: Handlers = {
     }
     if (values.http) {
       const writesAllowed = values["allow-writes"] && source.writesAllowed;
-      const http = await serveHttp({ ...options, port, allowWrites: values["allow-writes"], ...(values.host === undefined ? {} : { host: values.host }) });
+      const http = await serveHttp({ ...options, port, allowWrites: values["allow-writes"], public: values.public, ...(values.host === undefined ? {} : { host: values.host }) });
       log(`Archidocs MCP server on ${http.url} (writes ${writesAllowed ? "allowed" : "off"})`);
       void startupLine({ version, transport: "http", source, writesAllowed }).then(log);
       return OK;
