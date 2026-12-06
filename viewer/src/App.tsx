@@ -259,12 +259,16 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   const pickView = useCallback((v: string) => go(viewPlace(v, null, structuralView(workspace.bundle, v, { lens: "own" })?.lens ?? place.lens, place)), [workspace, place]);
 
   const [saving, setSaving] = useState(false);
+  const [exportError, setExportError] = useState<string>();
   const exportPicture = useCallback(
     (what: "view" | "picks", format: ExportFormat) => {
       const shown = lensed ?? view;
       if (!shown) return;
       const drawn = what === "picks" ? pickedView(shown, place.picks) : shown;
-      void picture(workspace, drawn, direction, format).then((blob) => save(blob, fileName(place.view, format, what === "picks")));
+      setExportError(undefined);
+      picture(workspace, drawn, direction, format)
+        .then((blob) => save(blob, fileName(place.view, format, what === "picks")))
+        .catch((e: unknown) => setExportError(e instanceof Error ? e.message : String(e)));
     },
     [workspace, lensed, view, place.picks, place.view, direction],
   );
@@ -368,6 +372,11 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
           />
         )}
         {at && <AtBanner revision={at} place={place} />}
+        {exportError && (
+          <p className="arc-banner" role="alert">
+            Export failed: {exportError}
+          </p>
+        )}
         {connectFrom !== null && (
           <p className="arc-banner" role="status">
             Pick the node to connect {workspace.name(connectFrom)} to: click it, or press / to find it. Escape cancels.
