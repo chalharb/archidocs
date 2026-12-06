@@ -180,20 +180,23 @@ const POINTER_HEADING = "## Architecture model";
 
 /**
  * Writes the pointer into AGENTS.md or CLAUDE.md: replaces init's own
- * section (its heading up to the next `## ` heading) in place, so a re-run
- * follows a change of setup, or appends it when the file has none. A file
- * that names the skill outside that section is left alone. Returns whether
- * the file changed.
+ * section (a `## Architecture model` heading whose section names the skill,
+ * up to the next `## ` heading) in place, so a re-run follows a change of
+ * setup. Otherwise appends it, after any user section of the same name,
+ * unless the file names the skill elsewhere. Returns whether the file changed.
  */
 async function writePointer(path: string, pointer: string, { create }: { create: boolean }): Promise<boolean> {
   const text = existsSync(path) ? await readFile(path, "utf8") : undefined;
   const lines = text?.split("\n") ?? [];
-  const start = lines.indexOf(POINTER_HEADING);
-  const next = lines.findIndex((line, i) => i > start && line.startsWith("## "));
-  const ours = start !== -1 && lines.slice(start, next === -1 ? undefined : next).join("\n").includes(SKILL_NAME);
-  if (text === undefined || !ours) return appendOnce(path, pointer, (t) => t.includes(SKILL_NAME), { create });
+  const sectionEnd = (start: number) => {
+    const next = lines.findIndex((line, i) => i > start && line.startsWith("## "));
+    return next === -1 ? lines.length : next;
+  };
+  const start = lines.findIndex((line, i) => line === POINTER_HEADING && lines.slice(i, sectionEnd(i)).join("\n").includes(SKILL_NAME));
+  if (text === undefined || start === -1) return appendOnce(path, pointer, (t) => t.includes(SKILL_NAME), { create });
+  const next = sectionEnd(start);
   const before = lines.slice(0, start).join("\n");
-  const after = next === -1 ? "" : "\n" + lines.slice(next).join("\n");
+  const after = next === lines.length ? "" : "\n" + lines.slice(next).join("\n");
   const updated = (start === 0 ? "" : before + "\n") + pointer + after;
   if (updated === text) return false;
   await writeFile(path, updated);

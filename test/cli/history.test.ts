@@ -91,11 +91,10 @@ describe("archidocs diff", () => {
     const markdown = await archidocs(repo.repoRoot, "diff", "main~1", "main", "--format", "markdown");
     const text = await archidocs(repo.repoRoot, "diff", "main~1", "main");
 
-    for (const result of [markdown, text]) {
-      expect(result.code).toBe(0);
-      expect(result.stdout).toContain("(none)");
-      expect(result.stdout).not.toContain("undefined");
-    }
+    expect(markdown.code).toBe(0);
+    expect(markdown.stdout).toContain("| changed | Element | `shop:gw` | kind: `\"system\"` → `\"service\"`<br>type: (none) → `\"app\"`<br>technology: (none) → `null` |\n");
+    expect(text.code).toBe(0);
+    expect(text.stdout).toContain('\n    type: (none) → "app"\n    technology: (none) → null\n');
   });
 
   it("prints a Relationship it can't match as removed plus added, as markdown", async () => {
@@ -149,6 +148,7 @@ describe("archidocs diff", () => {
 
     expect(code).toBe(1);
     expect(stdout).not.toContain("removed");
+    expect(stdout).toMatch(/archidocs\/shop\/web.yaml:\d+:\d+ +error +yaml-syntax +Flow sequence/);
     expect(stderr).toBe("Not diffing: the Workspace has errors.\n");
   });
 

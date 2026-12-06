@@ -204,6 +204,35 @@ describe("archidocs init writes a stub for every skill", () => {
     expect(await read(repo, "AGENTS.md")).toBe(first);
   });
 
+  it("in CLAUDE.md too, appends after a user's own section and keeps its `###` subsection", async () => {
+    const repo = await emptyRepo();
+    const own = "# My repo\n\n## Architecture model\n\nOur own notes.\n\n### Detail\n\nMore notes.\n";
+    for (const file of ["AGENTS.md", "CLAUDE.md"]) await writeFile(join(repo, file), own);
+    await archidocs(repo, globalBin, "init");
+    for (const file of ["AGENTS.md", "CLAUDE.md"]) {
+      const text = await read(repo, file);
+      expect(text.startsWith(own), file).toBe(true);
+      expect(text.slice(own.length)).toMatch(/^\n## Architecture model\n[\s\S]*archidocs-authoring/);
+    }
+  });
+
+  it("re-run after the setup changes, updates its own section in place when it follows a user's section of the same name", async () => {
+    const repo = await emptyRepo();
+    const own = "# My repo\n\n## Architecture model\n\nOur own notes.\n";
+    for (const file of ["AGENTS.md", "CLAUDE.md"]) await writeFile(join(repo, file), own);
+    await archidocs(repo, globalBin, "init");
+    await writeFile(join(repo, "package.json"), JSON.stringify({ dependencies: { archidocs: "^1.3.0" } }));
+
+    await archidocs(repo, globalBin, "init");
+    for (const file of ["AGENTS.md", "CLAUDE.md"]) {
+      const text = await read(repo, file);
+      expect(text.startsWith(own), file).toBe(true);
+      expect(text.match(/## Architecture model/g), file).toHaveLength(2);
+      expect(text, file).toContain("`npx archidocs guide --skill authoring`");
+      expect(text, file).not.toContain("`archidocs guide --skill");
+    }
+  });
+
   it("upgrades an old single-skill install in place", async () => {
     const repo = await emptyRepo();
     await writeFile(join(repo, "AGENTS.md"), "# My repo\n\n## Architecture model\n\nThis repo's architecture is declared in the Archidocs Workspace in `archidocs/`.\nTo edit it, use the `archidocs-authoring` skill: call the `get_authoring_guide` MCP tool, or run `archidocs guide` without MCP.\n\n## Later\n\nKept.\n");

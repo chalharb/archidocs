@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatViewId, ownViewId, parseViewId, resolveView } from "../../src/core/index.ts";
+import { formatViewId, ownViewId, parseViewId, resolveView, viewFileName } from "../../src/core/index.ts";
 import { checkoutScenarioWorkspace, deploymentViewWorkspace, relationshipWorkspace, viewerWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 
@@ -19,6 +19,13 @@ describe("the View id grammar", () => {
 
   it("writes back the id it read", () => {
     for (const id of ["c1", "c2", "c2/shop:checkout", "c3/shop:cart", "deployment/prod", "shop:cart-flow"]) expect(formatViewId(parseViewId(id)!)).toBe(id);
+  });
+
+  it("names an exported file after the View id, with `-` for `/` and `_` for `:`", () => {
+    expect(viewFileName("c1")).toBe("c1");
+    expect(viewFileName("c2/shop:checkout")).toBe("c2-shop_checkout");
+    expect(viewFileName("deployment/prod")).toBe("deployment-prod");
+    expect(viewFileName("shop:cart-flow")).toBe("shop_cart-flow");
   });
 });
 

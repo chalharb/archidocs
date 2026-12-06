@@ -7,6 +7,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { build } from "vite";
+import { viewFileName } from "../src/core/index.ts";
 import { archidocs } from "../test/support/cli.ts";
 import { checkoutScenarioWorkspace, decisionsWorkspace, historyAfter, historyBefore, viewerWorkspace } from "../test/support/fixtures.ts";
 import { inWorkspace, scriptedRepo } from "../test/support/git-history.ts";
@@ -26,7 +27,7 @@ async function site(files: Files, exports: string[] = []): Promise<string> {
   };
   await run("build", "--out", "site");
   await mkdir(join(repoRoot, "site", "expected"));
-  for (const view of exports) await run("export", view, "--out", join("site", "expected", `${view.replace(/[/:]/g, "-")}.svg`));
+  for (const view of exports) await run("export", view, "--out", join("site", "expected", `${viewFileName(view)}.svg`));
   return join(repoRoot, "site");
 }
 
