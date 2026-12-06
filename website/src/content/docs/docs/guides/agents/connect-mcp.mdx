@@ -164,6 +164,165 @@ archidocs mcp --bundle https://architecture.example.com/workspace.bundle.json --
 
 Only the read tools are offered. The server re-reads the site's [Revision index](/docs/reference/glossary/#term-revision-index) and the Bundle at most once a minute, so it follows new deploys. With `--viewer-url`, results link to the same View in the published viewer.
 
+## From a Published Site, as a Hosted MCP Endpoint
+
+A Published Site can answer agents itself. The Hosted MCP Endpoint is the read-only server at `/mcp` beside the site, built from the Workspace Bundles the site holds. Teams register one URL, and there is nothing to clone or install. The live demos serve one each:
+
+- `https://big-bank.archidocs.dev/mcp`
+- `https://kitchen-sink.archidocs.dev/mcp`
+
+Register one as you would any URL (see [Over HTTP](#over-http)), for example `claude mcp add --transport http big-bank https://big-bank.archidocs.dev/mcp`. Only the read tools are offered, over every Revision the site holds.
+
+### Who can reach it
+
+The endpoint is as reachable as the site. It has no sign-in of its own, because the site already serves each Bundle as a static file, so a token on `/mcp` would protect nothing. To keep the Model private, gate the whole site at its host (Cloudflare Access, Vercel deployment protection, a proxy). That one gate covers the viewer, the Bundles and `/mcp`. Rate limits are the host's job too.
+
+Archidocs ships the endpoint as a web-standard handler, `(request: Request) => Promise<Response>`, and your host's wrapper mounts it. Build it once from the site's public URL and reuse it, so the site's Bundles stay cached across requests. It answers any path, makes no Host or Origin checks and sends no CORS headers, so the wrapper adds whatever auth, CORS or limits you want:
+
+```ts
+import { createMcpEndpoint } from "archidocs/mcp";
+
+const endpoint = createMcpEndpoint({ url: "https://architecture.example.com/" });
+
+export default async function handler(request: Request): Promise<Response> {
+  if (request.headers.get("authorization") !== `Bearer ${process.env.MCP_TOKEN}`) return new Response("Unauthorized", { status: 401 });
+  return endpoint(request);
+}
+```
+
+### A gated site
+
+The endpoint reads the site's files itself, and it can't forward a caller's credentials. With the global `fetch`, a gate in front of the site refuses those reads. So a gated site's wrapper passes a `fetch` that reads from inside the gate, such as a Worker's assets binding, a bypass token or a file read. Responses still name only the site's public `url`.
+
+Agents on a gated site send the gate's credentials with every request. Put them in the agent's MCP config, here as Cloudflare Access service-token headers:
+
+<Tabs syncKey="mcp-client">
+<TabItem label="Claude Code">
+
+```bash
+claude mcp add --scope user --transport http archidocs https://architecture.example.com/mcp \
+  --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET"
+```
+
+</TabItem>
+<TabItem label="Cursor">
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "archidocs": {
+      "url": "https://architecture.example.com/mcp",
+      "headers": {
+        "CF-Access-Client-Id": "${env:CF_ACCESS_CLIENT_ID}",
+        "CF-Access-Client-Secret": "${env:CF_ACCESS_CLIENT_SECRET}"
+      }
+    }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="VS Code / Copilot">
+
+```json title=".mcp.json"
+{
+  "mcpServers": {
+    "archidocs": {
+      "type": "http",
+      "url": "https://architecture.example.com/mcp",
+      "headers": {
+        "CF-Access-Client-Id": "${CF_ACCESS_CLIENT_ID}",
+        "CF-Access-Client-Secret": "${CF_ACCESS_CLIENT_SECRET}"
+      }
+    }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="Codex">
+
+```toml title=".codex/config.toml"
+[mcp_servers.archidocs]
+url = "https://architecture.example.com/mcp"
+env_http_headers = { "CF-Access-Client-Id" = "CF_ACCESS_CLIENT_ID", "CF-Access-Client-Secret" = "CF_ACCESS_CLIENT_SECRET" }
+```
+
+</TabItem>
+</Tabs>
+
+Keep the secrets in environment variables, not in a committed file.
+
+### Per host
+
+<Tabs syncKey="mcp-host">
+<TabItem label="Cloudflare Workers">
+
+The demo sites are a Worker that serves the site's static assets and answers `/mcp` itself. Its assets binding reads from inside the gate, so this also works behind Cloudflare Access. The request's own origin names the site, so a Preview or staging deploy describes itself.
+
+```ts title="worker.ts"
+import { createMcpEndpoint } from "archidocs/mcp";
+
+interface Env {
+  ASSETS: { fetch: typeof fetch };
+}
+
+let endpoint: ReturnType<typeof createMcpEndpoint> | undefined;
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname !== "/mcp") return env.ASSETS.fetch(request);
+    endpoint ??= createMcpEndpoint({
+      url: new URL("/", request.url).href,
+      fetch: (input, init) => env.ASSETS.fetch(new Request(input, init)),
+    });
+    return endpoint(request);
+  },
+};
+```
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "architecture",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  // run_worker_first sends only /mcp to the Worker; the assets serve everything else directly.
+  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": ["/mcp"] }
+}
+```
+
+</TabItem>
+<TabItem label="Node">
+
+For a site anyone can reach, `archidocs mcp --http --public` serves it as a Hosted MCP Endpoint from a machine you run. It needs a URL `--bundle`, offers the read tools only, and makes no Host or Origin checks. `--host` may then be beyond loopback.
+
+```bash
+archidocs mcp --http --public --host 0.0.0.0 --bundle https://architecture.example.com/
+```
+
+It reads the site with the global `fetch`, so it can't serve a gated site, and it has no auth of its own. Put a proxy in front of it for auth, CORS or limits, or wrap `createMcpEndpoint` yourself as above.
+
+</TabItem>
+<TabItem label="Serverless function">
+
+Any host that runs web-standard `Request` and `Response` handlers can mount the endpoint. This is a Vercel function, at `api/mcp.ts` and rewritten from `/mcp`:
+
+```ts title="api/mcp.ts"
+import { createMcpEndpoint } from "archidocs/mcp";
+
+const endpoint = createMcpEndpoint({ url: "https://architecture.example.com/" });
+
+export default { fetch: (request: Request) => endpoint(request) };
+```
+
+Build the endpoint at module scope, so a warm function reuses it. On a gated site, pass a `fetch` that sends the gate's bypass credentials.
+
+</TabItem>
+</Tabs>
+
+Show the URL in the viewer's "Connect an agent" flyout with `archidocs build --mcp-endpoint /mcp`, or an absolute `https:` URL when the endpoint lives elsewhere.
+
 ## Over HTTP
 
 For a coding agent that connects to a URL instead of starting a process, start the server yourself:
@@ -222,6 +381,7 @@ url = "http://127.0.0.1:3737/mcp"
 ## Related
 
 - [Agents and MCP](/docs/concepts/agents-and-mcp/)
+- [Publish to other static hosts](/docs/guides/publish/other-hosts/)
 - [`archidocs mcp` reference](/docs/reference/cli/mcp/)
 - [`get_impact`](/docs/reference/mcp/get_impact/) and the other [read tools](/docs/reference/mcp/read-tools/)
 - [Install the agent skill](/docs/guides/agents/install-skill/)
