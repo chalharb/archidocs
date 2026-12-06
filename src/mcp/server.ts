@@ -17,8 +17,8 @@ export interface ServerOptions {
   viewerUrl?: string;
   /**
    * Whether the transport lets write tools run. True by default (stdio);
-   * false over HTTP unless `--allow-writes` is passed. Writes also need a
-   * source that takes them: a Bundle never does.
+   * false over HTTP unless `--allow-writes` is passed. A Bundle source lists no
+   * write tools and no `check` at all.
    */
   allowWrites?: boolean;
   /** The archidocs version, reported to clients. */
@@ -59,8 +59,11 @@ export function createServer(options: ServerOptions): McpServer {
   registerOwnershipTools(host);
   registerAdrTools(host);
   registerHistoryTools(host);
-  registerCheckTool(host);
   registerGuideTools(host);
-  registerWriteTools(host);
+  // A Bundle can't be written or checked, so its server doesn't list those tools at all.
+  if (source.kind === "checkout") {
+    registerCheckTool(host);
+    registerWriteTools(host);
+  }
   return server;
 }

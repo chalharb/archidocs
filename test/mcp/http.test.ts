@@ -51,9 +51,9 @@ describe("archidocs mcp over Streamable HTTP", () => {
 
   it("keeps a Bundle source read-only even with writes allowed", async () => {
     const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)));
-    const { call } = await connectHttp({ source: bundleSource({ location: site.url }), allowWrites: true });
+    const { call, client } = await connectHttp({ source: bundleSource({ location: site.url }), allowWrites: true });
     expect((await call("get_workspace_info")).structuredContent).toMatchObject({ source: { kind: "bundle" }, writesAllowed: false });
-    expect((await call("check")).structuredContent).toMatchObject({ code: "read_only" });
+    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("check");
   });
 
   it("logs a failure the transport catches", async () => {
