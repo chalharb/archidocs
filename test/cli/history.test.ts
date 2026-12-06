@@ -124,6 +124,18 @@ describe("archidocs diff", () => {
     expect(toWorkingTree.changes.map((c: { after: { name: string } }) => c.after.name)).toEqual(["Storefront"]);
   });
 
+  it("refuses a working tree with errors instead of reporting its Elements removed", async () => {
+    const repo = await scriptedRepo();
+    await repo.commit("Model", "2026-01-10T12:00:00Z", inWorkspace(landscapeWorkspace));
+    await writeFile(join(repo.repoRoot, "archidocs/shop/web.yaml"), "services:\n  web:\n    name: [Web\n");
+
+    const { code, stdout, stderr } = await archidocs(join(repo.repoRoot, "archidocs"), "diff", "HEAD");
+
+    expect(code).toBe(1);
+    expect(stdout).not.toContain("removed");
+    expect(stderr).toBe("Not diffing: the Workspace has errors.\n");
+  });
+
   it("reports a point that names no commit as a usage error, naming the first Revision for a date before it", async () => {
     const repo = await scriptedRepo();
     const january = await repo.commit("Model", "2026-01-10T12:00:00Z", inWorkspace(landscapeWorkspace));

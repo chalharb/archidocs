@@ -227,6 +227,11 @@ async function main(argv: string[], io: Io): Promise<number> {
     const result = await diff(await checkoutFrom(io.cwd), toPoint === undefined ? { from: fromPoint } : { from: fromPoint, to: toPoint });
     if (result.kind === "not-in-git") throw new UsageError(NOT_IN_GIT);
     if (result.kind === "unknown-point") throw new UsageError(pointMessage(result.point, result.failure));
+    if (result.kind === "errors") {
+      io.stdout.write(formatText(result.issues, { color: useColor(io) }));
+      io.stderr.write("Not diffing: the Workspace has errors.\n");
+      return FOUND_ERRORS;
+    }
     io.stdout.write(formatDiff(result.changes, result.from, result.to, format));
     return OK;
   }
