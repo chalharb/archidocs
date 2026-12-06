@@ -29,6 +29,7 @@ name: Release
 #
 # RELEASE_TOKEN (a GitHub App token or fine-grained PAT with contents write) is required: it pushes
 # the beta version commits and the release tags past the repo's rulesets. promote.yml uses it too.
+# It is an `npm` environment secret, so only jobs in that environment, on `beta` or `main`, read it.
 # ci.yml passes it and the Cloudflare secrets in by name.
 on:
   workflow_call:

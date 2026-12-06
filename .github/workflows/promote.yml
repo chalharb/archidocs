@@ -16,6 +16,8 @@ name: Promote
 #
 # RELEASE_TOKEN (the token publish.yml uses) is required: it pushes to `beta` and `main` past their
 # rulesets, and needs workflow write too, since `main` takes every workflow change made on `beta`.
+# The job runs only from `beta`, in the `npm` environment (limited to `beta` and `main`), so a copy
+# of this file on another branch can't reach the token.
 on:
   workflow_dispatch:
 
@@ -28,7 +30,9 @@ concurrency:
 
 jobs:
   promote:
+    if: github.ref == 'refs/heads/beta'
     runs-on: ubuntu-latest
+    environment: npm
     steps:
       - name: Check for RELEASE_TOKEN
         env:
