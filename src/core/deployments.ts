@@ -28,8 +28,8 @@ export function getDeployments(bundle: Bundle, service: string, environment?: st
 
 function chain(model: ModelIndex, id: string): TargetStep[] {
   if (!model.targetById.has(id)) return [];
-  return model.ancestry(id).reverse().flatMap((x) => {
-    const t = model.targetById.get(x);
-    return t ? [{ id: x, name: t.name, kind: t.kind }] : [];
+  return model.ancestry(id).reverse().map((x) => {
+    const t = model.targetById.get(x)!;
+    return { id: x, name: t.name, kind: t.kind };
   });
 }

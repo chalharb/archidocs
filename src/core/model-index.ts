@@ -14,7 +14,6 @@ export class ModelIndex {
   /** Elements only. */
   readonly byId: Map<string, BundleElement>;
   readonly targetById: Map<string, BundleTarget>;
-  private readonly parentOf = new Map<string, string | null>();
   private readonly childElements = new Map<string, BundleElement[]>();
   private readonly childIds = new Map<string, string[]>();
 
@@ -24,7 +23,6 @@ export class ModelIndex {
     this.byId = new Map(bundle.elements.map((e) => [e.id, e]));
     this.targetById = new Map(bundle.targets.map((t) => [t.id, t]));
     const items = [...bundle.elements, ...bundle.targets];
-    for (const i of items) this.parentOf.set(i.id, i.parent);
     const push = <T>(m: Map<string, T[]>, k: string, v: T) => {
       const list = m.get(k) ?? [];
       list.push(v);
@@ -41,9 +39,10 @@ export class ModelIndex {
 
   /** The Element or Target itself, then its parent, and so on up to the top level. Unknown ids yield only themselves. */
   ancestry(id: string): string[] {
+    const byId: Map<string, { parent: string | null }> = this.byId.has(id) ? this.byId : this.targetById;
     return ancestry(id, (x) => {
-      const p = this.parentOf.get(x);
-      return p != null && this.parentOf.has(p) ? p : undefined;
+      const p = byId.get(x)?.parent;
+      return p != null && byId.has(p) ? p : undefined;
     });
   }
 

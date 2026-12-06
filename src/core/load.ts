@@ -340,7 +340,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
       const d = e.data;
       const common = {
         id: `${e.project.id}:${e.id}`,
-        // A parent `invalid-nesting` rejects is dropped, so parent links form a forest and no walk can cycle.
+        // A parent `invalid-nesting` rejects is dropped.
         parent: e.parent && parentKindOf[e.kind] === e.parent.kind ? `${e.parent.project.id}:${e.parent.id}` : null,
         name: str(d.name) ?? e.id,
         description: str(d.description),

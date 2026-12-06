@@ -44,4 +44,13 @@ describe("parent walks on a parent cycle", () => {
     for (const d of bad.deployments) expect(getDeployments(bad, d.service).length).toBeGreaterThan(0);
     for (const t of bad.teams) expect(listOwned(bad, t.id)).toBeDefined();
   });
+
+  it("an Element's ancestry stays among Elements when a Target shares its id", async () => {
+    const { bundle } = await loadWorkspace(landscapeWorkspace);
+    const copy = structuredClone(bundle);
+    const target = { id: "shop:web", name: "Web", kind: "region", parent: "outer" } as unknown as Bundle["targets"][number];
+    copy.targets.push(target, { ...target, id: "outer", parent: null });
+
+    expect(new ModelIndex(copy).ancestry("shop:cart")).toEqual(new ModelIndex(bundle).ancestry("shop:cart"));
+  });
 });

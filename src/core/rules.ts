@@ -201,7 +201,6 @@ const resolvedViews = (ws: LoadedWorkspace, bundle: Bundle): ResolvedViews => {
   const cached = resolutions.get(bundle);
   if (cached) return cached;
   const out: ResolvedViews = { saved: [], dynamic: [] };
-  // The Bundle definition each declaration became, if it made it in (the first of a repeated id).
   const bundled = new Map(bundle.views.map((v) => [`${v.id}\0${v.source.file}\0${v.source.line}`, v]));
   for (const decl of ws.views) {
     const def = bundled.get(`${decl.project.id}:${decl.id}\0${decl.file.path}\0${decl.line}`);
