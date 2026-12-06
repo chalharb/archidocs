@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { listPages, type ListableEntry } from "../src/lib/page-list.ts";
-import { repoPath } from "../src/lib/repo.ts";
+import { repoPath, VERSION as version } from "../src/lib/repo.ts";
 import { pageMarkdown } from "../src/render-markdown.ts";
 import { buildSite, type BuildResult } from "./support.ts";
 
@@ -105,9 +105,7 @@ describe("renamed pages", () => {
 });
 
 describe("every docs page's footer", () => {
-  const version = (JSON.parse(readFileSync(repoPath("package.json"), "utf8")) as { version: string }).version;
-
-  it("names the release in package.json as the one the site documents", () => {
+  it("names the latest stable release as the one the site documents", () => {
     const pages = readdirSync(file("docs"), { recursive: true, encoding: "utf8" }).filter((path) => path.endsWith("index.html"));
     expect(pages.length).toBeGreaterThan(100);
     for (const page of pages) {
