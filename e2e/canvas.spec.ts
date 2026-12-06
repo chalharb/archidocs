@@ -157,13 +157,27 @@ test.describe("edge hover", () => {
     await page.mouse.move(spot!.x, spot!.y);
 
     const hovered = page.locator(`path[data-edge-from="${from}"][data-edge-to="${to}"]`);
-    await expect(hovered).toHaveClass(/arc-lit/);
+    await expect(hovered).toHaveClass(/arc-hovered/);
     await expect(node(page, from)).toHaveAttribute("data-hover", "end");
     await expect(node(page, to)).toHaveAttribute("data-hover", "end");
-    await expect(node(page, "shop:cart")).toHaveAttribute("data-hover", "faded");
-    const others = await edges.evaluateAll((paths, id) => paths.filter((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")}` !== id).map((p) => p.getAttribute("class")), `${from}>${to}`);
-    expect(others.length).toBeGreaterThan(0);
-    for (const c of others) expect(c).toContain("arc-faded");
+    // The rest fade by one class on the canvas: the selected Cart steps back to the ground, and every other edge to the faint stroke.
+    await expect(page.locator(".arc-flow")).toHaveClass(/arc-hovering/);
+    const faint = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = "var(--ground)";
+      probe.style.color = "var(--edge-faint)";
+      document.querySelector(".arc-flow")!.append(probe);
+      const { backgroundColor, color } = getComputedStyle(probe);
+      probe.remove();
+      return { ground: backgroundColor, edge: color };
+    });
+    await expect(node(page, "shop:cart")).toHaveCSS("background-color", faint.ground);
+    // Retried: the stroke eases over 150ms.
+    await expect(async () => {
+      const others = await edges.evaluateAll((paths, id) => paths.filter((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")}` !== id).map((p) => getComputedStyle(p).stroke), `${from}>${to}`);
+      expect(others.length).toBeGreaterThan(0);
+      for (const stroke of others) expect(stroke).toBe(faint.edge);
+    }).toPass();
     // The lit edge draws over the others.
     expect(await edges.evaluateAll((paths) => paths.at(-1)?.getAttribute("data-edge-from") + ">" + paths.at(-1)?.getAttribute("data-edge-to"))).toBe(`${from}>${to}`);
 

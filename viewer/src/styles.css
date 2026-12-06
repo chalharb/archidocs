@@ -1252,7 +1252,8 @@ select.arc-tool option {
   fill: var(--ink);
 }
 
-.arc-edge.arc-faded {
+.arc-edge.arc-faded,
+:where(.arc-hovering) .arc-edge:not(.arc-hovered, .arc-edge-picked) {
   stroke: var(--edge-faint);
 }
 
@@ -1752,23 +1753,27 @@ select.arc-tool option {
   left: calc(50% - 170px);
 }
 
-/* Dimmed, never gone: what a Lens leaves out steps back to the ground and a quiet frame, and its text stays readable. */
+/* Dimmed, never gone: what a Lens leaves out, or a hovered edge doesn't join, steps back to the ground and a quiet frame, and its text stays readable. */
 .arc-box.arc-dim,
-.arc-box.arc-unchanged {
+.arc-box.arc-unchanged,
+:where(.arc-hovering) .arc-box:not(.arc-hover-end) {
   background-color: var(--ground);
   border-color: var(--line);
   color: var(--faint);
 }
 
 .arc-box.arc-dim.arc-container,
-.arc-box.arc-unchanged.arc-container {
+.arc-box.arc-unchanged.arc-container,
+:where(.arc-hovering) .arc-box.arc-container:not(.arc-hover-end) {
   background: transparent;
 }
 
 .arc-box.arc-dim .arc-sublabel,
 .arc-box.arc-dim .arc-kind-glyph,
 .arc-box.arc-unchanged .arc-sublabel,
-.arc-box.arc-unchanged .arc-kind-glyph {
+.arc-box.arc-unchanged .arc-kind-glyph,
+:where(.arc-hovering) .arc-box:not(.arc-hover-end) .arc-sublabel,
+:where(.arc-hovering) .arc-box:not(.arc-hover-end) .arc-kind-glyph {
   color: var(--faint);
 }
 
@@ -1880,7 +1885,28 @@ select.arc-tool option {
   outline: 2px solid var(--paper);
 }
 
-.arc-edge.arc-lit {
+/* While an edge is hovered, a Lens's marks step back with the rest of the boxes it doesn't join. */
+.arc-hovering .arc-box.arc-hit:not(.arc-hover-end) {
+  background-color: var(--ground);
+  border-color: var(--line);
+  border-style: solid;
+  border-width: 1.5px 1.5px 1.5px 6px;
+}
+
+.arc-hovering .arc-box.arc-hit:not(.arc-hover-end, .arc-selected) {
+  box-shadow: none;
+}
+
+.arc-hovering .arc-box.arc-hit:not(.arc-hover-end) :is(.arc-sublabel, .arc-kind-glyph) {
+  color: var(--faint);
+}
+
+.arc-hovering .arc-box:not(.arc-hover-end) :is(.arc-badge, .arc-holds) {
+  display: none;
+}
+
+.arc-edge.arc-lit,
+.arc-edge.arc-hovered {
   stroke: var(--ink);
   stroke-width: 2.5;
 }
@@ -1888,6 +1914,12 @@ select.arc-tool option {
 .arc-flow .react-flow__edge:has(.arc-lit) .react-flow__arrowhead polyline {
   stroke: var(--ink);
   fill: var(--ink);
+}
+
+/* A hovered edge lights over a Lens's: the Lens's lit edges fade with the rest. */
+.arc-hovering .arc-edge.arc-lit:not(.arc-hovered, .arc-edge-picked) {
+  stroke: var(--edge-faint);
+  stroke-width: 1.5;
 }
 
 /* Dynamic View screen: walkthrough | chart | Step detail */
