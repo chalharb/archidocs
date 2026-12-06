@@ -34,9 +34,10 @@ async function site(files: Files, exports: string[] = []): Promise<string> {
 /** The history site: three Revisions, built keeping only the latest plus tags, so the first one's Bundle is dropped. */
 async function historySite(): Promise<string> {
   const repo = await scriptedRepo();
-  await repo.commit("First model", "2026-01-10T12:00:00Z", inWorkspace(viewerWorkspace));
-  const legacy = await repo.commit("Add the Legacy shop", "2026-02-10T12:00:00Z", inWorkspace(historyBefore));
-  await repo.commit("Add Wishlist, rename Web, retire Legacy", "2026-03-10T12:00:00Z", { ...inWorkspace(historyAfter), "archidocs/shop/legacy.yaml": null });
+  const dynamicViewEveryRevision = { "archidocs/shop/flow.yaml": "views:\n  dynamic:\n    fraud-flow:\n      title: Fraud flow\n      steps:\n        - { from: fraud-check, to: payments:payments-api }\n" };
+  await repo.commit("First model", "2026-01-10T12:00:00Z", { ...inWorkspace(viewerWorkspace), ...dynamicViewEveryRevision });
+  const legacy = await repo.commit("Add the Legacy shop", "2026-02-10T12:00:00Z", { ...inWorkspace(historyBefore), ...dynamicViewEveryRevision });
+  await repo.commit("Add Wishlist, rename Web, retire Legacy", "2026-03-10T12:00:00Z", { ...inWorkspace(historyAfter), ...dynamicViewEveryRevision, "archidocs/shop/legacy.yaml": null });
   repo.git("tag", "v1", legacy);
   const { code, stdout, stderr } = await archidocs(repo.repoRoot, "build", "--out", "site", "--keep", "1");
   if (code !== 0) throw new Error(`archidocs build failed:\n${stdout}${stderr}`);
