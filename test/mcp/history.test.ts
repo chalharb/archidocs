@@ -85,6 +85,20 @@ describe("`at` on a checkout's edges", () => {
   });
 });
 
+describe("a checkout with no commits", () => {
+  it("returns history_unavailable, not an untyped error", async () => {
+    const { repoRoot } = await scriptedRepo();
+    for (const [path, text] of Object.entries(inWorkspace(validWorkspace))) {
+      await mkdir(dirname(join(repoRoot, path)), { recursive: true });
+      await writeFile(join(repoRoot, path), text!);
+    }
+    const { call } = await connectTo(checkoutSource({ root: join(repoRoot, "archidocs") }));
+    expect((await call("list_history")).structuredContent).toMatchObject({ code: "history_unavailable" });
+    expect((await call("list_teams", { at: "HEAD" })).structuredContent).toMatchObject({ code: "history_unavailable" });
+    expect((await call("list_teams", { at: "2026-01-10" })).structuredContent).toMatchObject({ code: "history_unavailable" });
+  });
+});
+
 describe("`at` and the other tools", () => {
   it("is refused by every write tool, with the Workspace left as it is", async () => {
     const { call } = await checkout();
