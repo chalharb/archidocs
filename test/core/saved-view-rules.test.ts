@@ -105,6 +105,21 @@ describe("View rules", () => {
     ]);
   });
 
+  it("bad-expand: nothing is reported for nested boxes written deepest first", async () => {
+    const issues = await issuesOf(`v:\n  title: V\n  level: c1\n  include: [checkout]\n  expand: [cart, checkout]`);
+
+    expect(issues.filter((i) => i.rule === "bad-expand")).toEqual([]);
+  });
+
+  it("bad-expand: issues point at the entries as written, in written order, whatever their depth", async () => {
+    const issues = await issuesOf(`v:\n  title: V\n  level: c1\n  include: [checkout]\n  expand:\n    - checkout-ui\n    - payments:payments`);
+
+    expect(issues).toEqual([
+      { line: 8, rule: "bad-expand", severity: "error", message: 'Can\'t expand "shop:checkout-ui": it is not in the View' },
+      { line: 9, rule: "bad-expand", severity: "error", message: 'Can\'t expand "payments:payments": it is not in the View' },
+    ]);
+  });
+
   it("empty-view: a Saved View resolves to no nodes", async () => {
     const issues = await issuesOf(`v:\n  title: V\n  level: c1\n  include: [{ tag: nothing-has-this }]`);
 

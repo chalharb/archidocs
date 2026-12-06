@@ -2,7 +2,7 @@ import type { Bundle, BundleElement, BundleRelationship } from "../../schema/bun
 import type { ModelIndex } from "../model-index.ts";
 import { resolveDeployment } from "./deployment.ts";
 import { formatViewId, parseViewId } from "./ids.ts";
-import { build } from "./model.ts";
+import { build, shallowestFirst } from "./model.ts";
 import type { ResolvedView, ViewKind, ViewSummary } from "./types.ts";
 
 /**
@@ -60,18 +60,10 @@ function landscape(model: ModelIndex, kind: ViewKind, title: string, expand: rea
   return build(model, { id: kind, kind, title }, shown, () => true);
 }
 
-/** Adds the children of each `expand`ed System or Service that is shown, repeating so a Service opens once its System has. */
+/** Adds the children of each `expand`ed System or Service that is shown, opening them in the order Saved Views do. */
 function open(model: ModelIndex, shown: Set<string>, expand: readonly string[]): void {
-  const pending = new Set(expand.filter((id) => ["system", "service"].includes(model.byId.get(id)?.kind ?? "")));
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const id of pending) {
-      if (!shown.has(id)) continue;
-      for (const child of model.children(id)) shown.add(child.id);
-      pending.delete(id);
-      grew = true;
-    }
-  }
+  const boxes = expand.filter((id) => ["system", "service"].includes(model.byId.get(id)?.kind ?? "")).map((id) => ({ id }));
+  for (const { id } of shallowestFirst(model, boxes)) if (shown.has(id)) for (const child of model.children(id)) shown.add(child.id);
 }
 
 /**

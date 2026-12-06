@@ -33,8 +33,16 @@ export function resolveStructural(bundle: Bundle, model: ModelIndex, id: string,
 /** A Structural View with no Lens, except a Saved View's own when the choice is `"own"`. */
 function unlensed(bundle: Bundle, model: ModelIndex, id: string, options: ResolveOptions, lens: LensChoice): ResolvedView | undefined {
   const saved = bundle.views.find((v) => v.id === id);
-  if (saved) return saved.kind === "structural" ? resolveSaved(bundle, model, lens === "own" ? saved : { ...saved, lens: null }).view : undefined;
+  if (saved) return saved.kind === "structural" ? resolveSaved(bundle, model, withViewerState(lens === "own" ? saved : { ...saved, lens: null }, options)).view : undefined;
   return resolveGenerated(bundle, model, id, options.expand ?? [], options.collapse ?? []);
+}
+
+export function withViewerState(def: BundleStructuralView, { expand = [], collapse = [] }: ResolveOptions): BundleStructuralView {
+  return {
+    ...def,
+    expand: [...new Set([...def.expand.filter((id) => !collapse.includes(id)), ...expand])],
+    collapse: [...new Set([...def.collapse.filter((id) => !expand.includes(id)), ...collapse])],
+  };
 }
 
 /**

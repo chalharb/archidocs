@@ -5,7 +5,7 @@ import { pathsBetween } from "../paths.ts";
 import { lifter, type Level } from "../query.ts";
 import { resolveDeployment } from "./deployment.ts";
 import { applyLens, nodesOn } from "./lens.ts";
-import { build } from "./model.ts";
+import { build, shallowestFirst } from "./model.ts";
 import type { ResolvedView, ViewKind } from "./types.ts";
 
 /** An `expand` or `collapse` entry that can't apply: its id is not a node of the View, or it has no children. */
@@ -64,8 +64,12 @@ export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStruc
   const shown = new Set([...members].filter((id) => !isExcluded(id)).map(lift));
 
   const badExpand: BadExpand[] = [];
+  const entries = {
+    expand: shallowestFirst(model, def.expand.map((id, writtenIndex) => ({ id, writtenIndex }))),
+    collapse: def.collapse.map((id, writtenIndex) => ({ id, writtenIndex })),
+  };
   for (const field of ["expand", "collapse"] as const) {
-    def[field].forEach((id, index) => {
+    entries[field].forEach(({ id, writtenIndex: index }) => {
       const children = model.children(id);
       if (!shown.has(id)) badExpand.push({ field, index, id, reason: "not-in-view" });
       else if (children.length === 0) badExpand.push({ field, index, id, reason: "no-children" });

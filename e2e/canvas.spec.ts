@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { layoutProblems } from "../test/render/geometry.ts";
-import { SITES } from "./sites.ts";
+import { PORT, SITES } from "./sites.ts";
 import { hash, node, nodeIds, open, renderedGeometry, settled } from "./support.ts";
 
 test.describe("expand and collapse", () => {
@@ -313,5 +313,28 @@ test.describe("the Key", () => {
     await open(page, "#/view/deployment/prod");
     await page.locator(".arc-key summary").click();
     await expect(page.getByRole("list", { name: "Icons" }).locator('[data-key-icon="target"]')).toHaveText("Deployment Target");
+  });
+});
+
+test.describe("a Saved View that opens a box", () => {
+  test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.decisions}` });
+
+  test("− closes it into closed=, which a reload keeps, and + opens it again", async ({ page }) => {
+    await open(page, "#/view/shop:checkout-open");
+    await expect(node(page, "shop:cart")).toHaveAttribute("data-parent", "shop:checkout");
+
+    await page.getByRole("button", { name: "Collapse Checkout" }).click();
+    await settled(page);
+    expect(hash(page)).toBe("#/view/shop:checkout-open?closed=shop:checkout");
+    await expect(node(page, "shop:cart")).toHaveCount(0);
+
+    await page.reload();
+    await settled(page);
+    await expect(node(page, "shop:cart")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Expand Checkout" }).click();
+    await settled(page);
+    expect(hash(page)).toBe("#/view/shop:checkout-open");
+    await expect(node(page, "shop:cart")).toHaveAttribute("data-parent", "shop:checkout");
   });
 });

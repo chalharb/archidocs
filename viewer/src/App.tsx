@@ -126,9 +126,9 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   /** The direction on screen: the one the viewer turned it to, else the View's own. */
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
-  /** The boxes that show a − to close them: those opened, and on the C2 Landscape every open System. */
+  /** The boxes that show a − to close them: those opened, every open System on the C2 Landscape, and every open box of a Saved View. */
   const closable = useMemo(() => {
-    const systems = (view?.nodes ?? []).filter((n) => !n.collapsed && landscapeSystem(workspace, place.view, n.id) && workspace.children(n.id).length > 0).map((n) => n.id);
+    const systems = (view?.nodes ?? []).filter((n) => !n.collapsed && closesIntoClosed(workspace, place.view, n.id) && workspace.children(n.id).length > 0).map((n) => n.id);
     return [...new Set([...place.open, ...systems])];
   }, [view, workspace, place.view, place.open]);
   if (view) resolvedFor.set(view, `${place.view}|${openKey}|${place.at ?? ""}|${place.vs ?? ""}`);
@@ -208,21 +208,24 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   /** Opens an ADR in the reader, or closes it with null; like selection, it replaces the history entry. */
   const openAdr = useCallback((adr: string | null) => go({ ...place, adr }, { replace: true }), [place]);
 
-  /** Closes boxes and everything opened inside them; on the C2 Landscape a System closes into `closed`. */
+  /** Closes boxes and everything opened inside them; a box the View itself opens (a System on the C2 Landscape, or one a Saved View expands) closes into `closed`. */
   const collapse = useCallback(
     (ids: string[]) => {
       const closing = (other: string) => ids.some((id) => other === id || workspace.ancestors(other).includes(id));
       const selectedHidden = place.selected !== null && workspace.ancestors(place.selected).some((a) => ids.includes(a));
-      const systems = ids.filter((id) => landscapeSystem(workspace, place.view, id) && !place.closed.includes(id));
-      go({ ...place, open: place.open.filter((o) => !closing(o)), closed: [...place.closed, ...systems], selected: selectedHidden ? null : place.selected });
+      const open = place.open.filter((o) => !closing(o));
+      // A Saved View's box is the View's own to open only if it is still drawn open once the viewer's `open` no longer opens it.
+      const stillOpen = workspace.bundle.views.some((v) => v.id === place.view) ? new Set(structuralView(workspace.bundle, place.view, { expand: open, collapse: place.closed, lens: "none" })?.nodes.filter((n) => !n.collapsed).map((n) => n.id)) : undefined;
+      const systems = ids.filter((id) => (landscapeSystem(workspace, place.view, id) || stillOpen?.has(id)) && !place.closed.includes(id));
+      go({ ...place, open, closed: [...place.closed, ...systems], selected: selectedHidden ? null : place.selected });
     },
     [place, workspace],
   );
 
-  /** Opens a box, or closes it with everything opened inside it; on the C2 Landscape a System opens and closes through `closed`. */
+  /** Opens a box, or closes it with everything opened inside it; a box in `closed` opens by leaving it. */
   const toggle = useCallback(
     (id: string, open: boolean) => {
-      if (open) return go(landscapeSystem(workspace, place.view, id) ? { ...place, closed: place.closed.filter((c) => c !== id) } : { ...place, open: [...place.open, id] });
+      if (open) return go(landscapeSystem(workspace, place.view, id) || place.closed.includes(id) ? { ...place, closed: place.closed.filter((c) => c !== id) } : { ...place, open: [...place.open, id] });
       collapse([id]);
     },
     [place, workspace, collapse],
@@ -463,6 +466,9 @@ function opening(workspace: Workspace, place: Place, id: string): Pick<Place, "o
 
 /** Whether a box is a System on the C2 Landscape, which opens it unless it is in `closed`. */
 const landscapeSystem = (workspace: Workspace, view: string, id: string) => view === "c2" && workspace.byId.get(id)?.kind === "system";
+
+/** Whether a box the View draws open closes through `closed`: a System on the C2 Landscape, or any box of a Saved View. */
+const closesIntoClosed = (workspace: Workspace, view: string, id: string) => landscapeSystem(workspace, view, id) || workspace.bundle.views.some((v) => v.id === view);
 
 function Message({ title, children }: { title: string; children?: React.ReactNode }) {
   return (

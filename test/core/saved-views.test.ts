@@ -292,6 +292,24 @@ describe("expand and collapse", () => {
     ]);
     expect(view?.nodes.find((n) => n.id === "payments:payments")?.collapsed).toBe(true);
   });
+
+  it("expand opens nested boxes whatever order they are written in", async () => {
+    const written = async (expand: string) => (await resolved(`v:\n  title: V\n  level: c1\n  include: [checkout]\n  expand: ${expand}`)).view;
+
+    const shallowFirst = nodeIds(await written("[checkout, cart]"));
+    expect(shallowFirst).toContain("shop:cart");
+    expect(shallowFirst!.length).toBeGreaterThan(4);
+    expect(nodeIds(await written("[cart, checkout]"))).toEqual(shallowFirst);
+  });
+
+  it("the viewer's expand opens a box the View collapses, and its collapse closes one the View opens", async () => {
+    const { bundle } = await resolved(`v:\n  title: Services\n  level: c2\n  collapse: [payments:payments]`);
+    const nodes = (options: Parameters<typeof structuralView>[2]) => nodeIds(structuralView(bundle, "shop:v", options));
+
+    expect(nodes({})).not.toContain("payments:payments-api");
+    expect(nodes({ expand: ["payments:payments"] })).toContain("payments:payments-api");
+    expect(nodes({ collapse: ["shop:checkout"] })).not.toContain("shop:cart");
+  });
 });
 
 describe("the Lens", () => {

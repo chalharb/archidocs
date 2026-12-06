@@ -45,7 +45,7 @@ const POINT = POINT_GRAMMAR.charAt(0).toUpperCase() + POINT_GRAMMAR.slice(1);
 
 export const URL_PARAMETERS = [
   { name: "open", values: "Element ids, separated by commas", does: "Opens these boxes to show what is inside them, in the order they were opened." },
-  { name: "closed", values: "System ids, separated by commas", does: "Closes these Systems on the C2 Landscape, which opens every other System. Read on no other View." },
+  { name: "closed", values: "Element ids, separated by commas", does: "Closes these boxes: Systems on the C2 Landscape, which opens every other System, or boxes a Saved View opens with `expand`. Read on no other View." },
   { name: "sel", values: "An Element id", does: "Selects this node and shows it in the Element panel." },
   { name: "rel", values: "Two node ids, separated by a comma", does: "Selects the edge from the first node to the second and shows its Relationships in the Relationship panel. Read only without `sel`." },
   { name: "dir", values: oneOf(directions), does: "Lays the View out in this direction. Left out, the View's own direction." },
@@ -71,7 +71,7 @@ export const isPlaceHash = (hash: string): boolean => hash.startsWith(VIEW_ROUTE
 
 /**
  * Everything on screen, as the URL holds it: the View, its open boxes (in the
- * order they were opened) and, on the C2 Landscape, its closed Systems, the selected node, the direction (null for the
+ * order they were opened) and, on the C2 Landscape or a Saved View, its closed boxes, the selected node, the direction (null for the
  * View's default), the Lens and the picked nodes; on a Dynamic View also the
  * selected Step, the Sequence | Graph mode and whether brokers are shown;
  * and the ADR open in the reader.
@@ -79,7 +79,7 @@ export const isPlaceHash = (hash: string): boolean => hash.startsWith(VIEW_ROUTE
 export interface Place {
   view: string;
   open: string[];
-  /** Systems closed on the C2 Landscape, which opens every other System; read on no other View. */
+  /** Boxes closed on the C2 Landscape (which opens every other System) or on a Saved View (which opens some with `expand`); read on no other View. */
   closed: string[];
   selected: string | null;
   /** The selected edge, by its two nodes; never set with `selected`. */

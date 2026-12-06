@@ -3,6 +3,9 @@ import type { ModelIndex } from "../model-index.ts";
 import { cmp } from "../query.ts";
 import type { ResolvedView, ViewEdge } from "./types.ts";
 
+/** The order Saved and Generated Views open boxes in: shallowest first, so a Service opens once its System has, whatever order they are written in. */
+export const shallowestFirst = <T extends { id: string }>(model: ModelIndex, boxes: readonly T[]): T[] => [...boxes].sort((a, b) => model.ancestry(a.id).length - model.ancestry(b.id).length);
+
 /**
  * Builds a View from the set of Elements it shows: each Relationship's ends
  * are lifted to their nearest shown ancestor-or-self, and the Relationships
