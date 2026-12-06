@@ -66,7 +66,9 @@ Start the subagent brief with the worktree's absolute path and "call `EnterWorkt
 
 Every code-writing subagent brief starts with: "Read `.agents/skills/ponytail/SKILL.md` and work in its full mode." SessionStart hooks don't reach subagents, so the brief is the only way the style arrives. Implementers drive `/tdd`.
 
-Subagents stop any dev, preview, or Playwright server they started before reporting, so `git worktree remove` doesn't trip on caches.
+Before writing a helper, search for an existing one (`nodeFileSystem().writeFile` already writes atomically). When a change alters user-visible output (filenames, CLI text), grep `e2e/` and `website/` for the old output and update those expectations in the same change.
+
+Report exactly once, after every command you started has finished. Subagents stop any dev, preview, or Playwright server and any watcher they started before reporting, so `git worktree remove` doesn't trip on caches.
 
 ### Review gate
 
