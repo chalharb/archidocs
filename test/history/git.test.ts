@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { firstParentCommitsTouching } from "../../src/history/git.ts";
+import { join } from "node:path";
+import { firstParentCommitsTouching, gitFileSystem } from "../../src/history/git.ts";
 import { scriptedRepo } from "../support/git-history.ts";
 
 describe("firstParentCommitsTouching", () => {
@@ -28,5 +29,20 @@ describe("firstParentCommitsTouching", () => {
     const subjects = async (path: string) => (await firstParentCommitsTouching(repo.repoRoot, "main", path)).map((c) => c.subject);
     expect(await subjects("my ws/[a]")).toEqual(["Remove", "Add"]);
     expect(await subjects("my ws/*")).toEqual([]);
+  });
+});
+
+describe("gitFileSystem", () => {
+  it("lists only the Workspace folder at the commit, so no file outside it is read", async () => {
+    const repo = await scriptedRepo();
+    const sha = await repo.commit("Base", "2026-01-01T12:00:00Z", { "my ws/a.yaml": "a: 1\n", "my ws/sub/b.yaml": "b: 1\n", "my wsx/c.yaml": "c: 1\n", "src/x.ts": "1\n" });
+    const fs = await gitFileSystem(repo.repoRoot, sha, "my ws");
+    const at = (rel: string) => join(repo.repoRoot, rel);
+
+    expect(await fs.readDir(repo.repoRoot)).toEqual([{ name: "my ws", isDirectory: true }]);
+    expect(await fs.readDir(at("my ws"))).toEqual([{ name: "a.yaml", isDirectory: false }, { name: "sub", isDirectory: true }]);
+    expect(await fs.readFile(at("my ws/sub/b.yaml"))).toBe("b: 1\n");
+    expect(await fs.exists(at("src/x.ts"))).toBe(false);
+    await expect(fs.readFile(at("my wsx/c.yaml"))).rejects.toMatchObject({ code: "ENOENT" });
   });
 });
