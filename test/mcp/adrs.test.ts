@@ -181,9 +181,8 @@ Chosen option: "{title of option 1}", because {justification}.
   });
 
   it("dates a new ADR by the local day, not the UTC day", async () => {
-    // Each instant is 23:30 and 00:30 UTC. In any zone with a non-zero offset,
-    // one of them falls on a different local day from its UTC day. Under UTC
-    // both pass, so this proves the fix only where the runner's zone is not UTC.
+    // vitest.config.ts pins TZ to Pacific/Auckland (UTC+13 in November), so both
+    // instants fall on 2026-11-28 locally while 23:30Z is still 11-27 in UTC.
     const { call, read } = await setup();
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
@@ -193,7 +192,7 @@ Chosen option: "{title of option 1}", because {justification}.
       ] as const) {
         vi.setSystemTime(new Date(instant));
         await call("propose_adr", { project: "shop", title, body: "Text.\n" });
-        expect(await read(path)).toContain(`date: ${localDay(new Date(instant))}\n`);
+        expect(await read(path)).toContain("date: 2026-11-28\n");
       }
     } finally {
       vi.useRealTimers();
