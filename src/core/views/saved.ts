@@ -64,8 +64,14 @@ export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStruc
   const shown = new Set([...members].filter((id) => !isExcluded(id)).map(lift));
 
   const badExpand: BadExpand[] = [];
+  // Shallowest first, so a Service opens once its System has whatever order they are written in; `index` stays the written one.
+  const depth = (id: string) => model.ancestry(id).length;
+  const entries = {
+    expand: def.expand.map((id, index) => ({ id, index })).sort((a, b) => depth(a.id) - depth(b.id)),
+    collapse: def.collapse.map((id, index) => ({ id, index })),
+  };
   for (const field of ["expand", "collapse"] as const) {
-    def[field].forEach((id, index) => {
+    entries[field].forEach(({ id, index }) => {
       const children = model.children(id);
       if (!shown.has(id)) badExpand.push({ field, index, id, reason: "not-in-view" });
       else if (children.length === 0) badExpand.push({ field, index, id, reason: "no-children" });

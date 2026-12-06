@@ -105,6 +105,12 @@ describe("View rules", () => {
     ]);
   });
 
+  it("bad-expand: nothing is reported for nested boxes written deepest first", async () => {
+    const issues = await issuesOf(`v:\n  title: V\n  level: c1\n  include: [checkout]\n  expand: [cart, checkout]`);
+
+    expect(issues.filter((i) => i.rule === "bad-expand")).toEqual([]);
+  });
+
   it("empty-view: a Saved View resolves to no nodes", async () => {
     const issues = await issuesOf(`v:\n  title: V\n  level: c1\n  include: [{ tag: nothing-has-this }]`);
 
