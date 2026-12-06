@@ -1,9 +1,9 @@
 import { describeLens, instancesChip, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleElement, BundleLens } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
-import { chipWidth, type Layout, type LaidOutNode } from "./layout.ts";
+import { chipWidth, NAME_LINE, namesTwoLines, type Layout, type LaidOutNode } from "./layout.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
-import { cut, fmt, text, textWidth } from "./text.ts";
+import { cut, fmt, text, textWidth, wrap } from "./text.ts";
 import { flatten, PALETTES, targetStep, type Palette, type Theme } from "./tokens.ts";
 
 /** Where a picture comes from, for its source line: the Workspace's name, the commit and its date (both null before the first commit). */
@@ -186,6 +186,10 @@ function drawNode(c: Palette, n: ViewNode, box: LaidOutNode, element: BundleElem
   const chipRoom = chip === undefined ? 0 : chipWidth(chip) + 8;
   const left = x + EDGE + (n.kind === "person" ? 12 : 8);
   const right = n.kind === "person" ? x + w - 16 : x + w - 10;
+  const room = right - left - tileWidth - chipRoom;
+  const [first, rest] = namesTwoLines(n) ? wrap(n.name, 13, room, 700) : [cut(n.name, 13, room, 700), ""];
+  const shift = rest ? NAME_LINE : 0;
+  const mid = y + (h - shift) / 2;
   return [
     `<g>`,
     ...(chip === undefined ? [] : stack(l, x, y, w, h)),
@@ -196,8 +200,9 @@ function drawNode(c: Palette, n: ViewNode, box: LaidOutNode, element: BundleElem
     `<path d="${d}" fill="none" stroke="${l.frame}" stroke-width="${frameWidth}"${dash}/>`,
     ...(l.double ? [`<path d="${shape(x + 3, y + 3, w - 6, h - 6, [0, 0, type === "datastore" ? 9 : 0, type === "datastore" ? 9 : 0])}" fill="none" stroke="${l.frame}" stroke-width="${FRAME}"/>`] : []),
     `<rect x="${fmt(x - 1)}" y="${fmt(y - 1)}" width="${EDGE + 1}" height="${fmt(h + 2)}" fill="${l.edge}" clip-path="url(#${clip})"/>`,
-    text(left, y + h / 2 - 4, cut(n.name, 13, right - left - tileWidth - chipRoom, 700), { size: 13, fill: l.name, weight: 700 }),
-    text(left, y + h / 2 + 13, cut(subLabel(n, element), 11, right - left), { size: 11, fill: l.sub }),
+    text(left, mid - 4, first, { size: 13, fill: l.name, weight: 700 }),
+    ...(rest ? [text(left, mid - 4 + NAME_LINE, cut(rest, 13, room, 700), { size: 13, fill: l.name, weight: 700 })] : []),
+    text(left, mid + 13 + shift, cut(subLabel(n, element), 11, right - left), { size: 11, fill: l.sub }),
     ...(team ? [codeTile(c, team, right, y + 8)] : []),
     ...(chip === undefined ? [] : [countChip(c, l, chip, right - tileWidth, y + 8)]),
     ...badge(c, n, box),
