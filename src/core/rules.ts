@@ -11,6 +11,7 @@ import type { AdrDecl } from "./model.ts";
 import { AdrFrontmatter } from "../schema/adr.ts";
 import { checkSchema } from "./schema-check.ts";
 import { qualifyAdr } from "./adr.ts";
+import { adrOwners } from "./adrs.ts";
 
 /** The part of the Model a rule is about, in the order the docs list them. Every rule is in exactly one. */
 export const ruleAreas = ["workspace", "elements", "relationships", "deployments", "views", "decisions"] as const;
@@ -245,20 +246,9 @@ const deciding = (adrs: Files): Files =>
     Object.fromEntries(Object.entries(adrs).map(([name, text]) => [`shop/adr/${name}`, text])),
   );
 
-/** ADRs in a usable Project with an `NNNN` number, by qualified id (the first file of each number). */
-const numberedAdrs = (ws: LoadedWorkspace) => {
-  const byId = new Map<string, AdrDecl>();
-  for (const a of ws.adrs) {
-    if (a.project.id === undefined || a.project.duplicateOf || a.number === undefined) continue;
-    const id = `${a.project.id}:${a.number}`;
-    if (!byId.has(id)) byId.set(id, a);
-  }
-  return byId;
-};
-
 /** Each well-formed `supersedes` entry of a numbered ADR, qualified, with the ADR it names if any. */
 const supersedesEntries = (ws: LoadedWorkspace) => {
-  const adrs = numberedAdrs(ws);
+  const adrs = adrOwners(ws);
   return [...adrs].flatMap(([id, a]) =>
     asList(a.data.supersedes).flatMap((ref, i) => {
       const to = qualifyAdr(ref, a.project);
@@ -1138,7 +1128,7 @@ export const rules: RuleDefinition[] = [
       passing: deciding({ "0001-use-kafka.md": adrText("status: accepted\ndate: 2026-03-01"), "0002-use-redis.md": adrText("status: proposed\ndate: 2026-03-02", "Use Redis for carts") }),
     },
     check: (ws) => {
-      const first = numberedAdrs(ws);
+      const first = adrOwners(ws);
       return ws.adrs.flatMap((a) => {
         const earlier = a.number === undefined || a.project.id === undefined ? undefined : first.get(`${a.project.id}:${a.number}`);
         return earlier && earlier !== a ? [{ file: a.path, line: 1, message: `ADR number ${a.number!} is already used in Project "${a.project.id!}" by ${earlier.path}` }] : [];
@@ -1262,9 +1252,9 @@ export const rules: RuleDefinition[] = [
       const entries = supersedesEntries(ws);
       return bundle.adrs
         .filter((a) => a.supersededBy.length > 1)
-        .map((a) => {
-          const last = entries.filter((e) => e.to === a.id && a.supersededBy.includes(e.id)).sort((x, y) => (x.adr.path < y.adr.path ? 1 : -1))[0]!;
-          return atAdr(last.adr, ["supersedes", last.index], `${a.id} is superseded by more than one accepted ADR: ${a.supersededBy.join(", ")}`);
+        .flatMap((a) => {
+          const last = entries.filter((e) => e.to === a.id && a.supersededBy.includes(e.id)).sort((x, y) => (x.adr.path < y.adr.path ? 1 : -1))[0];
+          return last ? [atAdr(last.adr, ["supersedes", last.index], `${a.id} is superseded by more than one accepted ADR: ${a.supersededBy.join(", ")}`)] : [];
         });
     },
   },
