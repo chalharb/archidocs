@@ -10,6 +10,10 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # Preset 10 needs conventional-changelog-writer@9 (#324): lift once @semantic-release/release-notes-generator depends on it.
+      - dependency-name: "conventional-changelog-conventionalcommits"
+        update-types: ["version-update:semver-major"]
     groups:
       dev-dependencies:
         dependency-type: "development"
