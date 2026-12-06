@@ -245,6 +245,26 @@ services:
 });
 
 describe("every write", () => {
+  const duplicated: Files = {
+    ...commented,
+    "shop/a.yaml": "services:\n  x:\n    name: X\n  dup:\n    name: Dup\n",
+    "shop/b.yaml": "services:\n  dup:\n    name: Dup again\n",
+  };
+
+  it("lets an edit through that moves an existing duplicate-id error", async () => {
+    const { call, read } = await setup(duplicated);
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "x", fields: { description: "One", technology: "Go" } });
+    expect(result.isError).toBeFalsy();
+    expect(await read("shop/a.yaml")).toContain("technology: Go");
+  });
+
+  it("still refuses a write that adds a new error, naming only that error", async () => {
+    const { call } = await setup(duplicated);
+    const bad = await call("upsert_element", { project: "shop", kind: "service", id: "x", fields: { owner: "no-such-team" } });
+    expect(bad.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "unknown-team" }] });
+    expect((bad.structuredContent as { issues: unknown[] }).issues).toHaveLength(1);
+  });
+
   it("refuses a write that would introduce an error, leaving the files unchanged and returning the issues", async () => {
     const { call, read } = await setup();
     const before = await read("shop/systems.yaml");
@@ -272,6 +292,25 @@ describe("every write", () => {
     expect(result.structuredContent!.diff).toContain("-        technology: Go\n+        technology: Rust\n");
     expect(text(result)).toContain("would be updated");
     expect(await read("shop/systems.yaml")).toBe(before);
+  });
+
+  it("returns the hunk for a dry run on an 11,000-line file", async () => {
+    const description = Array.from({ length: 7 }, (_, i) => `      Line ${i}.\n`).join("");
+    const services = Array.from({ length: 1000 }, (_, i) => `  bulk-${i}:\n    name: Bulk ${i}\n    description: |\n${description}    technology: Go\n`).join("");
+    const { call } = await setup({ ...commented, "shop/bulk.yaml": `services:\n${services}` });
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "bulk-500", fields: { technology: "Rust" }, dry_run: true });
+    expect(result.structuredContent!.diff).toBe(`--- a/archidocs/shop/bulk.yaml
++++ b/archidocs/shop/bulk.yaml
+@@ -5509,7 +5509,7 @@
+       Line 4.
+       Line 5.
+       Line 6.
+-    technology: Go
++    technology: Rust
+   bulk-501:
+     name: Bulk 501
+     description: |
+`);
   });
 
   it("runs overlapping writes one at a time, so neither undoes the other", async () => {
@@ -484,6 +523,18 @@ describe("writes and git", () => {
     const git = (...args: string[]) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
     expect(git("rev-parse", "HEAD")).toBe(commit);
     expect(git("status", "--porcelain")).toBe("?? archidocs/shop/model.yaml");
+  });
+});
+
+describe("a YAML syntax error in a file the write touches", () => {
+  it("returns validation_failed with the file and line, and writes nothing", async () => {
+    const { call, root } = await connect(validWorkspace);
+    const broken = "services:\n  cart:\n    name: [oops\n";
+    await writeFile(join(root, "shop/model.yaml"), broken);
+    const result = await call("upsert_element", { project: "shop", kind: "person", id: "shopper", fields: { name: "Shopper" } });
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({ code: "validation_failed", message: expect.stringMatching(/archidocs\/shop\/model\.yaml:\d+ is not valid YAML/) });
+    expect(await readFile(join(root, "shop/model.yaml"), "utf8")).toBe(broken);
   });
 });
 

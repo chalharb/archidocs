@@ -18,6 +18,21 @@ export function cut(s: string, size: number, max: number, weight: FontWeight = 4
   return chars.join("").trimEnd() + "…";
 }
 
+/** A name's first line, as many whole words as fit in `max` (or as many characters, for one long word), and the rest. */
+export function wrap(s: string, size: number, max: number, weight: FontWeight = 400): [string, string] {
+  if (textWidth(s, size, weight) <= max) return [s, ""];
+  const words = s.split(" ");
+  let n = words.length;
+  while (n > 1 && textWidth(words.slice(0, n).join(" "), size, weight) > max) n--;
+  if (n === 1) {
+    const chars = [...s];
+    let k = chars.length;
+    while (k > 1 && textWidth(chars.slice(0, k).join(""), size, weight) > max) k--;
+    return [chars.slice(0, k).join(""), chars.slice(k).join("").trimStart()];
+  }
+  return [words.slice(0, n).join(" "), words.slice(n).join(" ")];
+}
+
 /** One `<text>` element. */
 export function text(x: number, y: number, s: string, { size, fill, anchor, weight = 400 }: { size: number; fill: string; anchor?: "end" | "middle"; weight?: FontWeight }): string {
   return `<text x="${fmt(x)}" y="${fmt(y)}" font-size="${size}"${weight === 400 ? "" : ` font-weight="${weight}"`} fill="${fill}"${anchor ? ` text-anchor="${anchor}"` : ""}>${escape(s)}</text>`;
