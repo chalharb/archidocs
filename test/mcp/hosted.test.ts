@@ -2,6 +2,7 @@ import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, onTestFinished } from "vitest";
+import worker from "../../examples/mcp-worker.ts";
 import { createMcpEndpoint } from "../../src/mcp/hosted.ts";
 import { INDEX_PATH, pastBundlePath, serializeIndex } from "../../src/revisions/index.ts";
 import { bundleText, serveBundleSite } from "../support/bundle-site.ts";
@@ -36,10 +37,10 @@ async function twoRevisions() {
 }
 
 /** An MCP client whose transport calls `handler` directly with a plain `Request`, as a platform hands one over: its signal never aborts. */
-async function connectHandler(handler: (request: Request) => Promise<Response>) {
+async function connectHandler(handler: (request: Request) => Promise<Response>, url = "https://arch.example.com/mcp") {
   const client = new Client({ name: "archidocs-test", version: "0.0.0" });
   const fetch = (url: string | URL, init?: RequestInit) => handler(new Request(url, { ...init, signal: null }));
-  await client.connect(new StreamableHTTPClientTransport(new URL("https://arch.example.com/mcp"), { fetch }));
+  await client.connect(new StreamableHTTPClientTransport(new URL(url), { fetch }));
   onTestFinished(() => client.close());
   return { client, ...tools(client) };
 }
@@ -138,5 +139,16 @@ describe("the Hosted MCP Endpoint", () => {
     for (let i = 0; i < 300; i++) await client.listTools();
     // A retained server is about 0.4 MB, so 300 of them would add over 100 MB.
     expect(heapMb() - before).toBeLessThan(30);
+  });
+});
+
+describe("the demo sites' Worker", () => {
+  it("names each request's own origin, though one isolate serves several", async () => {
+    const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A));
+    const env = { ASSETS: { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(new URL(new URL(new Request(input, init).url).pathname.slice(1), site.url), init) } };
+    for (const origin of ["https://demo.example.com", "https://demo.preview.workers.dev"]) {
+      const { call } = await connectHandler((request) => worker.fetch(request, env), `${origin}/mcp`);
+      expect((await call("get_workspace_info")).structuredContent).toMatchObject({ source: { location: `${origin}/workspace.bundle.json` } });
+    }
   });
 });
