@@ -87,7 +87,7 @@ Create `.mcp.json` at the repo root:
 }
 ```
 
-Claude Code reads the same file. Run **MCP: List Servers** from the Command Palette to start the server and see its state.
+Claude Code reads the same file. Run **MCP: List Servers** from the Command Palette to start the server and see its state. VS Code also reads `.vscode/mcp.json`, whose top-level key is `servers`, not `mcpServers`, and which reads environment variables as `${env:NAME}`; new setups use `.mcp.json`.
 
 </TabItem>
 <TabItem label="Codex">
@@ -295,7 +295,7 @@ export default {
 </TabItem>
 <TabItem label="Node">
 
-For a site anyone can reach, `archidocs mcp --http --public` serves it as a Hosted MCP Endpoint from a machine you run. It needs a URL `--bundle`, offers the read tools only, and makes no Host or Origin checks. `--host` may then be beyond loopback.
+For a site anyone can reach, `archidocs mcp --http --public` serves it as a Hosted MCP Endpoint from a machine you run. It needs a URL `--bundle`, offers the read tools only (it refuses `--allow-writes`), and makes no Host or Origin checks. `--viewer-url` works as it does locally. `--host` may then be beyond loopback.
 
 ```bash
 archidocs mcp --http --public --host 0.0.0.0 --bundle https://architecture.example.com/
@@ -314,6 +314,12 @@ import { createMcpEndpoint } from "archidocs/mcp";
 const endpoint = createMcpEndpoint({ url: "https://architecture.example.com/" });
 
 export default { fetch: (request: Request) => endpoint(request) };
+```
+
+```json title="vercel.json"
+{
+  "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }]
+}
 ```
 
 Build the endpoint at module scope, so a warm function reuses it. On a gated site, pass a `fetch` that sends the gate's bypass credentials.
