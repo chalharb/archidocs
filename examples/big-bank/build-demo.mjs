@@ -90,6 +90,6 @@ for (const stage of stages) {
 run("git", ["tag", "v1.0", "HEAD~1"]);
 
 rmSync(out, { recursive: true, force: true });
-run(process.execPath, [cli, "build", "--out", out]);
+run(process.execPath, [cli, "build", "--out", out, "--mcp-endpoint", "/mcp"]);
 rmSync(repo, { recursive: true, force: true });
 process.stdout.write(`Built the Big Bank demo site in ${out}\n`);

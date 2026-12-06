@@ -1,4 +1,4 @@
-// The kitchen-sink demo site: a static-assets-only Worker on Cloudflare.
+// The kitchen-sink demo site: a Worker on Cloudflare: its static assets, plus the Hosted MCP Endpoint at /mcp (../mcp-worker.ts).
 // Build it first from the repo root with `pnpm demo:kitchen-sink`, which writes ./site.
 // .github/workflows/sites.yml deploys each PR to a Preview and the beta branch to beta.kitchen-sink.archidocs.dev
 // (`--env staging`); .github/workflows/publish.yml deploys production on every push to main that passes CI.
@@ -6,8 +6,12 @@
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "archidocs-kitchen-sink",
   "compatibility_date": "2026-11-01",
+  "main": "../mcp-worker.ts",
+  // `run_worker_first` makes only /mcp reach the Worker; every other path is served from the assets directly.
   "assets": {
-    "directory": "./site"
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": ["/mcp"]
   },
   "routes": [{ "pattern": "kitchen-sink.archidocs.dev", "custom_domain": true }],
   // Production is served only on the custom domain; Previews get workers.dev URLs.
@@ -28,7 +32,9 @@
     "staging": {
       "name": "archidocs-kitchen-sink-staging",
       "assets": {
-        "directory": "./site"
+        "directory": "./site",
+        "binding": "ASSETS",
+        "run_worker_first": ["/mcp"]
       },
       "routes": [{ "pattern": "beta.kitchen-sink.archidocs.dev", "custom_domain": true }],
       "workers_dev": false,
