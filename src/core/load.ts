@@ -4,7 +4,7 @@ import { DynamicView, Instances, ProjectFile, StructuralView, WorkspaceFile, typ
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
-import { ruleContext, rules } from "./rules/index.ts";
+import { issueMessage, ruleContext, rules } from "./rules/index.ts";
 import { byPosition, cmp } from "./sort.ts";
 import { checkSchema } from "./schema-check.ts";
 import { bundleAdrs } from "./adrs.ts";
@@ -115,8 +115,18 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const bundle = toBundle(ws, options);
   const ctx = ruleContext(ws, bundle);
   const issues = rules
-    .flatMap((rule) => rule.check(ctx).map(({ file, line, column, message }) => ({ file, line, ...(column === undefined ? {} : { column }), rule: rule.id, severity: rule.severity, message })))
-    .sort((a, b) => cmp(a.file, b.file) || a.line - b.line || cmp(a.rule, b.rule) || (a.column ?? 0) - (b.column ?? 0) || cmp(a.message, b.message));
+    .flatMap((rule) =>
+      rule.check(ctx).map(({ file, line, column, message, duplicateOf }) => ({
+        file,
+        line,
+        ...(column === undefined ? {} : { column }),
+        rule: rule.id,
+        severity: rule.severity,
+        message,
+        ...(duplicateOf ? { duplicateOf } : {}),
+      })),
+    )
+    .sort((a, b) => cmp(a.file, b.file) || a.line - b.line || cmp(a.rule, b.rule) || (a.column ?? 0) - (b.column ?? 0) || cmp(issueMessage(a), issueMessage(b)));
 
   return { bundle, issues, workspace: ws, repoRoot };
 }

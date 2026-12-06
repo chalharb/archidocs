@@ -1,4 +1,4 @@
-import { ruleDocsUrl, withDocs, type Issue } from "../core/index.ts";
+import { issueMessage, ruleDocsUrl, withDocs, type Issue } from "../core/index.ts";
 
 export const formats = ["text", "json", "github"] as const;
 export type Format = (typeof formats)[number];
@@ -42,7 +42,7 @@ export function formatText(issues: Issue[], { color = false }: FormatOptions = {
     lastFile = i.file;
     const where = `${i.file}:${i.line}${i.column === undefined ? "" : `:${i.column}`}`;
     const severity = i.severity === "error" ? red(i.severity) : yellow(i.severity);
-    lines.push(`${where}  ${severity}  ${dim(i.rule)}  ${i.message}`);
+    lines.push(`${where}  ${severity}  ${dim(i.rule)}  ${issueMessage(i)}`);
   }
   const { errors, warnings } = summarize(issues);
   if (lines.length > 0) lines.push("");
@@ -68,7 +68,7 @@ function formatGithub(issues: Issue[]): string {
       const props = [`file=${escapeProperty(i.file)}`, `line=${i.line}`];
       if (i.column !== undefined) props.push(`col=${i.column}`);
       props.push(`title=${escapeProperty(i.rule)}`);
-      return `::${i.severity} ${props.join(",")}::${escapeData(`${i.message} See ${ruleDocsUrl(i.rule)}`)}\n`;
+      return `::${i.severity} ${props.join(",")}::${escapeData(`${issueMessage(i)} See ${ruleDocsUrl(i.rule)}`)}\n`;
     })
     .join("");
 }

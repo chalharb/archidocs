@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { findPaths, getImpact } from "../core/index.ts";
-import { withDocs } from "../core/rules/index.ts";
+import { issueMessage, withDocs } from "../core/rules/index.ts";
 import { BundleRelationship } from "../schema/bundle.ts";
 import { count, label, relationshipLabel, issueCounts } from "./format.ts";
 import { fail, ok, unknownElement } from "./result.ts";
@@ -112,7 +112,7 @@ export function registerAnalysisTools(host: ToolHost): void {
         { issues: issues.map(withDocs), summary },
         [
           `${count(summary.errors, "error")}, ${count(summary.warnings, "warning")}.`,
-          ...issues.map((i) => `- ${i.file}:${i.line} ${i.severity} ${i.rule}: ${i.message}`),
+          ...issues.map((i) => `- ${i.file}:${i.line} ${i.severity} ${i.rule}: ${issueMessage(i)}`),
         ].join("\n"),
       );
     },

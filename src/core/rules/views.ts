@@ -72,7 +72,7 @@ export const viewsRules: RuleDefinition[] = [
           seen.set(key, v);
           return [];
         }
-        return [at(v.file, v.path, `View id "${v.id}" is already used in Project "${v.project.id}" at ${first.file.path}:${first.line}`, true)];
+        return [{ ...at(v.file, v.path, `View id "${v.id}" is already used in Project "${v.project.id}"`, true), duplicateOf: { file: first.file.path, line: first.line } }];
       });
     },
   },

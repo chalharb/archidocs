@@ -30,7 +30,7 @@ export const relationshipsRules: RuleDefinition[] = [
           seen.set(key, r);
           return [];
         }
-        return [at(r.file, [...r.path, "id"], `Relationship id "${id}" is already used in Project "${r.from.project.id}" at ${first.file.path}:${first.line}`)];
+        return [{ ...at(r.file, [...r.path, "id"], `Relationship id "${id}" is already used in Project "${r.from.project.id}"`), duplicateOf: { file: first.file.path, line: first.line } }];
       });
     },
   },

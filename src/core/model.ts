@@ -12,15 +12,12 @@ export interface Issue {
   rule: string;
   severity: Severity;
   message: string;
+  /** Where the earlier declaration this one duplicates is. Output appends it to `message` as ` at <file>:<line>`. */
+  duplicateOf?: { file: string; line: number };
 }
 
 /** An issue as a rule's check reports it; the registry adds rule id and severity. */
-export interface IssueDraft {
-  file: string;
-  line: number;
-  column?: number;
-  message: string;
-}
+export type IssueDraft = Omit<Issue, "rule" | "severity">;
 
 export type FileRole = "workspace" | "project" | "model" | "outside";
 

@@ -32,7 +32,7 @@ export const deploymentsRules: RuleDefinition[] = [
         const key = `${service}\0${environment}\0${target}`;
         const first = seen.get(key);
         if (first) {
-          issues.push({ file: d.file.path, line: d.line, column: d.column, message: `Service "${service}" is already deployed to "${target}" in Environment "${environment}" at ${first.file}:${first.line}` });
+          issues.push({ file: d.file.path, line: d.line, column: d.column, message: `Service "${service}" is already deployed to "${target}" in Environment "${environment}"`, duplicateOf: first });
         } else {
           seen.set(key, { file: d.file.path, line: d.line });
         }
