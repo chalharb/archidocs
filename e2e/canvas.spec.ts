@@ -315,3 +315,40 @@ test.describe("the Key", () => {
     await expect(page.getByRole("list", { name: "Icons" }).locator('[data-key-icon="target"]')).toHaveText("Deployment Target");
   });
 });
+
+test.describe("fast navigation", () => {
+  test("Views passed while a Layout runs are never laid out, and the last one draws", async ({ page }) => {
+    // Counts Layout requests, and holds the worker's replies while `hold` is set, so the first Layout is still running.
+    await page.addInitScript(() => {
+      const w = window as unknown as { layouts: number; held: (() => void)[] | undefined };
+      w.layouts = 0;
+      window.Worker = class extends Worker {
+        postMessage(message: unknown) {
+          w.layouts++;
+          super.postMessage(message);
+        }
+        set onmessage(handler: (event: MessageEvent) => void) {
+          super.onmessage = (event) => (w.held ? w.held.push(() => handler(event)) : handler(event));
+        }
+      };
+    });
+    await open(page, "#/view/c1");
+    const before = await page.evaluate(() => (window as unknown as { layouts: number }).layouts);
+    await page.evaluate(() => ((window as unknown as { held: unknown[] }).held = []));
+    for (const place of ["#/view/c2", "#/view/c2?closed=shop:checkout", "#/view/c2/payments:payments", "#/view/c2/shop:checkout"]) {
+      await page.evaluate((h) => (location.hash = h), place);
+      await expect(page.locator("[data-canvas]")).toHaveAttribute("data-state", "busy");
+    }
+    await page.evaluate(() => {
+      const w = window as unknown as { held: (() => void)[] | undefined };
+      const held = w.held!;
+      w.held = undefined;
+      for (const reply of held) reply();
+    });
+    await settled(page);
+    await expect(node(page, "shop:cart")).toHaveAttribute("data-parent", "shop:checkout");
+    await expect(node(page, "payments:payments")).toHaveCount(1);
+    // The first move's Layout, already running, and then only the newest.
+    expect(await page.evaluate(() => (window as unknown as { layouts: number }).layouts)).toBe(before + 2);
+  });
+});

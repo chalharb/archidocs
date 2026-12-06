@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ResolvedView } from "../../src/core/views/index.ts";
 import type { Direction, Layout } from "../../src/render/layout.ts";
 
@@ -48,18 +48,30 @@ export interface LaidOut {
   layout: Layout;
 }
 
-/** The latest View's Layout, in `direction` or else the View's own; an older request finishing late never replaces a newer one. */
+/**
+ * The latest View's Layout, in `direction` or else the View's own. While one request runs, only the newest View
+ * waits: those passed over are never laid out, and a reply that's been superseded is dropped.
+ */
 export function useLayout(view: ResolvedView | undefined, direction?: Direction): { laidOut: LaidOut | undefined; error: string | undefined } {
   const [state, setState] = useState<{ laidOut?: LaidOut; error?: string }>({});
+  const wanted = useRef<{ view: ResolvedView; direction?: Direction }>(undefined);
+  const running = useRef(false);
   useEffect(() => {
-    if (!view) return;
-    let current = true;
-    void layoutInWorker(view, direction).then((reply) => {
-      if (!current) return;
-      setState("layout" in reply ? { laidOut: { view, layout: reply.layout } } : { error: reply.error });
-    });
+    wanted.current = view && { view, direction };
+    const run = () => {
+      const want = wanted.current;
+      if (!want || running.current) return;
+      running.current = true;
+      void layoutInWorker(want.view, want.direction).then((reply) => {
+        running.current = false;
+        const now = wanted.current;
+        if (now?.view !== want.view || now.direction !== want.direction) return run();
+        setState("layout" in reply ? { laidOut: { view: want.view, layout: reply.layout } } : { error: reply.error });
+      });
+    };
+    run();
     return () => {
-      current = false;
+      wanted.current = undefined;
     };
   }, [view, direction]);
   return { laidOut: state.laidOut, error: state.error };
