@@ -115,7 +115,7 @@ describe("archidocs build --out", () => {
     for (const file of [...(await bundleFiles(join(repo.repoRoot, "warm"))), "index.json"]) {
       expect(await readFile(join(repo.repoRoot, "cold", "bundles", file), "utf8")).toBe(await readFile(join(repo.repoRoot, "warm", "bundles", file), "utf8"));
     }
-    expect(existsSync(join(repo.repoRoot, ".archidocs", "cache", "bundles", `${shas[3]}.json`))).toBe(true);
+    expect(existsSync(join(repo.repoRoot, ".archidocs", "cache", "workspaces", "archidocs", "bundles", `${shas[3]}.json`))).toBe(true);
   });
 
   it("refuses a --keep that is not a count or all", async () => {

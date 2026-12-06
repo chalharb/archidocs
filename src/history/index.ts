@@ -28,9 +28,15 @@ export const history = (repoRoot: string, workspaceRoot: string): History => ({
   workspacePath: relative(repoRoot, workspaceRoot).split(sep).join("/"),
 });
 
-const bundlesDir = (h: History) => join(h.repoRoot, CACHE_DIR, BUNDLES_DIR);
+/**
+ * The cache's layout: each Workspace keeps its index and past Bundles under
+ * `workspaces/<workspacePath>/`, so Workspaces in one repo never share them.
+ * The old commit-only `bundles/` beside it is never read; users may delete it.
+ */
+const workspaceCache = (h: History) => join(h.repoRoot, CACHE_DIR, "workspaces", h.workspacePath);
+const bundlesDir = (h: History) => join(workspaceCache(h), BUNDLES_DIR);
 const bundleFile = (h: History, sha: string) => join(bundlesDir(h), pastBundleFile(sha));
-const indexFile = (h: History) => join(h.repoRoot, CACHE_DIR, INDEX_PATH);
+const indexFile = (h: History) => join(workspaceCache(h), INDEX_PATH);
 
 /**
  * The Revisions: first-parent default-branch commits that changed something
