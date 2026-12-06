@@ -64,9 +64,8 @@ jobs:
           - { site: docs, dir: website, build: "docs:build", assets: dist }
           - { site: big-bank, dir: examples/big-bank, build: "demo:big-bank", assets: site }
           - { site: kitchen-sink, dir: examples/kitchen-sink, build: "demo:kitchen-sink", assets: site }
+    # The Cloudflare secrets reach only the wrangler steps: the build runs the PR branch's code.
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       SITE: ${{ matrix.site }}
       DIR: ${{ matrix.dir }}
     steps:
@@ -88,6 +87,8 @@ jobs:
       - name: Deploy staging
         if: github.event_name != 'pull_request'
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ASSETS: ${{ matrix.dir }}/${{ matrix.assets }}
         run: |
           # Staging is public but kept out of search: Cloudflare marks only workers.dev Previews
@@ -98,6 +99,8 @@ jobs:
       - name: Deploy the PR Preview
         if: github.event_name == 'pull_request'
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PR: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
@@ -173,14 +176,13 @@ jobs:
       fail-fast: false
       matrix:
         dir: [website, examples/big-bank, examples/kitchen-sink]
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - name: Delete the PR Preview
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PR: ${{ github.event.pull_request.number }}
           DIR: ${{ matrix.dir }}
         # A PR whose Preview was never made (skipped or failed) has nothing to delete.
