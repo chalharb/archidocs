@@ -149,6 +149,8 @@ const MCP_CONFIGS = [
   { path: ".vscode/mcp.json", key: "servers", create: false },
 ] as const;
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
 /**
  * Adds or replaces the archidocs entry under `key` in an MCP config, keeping
  * every other server and field, and rewrites the file as 2-space JSON. A file
@@ -166,7 +168,6 @@ async function registerServer(path: string, key: string, entry: McpEntry, { crea
   } catch {
     return "unreadable";
   }
-  const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
   if (!isObject(config)) return "unreadable";
   const servers = config[key] ?? {};
   if (!isObject(servers)) return "unreadable";

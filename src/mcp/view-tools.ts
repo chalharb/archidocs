@@ -1,0 +1,112 @@
+import { z } from "zod";
+import { describeLens, listViews, resolveView } from "../core/views/index.ts";
+import { BundleDeployment, BundleLens, BundleRelationship } from "../schema/bundle.ts";
+import { count, nodeLine, relationshipLabel, stepLine, listHead } from "./format.ts";
+import { notFound, ok } from "./result.ts";
+import { ElementKind, Limit, QualifiedId, ViewKind, ViewSummary } from "./schemas.ts";
+import { page } from "./shape.ts";
+import { defineTool, type ToolHost } from "./tools.ts";
+
+/** The Views: the list and one View as nodes and edges. */
+export function registerViewTools(host: ToolHost): void {
+  defineTool(
+    host,
+    "list_views",
+    "read",
+    {
+      title: "List Views",
+      description:
+        "The Generated Views: c1 and c2 (the Landscapes), c2/<system> and c3/<service> (Services with Components); then the Saved Views (project:view-id), structural ones listed under their level and Dynamic Views under `dynamic`. With `element`, only the Views that show that Element as a node, and the Dynamic Views it takes part in (as a participant, or as the broker an event Step runs via).",
+      input: z.object({
+        kind: ViewKind.optional(),
+        element: QualifiedId.optional().describe("Only Views containing this Element (project:id)"),
+        limit: Limit,
+      }),
+      output: z.object({ total: z.number(), truncated: z.boolean(), views: z.array(ViewSummary) }),
+    },
+    ({ kind, element, limit }, { bundle }) => {
+      if (element !== undefined && !bundle.elements.some((e) => e.id === element)) return notFound("Element", element, bundle.elements.map((e) => e.id));
+      const { items, total, truncated } = page(listViews(bundle, { kind, element }), limit);
+      return ok({ total, truncated, views: items }, [listHead(total, "View", truncated, limit), ...items.map((v) => `- ${v.id}: ${v.title}`)].join("\n"));
+    },
+  );
+
+  defineTool(
+    host,
+    "get_view",
+    "read",
+    {
+      title: "Get View",
+      description:
+        "One View by id (c1, c2, c2/<system>, c3/<service>, deployment/<environment>, or a Saved View's project:view-id) as nodes and edges. Neighbors outside the focus are collapsed to the highest level that still separates them; each edge carries the declared Relationships beneath it, and `direction` is the way the View draws (a Saved View's own, else TB for a Deployment View, else LR). A Deployment View nests Deployment Targets (kind `target`), a System box per System inside each Target (id `<system>@<target>`) and the Deployments (kind `deployment`, id `<service>@<target>`, `element` the Service, `target` the Deployment Target), and returns its `environment`; a consumer Deployment connects to the provider's Deployments under their deepest shared Target, else to all of them, and a related Service with no Deployment there is a node outside every Target. A Saved View with a Lens also returns the Lens, a `mark` ({hit, distance?, side?}, `side` being origin, upstream or downstream for an impact Lens) per node and `lit` per edge; the Lens never changes which nodes the View holds. A Dynamic View instead returns `participants` in drawing order and `steps` [{n, kind: call|return|event, from, to, relationship, interaction, via?, channel?, description, note?}]: an event is drawn publisher → subscriber while `relationship` is the stored subscriber → publisher subscription; a return replies over the sync `relationship` the other way. Steps that don't resolve are left out (`check` reports them).",
+      input: z.object({
+        id: z.string().min(1).describe("A View id, such as c1, c2/shop:checkout, c3/shop:cart or architecture:purchase"),
+        expand: z.array(QualifiedId).optional().describe("Systems and Services to open, showing their children, as the viewer opens them"),
+        collapse: z.array(QualifiedId).optional().describe("Boxes to close: Systems on the C2 Landscape, or boxes a Saved View opens"),
+      }),
+      output: ViewSummary.extend({
+        direction: z.enum(["TB", "BT", "LR", "RL"]).optional(),
+        environment: z.string().optional(),
+        lens: BundleLens.optional(),
+        nodes: z
+          .array(
+            z.object({
+              id: z.string(),
+              kind: z.enum([...ElementKind.options, "target", "deployment"]),
+              name: z.string(),
+              element: z.string().optional(),
+              target: z.string().optional(),
+              instances: BundleDeployment.shape.instances.optional(),
+              parent: z.string().nullable(),
+              collapsed: z.boolean(),
+              external: z.boolean(),
+              mark: z.object({ hit: z.boolean(), distance: z.number().optional(), side: z.enum(["origin", "upstream", "downstream"]).optional() }).optional(),
+            }),
+          )
+          .optional(),
+        edges: z.array(z.object({ from: z.string(), to: z.string(), relationships: z.array(BundleRelationship), lit: z.boolean().optional() })).optional(),
+        participants: z.array(z.string()).optional(),
+        steps: z
+          .array(
+            z.object({
+              n: z.number(),
+              kind: z.enum(["call", "return", "event"]),
+              from: z.string(),
+              to: z.string(),
+              relationship: BundleRelationship,
+              interaction: z.enum(["sync", "async"]),
+              via: z.string().optional(),
+              channel: z.string().optional(),
+              description: z.string(),
+              note: z.string().optional(),
+            }),
+          )
+          .optional(),
+      }),
+    },
+    ({ id, expand, collapse }, { bundle }) => {
+      const view = resolveView(bundle, id, { expand, collapse });
+      if (!view) return notFound("View", id, listViews(bundle).map((v) => v.id));
+      if (view.kind === "dynamic") {
+        return ok(
+          view,
+          [
+            `${view.title} (${view.id}): ${count(view.participants.length, "participant")}, ${count(view.steps.length, "Step")}.`,
+            `Participants: ${view.participants.join(", ")}`,
+            ...(view.steps.length ? ["Steps:", ...view.steps.map(stepLine)] : []),
+          ].join("\n"),
+        );
+      }
+      return ok(
+        view,
+        [
+          `${view.title} (${view.id}): ${count(view.nodes.length, "node")}, ${count(view.edges.length, "edge")}.`,
+          ...(view.lens ? [`Lens: ${describeLens(bundle, view.lens)}.`] : []),
+          "Nodes:",
+          ...view.nodes.map(nodeLine),
+          ...(view.edges.length ? ["Edges:", ...view.edges.map((e) => `- ${e.from} → ${e.to}: ${e.relationships.map(relationshipLabel).join("; ")}${e.lit ? " (lit)" : ""}`)] : []),
+        ].join("\n"),
+      );
+    },
+  );
+}

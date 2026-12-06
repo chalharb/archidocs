@@ -36,3 +36,5 @@ export const ERROR_CODES = {
 
 /** A code a failed tool result carries. */
 export type ErrorCode = keyof typeof ERROR_CODES;
+
+export const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
