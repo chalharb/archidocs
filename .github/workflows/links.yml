@@ -1,0 +1,47 @@
+name: Links
+
+# Checks the external links in README.md and the docs site's pages (website/src/content) once a week
+# with lychee, and opens an issue titled "External links are broken" when one fails, unless that issue
+# is already open. Internal links are checked by the docs build. Run it by hand from Actions → Links →
+# Run workflow. Excludes archidocs.dev and its demo and beta sites, which change only on release.
+on:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check external links
+        id: lychee
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: >-
+            --no-progress --scheme http --scheme https
+            --root-dir "${{ github.workspace }}"
+            --max-retries 3 --retry-wait-time 10 --accept '200..=299,429'
+            --exclude-loopback
+            --exclude '^https?://([^/]*\.)?example(\.com|\.org)?(/|$)'
+            --exclude '[<>{}$]'
+            --exclude '^https://(beta\.)?(big-bank\.|kitchen-sink\.)?archidocs\.dev'
+            README.md website/src/content
+          fail: false
+      - name: Open an issue when a link is broken
+        if: steps.lychee.outputs.exit_code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: External links are broken
+        run: |
+          if [ -n "$(gh issue list --state open --search "$TITLE in:title" --json title --jq ".[] | select(.title == \"$TITLE\") | .title")" ]; then
+            echo "An issue is already open."
+            exit 0
+          fi
+          gh issue create --title "$TITLE" --body-file lychee/out.md
