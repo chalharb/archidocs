@@ -312,7 +312,7 @@ export const commands = {
       host: { type: "string", value: "<loopback>", defaultText: "127.0.0.1", description: "With `--http`: the loopback address to listen on, `127.0.0.1`, `localhost` or `::1`. Beyond loopback needs `--public`." },
       port: { type: "string", value: "<n>", defaultText: "3737", description: "With `--http`: the port to serve on." },
       "allow-writes": { type: "boolean", default: false, description: "With `--http`: allow the write tools, which are off over HTTP by default." },
-      public: { type: "boolean", default: false, description: "With `--http` and a URL `--bundle`: serve the site as the Hosted MCP Endpoint, read tools only, with no Host or Origin checks, and allow `--host` beyond loopback. It has no auth: use it only when everyone who can reach the server may read the site. A file-path Bundle or a checkout is refused." },
+      public: { type: "boolean", default: false, description: "With `--http` and a URL `--bundle`: serve the site as the Hosted MCP Endpoint, read tools only (`--allow-writes` is refused), with no Host or Origin checks, and allow `--host` beyond loopback. It has no auth: use it only when everyone who can reach the server may read the site. A file-path Bundle or a checkout is refused." },
       check: { type: "boolean", default: false, description: "Check the server instead of serving: run it behind an in-process client, print what it serves, and exit 0, or 2 with the reason." },
     },
     examples: [

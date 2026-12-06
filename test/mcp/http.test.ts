@@ -114,6 +114,18 @@ describe("archidocs mcp over Streamable HTTP", () => {
       expect(http.url).toMatch(/^http:\/\/0\.0\.0\.0:\d+\/mcp$/);
     });
 
+    it("serves the Bundle file --bundle names, and links to the viewer", async () => {
+      const custom = await bundleText({ ...validWorkspace, "shop/services.yaml": validWorkspace["shop/services.yaml"]!.replace("name: Web", "name: Custom") }, "b".repeat(40));
+      const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)), { files: { "custom.json": custom } });
+      const { call } = await connectHttp({ source: bundleSource({ location: `${site.url}custom.json` }), public: true, viewerUrl: "https://arch.example.com/" });
+      expect((await call("get_element", { id: "shop:web" })).structuredContent).toMatchObject({ element: { name: "Custom" }, viewerUrl: "https://arch.example.com/#/element/shop:web" });
+    });
+
+    it("refuses writes", async () => {
+      const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)));
+      await expect(serveHttp({ source: bundleSource({ location: site.url }), public: true, allowWrites: true, port: 0 })).rejects.toThrow(/--allow-writes doesn't apply to --public/);
+    });
+
     it("refuses a file-path Bundle", async () => {
       await expect(serveHttp({ source: bundleSource({ location: "/some/site" }), public: true, port: 0 })).rejects.toThrow(/--public needs a URL --bundle.*file-path Bundle/);
     });
