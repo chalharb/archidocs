@@ -1,4 +1,5 @@
 import type { Bundle } from "../../schema/bundle.ts";
+import { ModelIndex } from "../model-index.ts";
 
 /**
  * A View id taken apart. The grammar:
@@ -42,17 +43,11 @@ export function formatViewId(ref: ViewRef): string {
  * in. Undefined for an unknown Element or one outside any System.
  */
 export function ownViewId(bundle: Bundle, element: string): string | undefined {
-  const byId = new Map(bundle.elements.map((e) => [e.id, e]));
-  const own = byId.get(element);
+  const model = new ModelIndex(bundle);
+  const own = model.byId.get(element);
   if (!own) return undefined;
-  if (own.kind === "service" && bundle.elements.some((e) => e.parent === element)) return formatViewId({ form: "focused", level: "c3", element });
-  const seen = new Set<string>();
-  for (let e = own; !seen.has(e.id); ) {
-    if (e.kind === "system") return formatViewId({ form: "focused", level: "c2", element: e.id });
-    seen.add(e.id);
-    const parent = e.parent === null ? undefined : byId.get(e.parent);
-    if (!parent) break;
-    e = parent;
-  }
+  if (own.kind === "service" && model.children(element).length > 0) return formatViewId({ form: "focused", level: "c3", element });
+  const system = model.ancestry(element).find((id) => model.byId.get(id)?.kind === "system");
+  if (system !== undefined) return formatViewId({ form: "focused", level: "c2", element: system });
   return undefined;
 }

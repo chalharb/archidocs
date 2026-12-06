@@ -1,4 +1,5 @@
 import type { Bundle, BundleDeployment, BundleTarget } from "../schema/bundle.ts";
+import { ModelIndex } from "./model-index.ts";
 
 /** One Deployment Target in a chain: enough to name it. */
 export interface TargetStep {
@@ -19,18 +20,17 @@ export interface DeploymentDetail extends BundleDeployment {
  * leaves the chain empty.
  */
 export function getDeployments(bundle: Bundle, service: string, environment?: string): DeploymentDetail[] {
+  const model = new ModelIndex(bundle);
   const targets = new Map(bundle.targets.map((t) => [t.id, t]));
   return bundle.deployments
     .filter((d) => d.service === service && (environment === undefined || d.environment === environment))
-    .map((d) => ({ ...d, targetPath: chain(targets, d.target) }));
+    .map((d) => ({ ...d, targetPath: chain(model, targets, d.target) }));
 }
 
-function chain(targets: Map<string, BundleTarget>, id: string): TargetStep[] {
-  const path: TargetStep[] = [];
-  const seen = new Set<string>();
-  for (let t = targets.get(id); t && !seen.has(t.id); t = t.parent === null ? undefined : targets.get(t.parent)) {
-    seen.add(t.id);
-    path.unshift({ id: t.id, name: t.name, kind: t.kind });
-  }
-  return path;
+function chain(model: ModelIndex, targets: Map<string, BundleTarget>, id: string): TargetStep[] {
+  if (!targets.has(id)) return [];
+  return model.ancestry(id).reverse().map((x) => {
+    const { name, kind } = targets.get(x)!;
+    return { id: x, name, kind };
+  });
 }

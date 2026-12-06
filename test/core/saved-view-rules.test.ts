@@ -89,6 +89,13 @@ describe("View rules", () => {
     ]);
   });
 
+  it("target-outside-environment: a duplicate Target id resolves to the same Target as its Deployment", async () => {
+    const extra = { "platform/zz-targets.yaml": "targets:\n  eks-prod:\n    name: EKS prod copy\n    kind: cluster\n" };
+    const issues = await issuesOf(`d:\n  title: D\n  level: deployment\n  environment: prod\n  targets: [platform:eks-prod]`, extra);
+
+    expect(issues.filter((i) => i.rule === "target-outside-environment")).toEqual([]);
+  });
+
   it("bad-expand: an expand or collapse id is not in the View, or has no children", async () => {
     const issues = await issuesOf(`v:\n  title: V\n  level: c1\n  include: [web, checkout]\n  expand: [web, checkout, payments:payments]\n  collapse: [checkout]`);
 
@@ -118,5 +125,24 @@ describe("View rules", () => {
     const issues = await issuesOf(`v:\n  title: V\n  level: c2\n  include: [{ tag: big }]`, { "shop/many.yaml": `services:\n${many}` });
 
     expect(issues).toContainEqual({ line: 3, rule: "oversized-view", severity: "warning", message: 'Saved View "shop:v" has 151 nodes, more than the 150 a diagram stays readable at' });
+  });
+});
+
+describe("paths: n", () => {
+  /** 30 Services, each calling the next five round the ring: dense enough that path counts grow fast with n. */
+  const dense = `services:\n${Array.from({ length: 30 }, (_, i) => `  d${i}:\n    name: D${i}\n    relationships: [${[1, 2, 3, 5, 8].map((k) => `{ to: d${(i + k) % 30} }`).join(", ")}]\n`).join("")}`;
+
+  it("is capped at 6 hops, and the error names the cap", async () => {
+    expect(await issuesOf(`v:\n  title: V\n  level: c2\n  include: [{ from: web, to: cart, paths: 7 }]`)).toEqual([
+      { line: 6, rule: "invalid-value", severity: "error", message: 'Invalid value for "paths": must be at most 6 hops' },
+    ]);
+  });
+
+  it("at the cap, resolves a dense Workspace quickly", async () => {
+    const start = performance.now();
+    const issues = await issuesOf(`v:\n  title: V\n  level: c2\n  include: [{ from: d0, to: d15, paths: 6 }]\n  lens: { path: { from: d0, to: d15, paths: 6 } }`, { "shop/dense.yaml": dense });
+
+    expect(issues.filter((i) => i.severity === "error")).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(5000);
   });
 });

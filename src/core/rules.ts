@@ -3,13 +3,15 @@ import type { Files } from "./files.ts";
 import { checkView, generatedViews, MAX_VIEW_NODES, parseViewId, type DynamicProblem, type DynamicResolution, type SavedResolution } from "./views/index.ts";
 import { Id, parentKindOf, type ElementKind } from "../schema/workspace.ts";
 import type { ElementDecl, Finding, IssueDraft, LoadedWorkspace, Project, RelationshipDecl, Severity, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
-import { qualified, qualify, referenceResolver, type Resolved } from "./refs.ts";
+import { ancestry } from "./model-index.ts";
+import { indexByQualifiedId, qualified, qualify, referenceResolver, type Resolved } from "./refs.ts";
 import type { BundleDynamicView, BundleStructuralView } from "../schema/bundle.ts";
 import { didYouMean } from "./suggest.ts";
 import type { AdrDecl } from "./model.ts";
 import { AdrFrontmatter } from "../schema/adr.ts";
 import { checkSchema } from "./schema-check.ts";
 import { qualifyAdr } from "./adr.ts";
+import { adrOwners } from "./adrs.ts";
 
 /** The part of the Model a rule is about, in the order the docs list them. Every rule is in exactly one. */
 export const ruleAreas = ["workspace", "elements", "relationships", "deployments", "views", "decisions"] as const;
@@ -119,11 +121,7 @@ const resolvedRefs = (ws: LoadedWorkspace) => {
 const providers = (ws: LoadedWorkspace) =>
   resolvedRefs(ws).flatMap(({ r, field, resolved }) => (field === "to" && resolved.ok ? [{ r, to: resolved.element }] : []));
 
-const ancestors = (e: ElementDecl): ElementDecl[] => {
-  const seen: ElementDecl[] = [];
-  for (let p = e.parent; p && !seen.includes(p); p = p.parent) seen.push(p);
-  return seen;
-};
+const ancestors = (e: ElementDecl): ElementDecl[] => ancestry(e, (x) => x.parent).slice(1);
 
 const isSync = (r: RelationshipDecl) => r.data.interaction !== "async";
 
@@ -186,24 +184,33 @@ const elementRefs = (ws: LoadedWorkspace): ElementRef[] => {
  * Each Saved View that made it into the Bundle (the first of a repeated id), with its definition and resolution;
  * a Deployment View with a missing or unknown Environment, which other rules report, isn't resolved.
  */
-const resolvedSavedViews = (ws: LoadedWorkspace, bundle: Bundle): { decl: ViewDecl; def: BundleStructuralView; resolution: SavedResolution }[] =>
-  ws.views.flatMap((decl) => {
-    const def = bundledView(decl, bundle);
-    if (def?.kind !== "structural") return [];
-    if (def.level === "deployment" && !bundle.environments.some((e) => e.id === def.environment)) return [];
-    return [{ decl, def, resolution: checkView(bundle, def) }];
-  });
-
-/** The Bundle definition a View declaration became, if it made it into the Bundle (the first of a repeated id). */
-const bundledView = (decl: ViewDecl, bundle: Bundle) =>
-  bundle.views.find((v) => v.id === `${decl.project.id}:${decl.id}` && v.source.file === decl.file.path && v.source.line === decl.line);
+const resolvedSavedViews = (ws: LoadedWorkspace, bundle: Bundle) => resolvedViews(ws, bundle).saved;
 
 /** Each Dynamic View that made it into the Bundle, with its resolution. */
-const resolvedDynamicViews = (ws: LoadedWorkspace, bundle: Bundle): { decl: ViewDecl; def: BundleDynamicView; resolution: DynamicResolution }[] =>
-  ws.views.flatMap((decl) => {
-    const def = bundledView(decl, bundle);
-    return def?.kind === "dynamic" ? [{ decl, def, resolution: checkView(bundle, def) }] : [];
-  });
+const resolvedDynamicViews = (ws: LoadedWorkspace, bundle: Bundle) => resolvedViews(ws, bundle).dynamic;
+
+type ResolvedViews = {
+  saved: { decl: ViewDecl; def: BundleStructuralView; resolution: SavedResolution }[];
+  dynamic: { decl: ViewDecl; def: BundleDynamicView; resolution: DynamicResolution }[];
+};
+
+// Path search is the costliest step of a load, so the rules share one resolution of each View per Bundle.
+const resolutions = new WeakMap<Bundle, ResolvedViews>();
+
+const resolvedViews = (ws: LoadedWorkspace, bundle: Bundle): ResolvedViews => {
+  const cached = resolutions.get(bundle);
+  if (cached) return cached;
+  const out: ResolvedViews = { saved: [], dynamic: [] };
+  // The Bundle definition each declaration became, if it made it in (the first of a repeated id).
+  const bundled = new Map(bundle.views.map((v) => [`${v.id}\0${v.source.file}\0${v.source.line}`, v]));
+  for (const decl of ws.views) {
+    const def = bundled.get(`${decl.project.id}:${decl.id}\0${decl.file.path}\0${decl.line}`);
+    if (def?.kind === "dynamic") out.dynamic.push({ decl, def, resolution: checkView(bundle, def) });
+    else if (def && (def.level !== "deployment" || bundle.environments.some((e) => e.id === def.environment))) out.saved.push({ decl, def, resolution: checkView(bundle, def) });
+  }
+  resolutions.set(bundle, out);
+  return out;
+};
 
 /** A rule reporting one kind of Dynamic View problem, at the Step or participant it is about. */
 const dynamicProblems = (rule: DynamicProblem["rule"]) => (ws: LoadedWorkspace, bundle: Bundle) =>
@@ -211,11 +218,7 @@ const dynamicProblems = (rule: DynamicProblem["rule"]) => (ws: LoadedWorkspace, 
     resolution.problems.filter((p) => p.rule === rule).map((p) => at(decl.file, [...decl.path, ...p.at], p.message)),
   );
 
-const targetAncestry = (t: TargetDecl): TargetDecl[] => {
-  const out = [t];
-  for (let p = t.parent; p && !out.includes(p); p = p.parent) out.push(p);
-  return out;
-};
+const targetAncestry = (t: TargetDecl): TargetDecl[] => ancestry(t, (x) => x.parent);
 
 /**
  * A Dynamic View example: web calls cart; orders publishes `order-placed` on
@@ -252,20 +255,9 @@ const deciding = (adrs: Files): Files =>
     Object.fromEntries(Object.entries(adrs).map(([name, text]) => [`shop/adr/${name}`, text])),
   );
 
-/** ADRs in a usable Project with an `NNNN` number, by qualified id (the first file of each number). */
-const numberedAdrs = (ws: LoadedWorkspace) => {
-  const byId = new Map<string, AdrDecl>();
-  for (const a of ws.adrs) {
-    if (a.project.id === undefined || a.project.duplicateOf || a.number === undefined) continue;
-    const id = `${a.project.id}:${a.number}`;
-    if (!byId.has(id)) byId.set(id, a);
-  }
-  return byId;
-};
-
 /** Each well-formed `supersedes` entry of a numbered ADR, qualified, with the ADR it names if any. */
 const supersedesEntries = (ws: LoadedWorkspace) => {
-  const adrs = numberedAdrs(ws);
+  const adrs = adrOwners(ws);
   return [...adrs].flatMap(([id, a]) =>
     asList(a.data.supersedes).flatMap((ref, i) => {
       const to = qualifyAdr(ref, a.project);
@@ -526,14 +518,8 @@ export const rules: RuleDefinition[] = [
       ws.elements
         .filter((e) => e.kind === "component")
         .flatMap((e) => {
-          const seen = new Set<ElementDecl>();
-          for (let p = e.parent; p && !seen.has(p); p = p.parent) {
-            seen.add(p);
-            if (p.data.external === true && (p.kind === "service" || p.kind === "system")) {
-              return [at(e.file, e.path, `${named(e)} is inside External ${named(p)}; an External Element can't contain declared Components`, true)];
-            }
-          }
-          return [];
+          const p = ancestors(e).find((a) => a.data.external === true && (a.kind === "service" || a.kind === "system"));
+          return p ? [at(e.file, e.path, `${named(e)} is inside External ${named(p)}; an External Element can't contain declared Components`, true)] : [];
         }),
   },
   {
@@ -1004,7 +990,7 @@ export const rules: RuleDefinition[] = [
       }),
     },
     check: (ws) => {
-      const targets = new Map(ws.targets.filter((t) => t.project.id !== undefined).map((t) => [`${t.project.id}:${t.id}`, t]));
+      const targets = indexByQualifiedId(ws.targets);
       return ws.views.flatMap((v) => {
         const env = v.data.environment;
         if (v.data.level !== "deployment" || typeof env !== "string" || !ws.environments.some((e) => e.id === env)) return [];
@@ -1151,7 +1137,7 @@ export const rules: RuleDefinition[] = [
       passing: deciding({ "0001-use-kafka.md": adrText("status: accepted\ndate: 2026-03-01"), "0002-use-redis.md": adrText("status: proposed\ndate: 2026-03-02", "Use Redis for carts") }),
     },
     check: (ws) => {
-      const first = numberedAdrs(ws);
+      const first = adrOwners(ws);
       return ws.adrs.flatMap((a) => {
         const earlier = a.number === undefined || a.project.id === undefined ? undefined : first.get(`${a.project.id}:${a.number}`);
         return earlier && earlier !== a ? [{ file: a.path, line: 1, message: `ADR number ${a.number!} is already used in Project "${a.project.id!}" by ${earlier.path}` }] : [];
@@ -1275,9 +1261,9 @@ export const rules: RuleDefinition[] = [
       const entries = supersedesEntries(ws);
       return bundle.adrs
         .filter((a) => a.supersededBy.length > 1)
-        .map((a) => {
-          const last = entries.filter((e) => e.to === a.id && a.supersededBy.includes(e.id)).sort((x, y) => (x.adr.path < y.adr.path ? 1 : -1))[0]!;
-          return atAdr(last.adr, ["supersedes", last.index], `${a.id} is superseded by more than one accepted ADR: ${a.supersededBy.join(", ")}`);
+        .flatMap((a) => {
+          const last = entries.filter((e) => e.to === a.id && a.supersededBy.includes(e.id)).sort((x, y) => (x.adr.path < y.adr.path ? 1 : -1))[0];
+          return last ? [atAdr(last.adr, ["supersedes", last.index], `${a.id} is superseded by more than one accepted ADR: ${a.supersededBy.join(", ")}`)] : [];
         });
     },
   },

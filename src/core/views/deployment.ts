@@ -1,4 +1,4 @@
-import type { Bundle, BundleDeployment, BundleRelationship, BundleTarget } from "../../schema/bundle.ts";
+import type { Bundle, BundleDeployment, BundleRelationship } from "../../schema/bundle.ts";
 import { cmp, lifter } from "../query.ts";
 import type { ModelIndex } from "./model.ts";
 import type { ResolvedView, ViewEdge, ViewNode } from "./types.ts";
@@ -43,7 +43,7 @@ export function resolveDeployment(bundle: Bundle, model: ModelIndex, head: { id:
   const plain = { collapsed: false, external: false };
   const byService = new Map<string, { d: BundleDeployment; chain: string[] }[]>();
   for (const d of drawn) {
-    const chain = chainOf(targets, d.target);
+    const chain = model.ancestry(d.target).reverse();
     chain.forEach((t, i) => {
       if (!nodes.has(t)) nodes.set(t, { id: t, kind: "target", name: targets.get(t)!.name, parent: chain[i - 1] ?? null, ...plain });
     });
@@ -114,13 +114,6 @@ export function resolveDeployment(bundle: Bundle, model: ModelIndex, head: { id:
     nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)),
     edges: [...edges.values()].sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to)),
   };
-}
-
-/** A Target's chain, outermost first, ending at the Target itself. */
-function chainOf(targets: Map<string, BundleTarget>, id: string): string[] {
-  const chain: string[] = [];
-  for (let t = targets.get(id); t && !chain.includes(t.id); t = t.parent === null ? undefined : targets.get(t.parent)) chain.unshift(t.id);
-  return chain;
 }
 
 /** How many Targets two chains share from the outside in. */

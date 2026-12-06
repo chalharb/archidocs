@@ -1,41 +1,9 @@
-import type { Bundle, BundleElement, BundleRelationship } from "../../schema/bundle.ts";
+import type { BundleRelationship } from "../../schema/bundle.ts";
+import { ModelIndex } from "../model-index.ts";
 import { cmp } from "../query.ts";
 import type { ResolvedView, ViewEdge } from "./types.ts";
 
-/** Lookups over a Bundle's Elements. */
-export class ModelIndex {
-  readonly elements: BundleElement[];
-  readonly relationships: BundleRelationship[];
-  readonly byId: Map<string, BundleElement>;
-  private readonly childrenOf = new Map<string, BundleElement[]>();
-
-  constructor(bundle: Bundle) {
-    this.elements = bundle.elements;
-    this.relationships = bundle.relationships;
-    this.byId = new Map(bundle.elements.map((e) => [e.id, e]));
-    for (const e of bundle.elements) {
-      if (e.parent === null) continue;
-      const list = this.childrenOf.get(e.parent) ?? [];
-      list.push(e);
-      this.childrenOf.set(e.parent, list);
-    }
-  }
-
-  children(id: string): BundleElement[] {
-    return this.childrenOf.get(id) ?? [];
-  }
-
-  /** The Element itself, then its parent, and so on up to the top level. Unknown ids yield only themselves. */
-  ancestry(id: string): string[] {
-    const out = [id];
-    const seen = new Set(out);
-    for (let p = this.byId.get(id)?.parent; p != null && !seen.has(p) && this.byId.has(p); p = this.byId.get(p)?.parent) {
-      out.push(p);
-      seen.add(p);
-    }
-    return out;
-  }
-}
+export { ModelIndex };
 
 /**
  * Builds a View from the set of Elements it shows: each Relationship's ends

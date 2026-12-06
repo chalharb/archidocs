@@ -1,4 +1,5 @@
 import type { Bundle, BundleElement, BundleRelationship } from "../schema/bundle.ts";
+import { ModelIndex } from "./model-index.ts";
 
 /** The levels edges can be derived at, from System (C1) down to Component (C3). */
 export type Level = "system" | "service" | "component";
@@ -23,21 +24,17 @@ export const finer = (a: Level, b: Level): Level => (depth[a] >= depth[b] ? a : 
  * ancestor, such as a Person or a Service outside any System, stays itself.
  */
 export function lifter(bundle: Bundle, level: Level): (id: string) => string {
-  const byId = new Map(bundle.elements.map((e) => [e.id, e]));
+  const model = new ModelIndex(bundle);
   return (id) => {
-    let e = byId.get(id);
-    while (e && depth[e.kind] > depth[level] && e.parent !== null && byId.has(e.parent)) e = byId.get(e.parent);
-    return e?.id ?? id;
+    const chain = model.ancestry(id);
+    return chain.find((a) => depth[model.byId.get(a)?.kind ?? level] <= depth[level]) ?? chain.at(-1)!;
   };
 }
 
 /** Whether `id` is `root` or one of its descendants. */
 export function within(bundle: Bundle): (id: string, root: string) => boolean {
-  const parentOf = new Map(bundle.elements.map((e) => [e.id, e.parent]));
-  return (id, root) => {
-    for (let at: string | null | undefined = id; at; at = parentOf.get(at)) if (at === root) return true;
-    return false;
-  };
+  const model = new ModelIndex(bundle);
+  return (id, root) => model.ancestry(id).includes(root);
 }
 
 /**
