@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
@@ -54,6 +54,21 @@ describe("archidocs build --preview", () => {
     const latest = await readJson(join(site, "workspace.bundle.json"));
     expect(latest.commit).toBe(head);
     expect(latest.elements.map((e: { id: string }) => e.id)).toContain("shop:wishlist");
+  });
+
+  it("keeps files in <out>/bundles it did not write, and replaces its own Bundles", async () => {
+    const { repo, head, base } = await prCheckout();
+    const dir = join(repo.repoRoot, "preview", "bundles");
+    await mkdir(join(dir, "mine"), { recursive: true });
+    await writeFile(join(dir, "notes.txt"), "keep");
+    await writeFile(join(dir, "mine", "a.txt"), "keep");
+    await writeFile(join(dir, `${"0".repeat(40)}.json`), "{}");
+
+    const { code } = await archidocs(repo.repoRoot, "build", "--out", "preview", "--preview", "--base", "main");
+
+    expect(code).toBe(0);
+    expect((await readdir(dir)).sort()).toEqual([`${base}.json`, `${head}.json`, "index.json", "mine", "notes.txt"].sort());
+    expect(await readFile(join(dir, "mine", "a.txt"), "utf8")).toBe("keep");
   });
 
   it("reads the base branch from origin/HEAD when no --base is given", async () => {
