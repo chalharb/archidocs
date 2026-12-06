@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { changedIds, countChanges, diff, load } from "../core/index.ts";
 import { Bundle, SCHEMA_VERSION } from "../schema/bundle.ts";
@@ -38,6 +38,18 @@ const bundlesDir = (h: History) => join(workspaceCache(h), BUNDLES_DIR);
 const bundleFile = (h: History, sha: string) => join(bundlesDir(h), pastBundleFile(sha));
 const indexFile = (h: History) => join(workspaceCache(h), INDEX_PATH);
 
+/** Writes beside the target then renames, so a crash or a concurrent build never leaves a half-written cache file. */
+async function writeAtomic(file: string, text: string): Promise<void> {
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    await writeFile(tmp, text);
+    await rename(tmp, file);
+  } catch (e) {
+    await rm(tmp, { force: true });
+    throw e;
+  }
+}
+
 /**
  * The Revisions: first-parent default-branch commits that changed something
  * under the Workspace root, newest first.
@@ -69,7 +81,7 @@ export async function bundleAt(h: History, sha: string): Promise<{ bundle: Bundl
   if (cached) return { bundle: cached, built: false };
   const bundle = await buildBundleAt(h, sha);
   await mkdir(bundlesDir(h), { recursive: true });
-  await writeFile(bundleFile(h, sha), serializeBundle(bundle));
+  await writeAtomic(bundleFile(h, sha), serializeBundle(bundle));
   return { bundle, built: true };
 }
 
@@ -148,7 +160,7 @@ export async function buildHistory(h: History, options: { since?: string } = {})
       .sort((a, b) => order.get(a.sha)! - order.get(b.sha)!)
       .map(({ sha, date, subject, author, tags: t, counts, changedIds: ids, bundle }) => ({ sha, date, subject, author, tags: t, counts, changedIds: ids, bundle }));
     await mkdir(dirname(indexFile(h)), { recursive: true });
-    await writeFile(indexFile(h), serializeIndex({ schemaVersion: INDEX_VERSION, revisions: revisionsOut }));
+    await writeAtomic(indexFile(h), serializeIndex({ schemaVersion: INDEX_VERSION, revisions: revisionsOut }));
   }
   return { revisions: inScope.length, built };
 }
