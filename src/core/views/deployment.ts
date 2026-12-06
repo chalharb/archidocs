@@ -18,7 +18,7 @@ export const isScaled = (instances: BundleDeployment["instances"]): boolean => (
 export const instancesChip = (instances: BundleDeployment["instances"]): string => (typeof instances === "number" ? `×${instances}` : `${instances.min}–${instances.max}`);
 
 /** A Deployment's node id: its Service and Target, as `<service>@<target>`. */
-const deploymentNodeId = (d: Pick<BundleDeployment, "service" | "target">): string => `${d.service}@${d.target}`;
+export const deploymentNodeId = (d: Pick<BundleDeployment, "service" | "target">): string => `${d.service}@${d.target}`;
 
 /**
  * Resolves the Deployment View of one Environment:

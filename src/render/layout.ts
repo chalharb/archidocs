@@ -86,7 +86,11 @@ export function nodeSize(n: ViewNode): { width: number; height: number } {
   const base = NODE_SIZES[n.kind];
   const wanted = Math.ceil((textWidth(n.name, 13, 700) + headChrome(n)) / 10) * 10;
   const width = Math.min(NODE_MAX_WIDTH, Math.max(base.width, wanted));
-  return { width, height: base.height + (wanted > NODE_MAX_WIDTH ? NAME_LINE : 0) };
+  return { width, height: base.height + (namesTwoLines(n) ? NAME_LINE : 0) };
+}
+
+export function namesTwoLines(n: ViewNode): boolean {
+  return textWidth(n.name, 13, 700) + headChrome(n) > NODE_MAX_WIDTH;
 }
 
 /** What an open box's head row holds beside its name: Team edge, padding, glyph, its kind in words and the Team code tile. */

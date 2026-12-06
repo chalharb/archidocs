@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { layoutProblems } from "../test/render/geometry.ts";
-import { SITES } from "./sites.ts";
+import { PORT, SITES } from "./sites.ts";
 import { hash, node, nodeIds, open, renderedGeometry, settled } from "./support.ts";
 
 test.describe("expand and collapse", () => {
@@ -349,5 +349,28 @@ test.describe("fast navigation", () => {
     await expect(node(page, "payments:payments")).toHaveCount(1);
     const firstAndNewest = 2;
     expect(await page.evaluate(() => (window as unknown as { layouts: number }).layouts)).toBe(before + firstAndNewest);
+  });
+});
+
+test.describe("a Saved View that opens a box", () => {
+  test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.decisions}` });
+
+  test("− closes it into closed=, which a reload keeps, and + opens it again", async ({ page }) => {
+    await open(page, "#/view/shop:checkout-open");
+    await expect(node(page, "shop:cart")).toHaveAttribute("data-parent", "shop:checkout");
+
+    await page.getByRole("button", { name: "Collapse Checkout" }).click();
+    await settled(page);
+    expect(hash(page)).toBe("#/view/shop:checkout-open?closed=shop:checkout");
+    await expect(node(page, "shop:cart")).toHaveCount(0);
+
+    await page.reload();
+    await settled(page);
+    await expect(node(page, "shop:cart")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Expand Checkout" }).click();
+    await settled(page);
+    expect(hash(page)).toBe("#/view/shop:checkout-open");
+    await expect(node(page, "shop:cart")).toHaveAttribute("data-parent", "shop:checkout");
   });
 });

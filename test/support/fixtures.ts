@@ -392,6 +392,11 @@ export const decisionsWorkspace: Files = {
       title: Cart internals
       level: c3
       include: [{ element: cart, downstream: 1 }]
+    checkout-open:
+      title: Checkout open
+      level: c2
+      include: [shopper, web, { element: checkout, with: children }]
+      expand: [checkout]
 `,
   "shop/adr/0001-keep-carts-in-postgres.md": `---
 status: accepted

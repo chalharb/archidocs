@@ -72,6 +72,14 @@ describe("get_view", () => {
     expect(text(result)).toContain("- shop:web (Web): Service, hit at distance 1");
   });
 
+  it("opens and closes boxes on a Saved View with expand and collapse, as the viewer does", async () => {
+    const { call } = await setup();
+    const nodes = async (args: object) => ((await call("get_view", { id: "architecture:purchase", ...args })).structuredContent as { nodes: { id: string }[] }).nodes.map((n) => n.id);
+
+    expect(await nodes({ expand: ["shop:cart"] })).toContain("shop:checkout-ui");
+    expect(await nodes({ expand: ["shop:cart"], collapse: ["shop:cart"] })).not.toContain("shop:checkout-ui");
+  });
+
   it("resolves a Saved Deployment View over its Environment: Targets, System boxes and Deployments", async () => {
     const { call, text } = await setup();
     const result = await call("get_view", { id: "architecture:runtime" });

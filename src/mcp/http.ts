@@ -55,7 +55,8 @@ export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allow
         originValidationResponse(request, allowedOrigins) ??
         (new URL(request.url).pathname === "/mcp" ? await handler.fetch(request) : new Response("Not found", { status: 404 }));
       await send(response, res);
-    })().catch(() => {
+    })().catch((error: unknown) => {
+      options.log?.(`mcp http error: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
       if (!res.headersSent) res.writeHead(500);
       res.end();
     });

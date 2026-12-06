@@ -2,7 +2,7 @@ import { stringify } from "yaml";
 import type { Bundle, BundleLens, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
 import { ModelIndex } from "../model-index.ts";
 import { parseViewId } from "./ids.ts";
-import { pickedView, resolveStructural } from "./resolve.ts";
+import { pickedView, resolveStructural, withViewerState } from "./resolve.ts";
 import { resolveSaved } from "./saved.ts";
 import type { ViewDirection, ViewKind } from "./types.ts";
 
@@ -10,7 +10,7 @@ import type { ViewDirection, ViewKind } from "./types.ts";
 export interface Screen {
   view: string;
   open: readonly string[];
-  /** Systems closed on the C2 Landscape, which opens every other System. */
+  /** Systems closed on the C2 Landscape, which opens every other System, or boxes a Saved View opens that the reader closed. */
   closed: readonly string[];
   lens: BundleLens | null;
   picks: readonly string[];
@@ -43,7 +43,7 @@ const levelDepth: Record<Level, number> = { c1: 1, c2: 2, c3: 3 };
  * become `expand`; the Lens becomes an include selector (an Impact Lens
  * `upstream`/`downstream: all`, a Team Lens `{team}`, Connect to… a path
  * selector) and is kept as `lens:`. Nodes the Lens selector would add beyond
- * the screen are excluded. A Saved View with no picks keeps its own selectors.
+ * the screen are excluded. A Saved View with no picks keeps its own selectors, with the boxes the reader opened or closed.
  * A Deployment View is saved whole, over its Environment, its Lens as `lens:`.
  */
 export function saveAsView(bundle: Bundle, screen: Screen, target: { project: string; id: string; title: string }): SavedScreen {
@@ -60,21 +60,21 @@ export function saveAsView(bundle: Bundle, screen: Screen, target: { project: st
     const ref = parseViewId(screen.view);
     body = { level: "deployment", environment: ref?.form === "deployment" ? ref.environment : "" };
   } else if (own && screen.picks.length === 0) {
+    const { expand, collapse } = withViewerState(own, { expand: screen.open, collapse: screen.closed });
     body = {
       level: own.level,
       ...(own.include === null ? {} : { include: own.include }),
-      ...nonEmpty({ exclude: own.exclude, expand: own.expand, collapse: own.collapse, targets: own.targets }),
+      ...nonEmpty({ exclude: own.exclude, expand, collapse, targets: own.targets }),
       ...(own.environment === null ? {} : { environment: own.environment }),
     };
   } else {
     const kept = new Set((screen.picks.length === 0 ? view : pickedView(view, screen.picks)).nodes.map((n) => n.id));
 
-    const depthOf = (id: string) => model.ancestry(id).length;
     const opens = (id: string) => kept.has(id) && model.children(id).length > 0 && model.children(id).every((c) => kept.has(c.id));
     // On the C2 Landscape every System is open unless closed, as `resolveGenerated` opens them.
     const landscape = !own && view.id === "c2";
     const systems = landscape ? model.elements.filter((e) => e.kind === "system" && !screen.closed.includes(e.id)).map((e) => e.id) : [];
-    const expand = [...new Set([...systems, ...screen.open])].filter(opens).sort((a, b) => depthOf(a) - depthOf(b));
+    const expand = [...new Set([...systems, ...screen.open])].filter(opens);
     const byExpand = new Set(expand.flatMap((id) => model.children(id).map((c) => c.id)));
     const ids = [...kept].filter((id) => !byExpand.has(id)).sort();
     const deepest = ids.reduce((d, id) => Math.max(d, levelDepth[kindLevel[model.byId.get(id)!.kind]!]), levelDepth[view.kind as Level]);
@@ -105,11 +105,14 @@ export function saveAsView(bundle: Bundle, screen: Screen, target: { project: st
   };
 }
 
-/** Writes the target Project's own ids bare, as Load wants them inside that Project; Team and Environment ids are never qualified. */
-function localise(value: unknown, project: string, key?: string): unknown {
-  if (typeof value === "string") return key === "team" || key === "environment" || key === "title" || key === "level" || key === "direction" ? value : value.startsWith(`${project}:`) ? value.slice(project.length + 1) : value;
-  if (Array.isArray(value)) return value.map((v) => localise(v, project));
-  if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, localise(v, project, k)]));
+// The fields of `BundleStructuralView` (src/schema/bundle.ts) that hold ids; a new one there belongs here too.
+const idKeys = new Set(["include", "exclude", "element", "from", "to", "impact", "expand", "collapse", "targets"]);
+
+/** Writes the target Project's own ids bare, as Load wants them inside that Project. Only fields that hold ids are touched; tags, teams and the rest are copied as written. */
+function localise(value: unknown, project: string, isId = false): unknown {
+  if (typeof value === "string") return isId && value.startsWith(`${project}:`) ? value.slice(project.length + 1) : value;
+  if (Array.isArray(value)) return value.map((v) => localise(v, project, isId));
+  if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, localise(v, project, idKeys.has(k))]));
   return value;
 }
 

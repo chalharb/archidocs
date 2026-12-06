@@ -86,12 +86,14 @@ Then `/pr` for the body. After a spec lands, run `/retro` on the session.
 
 Pass `model` on every `Agent` call.
 
-| Role                                    | Model                          |
-| --------------------------------------- | ------------------------------ |
-| Exploration, research, merger subagents | `haiku`                        |
-| Feature and refactor implementers       | `sonnet`                       |
-| Bug, perf, and fix-round implementers   | `opus`                         |
-| Reviewers and judgment                  | `opus`                         |
-| `fable`                                 | only when the user asks for it |
+| Role                                                                                        | Model                          |
+| ------------------------------------------------------------------------------------------- | ------------------------------ |
+| Read-only exploration, search, research, and single simple commands (a conflict-free merge) | `haiku`                        |
+| Feature and refactor implementers, mechanical edits                                         | `sonnet`                       |
+| Bug, perf, and fix-round implementers                                                       | `opus`                         |
+| Reviewers and judgment                                                                      | `opus`                         |
+| `fable`                                                                                     | only when the user asks for it |
+
+Any subagent that edits a file, even one line, uses `sonnet` or higher.
 
 pstack skills read their own roles from `~/.claude/pstack-models.md`.
