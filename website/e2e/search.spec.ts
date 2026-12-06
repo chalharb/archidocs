@@ -3,11 +3,8 @@ import { commandList } from "../../src/cli/commands.ts";
 import { rules } from "../../src/core/rules/index.ts";
 import { listTools, toolPath } from "../src/reference/mcp.ts";
 
-/**
- * The URLs of Pagefind's first results for each query, ranked by the site's search box itself: a search in
- * the box loads Pagefind with Starlight's ranking (its defaults merged with PAGEFIND_RANKING), and importing
- * the same module URL here reuses that loaded instance, so the spec copies no ranking of its own.
- */
+/** The URLs of Pagefind's first results for each query, ranked as the site's search box ranks them:
+ * a search in the box loads Pagefind with Starlight's ranking, and importing it here reuses the box's loaded instance. */
 async function firstResults(page: Page, queries: string[]): Promise<Record<string, string | undefined>> {
   await page.getByRole("button", { name: "Search" }).first().click();
   await page.locator(".pagefind-ui__search-input").fill("unknown-field");
@@ -15,7 +12,7 @@ async function firstResults(page: Page, queries: string[]): Promise<Record<strin
   return page.evaluate(async (queries) => {
     const url = new URL("/pagefind/pagefind.js", location.href).href;
     if (!performance.getEntriesByName(url).length) {
-      throw new Error(`The search box didn't load ${url}; has Starlight's Pagefind bundlePath moved? Importing it here would rank with Pagefind's defaults.`);
+      throw new Error(`Search box didn't load ${url}; Starlight's bundlePath moved?`);
     }
     const pagefind = await import(/* @vite-ignore */ url);
     const found: Record<string, string | undefined> = {};
@@ -28,6 +25,8 @@ async function firstResults(page: Page, queries: string[]): Promise<Record<strin
 }
 
 test.beforeEach(async ({ page }) => {
+  // Room past the default 250 resource-timing entries, so firstResults' guard still sees pagefind.js.
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(1000));
   await page.goto("/docs/");
 });
 
