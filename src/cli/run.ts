@@ -17,7 +17,7 @@ import { exitCodeFor, formatIssues, formats, formatText, plural, type Format } f
 import { DEFAULT_KEEP, pointMessage } from "../history/index.ts";
 import { formatGaps, type Issue } from "../core/index.ts";
 import { didYouMean } from "../core/suggest.ts";
-import { LATEST_BUNDLE_PATH } from "../revisions/index.ts";
+import { isMcpEndpoint, LATEST_BUNDLE_PATH } from "../revisions/index.ts";
 import { SCHEMA_VERSION } from "../schema/bundle.ts";
 import { diffFormats, formatDiff, type DiffFormat } from "./diff-format.ts";
 
@@ -122,6 +122,10 @@ const handlers: Handlers = {
     if (values.preview && values.keep !== undefined) throw new UsageError("--keep doesn't apply to --preview, whose site holds just the base and the PR head.");
     if (values.preview && values["bundle-only"]) throw new UsageError("--bundle-only doesn't apply to --preview, which writes a site.");
     if (values.base !== undefined && !values.preview) throw new UsageError("--base only applies with --preview.");
+    if (values["mcp-endpoint"] !== undefined) {
+      if (values["bundle-only"]) throw new UsageError("--mcp-endpoint doesn't apply to --bundle-only, which writes no site.json.");
+      if (!isMcpEndpoint(values["mcp-endpoint"])) throw new UsageError(`--mcp-endpoint "${values["mcp-endpoint"]}" is not a site-relative path or an https: URL.`);
+    }
     const keep = values.keep === undefined ? DEFAULT_KEEP : values.keep === "all" ? "all" : Number(values.keep);
     if (keep !== "all" && !(Number.isInteger(keep) && keep >= 0)) throw new UsageError(`--keep "${values.keep}" is not a count or all.`);
     if (values["bundle-only"] && values.keep !== undefined) throw new UsageError("--keep only applies to a site; --bundle-only writes no past Bundles.");
@@ -130,6 +134,7 @@ const handlers: Handlers = {
       viewerDir: VIEWER_DIR,
       keep,
       bundleOnly: values["bundle-only"],
+      ...(values["mcp-endpoint"] === undefined ? {} : { mcpEndpoint: values["mcp-endpoint"] }),
       ...(values.preview ? { preview: values.base === undefined ? {} : { base: values.base } } : {}),
     });
     switch (result.kind) {

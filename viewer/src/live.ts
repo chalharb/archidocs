@@ -10,6 +10,8 @@ declare global {
      * calls it on each new Bundle and reloads the page when it resolves false.
      */
     __archidocsSwap?: () => Promise<boolean>;
+    /** Set by `archidocs dev`'s page script: the viewer runs against a checkout, not a published site. */
+    __archidocsDev?: true;
   }
 }
 

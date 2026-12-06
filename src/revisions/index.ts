@@ -72,4 +72,4 @@ export {
   type UnavailableReason,
   type Validators,
 } from "./site.ts";
-export { serializeBundle, serializeIndex, serializeSiteFile } from "./text.ts";
+export { isMcpEndpoint, serializeBundle, serializeIndex, serializeSiteFile } from "./text.ts";
