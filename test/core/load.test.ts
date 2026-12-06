@@ -1,4 +1,7 @@
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { loadDetailed } from "../../src/core/load.ts";
 import { load, nodeFileSystem } from "../../src/core/index.ts";
 import { serializeBundle } from "../../src/revisions/index.ts";
 import { loadWorkspace, writeWorkspace } from "../support/workspace.ts";
@@ -30,6 +33,21 @@ describe("Bundle stability", () => {
     const second = await load({ fs: nodeFileSystem(), root, repoRoot, ...header });
 
     expect(serializeBundle(second.bundle)).toBe(serializeBundle(first.bundle));
+  });
+
+  it("reuses an earlier Load's parses for files whose text is unchanged, and matches a fresh Load", async () => {
+    const { repoRoot, root } = await writeWorkspace(validWorkspace);
+    const parses = new Map();
+    const first = await loadDetailed({ fs: nodeFileSystem(), root, repoRoot, parses });
+    await writeFile(join(root, "shop/services.yaml"), "services:\n  web:\n    name: Website\n");
+    const second = await loadDetailed({ fs: nodeFileSystem(), root, repoRoot, parses });
+    const fresh = await load({ fs: nodeFileSystem(), root, repoRoot });
+
+    const parsedOf = (r: typeof first, path: string) => r.workspace.files.find((f) => f.path === path)!.parsed;
+    expect(parsedOf(second, "archidocs/payments/model/api.yaml")).toBe(parsedOf(first, "archidocs/payments/model/api.yaml"));
+    expect(parsedOf(second, "archidocs/shop/services.yaml")).not.toBe(parsedOf(first, "archidocs/shop/services.yaml"));
+    expect(serializeBundle(second.bundle)).toBe(serializeBundle(fresh.bundle));
+    expect(second.issues).toEqual(fresh.issues);
   });
 
   it("writes keys in the contract's fixed order", async () => {

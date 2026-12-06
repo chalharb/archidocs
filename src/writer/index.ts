@@ -2,6 +2,7 @@ import { join, resolve, sep } from "node:path";
 import type { WritableFileSystem } from "../core/fs.ts";
 import { loadDetailed } from "../core/load.ts";
 import type { ElementDecl, Issue, LoadedWorkspace, Project, RelationshipDecl } from "../core/model.ts";
+import type { ParsedYaml } from "../core/yaml.ts";
 import { qualified, qualify, referenceResolver } from "../core/refs.ts";
 import { suggest } from "../core/suggest.ts";
 import { collectionOf, kindOfCollection, Ref, parentKindOf, type ElementKind } from "../schema/workspace.ts";
@@ -85,7 +86,9 @@ export function write(options: WriterOptions, request: WriteRequest, settings: {
 
 async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun = false }: { dryRun?: boolean }): Promise<WriteResult> {
   const { fs, root } = options;
-  const before = await loadDetailed({ fs, root, ...(options.repoRoot ? { repoRoot: options.repoRoot } : {}) });
+  // The check's Load reuses this one's parses for every file the edit leaves alone.
+  const parses = new Map<string, ParsedYaml>();
+  const before = await loadDetailed({ fs, root, parses, ...(options.repoRoot ? { repoRoot: options.repoRoot } : {}) });
   const { workspace: ws, repoRoot } = before;
 
   const rel = (abs: string) => abs.slice(repoRoot.length + 1).split(sep).join("/");
@@ -139,7 +142,7 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
   };
   if (changed.size === 0) return result;
 
-  const after = await loadDetailed({ fs: overlayFileSystem(fs, changed), root, repoRoot });
+  const after = await loadDetailed({ fs: overlayFileSystem(fs, changed), root, repoRoot, parses });
   const introduced = introducedErrors(before.issues, after.issues);
   if (introduced.length > 0) {
     return fail("validation_failed", `The write would introduce ${introduced.length} error${introduced.length === 1 ? "" : "s"}; nothing was written.`, { issues: introduced });
