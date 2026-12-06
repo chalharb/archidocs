@@ -56,6 +56,25 @@ describe("archidocs mcp over Streamable HTTP", () => {
     expect((await call("check")).structuredContent).toMatchObject({ code: "read_only" });
   });
 
+  it("logs a failure the transport catches", async () => {
+    const { root } = await writeWorkspace(validWorkspace);
+    const lines: string[] = [];
+    const http = await serveHttp({ port: 0, source: checkoutSource({ root }), log: (line) => lines.push(line) });
+    onTestFinished(() => http.close());
+    // A path the URL parser refuses fails inside the transport, before any tool runs.
+    const { port } = new URL(http.url);
+    const status = await new Promise<number>((resolve, reject) => {
+      request({ host: "127.0.0.1", port, path: "//[", method: "GET" }, (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      })
+        .on("error", reject)
+        .end();
+    });
+    expect(status).toBe(500);
+    expect(lines.join("\n")).toContain("mcp http error");
+  });
+
   it.each(["0.0.0.0", "::", "192.168.1.20", "example.com"])("refuses to bind to %s", async (host) => {
     const { root } = await writeWorkspace(validWorkspace);
     await expect(serveHttp({ source: checkoutSource({ root }), host, port: 0 })).rejects.toThrow(/only binds to localhost/);

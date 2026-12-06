@@ -25,7 +25,21 @@ export interface Past {
 }
 
 export function pastOf(source: Source): Past {
-  return source.kind === "checkout" ? checkoutPast(source) : bundlePast(source);
+  return source.kind === "checkout" ? failSoft(checkoutPast(source), source) : bundlePast(source);
+}
+
+/** A `git` call that throws (no commits, an unreadable ref) is `history_unavailable`, not an error past the contract. */
+function failSoft(past: Past, source: CheckoutSource): Past {
+  const soft =
+    <A extends unknown[], R>(call: (...args: A) => Promise<R | PastFailure>) =>
+    async (...args: A): Promise<R | PastFailure> => {
+      try {
+        return await call(...args);
+      } catch (error) {
+        return unavailable(`Could not read the history of ${source.root}: ${reason(error)}`);
+      }
+    };
+  return { at: soft(past.at), index: soft(past.index), span: soft(past.span) };
 }
 
 const unavailable = (message: string): PastFailure => ({ ok: false, code: "history_unavailable", message });
