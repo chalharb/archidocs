@@ -24,7 +24,7 @@ export function wrap(s: string, size: number, max: number, weight: FontWeight = 
   const words = s.split(" ");
   let n = words.length;
   while (n > 1 && textWidth(words.slice(0, n).join(" "), size, weight) > max) n--;
-  if (n === 1) {
+  if (n === 1 && textWidth(words[0]!, size, weight) > max) {
     const chars = [...s];
     let k = chars.length;
     while (k > 1 && textWidth(chars.slice(0, k).join(""), size, weight) > max) k--;

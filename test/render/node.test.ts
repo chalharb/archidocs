@@ -6,7 +6,6 @@ import { layoutView, renderSvg } from "../../src/render/index.ts";
 import { landscapeWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 
-// Counts reads of resvg's wasm and fails the next one when asked; other reads pass through.
 const wasmReads = vi.hoisted(() => ({ count: 0, fail: false }));
 vi.mock("node:fs/promises", async (original) => {
   const fs = await original<typeof import("node:fs/promises")>();

@@ -50,9 +50,8 @@ export async function proposeAdr(edit: Edit, request: AdrRequest): Promise<Plann
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   const file = join(folder, `${number}-${slug}.md`);
-  // A frontmatter error names the file it came from: the agent's body is the new ADR, a template is itself.
   let text: string;
-  let from = file;
+  let frontmatterFile = file;
   if (request.body !== undefined) {
     const body = request.body.trimEnd() + "\n";
     text = /^# /m.test(body) ? body : `# ${title}\n\n${body}`;
@@ -62,14 +61,14 @@ export async function proposeAdr(edit: Edit, request: AdrRequest): Promise<Plann
       const found = await edit.read(path);
       if (found === undefined) continue;
       template = found;
-      from = path;
+      frontmatterFile = path;
       break;
     }
     text = fillTemplate(template, { title, date, elements: links.elements, views: links.views });
   }
 
   const { yaml, body } = splitFrontmatter(text);
-  const frontmatter = new YamlFile(yaml ?? null, relative(edit.repoRoot, from).split(sep).join("/"), 2);
+  const frontmatter = new YamlFile(yaml ?? null, relative(edit.repoRoot, frontmatterFile).split(sep).join("/"), 2);
   frontmatter.set(["status"], "proposed");
   frontmatter.set(["date"], date);
   for (const [field, refs] of Object.entries(links)) {

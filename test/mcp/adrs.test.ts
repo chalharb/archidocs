@@ -157,6 +157,7 @@ Chosen option: "{title of option 1}", because {justification}.
     const result = await call("propose_adr", { project: "shop", title: "Split the cart" });
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({ code: "validation_failed", message: expect.stringContaining("archidocs/adr-template.md:3") });
+    expect((result.structuredContent as { message: string }).message).not.toMatch(/at line \d+/);
   });
 
   it("uses the Workspace template over the default, and the Project template over both", async () => {

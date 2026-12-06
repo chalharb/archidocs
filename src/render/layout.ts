@@ -89,7 +89,6 @@ export function nodeSize(n: ViewNode): { width: number; height: number } {
   return { width, height: base.height + (namesTwoLines(n) ? NAME_LINE : 0) };
 }
 
-/** Whether a box's name is wider than NODE_MAX_WIDTH allows, so the box takes a second name line. */
 export function namesTwoLines(n: ViewNode): boolean {
   return textWidth(n.name, 13, 700) + headChrome(n) > NODE_MAX_WIDTH;
 }

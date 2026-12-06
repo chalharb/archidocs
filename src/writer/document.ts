@@ -2,7 +2,6 @@ import { Document, isCollection, isMap, isSeq, parseDocument, type ToStringOptio
 
 type Path = readonly (string | number)[];
 
-/** A file the writer was asked to edit does not parse. */
 export class YamlSyntaxError extends Error {
   constructor(where: string, detail: string) {
     super(`${where} is not valid YAML (${detail}); nothing was written.`);
@@ -22,12 +21,11 @@ export class YamlFile {
   /** The text before any edit; null for a file that does not exist yet. */
   readonly original: string | null;
 
-  /** `name` is the file's repo-relative path, for the error a syntax error raises; `firstLine` is the line `original` starts on in that file. */
-  constructor(original: string | null, name: string, firstLine = 1) {
+  constructor(original: string | null, repoPath: string, startLine = 1) {
     this.original = original;
     this.#doc = original === null ? new Document({}) : parseDocument(original);
     const [error] = this.#doc.errors;
-    if (error) throw new YamlSyntaxError(`${name}:${(error.linePos?.[0].line ?? 1) + firstLine - 1}`, error.message.split("\n")[0]!);
+    if (error) throw new YamlSyntaxError(`${repoPath}:${(error.linePos?.[0].line ?? 1) + startLine - 1}`, error.message.split("\n")[0]!.replace(/ at line \d+, column \d+:?$/, ""));
     this.#style = detectStyle(original ?? "");
   }
 

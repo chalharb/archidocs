@@ -26,17 +26,19 @@ function diffLines(a: string[], b: string[]): Op[] {
   const ops: Op[] = [];
   compare(a, b, 0, a.length, 0, b.length, ops);
   const out: Op[] = [];
-  let run: Op[] = [];
-  for (const op of [...ops, { type: " ", text: "" } as Op]) {
-    if (op.type !== " ") {
-      run.push(op);
+  let adds: Op[] = [];
+  for (const op of ops) {
+    if (op.type === "+") {
+      adds.push(op);
       continue;
     }
-    out.push(...run.filter((o) => o.type === "-"), ...run.filter((o) => o.type === "+"), op);
-    run = [];
+    if (op.type === " ") {
+      out.push(...adds);
+      adds = [];
+    }
+    out.push(op);
   }
-  out.pop();
-  return out;
+  return out.concat(adds);
 }
 
 function compare(a: string[], b: string[], aLo: number, aHi: number, bLo: number, bHi: number, ops: Op[]): void {
@@ -116,8 +118,7 @@ function hunks(ops: Op[], context: number): string[] {
   const out: string[] = [];
   const changed = ops.map((op, k) => (op.type === " " ? -1 : k)).filter((k) => k >= 0);
   let k = 0;
-  // Lines of each side before ops[seen], counted once as hunks move forward.
-  let seen = 0;
+  let counted = 0;
   let oldStart = 0;
   let newStart = 0;
   while (k < changed.length) {
@@ -127,9 +128,9 @@ function hunks(ops: Op[], context: number): string[] {
     while (next < changed.length && changed[next]! - last <= 2 * context) last = changed[next++]!;
     const start = Math.max(0, changed[k]! - context);
     const end = Math.min(ops.length, last + context + 1);
-    for (; seen < start; seen++) {
-      if (ops[seen]!.type !== "+") oldStart++;
-      if (ops[seen]!.type !== "-") newStart++;
+    for (; counted < start; counted++) {
+      if (ops[counted]!.type !== "+") oldStart++;
+      if (ops[counted]!.type !== "-") newStart++;
     }
     const body = ops.slice(start, end);
     const oldLen = body.filter((o) => o.type !== "+").length;
