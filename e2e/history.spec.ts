@@ -151,3 +151,28 @@ test.describe("Element History tab", () => {
     await expect(node(page, "shop:web")).toHaveAttribute("data-change", "changed");
   });
 });
+
+test.describe("Place is kept", () => {
+  test("a Dynamic View at a past Revision shows the banner, and says Compare isn't shown while `vs` is set", async ({ page }) => {
+    await open(page, "#/view/shop:fraud-flow?at=v1&vs=v1");
+
+    await expect(page.getByRole("status", { name: "Past Revision" })).toContainText("Add the Legacy shop");
+    await expect(page.getByRole("status", { name: "Compare" })).toContainText("Compare isn't shown on Dynamic Views");
+    await page.getByRole("link", { name: "Clear compare" }).click();
+    await settled(page);
+    expect(hash(page)).toBe("#/view/shop:fraud-flow?at=v1");
+    await expect(page.getByRole("status", { name: "Compare" })).toHaveCount(0);
+  });
+
+  test("a Deployment link keeps `at`, `vs` and the Lens", async ({ page }) => {
+    await open(page, "#/view/c2?impact=shop:cart&way=both&at=v1&vs=v1");
+    const staging = page.getByRole("navigation", { name: "Deployment Views" }).getByRole("link", { name: "Staging" });
+    await staging.click();
+    await settled(page);
+
+    expect(hash(page)).toBe("#/view/deployment/staging?impact=shop:cart&way=both&at=v1&vs=v1");
+    await expect(page.getByRole("status", { name: "Past Revision" })).toBeVisible();
+    // The current tile keeps them too.
+    expect(await staging.getAttribute("href")).toBe(hash(page));
+  });
+});

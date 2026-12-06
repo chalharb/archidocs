@@ -1895,6 +1895,10 @@ select.arc-tool option {
   min-height: 0;
 }
 
+.arc-main-dynamic.arc-has-notes {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
 .arc-dynamic {
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr) 300px;
@@ -2793,7 +2797,9 @@ button.arc-change:focus-visible {
 
 /* Phones: the Dynamic View screen stacks the chart over the walkthrough and the Step detail, and scrolls. */
 @media (max-width: 640px) {
-  .arc-main-dynamic {
+  .arc-main-dynamic,
+  .arc-main-dynamic.arc-has-notes {
+    grid-template-rows: none;
     overflow-y: auto;
   }
 

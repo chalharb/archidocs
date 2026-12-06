@@ -228,11 +228,11 @@ function DeploymentLinks({ workspace, place }: { workspace: Workspace; place: Pl
       </span>
       {links.map((l) =>
         l.view === place.view ? (
-          <a key={l.view} href={formatPlace(viewPlace(l.view))} aria-current="page" title={`Deployment View: ${l.label}`} className="arc-deployment-link arc-current">
+          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens, place))} aria-current="page" title={`Deployment View: ${l.label}`} className="arc-deployment-link arc-current">
             {l.label}
           </a>
         ) : (
-          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens))} title={`Deployment View: ${l.label}`} className="arc-deployment-link">
+          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens, place))} title={`Deployment View: ${l.label}`} className="arc-deployment-link">
             {l.label}
           </a>
         ),
