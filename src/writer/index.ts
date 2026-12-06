@@ -7,7 +7,7 @@ import { suggest } from "../core/suggest.ts";
 import { collectionOf, kindOfCollection, Ref, parentKindOf, type ElementKind } from "../schema/workspace.ts";
 import { removeDeployment, removeTarget, upsertDeployment, upsertTarget, type DeploymentRequest, type TargetRequest } from "./deployments.ts";
 import { unifiedDiff } from "./diff.ts";
-import { YamlFile } from "./document.ts";
+import { YamlFile, YamlSyntaxError } from "./document.ts";
 import { byPlace, fail, findProject, local, managedFields, modelFile, present, projectFile, setFields, type Edit, type Failure, type Planned, type SourceRef, type WriteItem } from "./edit.ts";
 import { overlayFileSystem } from "./overlay.ts";
 import { createProject, upsertDefinition, type DefinitionRequest, type ProjectRequest } from "./workspace.ts";
@@ -97,7 +97,7 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
     async open(abs) {
       let file = files.get(abs);
       if (!file) {
-        file = new YamlFile((await fs.exists(abs)) ? await fs.readFile(abs) : null);
+        file = new YamlFile((await fs.exists(abs)) ? await fs.readFile(abs) : null, abs.slice(repoRoot.length + 1).split(sep).join("/"));
         files.set(abs, file);
       }
       return file;
@@ -106,7 +106,13 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
     create: (abs, text) => void created.set(abs, text),
   };
 
-  const planned = await plan(edit, request);
+  let planned: Planned;
+  try {
+    planned = await plan(edit, request);
+  } catch (error) {
+    if (error instanceof YamlSyntaxError) return fail("validation_failed", error.message);
+    throw error;
+  }
   if (!planned.ok) return planned;
 
   const changed = new Map<string, string>();
@@ -364,9 +370,9 @@ function notFoundElement(ws: LoadedWorkspace, project: Project, id: string): Fai
   return fail("not_found", `No Element "${project.id}:${id}".`, near ? { suggestions: [`${project.id}:${near}`] } : {});
 }
 
-/** Errors in `after` beyond those already in `before`, matched by rule, file and message (lines move as files change). */
+/** Errors in `after` beyond those already in `before`, matched by rule, file and message without its trailing " at <file>:<line>" (lines move as files change). */
 function introducedErrors(before: Issue[], after: Issue[]): Issue[] {
-  const key = (i: Issue) => `${i.rule}\0${i.file}\0${i.message}`;
+  const key = (i: Issue) => `${i.rule}\0${i.file}\0${i.message.replace(/ at \S+:\d+$/, "")}`;
   const seen = new Map<string, number>();
   for (const i of before) if (i.severity === "error") seen.set(key(i), (seen.get(key(i)) ?? 0) + 1);
   return after.filter((i) => {

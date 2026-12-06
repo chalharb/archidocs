@@ -245,6 +245,26 @@ services:
 });
 
 describe("every write", () => {
+  const duplicated: Files = {
+    ...commented,
+    "shop/a.yaml": "services:\n  x:\n    name: X\n  dup:\n    name: Dup\n",
+    "shop/b.yaml": "services:\n  dup:\n    name: Dup again\n",
+  };
+
+  it("lets an edit through that moves an existing duplicate-id error", async () => {
+    const { call, read } = await setup(duplicated);
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "x", fields: { description: "One", technology: "Go" } });
+    expect(result.isError).toBeFalsy();
+    expect(await read("shop/a.yaml")).toContain("technology: Go");
+  });
+
+  it("still refuses a write that adds a new error, naming only that error", async () => {
+    const { call } = await setup(duplicated);
+    const bad = await call("upsert_element", { project: "shop", kind: "service", id: "x", fields: { owner: "no-such-team" } });
+    expect(bad.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "unknown-team" }] });
+    expect((bad.structuredContent as { issues: unknown[] }).issues).toHaveLength(1);
+  });
+
   it("refuses a write that would introduce an error, leaving the files unchanged and returning the issues", async () => {
     const { call, read } = await setup();
     const before = await read("shop/systems.yaml");
@@ -503,6 +523,18 @@ describe("writes and git", () => {
     const git = (...args: string[]) => execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" }).trim();
     expect(git("rev-parse", "HEAD")).toBe(commit);
     expect(git("status", "--porcelain")).toBe("?? archidocs/shop/model.yaml");
+  });
+});
+
+describe("a YAML syntax error in a file the write touches", () => {
+  it("returns validation_failed with the file and line, and writes nothing", async () => {
+    const { call, root } = await connect(validWorkspace);
+    const broken = "services:\n  cart:\n    name: [oops\n";
+    await writeFile(join(root, "shop/model.yaml"), broken);
+    const result = await call("upsert_element", { project: "shop", kind: "person", id: "shopper", fields: { name: "Shopper" } });
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({ code: "validation_failed", message: expect.stringMatching(/archidocs\/shop\/model\.yaml:\d+ is not valid YAML/) });
+    expect(await readFile(join(root, "shop/model.yaml"), "utf8")).toBe(broken);
   });
 });
 
