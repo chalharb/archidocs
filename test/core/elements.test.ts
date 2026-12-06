@@ -133,6 +133,26 @@ describe("invalid-nesting", () => {
       ["archidocs/shop/web.yaml", 7, "invalid-nesting", 'Component "web-ui" is nested under Service "web" and also names `in: cart`; remove `in:`'],
     ]);
   });
+
+  it("finishes loading when two Components name each other with `in:`, and leaves the bad parents out of the Bundle", async () => {
+    const { bundle, issues } = await loadWorkspace({
+      ...elementTreeWorkspace,
+      "shop/loop.yaml": "components:\n  a:\n    name: A\n    in: b\n  b:\n    name: B\n    in: a\n",
+      "shop/views.yaml": "views:\n  structural:\n    all:\n      title: All\n      level: c2\n",
+    });
+
+    expect(issues.map((i) => [i.line, i.rule])).toEqual([
+      [4, "invalid-nesting"],
+      [7, "invalid-nesting"],
+    ]);
+    expect(bundle.elements.filter((e) => e.id === "shop:a" || e.id === "shop:b").map((e) => e.parent)).toEqual([null, null]);
+  });
+
+  it("leaves a parent of the wrong kind out of the Bundle", async () => {
+    const { bundle } = await loadWorkspace({ ...elementTreeWorkspace, "shop/web.yaml": "systems:\n  web:\n    name: Web\n    components:\n      web-ui:\n        name: Web UI\n" });
+
+    expect(bundle.elements.find((e) => e.id === "shop:web-ui")?.parent).toBeNull();
+  });
 });
 
 describe("`in:` naming no Element", () => {
