@@ -91,6 +91,12 @@ describe("search", () => {
     expect(ids(search(bundle, "https://evil-shop.example.com"))).toEqual([]);
   });
 
+  it("returns no matches for a query that is blank, whitespace or only slashes", async () => {
+    const { bundle } = await loadWorkspace(deploymentWorkspace);
+
+    for (const query of ["", "   ", "/", " // "]) expect(search(bundle, query, { fields: ["team", "technology"] }), JSON.stringify(query)).toEqual([]);
+  });
+
   it("matches technology and Team only when asked, as the viewer's Find does", async () => {
     const { bundle } = await loadWorkspace(relationshipWorkspace);
     const find = (q: string) => ids(search(bundle, q, { fields: ["team", "technology"] }));
