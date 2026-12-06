@@ -6,7 +6,7 @@ export interface Position {
 }
 
 export interface ParsedYaml {
-  /** The plain data, or undefined when the file could not be parsed. */
+  /** The plain data, deep-frozen since Loads share it, or undefined when the file could not be parsed. */
   data: unknown;
   syntaxError?: Position & { message: string };
   /** Where the node at a path starts; `key` asks for the map key rather than its value. */
@@ -28,7 +28,12 @@ export function parseYaml(text: string): ParsedYaml {
     const pos = toPosition(error.pos[0]);
     return { data: undefined, syntaxError: { ...pos, message: firstLine(error.message) }, positionOf };
   }
-  return { data: doc.toJS() ?? {}, positionOf };
+  return { data: deepFreeze(doc.toJS() ?? {}), positionOf };
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) for (const v of Object.values(Object.freeze(value))) deepFreeze(v);
+  return value;
 }
 
 /**

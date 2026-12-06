@@ -8,7 +8,7 @@ import { rules } from "./rules.ts";
 import { checkSchema } from "./schema-check.ts";
 import { bundleAdrs } from "./adrs.ts";
 import { PROJECT_TEMPLATE, readAdr } from "./adr.ts";
-import { parseYaml } from "./yaml.ts";
+import { parseYaml, type ParsedYaml } from "./yaml.ts";
 import { isSkippedName, isWorkspaceFile } from "./workspace-files.ts";
 import type { z } from "zod";
 
@@ -21,6 +21,8 @@ export interface LoadOptions {
   /** Recorded in the Bundle header. */
   commit?: string | null;
   builtAt?: string | null;
+  /** YAML parses by file text, shared between Loads so an unchanged file is parsed once; Load adds what it parses. */
+  parses?: Map<string, ParsedYaml>;
 }
 
 export interface LoadResult {
@@ -62,7 +64,9 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const ordered = [...yamlPaths].sort((a, b) => Number(basename(b) === PROJECT_FILE) - Number(basename(a) === PROJECT_FILE) || cmp(a, b));
   const texts = await readAll(fs, ordered);
   for (const [i, abs] of ordered.entries()) {
-    const parsed = parseYaml(texts[i]!);
+    const text = texts[i]!;
+    const parsed = options.parses?.get(text) ?? parseYaml(text);
+    options.parses?.set(text, parsed);
     const dir = dirname(abs);
     const role: SourceFile["role"] =
       abs === join(root, WORKSPACE_FILE) ? "workspace" : basename(abs) === PROJECT_FILE ? "project" : nearestProjectDir(dir, false) ? "model" : "outside";
