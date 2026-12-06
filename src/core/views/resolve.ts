@@ -1,3 +1,4 @@
+import { ancestry } from "../model-index.ts";
 import type { Bundle, BundleDynamicView, BundleStructuralView, BundleView } from "../../schema/bundle.ts";
 import { resolveDynamic, takesPart, type DynamicResolution, type ResolvedDynamicView } from "./dynamic.ts";
 import { generatedViewIds, resolveGenerated, summarise } from "./generated.ts";
@@ -53,9 +54,8 @@ export function checkView(bundle: Bundle, def: BundleView): SavedResolution | Dy
  * containers it sits in, and the edges among them, Lens marks kept.
  */
 export function pickedView(view: ResolvedView, picks: readonly string[]): ResolvedView {
-  const parentOf = new Map(view.nodes.map((n) => [n.id, n.parent]));
-  const kept = new Set<string>();
-  for (const pick of picks) for (let at: string | null | undefined = parentOf.has(pick) ? pick : undefined; at; at = parentOf.get(at)) kept.add(at);
+  const parentOf = new Map(view.nodes.map((n) => [n.id, n.parent ?? undefined]));
+  const kept = new Set(picks.filter((p) => parentOf.has(p)).flatMap((p) => ancestry(p, (x) => parentOf.get(x))));
   return { ...view, nodes: view.nodes.filter((n) => kept.has(n.id)), edges: view.edges.filter((e) => kept.has(e.from) && kept.has(e.to)) };
 }
 

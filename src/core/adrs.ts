@@ -1,6 +1,7 @@
 import { AdrFrontmatter } from "../schema/adr.ts";
 import type { Bundle, BundleAdr } from "../schema/bundle.ts";
 import { qualifyAdr } from "./adr.ts";
+import { ModelIndex } from "./model-index.ts";
 import type { AdrDecl, LoadedWorkspace } from "./model.ts";
 import { qualify } from "./refs.ts";
 
@@ -66,7 +67,7 @@ export type ListedAdr = BundleAdr & { matchedVia?: string[] };
 
 /** ADRs newest first, by `date`, then by number, then by id. */
 export function listAdrs(bundle: Bundle, options: ListAdrsOptions = {}): ListedAdr[] {
-  const covered = options.element === undefined ? undefined : subtree(bundle, options.element);
+  const covered = options.element === undefined ? undefined : new ModelIndex(bundle).descendants(options.element);
   return bundle.adrs
     .flatMap((a): ListedAdr[] => {
       if (options.status !== undefined && a.effectiveStatus !== options.status) return [];
@@ -80,17 +81,6 @@ export function listAdrs(bundle: Bundle, options: ListAdrsOptions = {}): ListedA
 
 /** The ADRs linked to an Element or Target directly or through its descendants, as `listAdrs` gives them. */
 export const adrsFor = (bundle: Bundle, id: string) => listAdrs(bundle, { element: id });
-
-/** `id` and every Element or Target nested under it. */
-function subtree(bundle: Bundle, id: string): Set<string> {
-  const items = [...bundle.elements, ...bundle.targets];
-  const out = new Set([id]);
-  for (let grew = true; grew; ) {
-    grew = false;
-    for (const i of items) if (i.parent !== null && out.has(i.parent) && !out.has(i.id)) grew = Boolean(out.add(i.id));
-  }
-  return out;
-}
 
 const numberOf = (a: BundleAdr) => a.id.slice(a.id.indexOf(":") + 1);
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

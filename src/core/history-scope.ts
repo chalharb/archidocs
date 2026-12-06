@@ -1,4 +1,5 @@
 import type { Bundle } from "../schema/bundle.ts";
+import { ModelIndex } from "./model-index.ts";
 import { changedIds, type Change, type ChangeKind } from "./diff.ts";
 
 /** What a history question is narrowed to: an Element (with its descendants), a Team or a Project. */
@@ -42,17 +43,7 @@ export function scopeMatcher(scope: HistoryScope, bundles: Bundle[]): (ids: stri
     if (scope.kind === "team") {
       for (const item of [...b.elements, ...b.targets, ...b.projects]) if (item.owner === scope.id) inScope.add(item.id);
     } else {
-      // Descendants: walk parents until nothing more joins.
-      let grew = true;
-      while (grew) {
-        grew = false;
-        for (const e of b.elements) {
-          if (e.parent !== null && inScope.has(e.parent) && !inScope.has(e.id)) {
-            inScope.add(e.id);
-            grew = true;
-          }
-        }
-      }
+      for (const id of new ModelIndex(b).descendants(scope.id)) inScope.add(id);
     }
   }
   return (ids) => ids.some((i) => inScope.has(i));
