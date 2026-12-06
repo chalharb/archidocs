@@ -1,4 +1,3 @@
-// The big-bank demo site: a Worker on Cloudflare: its static assets, plus the Hosted MCP Endpoint at /mcp (../mcp-worker.ts).
 // Build it first from the repo root with `pnpm demo:big-bank`, which writes ./site.
 // .github/workflows/sites.yml deploys each PR to a Preview and the beta branch to beta.big-bank.archidocs.dev
 // (`--env staging`); .github/workflows/publish.yml deploys production on every push to main that passes CI.
