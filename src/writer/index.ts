@@ -86,7 +86,6 @@ export function write(options: WriterOptions, request: WriteRequest, settings: {
 
 async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun = false }: { dryRun?: boolean }): Promise<WriteResult> {
   const { fs, root } = options;
-  // The check's Load reuses this one's parses for every file the edit leaves alone.
   const parses = new Map<string, ParsedYaml>();
   const before = await loadDetailed({ fs, root, parses, ...(options.repoRoot ? { repoRoot: options.repoRoot } : {}) });
   const { workspace: ws, repoRoot } = before;

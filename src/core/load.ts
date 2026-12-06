@@ -21,7 +21,7 @@ export interface LoadOptions {
   /** Recorded in the Bundle header. */
   commit?: string | null;
   builtAt?: string | null;
-  /** YAML parses by file text, shared between Loads so an unchanged file is parsed once; Load adds what it parses. Parses are never mutated. */
+  /** YAML parses by file text, shared between Loads so an unchanged file is parsed once; Load adds what it parses. */
   parses?: Map<string, ParsedYaml>;
 }
 
