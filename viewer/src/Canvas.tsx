@@ -130,8 +130,7 @@ interface BoxData extends Record<string, unknown> {
   picked?: boolean;
   /** Set while Comparing: how this node changed between the two Revisions. */
   change: CompareMark | undefined;
-  /** Set while an edge is hovered: whether this box is one of its two ends, or fades with the rest. */
-  hover?: "end" | "faded";
+  hover?: "end";
 }
 
 interface RouteData extends Record<string, unknown> {
@@ -141,6 +140,7 @@ interface RouteData extends Record<string, unknown> {
   picked: boolean;
   /** Set while a Lens is on: whether it lights this edge. */
   lit: boolean | undefined;
+  hovered?: true;
   change: CompareMark | undefined;
   from: string;
   to: string;
@@ -251,10 +251,9 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       }),
     [boxes, selected, marks, ring, picks],
   );
-  const fadedById = useMemo(() => new Map(marked.map((n) => [n.id, { ...n, data: { ...n.data, hover: "faded" as const } }])), [marked]);
   const nodes = useMemo(
-    () => (hovered ? marked.map((n) => (n.id === hovered.from || n.id === hovered.to ? { ...n, data: { ...n.data, hover: "end" as const } } : fadedById.get(n.id)!)) : marked),
-    [marked, fadedById, hovered],
+    () => (hovered ? marked.map((n) => (n.id === hovered.from || n.id === hovered.to ? { ...n, data: { ...n.data, hover: "end" as const } } : n)) : marked),
+    [marked, hovered],
   );
 
   const keyIcons = useMemo(() => iconsOn(nodes.map((n) => n.data.type ?? n.data.node.kind)), [nodes]);
@@ -265,35 +264,40 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     return new Map(view.edges.map((e) => [`${e.from}>${e.to}`, edgeTooltip(names.get(e.from) ?? e.from, names.get(e.to) ?? e.to, e.relationships)]));
   }, [view]);
   const pickedEdge = selectedEdge ? `${selectedEdge.from}>${selectedEdge.to}` : null;
-  const edges = useMemo<Edge<RouteData>[]>(() => {
-    const drawn = layout.edges.map(
-      (e): Edge<RouteData> => ({
-        id: `${e.from}>${e.to}`,
-        source: e.from,
-        target: e.to,
-        type: "route",
-        markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto" },
-        selectable: false,
-        zIndex: edgeZ,
-        data: {
-          points: e.points,
-          faded: pickedEdge !== null ? `${e.from}>${e.to}` !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
-          picked: `${e.from}>${e.to}` === pickedEdge,
-          lit: hovered ? e === hovered : litEdges?.get(`${e.from}>${e.to}`),
-          change: edgeChanges.get(`${e.from}>${e.to}`),
-          from: e.from,
-          to: e.to,
-          tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
-        },
-      }),
-    );
-    // The hovered edge draws last, over the others.
-    return hovered ? [...drawn.filter((e) => e.data!.lit !== true), ...drawn.filter((e) => e.data!.lit === true)] : drawn;
-  }, [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, hovered, edgeZ]);
+  const drawn = useMemo<Edge<RouteData>[]>(
+    () =>
+      layout.edges.map(
+        (e): Edge<RouteData> => ({
+          id: `${e.from}>${e.to}`,
+          source: e.from,
+          target: e.to,
+          type: "route",
+          markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto" },
+          selectable: false,
+          zIndex: edgeZ,
+          data: {
+            points: e.points,
+            faded: pickedEdge !== null ? `${e.from}>${e.to}` !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
+            picked: `${e.from}>${e.to}` === pickedEdge,
+            lit: litEdges?.get(`${e.from}>${e.to}`),
+            change: edgeChanges.get(`${e.from}>${e.to}`),
+            from: e.from,
+            to: e.to,
+            tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
+          },
+        }),
+      ),
+    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ],
+  );
+  // The hovered edge draws last, over the others.
+  const edges = useMemo(() => {
+    const at = drawn.findIndex((e) => e.id === hoveredId);
+    return at < 0 ? drawn : [...drawn.slice(0, at), ...drawn.slice(at + 1), { ...drawn[at]!, data: { ...drawn[at]!.data!, hovered: true as const } }];
+  }, [drawn, hoveredId]);
 
   return (
     <ReactFlow
-      className={["arc-flow", animate ? "arc-animate" : "", zoomedOut ? "arc-zoomed-out" : ""].filter(Boolean).join(" ")}
+      className={["arc-flow", animate ? "arc-animate" : "", zoomedOut ? "arc-zoomed-out" : "", hovered ? "arc-hovering" : ""].filter(Boolean).join(" ")}
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
@@ -598,7 +602,7 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
     mark?.hit && node.collapsed ? "arc-holds-hit" : "",
     picked ? "arc-picked" : "",
     change ? `arc-${change}` : "",
-    hover === "end" ? "arc-hover-end" : hover === "faded" ? "arc-dim" : "",
+    hover ? "arc-hover-end" : "",
   ];
   // A scaled Deployment: two framed copies behind the box, and its count chip beside the Team code.
   const chip = node.instances === undefined ? undefined : instancesChip(node.instances);
@@ -678,9 +682,9 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
 
 function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
-  const { faded, picked, lit, change, from, to, tooltip } = data!;
+  const { faded, picked, lit, hovered, change, from, to, tooltip } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
-  const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
+  const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
   const path = (
     <path
       className={classes.filter(Boolean).join(" ")}
