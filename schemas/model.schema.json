@@ -899,7 +899,7 @@
           "description": "The other end of the paths: an id in this Project, or `project:id`."
         },
         "paths": {
-          "description": "Which paths to take. `shortest`: the shortest paths, however long. A number n: every path of at most n hops. Default: `shortest`.",
+          "description": "Which paths to take. `shortest`: the shortest paths, however long. A number n, up to 6: every path of at most n hops. Default: `shortest`.",
           "anyOf": [
             {
               "type": "string",
@@ -908,7 +908,7 @@
             {
               "type": "integer",
               "minimum": 1,
-              "maximum": 9007199254740991
+              "maximum": 6
             }
           ]
         }
