@@ -49,6 +49,10 @@ Start the subagent brief with the worktree's absolute path and "call `EnterWorkt
 - Hold everything else back and ask first. Never `--force`, and never `git branch -D`, without the user's OK: either one can delete uncommitted work or unmerged commits.
 - When the list has grown, follow the pstack playbook `.agents/skills/poteto-mode/playbooks/worktree-cleanup.md`. Its audit script, `node .agents/skills/poteto-mode/scripts/worktree-audit.mjs "$PWD"`, sorts worktrees by merge state, uncommitted work, and last chat.
 
+### Catching up with beta
+
+Rebase a PR branch onto `origin/beta` and push with `git push --force-with-lease`; don't merge `beta` in. Merge only when someone else has unpushed work on the branch, or a rebase would replay many conflicts. Force-push only the PR's own branch, never `--force`, never `beta` or `main`.
+
 ### Routing
 
 | Situation                           | Skill                                                               |
