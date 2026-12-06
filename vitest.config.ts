@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// Workers inherit this. A non-UTC zone lets the ADR local-day test fail on UTC CI.
+// Workers inherit this non-UTC zone, so the ADR local-day test catches a UTC-day date even on UTC CI.
 process.env.TZ = "Pacific/Auckland";
 
 export default defineConfig({

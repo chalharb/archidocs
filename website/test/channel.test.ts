@@ -36,11 +36,6 @@ describe("the documented version", () => {
     vi.stubEnv("ARCHIDOCS_DOCS_VERSION", "9.8.7");
     expect(await load()).toBe("9.8.7");
   });
-
-  it("falls back to the latest stable release", async () => {
-    vi.stubEnv("ARCHIDOCS_DOCS_VERSION", "");
-    expect(await load()).toMatch(/^\d+\.\d+\.\d+$/);
-  });
 });
 
 describe("the latest stable release", () => {

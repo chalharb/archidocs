@@ -544,9 +544,7 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
     }, DOUBLE_CLICK_WAIT);
     return () => window.clearTimeout(timer);
   });
-  useEffect(() => {
-    return pan();
-  }, [selected]);
+  useEffect(() => pan(), [selected]);
   return null;
 }
 

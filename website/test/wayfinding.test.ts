@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { listPages, type ListableEntry } from "../src/lib/page-list.ts";
-import { repoPath, VERSION as version } from "../src/lib/repo.ts";
+import { repoPath, VERSION } from "../src/lib/repo.ts";
 import { pageMarkdown } from "../src/render-markdown.ts";
 import { buildSite, type BuildResult } from "./support.ts";
 
@@ -111,7 +111,7 @@ describe("every docs page's footer", () => {
     for (const page of pages) {
       if (isRedirect(read(`docs/${page}`))) continue;
       const releases = [...read(`docs/${page}`).matchAll(/<p class="release"[^>]*>([^<]*)<\/p>/g)].map((m) => m[1]);
-      expect(releases, page).toEqual([`Documents Archidocs v${version}, the latest release.`]);
+      expect(releases, page).toEqual([`Documents Archidocs v${VERSION}, the latest release.`]);
     }
   });
 
