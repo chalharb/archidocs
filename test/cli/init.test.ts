@@ -192,6 +192,18 @@ describe("archidocs init writes a stub for every skill", () => {
     expect(await Promise.all(files.map((path) => read(repo, path)))).toEqual(before);
   });
 
+  it("appends beside a user's own `## Architecture model` section instead of overwriting it, and stays idempotent", async () => {
+    const repo = await emptyRepo();
+    const own = "# My repo\n\n## Architecture model\n\nOur own notes.\n\n## Later\n\nKept.\n";
+    await writeFile(join(repo, "AGENTS.md"), own);
+    await archidocs(repo, globalBin, "init");
+    const first = await read(repo, "AGENTS.md");
+    expect(first.startsWith(own)).toBe(true);
+    expect(first).toContain("archidocs-authoring");
+    await archidocs(repo, globalBin, "init");
+    expect(await read(repo, "AGENTS.md")).toBe(first);
+  });
+
   it("upgrades an old single-skill install in place", async () => {
     const repo = await emptyRepo();
     await writeFile(join(repo, "AGENTS.md"), "# My repo\n\n## Architecture model\n\nThis repo's architecture is declared in the Archidocs Workspace in `archidocs/`.\nTo edit it, use the `archidocs-authoring` skill: call the `get_authoring_guide` MCP tool, or run `archidocs guide` without MCP.\n\n## Later\n\nKept.\n");

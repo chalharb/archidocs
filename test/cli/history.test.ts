@@ -82,6 +82,22 @@ describe("archidocs diff", () => {
     );
   });
 
+  it("names a field present on one side only as (none), in text and markdown", async () => {
+    const gateway = (kind: string) => ({ "workspace.yaml": "teams:\n  t:\n    name: T\n", "shop/project.yaml": "id: shop\nname: Shop\nowner: t\n", "shop/gw.yaml": `${kind}:\n  gw:\n    name: Gateway\n` });
+    const repo = await scriptedRepo();
+    await repo.commit("System", "2026-01-10T12:00:00Z", inWorkspace(gateway("systems")));
+    await repo.commit("Service", "2026-02-10T12:00:00Z", inWorkspace(gateway("services")));
+
+    const markdown = await archidocs(repo.repoRoot, "diff", "main~1", "main", "--format", "markdown");
+    const text = await archidocs(repo.repoRoot, "diff", "main~1", "main");
+
+    for (const result of [markdown, text]) {
+      expect(result.code).toBe(0);
+      expect(result.stdout).toContain("(none)");
+      expect(result.stdout).not.toContain("undefined");
+    }
+  });
+
   it("prints a Relationship it can't match as removed plus added, as markdown", async () => {
     // Two Relationships on one pair: "Lists" is unchanged, "Reads" changes technology, so it matches neither by pair nor by shape.
     const twoEdges = (technology: string) =>

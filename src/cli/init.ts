@@ -189,8 +189,9 @@ async function writePointer(path: string, pointer: string, { create }: { create:
   const text = existsSync(path) ? await readFile(path, "utf8") : undefined;
   const lines = text?.split("\n") ?? [];
   const start = lines.indexOf(POINTER_HEADING);
-  if (text === undefined || start === -1) return appendOnce(path, pointer, (t) => t.includes(SKILL_NAME), { create });
   const next = lines.findIndex((line, i) => i > start && line.startsWith("## "));
+  const ours = start !== -1 && lines.slice(start, next === -1 ? undefined : next).join("\n").includes(SKILL_NAME);
+  if (text === undefined || !ours) return appendOnce(path, pointer, (t) => t.includes(SKILL_NAME), { create });
   const before = lines.slice(0, start).join("\n");
   const after = next === -1 ? "" : "\n" + lines.slice(next).join("\n");
   const updated = (start === 0 ? "" : before + "\n") + pointer + after;
