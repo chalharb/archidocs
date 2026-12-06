@@ -73,9 +73,7 @@ export function useTimes(latest: Bundle, timeline: Timeline, at: string | null, 
     return () => {
       live = false;
     };
-    // key stands for at and vs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [latest, timeline, key]);
+  }, [now, latest, timeline, at, vs, key]);
   if (now) return { state: latestState, loading: false };
   if (loaded?.key === key) return { state: loaded.state, loading: false };
   return { state: loaded?.state.kind === "ready" ? loaded.state : undefined, loading: true };

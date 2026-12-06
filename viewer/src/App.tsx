@@ -149,9 +149,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   useEffect(() => {
     document.title = title ? `${title} · Archidocs` : "Archidocs";
     if (title) remember(place, title);
-    // Recent follows the URL, which `place` is read from.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formatPlace(place), title]);
+  }, [place, title]);
 
   /** Turns a Lens on, off or to another; a path Lens picks the nodes on its paths. */
   const setLens = useCallback(
