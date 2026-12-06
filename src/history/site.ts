@@ -27,8 +27,6 @@ export interface SiteContent {
   index?: RevisionIndex;
   /** The past Bundles the index keeps. */
   past?: PastBundle[];
-  /** Clear `bundles/` before writing, as a preview does, instead of removing only the past Bundles no longer kept. */
-  clear?: boolean;
 }
 
 /**
@@ -38,19 +36,16 @@ export interface SiteContent {
  * no longer kept. The only code that writes a site's files; the viewer's
  * own files are copied in by `build`.
  */
-export async function writeSite(out: string, { bundle, workspace, index, past = [], clear = false }: SiteContent): Promise<void> {
+export async function writeSite(out: string, { bundle, workspace, index, past = [] }: SiteContent): Promise<void> {
   await mkdir(out, { recursive: true });
   if (workspace !== undefined) await writeFile(join(out, SITE_FILE_PATH), serializeSiteFile(workspace));
   await writeFile(join(out, LATEST_BUNDLE_PATH), serializeBundle(bundle));
   if (!index) return;
   const dir = join(out, BUNDLES_DIR);
-  if (clear) await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
   const kept = new Set(past.map((p) => pastBundleFile(p.sha)));
-  if (!clear) {
-    for (const file of await readdir(dir)) {
-      if (isPastBundleFile(file) && !kept.has(file)) await rm(join(dir, file));
-    }
+  for (const file of await readdir(dir)) {
+    if (isPastBundleFile(file) && !kept.has(file)) await rm(join(dir, file));
   }
   for (const p of past) {
     const to = join(out, pastBundlePath(p.sha));

@@ -222,7 +222,7 @@ export async function previewSides(h: History, base: string): Promise<PreviewSid
 
 /**
  * Writes a preview site through {@link writeSite}: the head as the latest
- * Bundle, and in a cleared `bundles/` the base's Bundle, the head's (the
+ * Bundle, and in `bundles/` the base's Bundle, the head's (the
  * checkout as built) and an index of the two, newest first, marked with
  * `preview`. The head's counts are against the base.
  */
@@ -245,7 +245,6 @@ export async function publishPreview(h: History, out: string, sides: PreviewSide
       { sha: baseRevision.sha, bundle: baseBundle },
       { sha: sides.head.sha, bundle: head },
     ],
-    clear: true,
   });
   return preview;
 }
