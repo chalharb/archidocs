@@ -11,8 +11,9 @@
  * to the finished Workspace in `examples/quick-start/`, when `archidocs
  * check` finds anything or prints something other than the page shows, when
  * the Model is not two Services in one System, or when the README's Quick
- * start section has drifted from the page. With `--keep` it leaves the temp
- * folder in place.
+ * start commands, run in a fresh repo of their own, fail, print other
+ * `check` output than it shows, or scaffold a Workspace missing a YAML block
+ * it shows. With `--keep` it leaves the temp folder in place.
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync } from "node:fs";
@@ -85,9 +86,10 @@ export function runQuickStart({ keep = false } = {}): void {
       mkdirSync(readmeRepo);
       execFileSync("git", ["init", "--quiet"], { cwd: readmeRepo });
       const run = (...args: string[]) => execFileSync(join(tmp, "bin", "archidocs"), args, { cwd: readmeRepo, encoding: "utf8", env: { ...process.env, npm_config_user_agent: "" } });
-      for (const line of archidocsLines(readme).filter((l) => l !== "archidocs dev")) {
+      const readmeCheck = shownCheckOutput(readme, "The README's Quick start");
+      for (const line of archidocsLines(readme).filter((l) => !QUICK_START.skipped.some((re) => re.test(l)))) {
         const printed = run(...line.split(/\s+/).slice(1)).trim();
-        if (line === "archidocs check" && printed !== shownCheckOutput(readme, "The README's Quick start")) throw new Error(`The README's Quick start shows \`archidocs check\` printing something other than "${printed}".`);
+        if (line === "archidocs check" && printed !== readmeCheck) throw new Error(`The README's Quick start shows \`archidocs check\` printing something other than "${printed}".`);
       }
       // Each YAML block the README shows is an excerpt of the Workspace it scaffolded.
       const scaffolded = readdirSync(join(readmeRepo, "archidocs"), { recursive: true, encoding: "utf8" }).filter((f) => /\.ya?ml$/.test(f)).map((f) => readFileSync(join(readmeRepo, "archidocs", f), "utf8"));
