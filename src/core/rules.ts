@@ -3,6 +3,7 @@ import type { Files } from "./files.ts";
 import { checkView, generatedViews, MAX_VIEW_NODES, parseViewId, type DynamicProblem, type DynamicResolution, type SavedResolution } from "./views/index.ts";
 import { Id, parentKindOf, type ElementKind } from "../schema/workspace.ts";
 import type { ElementDecl, Finding, IssueDraft, LoadedWorkspace, Project, RelationshipDecl, Severity, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
+import { ancestry } from "./model-index.ts";
 import { indexByQualifiedId, qualified, qualify, referenceResolver, type Resolved } from "./refs.ts";
 import type { BundleDynamicView, BundleStructuralView } from "../schema/bundle.ts";
 import { didYouMean } from "./suggest.ts";
@@ -120,11 +121,7 @@ const resolvedRefs = (ws: LoadedWorkspace) => {
 const providers = (ws: LoadedWorkspace) =>
   resolvedRefs(ws).flatMap(({ r, field, resolved }) => (field === "to" && resolved.ok ? [{ r, to: resolved.element }] : []));
 
-const ancestors = (e: ElementDecl): ElementDecl[] => {
-  const seen: ElementDecl[] = [];
-  for (let p = e.parent; p && !seen.includes(p); p = p.parent) seen.push(p);
-  return seen;
-};
+const ancestors = (e: ElementDecl): ElementDecl[] => ancestry(e, (x) => x.parent).slice(1);
 
 const isSync = (r: RelationshipDecl) => r.data.interaction !== "async";
 
@@ -212,11 +209,7 @@ const dynamicProblems = (rule: DynamicProblem["rule"]) => (ws: LoadedWorkspace, 
     resolution.problems.filter((p) => p.rule === rule).map((p) => at(decl.file, [...decl.path, ...p.at], p.message)),
   );
 
-const targetAncestry = (t: TargetDecl): TargetDecl[] => {
-  const out = [t];
-  for (let p = t.parent; p && !out.includes(p); p = p.parent) out.push(p);
-  return out;
-};
+const targetAncestry = (t: TargetDecl): TargetDecl[] => ancestry(t, (x) => x.parent);
 
 /**
  * A Dynamic View example: web calls cart; orders publishes `order-placed` on
@@ -516,14 +509,8 @@ export const rules: RuleDefinition[] = [
       ws.elements
         .filter((e) => e.kind === "component")
         .flatMap((e) => {
-          const seen = new Set<ElementDecl>();
-          for (let p = e.parent; p && !seen.has(p); p = p.parent) {
-            seen.add(p);
-            if (p.data.external === true && (p.kind === "service" || p.kind === "system")) {
-              return [at(e.file, e.path, `${named(e)} is inside External ${named(p)}; an External Element can't contain declared Components`, true)];
-            }
-          }
-          return [];
+          const p = ancestors(e).find((a) => a.data.external === true && (a.kind === "service" || a.kind === "system"));
+          return p ? [at(e.file, e.path, `${named(e)} is inside External ${named(p)}; an External Element can't contain declared Components`, true)] : [];
         }),
   },
   {
