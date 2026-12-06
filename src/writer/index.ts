@@ -370,9 +370,9 @@ function notFoundElement(ws: LoadedWorkspace, project: Project, id: string): Fai
   return fail("not_found", `No Element "${project.id}:${id}".`, near ? { suggestions: [`${project.id}:${near}`] } : {});
 }
 
-/** Errors in `after` beyond those already in `before`, matched by rule, file and message (lines move as files change). */
+/** Errors in `after` beyond those already in `before`, matched by rule, file and message without its trailing " at <file>:<line>" (lines move as files change). */
 function introducedErrors(before: Issue[], after: Issue[]): Issue[] {
-  const key = (i: Issue) => `${i.rule}\0${i.file}\0${i.message}`;
+  const key = (i: Issue) => `${i.rule}\0${i.file}\0${i.message.replace(/ at \S+:\d+$/, "")}`;
   const seen = new Map<string, number>();
   for (const i of before) if (i.severity === "error") seen.set(key(i), (seen.get(key(i)) ?? 0) + 1);
   return after.filter((i) => {

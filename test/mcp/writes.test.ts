@@ -245,6 +245,26 @@ services:
 });
 
 describe("every write", () => {
+  const duplicated: Files = {
+    ...commented,
+    "shop/a.yaml": "services:\n  x:\n    name: X\n  dup:\n    name: Dup\n",
+    "shop/b.yaml": "services:\n  dup:\n    name: Dup again\n",
+  };
+
+  it("lets an edit through that moves an existing duplicate-id error", async () => {
+    const { call, read } = await setup(duplicated);
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "x", fields: { description: "One", technology: "Go" } });
+    expect(result.isError).toBeFalsy();
+    expect(await read("shop/a.yaml")).toContain("technology: Go");
+  });
+
+  it("still refuses a write that adds a new error, naming only that error", async () => {
+    const { call } = await setup(duplicated);
+    const bad = await call("upsert_element", { project: "shop", kind: "service", id: "x", fields: { owner: "no-such-team" } });
+    expect(bad.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "unknown-team" }] });
+    expect((bad.structuredContent as { issues: unknown[] }).issues).toHaveLength(1);
+  });
+
   it("refuses a write that would introduce an error, leaving the files unchanged and returning the issues", async () => {
     const { call, read } = await setup();
     const before = await read("shop/systems.yaml");
