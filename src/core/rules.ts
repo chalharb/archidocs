@@ -184,24 +184,33 @@ const elementRefs = (ws: LoadedWorkspace): ElementRef[] => {
  * Each Saved View that made it into the Bundle (the first of a repeated id), with its definition and resolution;
  * a Deployment View with a missing or unknown Environment, which other rules report, isn't resolved.
  */
-const resolvedSavedViews = (ws: LoadedWorkspace, bundle: Bundle): { decl: ViewDecl; def: BundleStructuralView; resolution: SavedResolution }[] =>
-  ws.views.flatMap((decl) => {
-    const def = bundledView(decl, bundle);
-    if (def?.kind !== "structural") return [];
-    if (def.level === "deployment" && !bundle.environments.some((e) => e.id === def.environment)) return [];
-    return [{ decl, def, resolution: checkView(bundle, def) }];
-  });
-
-/** The Bundle definition a View declaration became, if it made it into the Bundle (the first of a repeated id). */
-const bundledView = (decl: ViewDecl, bundle: Bundle) =>
-  bundle.views.find((v) => v.id === `${decl.project.id}:${decl.id}` && v.source.file === decl.file.path && v.source.line === decl.line);
+const resolvedSavedViews = (ws: LoadedWorkspace, bundle: Bundle) => resolvedViews(ws, bundle).saved;
 
 /** Each Dynamic View that made it into the Bundle, with its resolution. */
-const resolvedDynamicViews = (ws: LoadedWorkspace, bundle: Bundle): { decl: ViewDecl; def: BundleDynamicView; resolution: DynamicResolution }[] =>
-  ws.views.flatMap((decl) => {
-    const def = bundledView(decl, bundle);
-    return def?.kind === "dynamic" ? [{ decl, def, resolution: checkView(bundle, def) }] : [];
-  });
+const resolvedDynamicViews = (ws: LoadedWorkspace, bundle: Bundle) => resolvedViews(ws, bundle).dynamic;
+
+type ResolvedViews = {
+  saved: { decl: ViewDecl; def: BundleStructuralView; resolution: SavedResolution }[];
+  dynamic: { decl: ViewDecl; def: BundleDynamicView; resolution: DynamicResolution }[];
+};
+
+// Path search is the costliest step of a load, so the rules share one resolution of each View per Bundle.
+const resolutions = new WeakMap<Bundle, ResolvedViews>();
+
+const resolvedViews = (ws: LoadedWorkspace, bundle: Bundle): ResolvedViews => {
+  const cached = resolutions.get(bundle);
+  if (cached) return cached;
+  const out: ResolvedViews = { saved: [], dynamic: [] };
+  // The Bundle definition each declaration became, if it made it in (the first of a repeated id).
+  const bundled = new Map(bundle.views.map((v) => [`${v.id}\0${v.source.file}\0${v.source.line}`, v]));
+  for (const decl of ws.views) {
+    const def = bundled.get(`${decl.project.id}:${decl.id}\0${decl.file.path}\0${decl.line}`);
+    if (def?.kind === "dynamic") out.dynamic.push({ decl, def, resolution: checkView(bundle, def) });
+    else if (def && (def.level !== "deployment" || bundle.environments.some((e) => e.id === def.environment))) out.saved.push({ decl, def, resolution: checkView(bundle, def) });
+  }
+  resolutions.set(bundle, out);
+  return out;
+};
 
 /** A rule reporting one kind of Dynamic View problem, at the Step or participant it is about. */
 const dynamicProblems = (rule: DynamicProblem["rule"]) => (ws: LoadedWorkspace, bundle: Bundle) =>
