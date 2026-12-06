@@ -3,15 +3,17 @@ import type { DirEntry, FileSystem } from "../core/fs.ts";
 import { git } from "../git.ts";
 
 /**
- * A read-only FileSystem over the tree of one commit. Paths are absolute
- * under `repoRoot`, as on disk; files are read with `git show`, so no
- * worktree is needed.
+ * A read-only FileSystem over `folder` (relative to the repo root; "" is the
+ * whole repo) in the tree of one commit, and the folders above it. Paths are
+ * absolute under `repoRoot`, as on disk; files are read with `git show`, so
+ * no worktree is needed.
  */
-export async function gitFileSystem(repoRoot: string, commit: string): Promise<FileSystem> {
-  // Every blob and tree in the commit, by its folder.
+export async function gitFileSystem(repoRoot: string, commit: string, folder: string): Promise<FileSystem> {
+  // Every blob and tree under `folder` and above it, by its folder.
   const children = new Map<string, DirEntry[]>([["", []]]);
   const kinds = new Map<string, "blob" | "tree">([["", "tree"]]);
-  for (const line of (await git(repoRoot, "ls-tree", "-r", "-t", "-z", "--full-tree", commit)).split("\0")) {
+  const pathspec = folder === "" ? [] : ["--", `:(literal)${folder}`];
+  for (const line of (await git(repoRoot, "ls-tree", "-r", "-t", "-z", "--full-tree", commit, ...pathspec)).split("\0")) {
     const match = /^\d+ (blob|tree) \S+\t(.*)$/s.exec(line);
     if (!match) continue; // submodules and the trailing empty entry
     const [, kind, path] = match as unknown as [string, "blob" | "tree", string];
@@ -19,7 +21,8 @@ export async function gitFileSystem(repoRoot: string, commit: string): Promise<F
     if (kind === "tree") children.set(path, children.get(path) ?? []);
     const slash = path.lastIndexOf("/");
     const dir = slash < 0 ? "" : path.slice(0, slash);
-    children.set(dir, [...(children.get(dir) ?? []), { name: path.slice(slash + 1), isDirectory: kind === "tree" }]);
+    // ls-tree lists a tree before its entries, so the folder's list exists.
+    children.get(dir)!.push({ name: path.slice(slash + 1), isDirectory: kind === "tree" });
   }
   const inRepo = (path: string) => {
     const rel = relative(repoRoot, path).split(sep).join("/");

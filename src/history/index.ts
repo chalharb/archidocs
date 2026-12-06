@@ -1,12 +1,12 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname, join, relative, sep } from "node:path";
-import { changedIds, countChanges, diff, load } from "../core/index.ts";
+import { readFile } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
+import { changedIds, countChanges, diff, load, nodeFileSystem } from "../core/index.ts";
 import { Bundle, SCHEMA_VERSION } from "../schema/bundle.ts";
 import { git } from "../git.ts";
 import { BUNDLES_DIR, INDEX_PATH, INDEX_VERSION, pastBundleFile, serializeBundle, serializeIndex, timeSpan, type PreviewMark, type RevisionEntry, type RevisionIndex } from "../revisions/index.ts";
 import { commitInfo, defaultBranch, firstParentCommitsTouching, gitFileSystem, joinRepo, tagsByCommit, type CommitInfo } from "./git.ts";
 import { pointMessage, resolvePoint } from "./points.ts";
-import { writeSite, type SiteContent } from "./site.ts";
+import { writeSite, type PastBundle, type SiteContent } from "./site.ts";
 
 export { migrateBundle, migrations, type Migration } from "../revisions/index.ts";
 export { type CommitInfo } from "./git.ts";
@@ -28,9 +28,18 @@ export const history = (repoRoot: string, workspaceRoot: string): History => ({
   workspacePath: relative(repoRoot, workspaceRoot).split(sep).join("/"),
 });
 
-const bundlesDir = (h: History) => join(h.repoRoot, CACHE_DIR, BUNDLES_DIR);
+/**
+ * The cache's layout: each Workspace keeps its index and past Bundles under
+ * `workspaces/<workspacePath>/`, so Workspaces in one repo never share them.
+ * The old commit-only `bundles/` beside it is never read; users may delete it.
+ */
+const workspaceCache = (h: History) => join(h.repoRoot, CACHE_DIR, "workspaces", h.workspacePath);
+const bundlesDir = (h: History) => join(workspaceCache(h), BUNDLES_DIR);
 const bundleFile = (h: History, sha: string) => join(bundlesDir(h), pastBundleFile(sha));
-const indexFile = (h: History) => join(h.repoRoot, CACHE_DIR, INDEX_PATH);
+const indexFile = (h: History) => join(workspaceCache(h), INDEX_PATH);
+
+/** Writes a cache file whole. The cache is optional, so a failed write (such as a rename Windows refuses) is dropped and the next run rebuilds it. */
+const writeCache = (file: string, text: string) => nodeFileSystem().writeFile(file, text).catch(() => {});
 
 /**
  * The Revisions: first-parent default-branch commits that changed something
@@ -46,7 +55,7 @@ export async function revisions(h: History): Promise<CommitInfo[]> {
  * Model. Issues are not reported: a past Bundle is what was there.
  */
 export async function buildBundleAt(h: History, sha: string): Promise<Bundle> {
-  const fs = await gitFileSystem(h.repoRoot, sha);
+  const fs = await gitFileSystem(h.repoRoot, sha, h.workspacePath);
   const { date } = await commitInfo(h.repoRoot, sha);
   const root = joinRepo(h.repoRoot, h.workspacePath);
   if (!(await fs.exists(join(root, "workspace.yaml")))) return emptyBundle(sha, date);
@@ -62,8 +71,7 @@ export async function bundleAt(h: History, sha: string): Promise<{ bundle: Bundl
   const cached = await readCached(h, sha);
   if (cached) return { bundle: cached, built: false };
   const bundle = await buildBundleAt(h, sha);
-  await mkdir(bundlesDir(h), { recursive: true });
-  await writeFile(bundleFile(h, sha), serializeBundle(bundle));
+  await writeCache(bundleFile(h, sha), serializeBundle(bundle));
   return { bundle, built: true };
 }
 
@@ -93,6 +101,8 @@ export interface BuildResult {
   /** Revisions in scope, and how many of them needed a Bundle or index entry built. */
   revisions: number;
   built: number;
+  /** The Revision index as built, even when the cache could not keep it. */
+  index: RevisionIndex;
 }
 
 /**
@@ -135,16 +145,15 @@ export async function buildHistory(h: History, options: { since?: string } = {})
   // A cached entry whose commit left the branch (a reset or rebase) must be dropped, even when nothing was built.
   const onBranch = new Set(all.map((r) => r.sha));
   if ([...entries.keys()].some((sha) => !onBranch.has(sha))) changed = true;
-  if (changed) {
-    const order = new Map(all.map((r, i) => [r.sha, i]));
-    const revisionsOut = [...entries.values()]
-      .filter((e) => order.has(e.sha))
-      .sort((a, b) => order.get(a.sha)! - order.get(b.sha)!)
-      .map(({ sha, date, subject, author, tags: t, counts, changedIds: ids, bundle }) => ({ sha, date, subject, author, tags: t, counts, changedIds: ids, bundle }));
-    await mkdir(dirname(indexFile(h)), { recursive: true });
-    await writeFile(indexFile(h), serializeIndex({ schemaVersion: INDEX_VERSION, revisions: revisionsOut }));
-  }
-  return { revisions: inScope.length, built };
+  if (!changed) return { revisions: inScope.length, built, index };
+  const order = new Map(all.map((r, i) => [r.sha, i]));
+  const revisionsOut = [...entries.values()]
+    .filter((e) => order.has(e.sha))
+    .sort((a, b) => order.get(a.sha)! - order.get(b.sha)!)
+    .map(({ sha, date, subject, author, tags: t, counts, changedIds: ids, bundle }) => ({ sha, date, subject, author, tags: t, counts, changedIds: ids, bundle }));
+  const fresh = { schemaVersion: INDEX_VERSION, revisions: revisionsOut };
+  await writeCache(indexFile(h), serializeIndex(fresh));
+  return { revisions: inScope.length, built, index: fresh };
 }
 
 /** Where `--since` starts: a day's start, a time as given (UTC without a zone), else the commit date of the commit the point names. */
@@ -177,11 +186,15 @@ export interface PublishResult {
  * the folder by an earlier build is removed once its Revision is dropped.
  */
 export async function publishHistory(h: History, out: string, latest: Latest, { keep = DEFAULT_KEEP }: { keep?: number | "all" } = {}): Promise<PublishResult> {
-  const hasCommits = await gitHasCommits(h.repoRoot);
-  if (hasCommits) await buildHistory(h);
-  const cached = hasCommits ? await readIndex(h) : { schemaVersion: INDEX_VERSION, revisions: [] };
-  const revisionsOut = cached.revisions.map((entry, i) => ({ ...entry, bundle: keep === "all" || i < keep || entry.tags.length > 0 }));
-  const past = revisionsOut.filter((e) => e.bundle).map((e) => ({ sha: e.sha, from: bundleFile(h, e.sha) }));
+  const index = (await gitHasCommits(h.repoRoot)) ? (await buildHistory(h)).index : { schemaVersion: INDEX_VERSION, revisions: [] };
+  const revisionsOut = index.revisions.map((entry, i) => ({ ...entry, bundle: keep === "all" || i < keep || entry.tags.length > 0 }));
+  const past: PastBundle[] = [];
+  for (const { sha, bundle: keepIt } of revisionsOut) {
+    if (!keepIt) continue;
+    // Copy only a cache file readCached accepted; one the cache could not rewrite may be stale, so publish the fresh build.
+    const { bundle, built } = await bundleAt(h, sha);
+    past.push(built ? { sha, bundle } : { sha, from: bundleFile(h, sha) });
+  }
   await writeSite(out, { ...latest, index: { schemaVersion: INDEX_VERSION, revisions: revisionsOut }, past });
   return { revisions: revisionsOut.length, kept: past.length };
 }
@@ -222,7 +235,7 @@ export async function previewSides(h: History, base: string): Promise<PreviewSid
 
 /**
  * Writes a preview site through {@link writeSite}: the head as the latest
- * Bundle, and in a cleared `bundles/` the base's Bundle, the head's (the
+ * Bundle, and in `bundles/` the base's Bundle, the head's (the
  * checkout as built) and an index of the two, newest first, marked with
  * `preview`. The head's counts are against the base.
  */
@@ -245,7 +258,6 @@ export async function publishPreview(h: History, out: string, sides: PreviewSide
       { sha: baseRevision.sha, bundle: baseBundle },
       { sha: sides.head.sha, bundle: head },
     ],
-    clear: true,
   });
   return preview;
 }

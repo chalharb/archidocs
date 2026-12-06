@@ -60,8 +60,9 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
 
   // Read every file; project.yaml files first so model files can find their Project.
   const ordered = [...yamlPaths].sort((a, b) => Number(basename(b) === PROJECT_FILE) - Number(basename(a) === PROJECT_FILE) || cmp(a, b));
-  for (const abs of ordered) {
-    const parsed = parseYaml(await fs.readFile(abs));
+  const texts = await readAll(fs, ordered);
+  for (const [i, abs] of ordered.entries()) {
+    const parsed = parseYaml(texts[i]!);
     const dir = dirname(abs);
     const role: SourceFile["role"] =
       abs === join(root, WORKSPACE_FILE) ? "workspace" : basename(abs) === PROJECT_FILE ? "project" : nearestProjectDir(dir, false) ? "model" : "outside";
@@ -82,12 +83,13 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   ws.files.sort((a, b) => cmp(a.path, b.path));
 
   // ADRs: every `.md` directly in a Project's `adr/` folder, but its template.
-  for (const abs of markdown) {
+  const adrs = markdown.flatMap((abs) => {
     const dir = dirname(abs);
     const project = basename(dir) === ADR_DIR ? projectByDir.get(dirname(dir)) : undefined;
-    if (!project || basename(abs) === PROJECT_TEMPLATE) continue;
-    ws.adrs.push(readAdr(await fs.readFile(abs), { project, path: toRepoPath(abs), filename: basename(abs) }));
-  }
+    return project && basename(abs) !== PROJECT_TEMPLATE ? [{ abs, project }] : [];
+  });
+  const adrTexts = await readAll(fs, adrs.map((a) => a.abs));
+  ws.adrs.push(...adrs.map(({ abs, project }, i) => readAdr(adrTexts[i]!, { project, path: toRepoPath(abs), filename: basename(abs) })));
 
   // Projects in folder order: nesting and duplicate ids point back at the earlier one.
   const firstById = new Map<string, Project>();
@@ -135,6 +137,16 @@ async function findRepoRoot(fs: FileSystem, root: string): Promise<string> {
     if (await fs.exists(join(dir, ".git"))) return dir;
     if (dirname(dir) === dir) return root;
   }
+}
+
+/** Files read at once: enough to overlap I/O, well under the open-file limit. */
+const READ_BATCH = 32;
+
+/** Reads `paths` in parallel, a batch at a time so a large Workspace never opens every file at once. */
+async function readAll(fs: FileSystem, paths: string[]): Promise<string[]> {
+  const texts: string[] = [];
+  for (let i = 0; i < paths.length; i += READ_BATCH) texts.push(...(await Promise.all(paths.slice(i, i + READ_BATCH).map((path) => fs.readFile(path)))));
+  return texts;
 }
 
 async function walk(fs: FileSystem, root: string): Promise<{ files: string[]; markdown: string[]; dirs: string[] }> {

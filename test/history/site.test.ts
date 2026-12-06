@@ -55,7 +55,7 @@ describe("writeSite", () => {
     expect(await listing(out)).toEqual(["workspace.bundle.json"]);
   });
 
-  it("clears bundles/ for a preview", async () => {
+  it("writes a preview over bundles/, removing stale Bundles and keeping other files", async () => {
     const { bundle } = await loadWorkspace(validWorkspace);
     const out = await tempDir();
     await mkdir(join(out, "bundles"), { recursive: true });
@@ -64,9 +64,9 @@ describe("writeSite", () => {
 
     const preview = { base: "main", baseSha: BASE, headSha: KEPT };
     const index = { schemaVersion: INDEX_VERSION, preview, revisions: [entry(KEPT), entry(BASE)] };
-    await writeSite(out, { bundle, workspace: "shop", index, past: [{ sha: BASE, bundle }, { sha: KEPT, bundle }], clear: true });
+    await writeSite(out, { bundle, workspace: "shop", index, past: [{ sha: BASE, bundle }, { sha: KEPT, bundle }] });
 
-    expect(await listing(out)).toEqual(["bundles", `bundles/${KEPT}.json`, `bundles/${BASE}.json`, "bundles/index.json", "site.json", "workspace.bundle.json"].sort());
+    expect(await listing(out)).toEqual(["bundles", `bundles/${KEPT}.json`, `bundles/${BASE}.json`, "bundles/index.json", "bundles/notes.txt", "site.json", "workspace.bundle.json"].sort());
     expect(await readFile(join(out, "bundles", `${BASE}.json`), "utf8")).toBe(serializeBundle(bundle));
     expect(await readFile(join(out, "bundles", "index.json"), "utf8")).toBe(JSON.stringify(index, null, 2) + "\n");
   });
