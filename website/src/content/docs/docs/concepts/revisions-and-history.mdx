@@ -23,7 +23,7 @@ A [Workspace Bundle](/docs/reference/glossary/#term-workspace-bundle) is the com
 
 `archidocs build` writes the latest Bundle beside the viewer, and one Bundle for each past Revision it keeps. It keeps the latest 200 Revisions and every tagged one. The [`archidocs build` reference](/docs/reference/cli/build/) says how to keep more or fewer.
 
-Building a past Bundle means checking that commit's Model, which takes time. So Archidocs caches the Bundles it has built in `.archidocs/cache/` at the repo root, which `archidocs init` adds to `.gitignore`. In CI, keep that folder in the CI cache, and check out the full git history.
+Building a past Bundle means checking that commit's Model, which takes time. So Archidocs caches the Bundles it has built in `.archidocs/cache/workspaces/<workspace path>/` at the repo root, one folder for each Workspace, so Workspaces in one repo never show each other's Revisions, which `archidocs init` adds to `.gitignore`. In CI, keep `.archidocs/cache/` in the CI cache, and check out the full git history. After upgrading from a version that cached in `.archidocs/cache/bundles/`, delete that folder: it is ignored now.
 
 ## Changes
 

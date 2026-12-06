@@ -103,7 +103,7 @@ export const commands = {
       },
     ],
     exitCodes: [
-      { code: EXIT.ok, meaning: "The Workspace and the agent skills are set up, or already were. Each file written or updated is printed." },
+      { code: EXIT.ok, meaning: "The Workspace and the agent skills are set up, or already were. Each file written or updated is printed. In `AGENTS.md` and `CLAUDE.md` it replaces only an `## Architecture model` section that names the archidocs skill; a section of your own with that heading is kept, and the pointer is appended after it." },
       { code: EXIT.couldNotRun, meaning: `It could not run: ${USAGE_ERROR}, \`--workspace\` without \`--skill\`, or a file it could not write.` },
     ],
   },
@@ -269,6 +269,7 @@ export const commands = {
     ],
     exitCodes: [
       { code: EXIT.ok, meaning: "The Changes were printed. It exits 0 whether or not anything changed, so a script that asks whether the Model changed must read the output, not the exit code." },
+      { code: EXIT.foundErrors, meaning: "A diff against the working tree found the Workspace has errors. They are printed as `check` prints them, \"Not diffing: the Workspace has errors.\" goes to stderr, and no Changes are listed. A diff between two past points is not affected." },
       { code: EXIT.couldNotRun, meaning: `It could not run: ${USAGE_ERROR}, an unknown format, no point or more than two, an unknown ref or date, a date before the first Revision, a sha prefix of several Revisions, no Workspace found, or a Workspace outside git.` },
     ],
   },

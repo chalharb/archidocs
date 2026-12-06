@@ -17,19 +17,19 @@ export const ERROR_CODES = {
     action: "Narrow the call: pass `scope_kind`, or the Relationship's `id`. `suggestions` lists the candidates when there are any.",
   },
   validation_failed: {
-    meaning: "A write would add a check error, or remove something still referenced. Nothing was written.",
-    action: "Fix what `issues` or `references` lists, each issue with a link to its rule's page, then write again.",
+    meaning: "A write would add a check error, remove something still referenced, or open a YAML file that is not valid YAML (the message names `file:line`). Nothing was written.",
+    action: "Fix what `issues`, `references` or the message lists, each issue with a link to its rule's page, then write again.",
   },
   read_only: {
     meaning: "A write tool was called on a server that can't write: one reading a published Workspace Bundle, or one over HTTP started without `--allow-writes`.",
     action: "Run `archidocs mcp` over a Workspace checkout, and add `--allow-writes` over HTTP.",
   },
   source_unavailable: {
-    meaning: "The server could not read the Workspace or the Workspace Bundle, or could not write the checkout.",
+    meaning: "The server could not read the Workspace or the Workspace Bundle, could not write the checkout, or failed inside a tool (the message says which).",
     action: "Check that the folder or URL the server was started with exists and is readable, then call again: each call tries anew.",
   },
   history_unavailable: {
-    meaning: "The call needs the Model's history (`at`, `get_changes`, `list_history`), and the source has none: no git repository, or a published site without a Revision index.",
+    meaning: "The call needs the Model's history (`at`, `get_changes`, `list_history`), and the source has none: no git repository, a repository where `git` fails (such as one with no commits), or a published site without a Revision index. Any read tool given `at` can return it.",
     action: "Run the server over a git checkout with its full history, or publish the site with its Revisions.",
   },
 } as const satisfies Record<string, { meaning: string; action: string }>;

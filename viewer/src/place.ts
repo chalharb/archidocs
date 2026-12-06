@@ -60,7 +60,7 @@ export const URL_PARAMETERS = [
   { name: "mode", values: oneOf([GRAPH]), does: "Draws a Dynamic View as the graph of numbered Steps instead of the sequence chart." },
   { name: "brokers", values: oneOf([BROKERS_ON]), does: "Draws a Dynamic View's event Steps as publish and deliver legs through their broker." },
   { name: "at", values: POINT, does: "Shows the whole viewer at this past Revision." },
-  { name: "vs", values: POINT, does: "Compares against this Revision: what changed from it to `at`, or to the latest." },
+  { name: "vs", values: POINT, does: "Compares against this Revision: what changed from it to `at`, or to the latest. A Dynamic View ignores it: it shows a notice with a link to clear the compare." },
   { name: "adr", values: "An ADR's qualified id, such as `payments:0001`", does: "Opens this ADR in the reader." },
 ] as const satisfies readonly UrlParameter[];
 

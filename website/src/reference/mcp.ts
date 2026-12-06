@@ -210,6 +210,16 @@ async function onCopy(before: Call, then: Call, what: string): Promise<Record<st
   }
 }
 
+/** The file that registers each read tool, for the page's edit link; the write tools all live in `writes.ts`. */
+const READ_TOOL_SOURCE: Record<string, string> = Object.fromEntries([
+  ...["get_workspace_info", "get_element", "search_elements", "get_deployments", "list_teams", "list_environments", "list_gaps", "list_owned"].map((n) => [n, "model-tools"]),
+  ...["list_views", "get_view"].map((n) => [n, "view-tools"]),
+  ...["find_paths", "get_impact", "check"].map((n) => [n, "analysis-tools"]),
+  ...["list_adrs", "get_adr"].map((n) => [n, "adr-tools"]),
+  ...["get_changes", "list_history"].map((n) => [n, "history-tools"]),
+  ...["get_guide", "get_authoring_guide"].map((n) => [n, "guide-tools"]),
+]);
+
 /** A tool's own page. */
 export const toolPath = (tool: Pick<ListedTool, "name">): string => `/${BASE}/${tool.name}/`;
 
@@ -287,7 +297,7 @@ function toolPage({ tool, example }: CapturedTool, order: number): GeneratedPage
     title: tool.name,
     order: 10 + order,
     description: tool.title ?? tool.name,
-    source: write ? "src/mcp/writes.ts" : "src/mcp/server.ts",
+    source: `src/mcp/${write ? "writes" : (READ_TOOL_SOURCE[tool.name] ?? "server")}.ts`,
     body: blocks(
       `**${titleOf(tool, " · ")}** · ${write ? "write tool" : "read tool"}`,
       tool.description && text(tool.description),
