@@ -1,9 +1,12 @@
 name: Setup
 description: >-
-  pnpm, Node 24 with the pnpm store cached, and `pnpm install`; with `chromium: "true"`, also
+  pnpm, Node with the pnpm store cached, and `pnpm install`; with `chromium: "true"`, also
   Playwright's Chromium, cached by Playwright version. Runs after actions/checkout, which has to
   fetch this file first.
 inputs:
+  node-version:
+    description: Node version to install.
+    default: "24"
   chromium:
     description: Install Playwright's Chromium and its system dependencies.
     default: "false"
@@ -13,7 +16,7 @@ runs:
     - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
     - uses: actions/setup-node@v7
       with:
-        node-version: 24
+        node-version: ${{ inputs.node-version }}
         cache: pnpm
     - run: pnpm install --frozen-lockfile
       shell: bash

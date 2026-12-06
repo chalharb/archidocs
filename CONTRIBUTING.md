@@ -40,6 +40,7 @@ CI runs all of these on every pull request.
 | `pnpm lint` | ESLint over the repo. |
 | `pnpm typecheck` | TypeScript over the CLI, the viewer and the docs site. |
 | `pnpm test` | The unit tests, with Vitest. |
+| `pnpm formal:writes` | Model-checks concurrent writes to a Workspace. |
 | `pnpm build` | Builds the CLI into `dist/` and the viewer. |
 | `pnpm test:e2e` | Opens the viewer and the docs site in a browser, with Playwright. Run `pnpm exec playwright install chromium` once first. |
 
