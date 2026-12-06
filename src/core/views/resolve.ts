@@ -1,9 +1,8 @@
-import { ancestry } from "../model-index.ts";
 import type { Bundle, BundleDynamicView, BundleStructuralView, BundleView } from "../../schema/bundle.ts";
+import { ancestry, ModelIndex } from "../model-index.ts";
 import { resolveDynamic, takesPart, type DynamicResolution, type ResolvedDynamicView } from "./dynamic.ts";
 import { generatedViewIds, resolveGenerated, summarise } from "./generated.ts";
 import { applyLens } from "./lens.ts";
-import { ModelIndex } from "./model.ts";
 import { resolveSaved, type SavedResolution } from "./saved.ts";
 import type { LensChoice, ListedKind, ResolvedView, ResolveOptions, ViewSummary } from "./types.ts";
 

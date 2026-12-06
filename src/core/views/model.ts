@@ -1,9 +1,7 @@
 import type { BundleRelationship } from "../../schema/bundle.ts";
-import { ModelIndex } from "../model-index.ts";
+import type { ModelIndex } from "../model-index.ts";
 import { cmp } from "../query.ts";
 import type { ResolvedView, ViewEdge } from "./types.ts";
-
-export { ModelIndex };
 
 /**
  * Builds a View from the set of Elements it shows: each Relationship's ends

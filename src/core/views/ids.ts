@@ -48,6 +48,5 @@ export function ownViewId(bundle: Bundle, element: string): string | undefined {
   if (!own) return undefined;
   if (own.kind === "service" && model.children(element).length > 0) return formatViewId({ form: "focused", level: "c3", element });
   const system = model.ancestry(element).find((id) => model.byId.get(id)?.kind === "system");
-  if (system !== undefined) return formatViewId({ form: "focused", level: "c2", element: system });
-  return undefined;
+  return system === undefined ? undefined : formatViewId({ form: "focused", level: "c2", element: system });
 }

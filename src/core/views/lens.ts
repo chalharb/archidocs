@@ -1,7 +1,7 @@
 import type { Bundle, BundleLens, BundleRelationship } from "../../schema/bundle.ts";
 import { getImpact } from "../impact.ts";
+import type { ModelIndex } from "../model-index.ts";
 import { pathsBetween, type Path } from "../paths.ts";
-import type { ModelIndex } from "./model.ts";
 import type { ImpactSide, NodeMark, ResolvedView } from "./types.ts";
 
 /**

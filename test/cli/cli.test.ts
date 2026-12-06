@@ -4,7 +4,7 @@ import { join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { commandList, EXIT, NO_WORKSPACE } from "../../src/cli/commands.ts";
 import { findWorkspaceRoot, type FileSystem } from "../../src/core/index.ts";
-import { validWorkspace } from "../support/fixtures.ts";
+import { elementTreeWorkspace, validWorkspace } from "../support/fixtures.ts";
 import { archidocs } from "../support/cli.ts";
 import { writeWorkspace } from "../support/workspace.ts";
 
@@ -126,6 +126,21 @@ describe("archidocs CLI", () => {
     expect(stdout).toBe("");
     expect(stderr).toContain("Usage:");
   });
+
+  it("check finishes on two Components naming each other with `in:` beside a Saved View, and reports invalid-nesting", async () => {
+    const { repoRoot } = await writeWorkspace({
+      ...elementTreeWorkspace,
+      "shop/loop.yaml": "components:\n  a:\n    name: A\n    in: b\n  b:\n    name: B\n    in: a\n",
+      "shop/views.yaml": "views:\n  structural:\n    all:\n      title: All\n      level: c2\n",
+    });
+    const { code, stdout } = await archidocs(repoRoot, "check", "--format", "json");
+
+    expect(code).toBe(EXIT.foundErrors);
+    expect(JSON.parse(stdout).issues.map((i: { line: number; rule: string }) => [i.line, i.rule])).toEqual([
+      [4, "invalid-nesting"],
+      [7, "invalid-nesting"],
+    ]);
+  }, 10_000);
 
   it("check exits 0 on a valid Workspace, found from the repo root", async () => {
     const { repoRoot } = await writeWorkspace(validWorkspace);

@@ -205,4 +205,16 @@ describe("ADR check rules", () => {
       ["shop:0002", ["shop:0001"], []],
     ]);
   });
+
+  it("reports a repeated bad supersedes entry once", async () => {
+    expect(
+      await issuesOf({
+        "shop/adr/0001-idea.md": adr("status: proposed\ndate: 2025-01-01"),
+        "shop/adr/0002-new.md": adr("status: accepted\ndate: 2026-01-02\nsupersedes: [\"0001\", \"0009\", \"0001\", \"0009\"]"),
+      }),
+    ).toEqual([
+      { file: "shop/adr/0002-new.md", line: 4, rule: "supersedes-unaccepted", severity: "warning", message: "Supersedes shop:0001, which is proposed; only an accepted or deprecated ADR is superseded" },
+      { file: "shop/adr/0002-new.md", line: 4, rule: "unknown-adr-link", severity: "error", message: 'Unknown ADR "0009" in Project "shop"; did you mean "0001"?' },
+    ]);
+  });
 });

@@ -1,10 +1,11 @@
 import type { Bundle, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
 import { getImpact } from "../impact.ts";
+import type { ModelIndex } from "../model-index.ts";
 import { pathsBetween } from "../paths.ts";
 import { lifter, type Level } from "../query.ts";
 import { resolveDeployment } from "./deployment.ts";
 import { applyLens, nodesOn } from "./lens.ts";
-import { build, type ModelIndex } from "./model.ts";
+import { build } from "./model.ts";
 import type { ResolvedView, ViewKind } from "./types.ts";
 
 /** An `expand` or `collapse` entry that can't apply: its id is not a node of the View, or it has no children. */

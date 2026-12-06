@@ -1,7 +1,8 @@
 import type { Bundle, BundleElement, BundleRelationship } from "../../schema/bundle.ts";
+import type { ModelIndex } from "../model-index.ts";
 import { resolveDeployment } from "./deployment.ts";
 import { formatViewId, parseViewId } from "./ids.ts";
-import { build, type ModelIndex } from "./model.ts";
+import { build } from "./model.ts";
 import type { ResolvedView, ViewKind, ViewSummary } from "./types.ts";
 
 /**

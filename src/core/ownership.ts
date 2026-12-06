@@ -1,6 +1,6 @@
 import type { Bundle, BundleElement } from "../schema/bundle.ts";
 import { ModelIndex } from "./model-index.ts";
-import { cmp } from "./query.ts";
+import { cmp, within } from "./query.ts";
 
 export type OwnedKind = BundleElement["kind"] | "target";
 
@@ -43,7 +43,7 @@ const kinds: OwnedKind[] = ["person", "system", "service", "component", "target"
 export function listOwned(bundle: Bundle, team: string, kind?: OwnedKind): OwnedResult {
   const ownerOf = new Map([...bundle.elements, ...bundle.targets].map((e) => [e.id, e.owner]));
   const model = new ModelIndex(bundle);
-  const inside = (id: string, root: string) => model.ancestry(id).includes(root);
+  const inside = within(bundle);
   const others = (ids: Iterable<string>) => new Set([...ids].map((id) => ownerOf.get(id)).filter((o) => o && o !== team)).size;
 
   const elementItem = (e: BundleElement): OwnedItem => {

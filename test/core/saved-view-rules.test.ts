@@ -138,11 +138,9 @@ describe("paths: n", () => {
     ]);
   });
 
-  it("at the cap, resolves a dense Workspace quickly", async () => {
-    const start = performance.now();
+  it("at the cap, resolves a dense Workspace within the test's timeout", async () => {
     const issues = await issuesOf(`v:\n  title: V\n  level: c2\n  include: [{ from: d0, to: d15, paths: 6 }]\n  lens: { path: { from: d0, to: d15, paths: 6 } }`, { "shop/dense.yaml": dense });
 
     expect(issues.filter((i) => i.severity === "error")).toEqual([]);
-    expect(performance.now() - start).toBeLessThan(5000);
-  });
+  }, 5_000);
 });

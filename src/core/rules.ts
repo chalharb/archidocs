@@ -181,21 +181,21 @@ const elementRefs = (ws: LoadedWorkspace): ElementRef[] => {
 };
 
 /**
- * Each Saved View that made it into the Bundle (the first of a repeated id), with its definition and resolution;
- * a Deployment View with a missing or unknown Environment, which other rules report, isn't resolved.
+ * Each Saved and Dynamic View that made it into the Bundle (the first of a repeated id), with its definition and
+ * resolution.
  */
-const resolvedSavedViews = (ws: LoadedWorkspace, bundle: Bundle) => resolvedViews(ws, bundle).saved;
-
-/** Each Dynamic View that made it into the Bundle, with its resolution. */
-const resolvedDynamicViews = (ws: LoadedWorkspace, bundle: Bundle) => resolvedViews(ws, bundle).dynamic;
-
 type ResolvedViews = {
+  /** A Deployment View with a missing or unknown Environment, which other rules report, isn't resolved. */
   saved: { decl: ViewDecl; def: BundleStructuralView; resolution: SavedResolution }[];
   dynamic: { decl: ViewDecl; def: BundleDynamicView; resolution: DynamicResolution }[];
 };
 
 // Path search is the costliest step of a load, so the rules share one resolution of each View per Bundle.
+// Keyed on the Bundle alone: each Bundle is built from exactly one Workspace, so the Bundle fixes `ws`.
 const resolutions = new WeakMap<Bundle, ResolvedViews>();
+
+const hasKnownEnvironment = (bundle: Bundle, def: BundleStructuralView) =>
+  def.level !== "deployment" || bundle.environments.some((e) => e.id === def.environment);
 
 const resolvedViews = (ws: LoadedWorkspace, bundle: Bundle): ResolvedViews => {
   const cached = resolutions.get(bundle);
@@ -206,7 +206,7 @@ const resolvedViews = (ws: LoadedWorkspace, bundle: Bundle): ResolvedViews => {
   for (const decl of ws.views) {
     const def = bundled.get(`${decl.project.id}:${decl.id}\0${decl.file.path}\0${decl.line}`);
     if (def?.kind === "dynamic") out.dynamic.push({ decl, def, resolution: checkView(bundle, def) });
-    else if (def && (def.level !== "deployment" || bundle.environments.some((e) => e.id === def.environment))) out.saved.push({ decl, def, resolution: checkView(bundle, def) });
+    else if (def && hasKnownEnvironment(bundle, def)) out.saved.push({ decl, def, resolution: checkView(bundle, def) });
   }
   resolutions.set(bundle, out);
   return out;
@@ -214,7 +214,7 @@ const resolvedViews = (ws: LoadedWorkspace, bundle: Bundle): ResolvedViews => {
 
 /** A rule reporting one kind of Dynamic View problem, at the Step or participant it is about. */
 const dynamicProblems = (rule: DynamicProblem["rule"]) => (ws: LoadedWorkspace, bundle: Bundle) =>
-  resolvedDynamicViews(ws, bundle).flatMap(({ decl, resolution }) =>
+  resolvedViews(ws, bundle).dynamic.flatMap(({ decl, resolution }) =>
     resolution.problems.filter((p) => p.rule === rule).map((p) => at(decl.file, [...decl.path, ...p.at], p.message)),
   );
 
@@ -255,15 +255,18 @@ const deciding = (adrs: Files): Files =>
     Object.fromEntries(Object.entries(adrs).map(([name, text]) => [`shop/adr/${name}`, text])),
   );
 
-/** Each well-formed `supersedes` entry of a numbered ADR, qualified, with the ADR it names if any. */
+/** Each well-formed `supersedes` entry of a numbered ADR, qualified, with the ADR it names if any. A repeat counts once, at its first index. */
 const supersedesEntries = (ws: LoadedWorkspace) => {
   const adrs = adrOwners(ws);
-  return [...adrs].flatMap(([id, a]) =>
-    asList(a.data.supersedes).flatMap((ref, i) => {
+  return [...adrs].flatMap(([id, a]) => {
+    const seen = new Set<string>();
+    return asList(a.data.supersedes).flatMap((ref, i) => {
       const to = qualifyAdr(ref, a.project);
-      return to === undefined ? [] : [{ id, adr: a, index: i, to, target: adrs.get(to) }];
-    }),
-  );
+      if (to === undefined || seen.has(to)) return [];
+      seen.add(to);
+      return [{ id, adr: a, index: i, to, target: adrs.get(to) }];
+    });
+  });
 };
 
 export const rules: RuleDefinition[] = [
@@ -864,7 +867,7 @@ export const rules: RuleDefinition[] = [
           if (!where) return [];
           return [{ file: where.file, line: where.line, message: `Generated View "${v.id}" has ${v.nodes.length} nodes, more than the ${MAX_VIEW_NODES} a diagram stays readable at` }];
         });
-      const saved = resolvedSavedViews(ws, bundle)
+      const saved = resolvedViews(ws, bundle).saved
         .filter(({ resolution }) => resolution.view.nodes.length > MAX_VIEW_NODES)
         .map(({ decl, def, resolution }) => at(decl.file, decl.path, `Saved View "${def.id}" has ${resolution.view.nodes.length} nodes, more than the ${MAX_VIEW_NODES} a diagram stays readable at`, true));
       return [...generated, ...saved];
@@ -1019,7 +1022,7 @@ export const rules: RuleDefinition[] = [
     },
     check: (ws, bundle) => {
       const known = new Set(bundle.elements.map((e) => e.id));
-      return resolvedSavedViews(ws, bundle).flatMap(({ decl, resolution }) =>
+      return resolvedViews(ws, bundle).saved.flatMap(({ decl, resolution }) =>
         resolution.badExpand
           .filter((b) => known.has(b.id))
           .map((b) => at(decl.file, [...decl.path, b.field, b.index], `Can't ${b.field} "${b.id}": ${b.reason === "no-children" ? "it has no children" : "it is not in the View"}`)),
@@ -1040,7 +1043,7 @@ export const rules: RuleDefinition[] = [
       passing: withServices("services:\n  web:\n    name: Web\n    tags: [storefront]\nviews:\n  structural:\n    front:\n      title: Front\n      level: c2\n      include: [{ tag: storefront }]\n"),
     },
     check: (ws, bundle) =>
-      resolvedSavedViews(ws, bundle)
+      resolvedViews(ws, bundle).saved
         .filter(({ resolution }) => resolution.view.nodes.length === 0)
         .map(({ decl, def }) => at(decl.file, decl.path, `Saved View "${def.id}" resolves to no nodes`, true)),
   },
@@ -1058,7 +1061,7 @@ export const rules: RuleDefinition[] = [
       passing: viewing("front:\n  title: Front\n  level: c2\n  include: [{ from: web, to: cart }]"),
     },
     check: (ws, bundle) =>
-      resolvedSavedViews(ws, bundle).flatMap(({ decl, resolution }) =>
+      resolvedViews(ws, bundle).saved.flatMap(({ decl, resolution }) =>
         resolution.unresolvedPaths.map((u) => at(decl.file, [...decl.path, ...u.at], `No path between "${u.from}" and "${u.to}"`)),
       ),
   },
@@ -1169,9 +1172,11 @@ export const rules: RuleDefinition[] = [
       return ws.adrs.flatMap((a) =>
         kinds.flatMap(({ field, what, decls, qualifyRef }) => {
           const known = qualifiedIds(decls);
+          const reported = new Set<string>();
           return asList(a.data[field]).flatMap((ref, i) => {
             const id = qualifyRef(ref, a.project);
-            if (id === undefined || known.has(id)) return [];
+            if (id === undefined || known.has(id) || reported.has(id)) return [];
+            reported.add(id);
             const project = id.slice(0, id.indexOf(":"));
             return [atAdr(a, [field, i], projects.has(project) ? unknownIn(what, id, decls) : `Unknown Project "${project}"`)];
           });

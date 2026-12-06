@@ -1,6 +1,6 @@
 import type { Bundle, BundleDeployment, BundleRelationship } from "../../schema/bundle.ts";
+import type { ModelIndex } from "../model-index.ts";
 import { cmp, lifter } from "../query.ts";
-import type { ModelIndex } from "./model.ts";
 import type { ResolvedView, ViewEdge, ViewNode } from "./types.ts";
 
 /** Which Deployments a Deployment View draws, and which Services it leaves out altogether. */

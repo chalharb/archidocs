@@ -182,10 +182,9 @@ function toStep(n: number, s: BundleStep, kind: StepKind, r: BundleRelationship)
  */
 export function stepViews(bundle: Bundle, step: ResolvedStep): string[] {
   const model = new ModelIndex(bundle);
-  const byId = model.byId;
-  const system = (id: string) => model.ancestry(id).find((a) => byId.get(a)?.kind === "system");
+  const system = (id: string) => model.ancestry(id).find((a) => model.byId.get(a)?.kind === "system");
   const { from, to } = step.relationship;
-  const [a, b] = [byId.get(from), byId.get(to)];
+  const [a, b] = [model.byId.get(from), model.byId.get(to)];
   const views: string[] = [];
   if (a?.kind === "component" && b?.kind === "component" && a.parent === b.parent && a.parent !== null) views.push(formatViewId({ form: "focused", level: "c3", element: a.parent }));
   for (const id of [from, to, ...(step.via === undefined ? [] : [step.via])]) {
