@@ -2,10 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Files } from "../support/workspace.ts";
-import { connect, connectTo } from "../support/mcp.ts";
-import { bundleSource } from "../../src/mcp/index.ts";
-import { bundleText, serveBundleSite } from "../support/bundle-site.ts";
-import { validWorkspace } from "../support/fixtures.ts";
+import { connect } from "../support/mcp.ts";
 
 /** A commented Workspace: the comments in workspace.yaml must survive every write. */
 const workspace: Files = {
@@ -158,12 +155,9 @@ describe("remaining write tools when writes are off", () => {
     ["create_project", { id: "search", name: "Search", owner: "shop-team" }],
   ];
 
-  it("return read_only from a Bundle source and over HTTP without --allow-writes", async () => {
-    const site = await serveBundleSite(await bundleText(validWorkspace, "c".repeat(40)));
-    const { call } = await connectTo(bundleSource({ location: site.url }));
+  it("return read_only over HTTP without --allow-writes", async () => {
     const { call: callHttp, root } = await connect(workspace, { allowWrites: false });
     for (const [name, args] of calls) {
-      expect((await call(name, args)).structuredContent, name).toMatchObject({ code: "read_only", message: expect.stringContaining("published Bundle") });
       expect((await callHttp(name, args)).structuredContent, name).toMatchObject({ code: "read_only", message: expect.stringContaining("--allow-writes") });
     }
     expect(await readFile(join(root, "workspace.yaml"), "utf8")).toBe(workspace["workspace.yaml"]);

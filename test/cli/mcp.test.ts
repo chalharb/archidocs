@@ -162,7 +162,7 @@ describe("archidocs mcp", () => {
     const client = await serve(tmpdir(), "--bundle", out);
     const info = await client.callTool({ name: "get_workspace_info", arguments: {} });
     expect(info.structuredContent).toMatchObject({ source: { kind: "bundle", location: join(out, "workspace.bundle.json") }, writesAllowed: false });
-    expect((await client.callTool({ name: "check", arguments: {} })).structuredContent).toMatchObject({ code: "read_only" });
+    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("check");
   });
 
   it("serves Streamable HTTP on localhost with --http, writes off unless --allow-writes", async () => {
