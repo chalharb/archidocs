@@ -3,10 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { bundleSource } from "../../src/mcp/index.ts";
-import { createSiteServer } from "../../src/mcp/read-server.ts";
 import { bundleText, serveBundleSite } from "../support/bundle-site.ts";
 import { validWorkspace } from "../support/fixtures.ts";
-import { connect, connectServer, connectTo } from "../support/mcp.ts";
+import { connect, connectTo } from "../support/mcp.ts";
 
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
@@ -35,22 +34,6 @@ describe("a Bundle source's tool list", () => {
     expect(names).not.toContain("check");
     expect(names).not.toContain("upsert_element");
     expect(checkout.map((t) => t.name)).toContain("check");
-  });
-});
-
-describe("the site server", () => {
-  it("reads the site with the fetch it is given and names only the site's URL", async () => {
-    const text = await bundleText(validWorkspace, SHA_A);
-    const asked: string[] = [];
-    const fetch = async (input: RequestInfo | URL) => {
-      asked.push(String(input));
-      return String(input).endsWith("/workspace.bundle.json") ? new Response(text, { headers: { "content-type": "application/json" } }) : new Response(null, { status: 404 });
-    };
-    const { client, call } = await connectServer(createSiteServer({ url: "https://arch.example.com/", fetch }));
-    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("check");
-    const info = await call("get_workspace_info");
-    expect(info.structuredContent).toMatchObject({ commit: SHA_A, source: { kind: "bundle", location: "https://arch.example.com/workspace.bundle.json" } });
-    expect(asked).toEqual(["https://arch.example.com/workspace.bundle.json"]);
   });
 });
 

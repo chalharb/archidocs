@@ -79,6 +79,18 @@ describe("the Hosted MCP Endpoint", () => {
     expect((await call("list_history")).structuredContent).toMatchObject({ revisions: [{ sha: SHA_B }, { sha: SHA_A }] });
   });
 
+  it("reads the site only through the fetch it is given", async () => {
+    const text = await bundleText(validWorkspace, SHA_A);
+    const asked: string[] = [];
+    const fetch = async (input: RequestInfo | URL) => {
+      asked.push(String(input));
+      return String(input).endsWith("/workspace.bundle.json") ? new Response(text, { headers: { "content-type": "application/json" } }) : new Response(null, { status: 404 });
+    };
+    const { call } = await connectHandler(createMcpEndpoint({ url: PUBLIC, fetch }));
+    expect((await call("get_workspace_info")).structuredContent).toMatchObject({ commit: SHA_A, source: { kind: "bundle", location: `${PUBLIC}workspace.bundle.json` } });
+    expect(asked).toEqual([`${PUBLIC}workspace.bundle.json`]);
+  });
+
   it("reads a gated site only through the fetch it is given", async () => {
     const text = await bundleText(validWorkspace, SHA_A);
     const gated = await serveBundleSite(text, { gated: true });
