@@ -1,5 +1,5 @@
 import { Controls, EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
-import { memo, useEffect, useMemo } from "react";
+import { memo, useEffect, useEffectEvent, useMemo } from "react";
 import type { ResolvedDynamicView, ResolvedView, ViewEdge } from "../../src/core/views/index.ts";
 import { sequenceMessages, sequenceParticipants, type SequenceMessage } from "../../src/render/sequence.ts";
 import { useLayout } from "./layout.ts";
@@ -134,8 +134,7 @@ function GraphFitter({ width, height, edges, fitKey, onSettled }: { width: numbe
   const { setViewport } = useReactFlow();
   const w = useViewportStore((s) => s.width);
   const h = useViewportStore((s) => s.height);
-  useEffect(() => {
-    if (w === 0 || h === 0) return;
+  const fit = useEffectEvent(() => {
     const pad = 32;
     const zoom = Math.min(1, (w - 2 * pad) / Math.max(width, 1), (h - 2 * pad) / Math.max(height, 1));
     void setViewport({ x: (w - width * zoom) / 2, y: (h - height * zoom) / 2, zoom });
@@ -146,8 +145,11 @@ function GraphFitter({ width, height, edges, fitKey, onSettled }: { width: numbe
     };
     frame = window.requestAnimationFrame(whenDrawn);
     return () => window.cancelAnimationFrame(frame);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, height, fitKey, w > 0 && h > 0]);
+  });
+  const sized = w > 0 && h > 0;
+  useEffect(() => {
+    if (sized) return fit();
+  }, [width, height, fitKey, sized]);
   return null;
 }
 

@@ -1,5 +1,5 @@
 import { Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
-import { memo, useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { memo, useEffect, useEffectEvent, useMemo, useRef, type CSSProperties } from "react";
 import { SEQUENCE, viaLine, type Activation, type SequenceColumn, type SequenceLayout, type SequenceRow } from "../../src/render/sequence.ts";
 import type { Workspace } from "./workspace.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
@@ -130,8 +130,8 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
   const sized = width > 0 && height > 0;
   const fitted = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (!sized) return;
+  // A new chart refits; a resize alone leaves the camera where it is, so the effect reads the size without watching it.
+  const fit = useEffectEvent(() => {
     void setViewport(fitViewport(layout, width, height));
     fitted.current = fitKey;
     let frame = 0;
@@ -141,11 +141,12 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
     };
     frame = window.requestAnimationFrame(whenDrawn);
     return () => window.cancelAnimationFrame(frame);
-    // A new chart refits; a resize alone leaves the camera where it is.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (sized) return fit();
   }, [fitKey, sized]);
 
-  useEffect(() => {
+  const follow = useEffectEvent(() => {
     if (!sized || selected === null || fitted.current !== fitKey) return;
     const rows = layout.rows.filter((r) => r.n === selected);
     if (rows.length === 0) return;
@@ -162,8 +163,8 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
       // A Step wider than the screen is shown from its left end.
       void setViewport({ x: fitsAcross ? width / 2 - x * view.zoom : 3 * MARGIN - Math.min(...xs) * view.zoom, y: height / 2 - y * view.zoom, zoom: view.zoom }, motion);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected, playing, fitKey, sized]);
+  });
+  useEffect(() => follow(), [selected, playing, fitKey, sized]);
   return (
     <div className="arc-seq-tools">
       <button type="button" className="arc-action" onClick={() => void setViewport(fitViewport(layout, width, height), cameraMotion(reducedMotion))}>

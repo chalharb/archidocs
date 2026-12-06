@@ -14,7 +14,7 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { instancesChip, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
@@ -472,8 +472,9 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
   const fitted = useRef<string>(undefined);
   const sized = width > 0 && height > 0;
 
-  useEffect(() => {
-    if (!sized) return;
+  // A new fitKey refits; a resize or a new selection alone keeps the drawing where it is,
+  // so the effect reads width, height and selected without watching them.
+  const fit = useEffectEvent(() => {
     const { layout } = laidOut;
     // Same place, new Bundle: the camera stays where the reader left it.
     const refit = fitted.current !== fitKey;
@@ -508,9 +509,9 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
       window.clearTimeout(timer);
       window.cancelAnimationFrame(frame);
     };
-    // A new fitKey refits; a resize or a new selection alone keeps the drawing where it is,
-    // so width, height and selected are read, not watched.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    if (sized) return fit();
   }, [laidOut, fitKey, sized]);
   return null;
 }
@@ -522,7 +523,8 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
 function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string | null; animate: boolean; drawingWidth: number }) {
   const { getInternalNode, getViewport, setViewport } = useReactFlow();
   const width = useViewportStore((s) => s.width);
-  useEffect(() => {
+  // Only a new selection pans; the canvas size is read, not watched.
+  const pan = useEffectEvent(() => {
     if (selected === null || width === 0) return;
     // Wait out a double-click first: panning between its two clicks would move the box from under the second one.
     const timer = window.setTimeout(() => {
@@ -541,8 +543,9 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
       if (shift > 0) void setViewport({ x: x - shift, y, zoom }, { duration: animate ? DURATION : 0 });
     }, DOUBLE_CLICK_WAIT);
     return () => window.clearTimeout(timer);
-    // Only a new selection pans; the canvas size is read, not watched.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => {
+    return pan();
   }, [selected]);
   return null;
 }
