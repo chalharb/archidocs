@@ -185,6 +185,10 @@ describe("archidocs mcp", () => {
     [["--allow-writes"], "--allow-writes only applies with --http"],
     [["--host", "localhost"], "--host and --port only apply with --http"],
     [["--http", "--port", "http"], "is not a port"],
+    [["--public"], "--public only applies with --http"],
+    [["--http", "--public"], "--public needs a URL --bundle"],
+    [["--http", "--public", "--bundle", "x.json"], "file-path Bundle"],
+    [["--http", "--host", "0.0.0.0", "--bundle", "https://example.com/"], "Add --public"],
   ])("exits with 2 for %j", async (args, message) => {
     const { repoRoot } = await writeWorkspace(validWorkspace);
     await expect(run(repoRoot, ...args)).rejects.toMatchObject({ code: 2, stderr: expect.stringContaining(message) });
