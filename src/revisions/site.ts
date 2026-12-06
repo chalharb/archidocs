@@ -49,10 +49,10 @@ export interface SiteReader {
  * A browser-safe {@link SiteReader} over `fetch`, rooted at `base` (a URL
  * or a relative path such as `"./"`), reading with `fetch` (the global one
  * unless given). It never uses the HTTP cache: the validators it is given go
- * out as `If-None-Match` and `If-Modified-Since`. With a `fetch` given, its
- * messages name only `base`: that `fetch` may read from an internal origin.
+ * out as `If-None-Match` and `If-Modified-Since`. Its messages name only
+ * `base`: a given `fetch` may read from an internal origin.
  */
-export function fetchReader(base: string, fetch?: typeof globalThis.fetch): SiteReader {
+export function fetchReader(base: string, fetch: typeof globalThis.fetch = (...args) => globalThis.fetch(...args)): SiteReader {
   const root = base.endsWith("/") ? base : `${base}/`;
   const location = (path: string) => `${root}${path}`;
   return {
@@ -64,19 +64,15 @@ export function fetchReader(base: string, fetch?: typeof globalThis.fetch): Site
       if (validators?.lastModified) headers["if-modified-since"] = validators.lastModified;
       let response: Response;
       try {
-        response = await (fetch ?? globalThis.fetch)(where, { headers, cache: "no-store" });
+        response = await fetch(where, { headers, cache: "no-store" });
       } catch (error) {
-        if (fetch) throw new Error(`${where} could not be read.`, { cause: error });
-        throw error;
+        throw new Error(`${where} could not be read.`, { cause: error });
       }
       if (response.status === 304) return { kind: "not_modified" };
       if (response.status === 404) return { kind: "missing" };
       if (!response.ok) throw new Error(`${where} answered ${response.status} ${response.statusText}`.trim());
       // A gate's login page, reached directly or by a redirect, would otherwise read as a Bundle that "is not JSON".
-      if (response.headers.get("content-type")?.includes("text/html")) {
-        const redirected = response.redirected && !fetch ? ` (redirected to ${response.url})` : "";
-        throw new Error(`${where} answered with an HTML page${redirected}, not JSON: the site may be gated or redirected.`);
-      }
+      if (response.headers.get("content-type")?.includes("text/html")) throw new Error(`${where} answered with an HTML page, not JSON: the site may be gated or redirected.`);
       const etag = response.headers.get("etag");
       const lastModified = response.headers.get("last-modified");
       return { kind: "text", text: await response.text(), validators: { ...(etag ? { etag } : {}), ...(lastModified ? { lastModified } : {}) } };

@@ -182,6 +182,14 @@ describe("openSite", () => {
     expect(seen).toEqual([`https://site.test/${LATEST_BUNDLE_PATH}`, `https://site.test/${pastBundlePath(PAST)}`]);
   });
 
+  it("names where it read from when the global fetch fails, keeping the failure as the cause", async () => {
+    const failure = new Error("connect ECONNREFUSED 10.0.0.5");
+    vi.stubGlobal("fetch", () => Promise.reject(failure));
+    const read = fetchReader("https://site.test/").read(LATEST_BUNDLE_PATH);
+    await expect(read).rejects.toThrow(`https://site.test/${LATEST_BUNDLE_PATH} could not be read.`);
+    await expect(read).rejects.toMatchObject({ cause: failure });
+  });
+
   it("re-checks the latest Bundle and the index at most every recheckMs, with conditional requests", async () => {
     const clock = fakeClock();
     const memory = memoryReader(await files());
