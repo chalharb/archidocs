@@ -1,4 +1,4 @@
-import { useReactFlow, useStore } from "@xyflow/react";
+import { useReactFlow, useOptionsStore } from "@xyflow/react";
 import { useEffect } from "react";
 
 /** How much one mouse-wheel notch zooms with Ctrl held, matching a ⌘ + wheel notch. */
@@ -12,9 +12,9 @@ const NOTCH_MIN_DELTA = 50;
  * so a single notch would jump straight to the zoom limit. Pinches keep React Flow's own handling.
  */
 export function CtrlWheelZoom() {
-  const dom = useStore((s) => s.domNode);
-  const minZoom = useStore((s) => s.minZoom);
-  const maxZoom = useStore((s) => s.maxZoom);
+  const dom = useOptionsStore((s) => s.domNode);
+  const minZoom = useOptionsStore((s) => s.minZoom);
+  const maxZoom = useOptionsStore((s) => s.maxZoom);
   const { getViewport, setViewport } = useReactFlow();
 
   useEffect(() => {

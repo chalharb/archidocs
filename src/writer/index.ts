@@ -68,7 +68,6 @@ const queues = new Map<string, Promise<unknown>>();
  * Writes to one Workspace root run one at a time within this process: two
  * MCP calls that overlap would otherwise each pass the check against the
  * files as they were, and the later file write would undo the earlier one.
- * See .claude/skills/concurrent-model-writes.
  */
 export function write(options: WriterOptions, request: WriteRequest, settings: { dryRun?: boolean } = {}): Promise<WriteResult> {
   const key = resolve(options.root);
