@@ -1753,7 +1753,7 @@ select.arc-tool option {
   left: calc(50% - 170px);
 }
 
-/* Dimmed, never gone: what a Lens leaves out, or a hovered edge doesn't join, steps back to the ground and a quiet frame, and its text stays readable. */
+/* Dimmed, never gone: what a Lens leaves out steps back to the ground and a quiet frame, and its text stays readable. */
 .arc-box.arc-dim,
 .arc-box.arc-unchanged,
 :where(.arc-hovering) .arc-box:not(.arc-hover-end) {
@@ -1778,19 +1778,19 @@ select.arc-tool option {
 }
 
 /* On a lit box, secondary text is tinted from the ink, not grey. */
-.arc-box.arc-hit .arc-sublabel,
-.arc-box.arc-hit .arc-kind-glyph {
+.arc-box.arc-hit:not(:where(.arc-hovering *)) .arc-sublabel,
+.arc-box.arc-hit:not(:where(.arc-hovering *)) .arc-kind-glyph {
   color: color-mix(in srgb, var(--ink) 78%, transparent);
 }
 
 /* A hit node on a path Lens. Impact hits take their side's colour instead. */
-.arc-box.arc-hit {
+.arc-box.arc-hit:not(:where(.arc-hovering *)) {
   border-color: var(--path);
   background-color: var(--pathbg);
 }
 
 /* A Team Lens rings what the Team owns in the Team's own colour. */
-.arc-box.arc-ringed {
+.arc-box.arc-ringed:not(:where(.arc-hovering *)) {
   border-color: var(--nodeline);
   border-left-color: var(--team, var(--nodeline));
   background-color: var(--paper);
@@ -1855,12 +1855,12 @@ select.arc-tool option {
 }
 
 /* A hit box takes its side's colour: rust upstream, blue downstream (with a double frame), yellow at the origin. */
-.arc-box.arc-side-upstream {
+.arc-box.arc-side-upstream:not(:where(.arc-hovering *)) {
   border-color: var(--up);
   background-color: var(--upbg);
 }
 
-.arc-box.arc-side-downstream {
+.arc-box.arc-side-downstream:not(:where(.arc-hovering *)) {
   border-color: var(--down);
   background-color: var(--downbg);
   border-style: double;
@@ -1869,7 +1869,7 @@ select.arc-tool option {
   border-left-style: solid;
 }
 
-.arc-box.arc-side-origin {
+.arc-box.arc-side-origin:not(:where(.arc-hovering *)) {
   border-color: var(--ink);
   background-color: var(--herebg);
   box-shadow: 0 0 0 4px var(--here);
@@ -1885,27 +1885,11 @@ select.arc-tool option {
   outline: 2px solid var(--paper);
 }
 
-/* While an edge is hovered, a Lens's marks step back with the rest of the boxes it doesn't join. */
-.arc-hovering .arc-box.arc-hit:not(.arc-hover-end) {
-  background-color: var(--ground);
-  border-color: var(--line);
-  border-style: solid;
-  border-width: 1.5px 1.5px 1.5px 6px;
-}
-
-.arc-hovering .arc-box.arc-hit:not(.arc-hover-end, .arc-selected) {
-  box-shadow: none;
-}
-
-.arc-hovering .arc-box.arc-hit:not(.arc-hover-end) :is(.arc-sublabel, .arc-kind-glyph) {
-  color: var(--faint);
-}
-
-.arc-hovering .arc-box:not(.arc-hover-end) :is(.arc-badge, .arc-holds) {
+.arc-hovering :is(.arc-badge, .arc-holds) {
   display: none;
 }
 
-.arc-edge.arc-lit,
+.arc-edge.arc-lit:not(:where(.arc-hovering *)),
 .arc-edge.arc-hovered {
   stroke: var(--ink);
   stroke-width: 2.5;
@@ -1914,12 +1898,6 @@ select.arc-tool option {
 .arc-flow .react-flow__edge:has(.arc-lit) .react-flow__arrowhead polyline {
   stroke: var(--ink);
   fill: var(--ink);
-}
-
-/* A hovered edge lights over a Lens's: the Lens's lit edges fade with the rest. */
-.arc-hovering .arc-edge.arc-lit:not(.arc-hovered, .arc-edge-picked) {
-  stroke: var(--edge-faint);
-  stroke-width: 1.5;
 }
 
 /* Dynamic View screen: walkthrough | chart | Step detail */

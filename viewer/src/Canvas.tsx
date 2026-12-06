@@ -130,7 +130,6 @@ interface BoxData extends Record<string, unknown> {
   picked?: boolean;
   /** Set while Comparing: how this node changed between the two Revisions. */
   change: CompareMark | undefined;
-  /** Set while an edge is hovered on its two ends; the rest fade by the canvas's `arc-hovering` class. */
   hover?: "end";
 }
 
@@ -141,7 +140,6 @@ interface RouteData extends Record<string, unknown> {
   picked: boolean;
   /** Set while a Lens is on: whether it lights this edge. */
   lit: boolean | undefined;
-  /** The hovered edge; the rest fade by the canvas's `arc-hovering` class. */
   hovered?: true;
   change: CompareMark | undefined;
   from: string;
@@ -253,7 +251,6 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       }),
     [boxes, selected, marks, ring, picks],
   );
-  // Only the hovered edge's two ends change; the rest keep their objects, so they don't re-render.
   const nodes = useMemo(
     () => (hovered ? marked.map((n) => (n.id === hovered.from || n.id === hovered.to ? { ...n, data: { ...n.data, hover: "end" as const } } : n)) : marked),
     [marked, hovered],
@@ -292,7 +289,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       ),
     [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ],
   );
-  // The hovered edge draws last, over the others, and is the only one that changes.
+  // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
     const at = drawn.findIndex((e) => e.id === hoveredId);
     return at < 0 ? drawn : [...drawn.slice(0, at), ...drawn.slice(at + 1), { ...drawn[at]!, data: { ...drawn[at]!.data!, hovered: true as const } }];

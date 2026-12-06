@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { layoutProblems } from "../test/render/geometry.ts";
 import { PORT, SITES } from "./sites.ts";
 import { hash, node, nodeIds, open, renderedGeometry, settled } from "./support.ts";
@@ -137,7 +137,20 @@ test.describe("selection", () => {
 });
 
 test.describe("edge hover", () => {
+  /** The faded box ground and edge stroke, as the canvas resolves them. */
+  const faintColors = (page: Page) =>
+    page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = "var(--ground)";
+      probe.style.color = "var(--edge-faint)";
+      document.querySelector(".arc-flow")!.append(probe);
+      const { backgroundColor, color } = getComputedStyle(probe);
+      probe.remove();
+      return { ground: backgroundColor, edge: color };
+    });
+
   test("lights the hovered edge and its two ends, fades the rest, and restores the selection on leave", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "#/view/c2?open=shop:checkout");
     await node(page, "shop:cart").click();
     const edges = page.locator("path[data-edge-from]");
@@ -160,24 +173,12 @@ test.describe("edge hover", () => {
     await expect(hovered).toHaveClass(/arc-hovered/);
     await expect(node(page, from)).toHaveAttribute("data-hover", "end");
     await expect(node(page, to)).toHaveAttribute("data-hover", "end");
-    // The rest fade by one class on the canvas: the selected Cart steps back to the ground, and every other edge to the faint stroke.
     await expect(page.locator(".arc-flow")).toHaveClass(/arc-hovering/);
-    const faint = await page.evaluate(() => {
-      const probe = document.createElement("div");
-      probe.style.backgroundColor = "var(--ground)";
-      probe.style.color = "var(--edge-faint)";
-      document.querySelector(".arc-flow")!.append(probe);
-      const { backgroundColor, color } = getComputedStyle(probe);
-      probe.remove();
-      return { ground: backgroundColor, edge: color };
-    });
+    const faint = await faintColors(page);
     await expect(node(page, "shop:cart")).toHaveCSS("background-color", faint.ground);
-    // Retried: the stroke eases over 150ms.
-    await expect(async () => {
-      const others = await edges.evaluateAll((paths, id) => paths.filter((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")}` !== id).map((p) => getComputedStyle(p).stroke), `${from}>${to}`);
-      expect(others.length).toBeGreaterThan(0);
-      for (const stroke of others) expect(stroke).toBe(faint.edge);
-    }).toPass();
+    const others = await edges.evaluateAll((paths, id) => paths.filter((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")}` !== id).map((p) => getComputedStyle(p).stroke), `${from}>${to}`);
+    expect(others.length).toBeGreaterThan(0);
+    for (const stroke of others) expect(stroke).toBe(faint.edge);
     // The lit edge draws over the others.
     expect(await edges.evaluateAll((paths) => paths.at(-1)?.getAttribute("data-edge-from") + ">" + paths.at(-1)?.getAttribute("data-edge-to"))).toBe(`${from}>${to}`);
 
@@ -188,6 +189,26 @@ test.describe("edge hover", () => {
       expect(after).toEqual(before);
     }).toPass();
     await expect(node(page, "shop:cart")).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("a hovered edge lights over a Lens: its marks fade with the rest and return on leave", async ({ page }) => {
+    await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart&impact=shop:cart&way=both");
+    const cartDb = node(page, "shop:cart-db");
+    const badge = cartDb.locator(".arc-badge");
+    await expect(badge).toBeVisible();
+    const spot = await page.locator('.arc-edge-hit[data-edge-hit="shop:shopper>shop:web"]').evaluate((p: SVGPathElement) => {
+      const at = p.getPointAtLength(p.getTotalLength() / 2);
+      return new DOMPoint(at.x, at.y).matrixTransform(p.getScreenCTM()!);
+    });
+    await page.mouse.move(spot.x, spot.y);
+
+    await expect(node(page, "shop:web")).toHaveAttribute("data-hover", "end");
+    await expect(cartDb).toHaveCSS("background-color", (await faintColors(page)).ground);
+    await expect(badge).toBeHidden();
+
+    await page.mouse.move(2, 2);
+    await expect(badge).toBeVisible();
+    await expect(cartDb).not.toHaveCSS("background-color", (await faintColors(page)).ground);
   });
 
   test("an edge inside open boxes can be hovered: they never cover it", async ({ page }) => {
