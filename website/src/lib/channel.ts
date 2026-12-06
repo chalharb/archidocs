@@ -2,10 +2,10 @@
  * Which release the built site documents, for the line in its page footer
  * and the beta badge beside its title.
  *
- * Production and PR Previews document the latest release: the root
- * `package.json`'s version. The staging site, beta.archidocs.dev, builds from
- * the `beta` branch, where `package.json` still holds the last stable version
- * (betas commit nothing back), so it names the branch and commit instead.
+ * Production and PR Previews document the latest stable release
+ * (`VERSION` in repo.ts, which skips the prerelease version betas commit to
+ * `package.json`). The staging site, beta.archidocs.dev, builds from the
+ * `beta` branch, so it names the branch and commit instead.
  * `.github/workflows/sites.yml` sets `ARCHIDOCS_DOCS_CHANNEL=beta` for that build.
  */
 import { execFileSync } from "node:child_process";
@@ -14,7 +14,7 @@ import { REPO_ROOT, VERSION } from "./repo.ts";
 export interface Release {
   /** `beta` for the staging build; anything else means the latest release. */
   channel: string | undefined;
-  /** The version in the root `package.json`. */
+  /** The latest stable release. */
   version: string;
   /** The short commit the site was built from, or undefined outside git. */
   commit: string | undefined;

@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { rules } from "../../src/core/rules/index.ts";
 import { EXAMPLES, exportDiagrams, THEMES } from "../src/lib/examples.ts";
-import { repoPath } from "../src/lib/repo.ts";
+import { repoPath, VERSION } from "../src/lib/repo.ts";
 import { SHOTS } from "../src/screenshots.ts";
 import { sharedSite } from "./support.ts";
 
@@ -98,13 +98,12 @@ describe("the built site", () => {
 
   it("has every example's Saved Views in light and dark, labelled with the example and release", async () => {
     const diagrams = await exportDiagrams();
-    const version = (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string }).version;
     for (const example of EXAMPLES) {
       const keys = [...diagrams.keys()].filter((k) => k.startsWith(`${example.slug}/`));
       expect(keys.length, example.slug).toBeGreaterThan(0);
       for (const key of keys) {
         const svg = read(`diagrams/${key}.svg`);
-        expect(svg).toContain(`${example.name} · v${version}`);
+        expect(svg).toContain(`${example.name} · v${VERSION}`);
       }
       expect(keys.filter((k) => k.includes("/light/")).length).toBe(keys.filter((k) => k.includes("/dark/")).length);
     }

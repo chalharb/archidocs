@@ -18,9 +18,9 @@ updates:
         dependency-type: "production"
         update-types: ["minor", "patch"]
 
-  # Workflows in .github/workflows and the composite action in action.yml.
+  # Workflows in .github/workflows, the root action.yml and the composite setup action.
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories: ["/", "/.github/actions/setup"]
     schedule:
       interval: "weekly"
     commit-message:

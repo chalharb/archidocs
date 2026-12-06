@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { isBeta, releaseLine } from "../src/lib/channel.ts";
+import { stableVersion } from "../src/lib/repo.ts";
 
 describe("the footer's release line", () => {
   it("names the latest release on production and PR Previews", () => {
@@ -36,10 +36,20 @@ describe("the documented version", () => {
     vi.stubEnv("ARCHIDOCS_DOCS_VERSION", "9.8.7");
     expect(await load()).toBe("9.8.7");
   });
+});
 
-  it("falls back to the root package.json", async () => {
-    vi.stubEnv("ARCHIDOCS_DOCS_VERSION", "");
-    const { version } = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
-    expect(await load()).toBe(version);
+describe("the latest stable release", () => {
+  const tags = ["v1.5.0", "v1.10.0", "v1.9.2", "v1.11.0-beta.1", "junk"];
+
+  it("is package.json's version when that is stable", () => {
+    expect(stableVersion("1.6.0", tags)).toBe("1.6.0");
+  });
+
+  it("is the highest stable tag when package.json holds a beta", () => {
+    expect(stableVersion("1.11.0-beta.4", tags)).toBe("1.10.0");
+  });
+
+  it("keeps the beta version when there is no stable tag", () => {
+    expect(stableVersion("1.0.0-beta.1", ["v1.0.0-beta.1"])).toBe("1.0.0-beta.1");
   });
 });

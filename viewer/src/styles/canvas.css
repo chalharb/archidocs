@@ -423,7 +423,8 @@
   fill: var(--ink);
 }
 
-.arc-edge.arc-faded {
+.arc-edge.arc-faded,
+:where(.arc-hovering) .arc-edge:not(.arc-hovered, .arc-edge-picked) {
   stroke: var(--edge-faint);
 }
 
