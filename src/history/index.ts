@@ -64,7 +64,7 @@ export async function revisions(h: History): Promise<CommitInfo[]> {
  * Model. Issues are not reported: a past Bundle is what was there.
  */
 export async function buildBundleAt(h: History, sha: string): Promise<Bundle> {
-  const fs = await gitFileSystem(h.repoRoot, sha);
+  const fs = await gitFileSystem(h.repoRoot, sha, h.workspacePath);
   const { date } = await commitInfo(h.repoRoot, sha);
   const root = joinRepo(h.repoRoot, h.workspacePath);
   if (!(await fs.exists(join(root, "workspace.yaml")))) return emptyBundle(sha, date);
