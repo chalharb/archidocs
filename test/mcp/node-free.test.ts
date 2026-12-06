@@ -3,8 +3,8 @@ import { relative } from "node:path";
 import { build } from "vite";
 import { describe, expect, it } from "vitest";
 
-describe("the read-only server's import graph", () => {
-  // The hosted handler runs this server on hosts with no Node, such as Workers.
+describe("the Hosted MCP Endpoint's import graph", () => {
+  // The endpoint runs on hosts with no Node, such as Workers.
   it("bundles for a neutral platform with no node:* import", async () => {
     const nodeImports: string[] = [];
     await build({
@@ -22,7 +22,7 @@ describe("the read-only server's import graph", () => {
           },
         },
       ],
-      build: { write: false, lib: { entry: "src/mcp/read-server.ts", formats: ["es"] }, rolldownOptions: { platform: "neutral" } },
+      build: { write: false, lib: { entry: "src/mcp/hosted.ts", formats: ["es"] }, rolldownOptions: { platform: "neutral" } },
     });
     expect(nodeImports).toEqual([]);
   });
