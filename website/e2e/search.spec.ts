@@ -1,25 +1,26 @@
 import { expect, test, type Page } from "@playwright/test";
 import { commandList } from "../../src/cli/commands.ts";
 import { rules } from "../../src/core/rules/index.ts";
-import { PAGEFIND_RANKING } from "../src/lib/search.ts";
 import { listTools, toolPath } from "../src/reference/mcp.ts";
 
-/** The URLs of Pagefind's first results for each query, searching the built index with the ranking the site's search box uses. */
+/**
+ * The URLs of Pagefind's first results for each query, ranked by the site's search box itself: a search in
+ * the box loads Pagefind with Starlight's ranking (its defaults merged with PAGEFIND_RANKING), and importing
+ * the same module URL here reuses that loaded instance, so the spec copies no ranking of its own.
+ */
 async function firstResults(page: Page, queries: string[]): Promise<Record<string, string | undefined>> {
-  return page.evaluate(
-    async ({ queries, ranking }) => {
-      const pagefind = await import(/* @vite-ignore */ `${location.origin}/pagefind/pagefind.js`);
-      await pagefind.options({ ranking });
-      await pagefind.init();
-      const found: Record<string, string | undefined> = {};
-      for (const q of queries) {
-        const [first] = (await pagefind.search(q)).results;
-        found[q] = first ? ((await first.data()) as { url: string }).url : undefined;
-      }
-      return found;
-    },
-    { queries, ranking: PAGEFIND_RANKING },
-  );
+  await page.getByRole("button", { name: "Search" }).first().click();
+  await page.locator(".pagefind-ui__search-input").fill("unknown-field");
+  await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
+  return page.evaluate(async (queries) => {
+    const pagefind = await import(/* @vite-ignore */ `${location.origin}/pagefind/pagefind.js`);
+    const found: Record<string, string | undefined> = {};
+    for (const q of queries) {
+      const [first] = (await pagefind.search(q)).results;
+      found[q] = first ? ((await first.data()) as { url: string }).url : undefined;
+    }
+    return found;
+  }, queries);
 }
 
 test.beforeEach(async ({ page }) => {

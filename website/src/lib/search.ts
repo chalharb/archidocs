@@ -1,5 +1,7 @@
 /**
- * Pagefind's ranking for the site's search. Untuned, Pagefind's length
+ * Pagefind's ranking for the site's search, which Starlight merges over its
+ * own defaults (its `pageLength` default is also 0.1, so this pins it against
+ * a change there). Untuned, Pagefind's length
  * normalisation (`pageLength` 0.75) let short pages that mention a tool in
  * passing, like the agent guide's topics, outrank the long MCP tool pages
  * where the tool is a heading of its own. A low `pageLength`, with identifier
