@@ -242,7 +242,7 @@ To change a reference page, change its source, never the page:
 | CLI | `src/cli/commands.ts` |
 | Model YAML | `src/schema/`, and the intro in `website/src/intros/` |
 | MCP tools | The tool registrations in `src/mcp/` |
-| Check rules | `src/core/rules.ts` |
+| Check rules | `src/core/rules/` |
 | CI | `action.yml` and the GitLab template in `templates/gitlab/` |
 | Viewer URLs | `URL_PARAMETERS` and `VIEW_ROUTE` in `viewer/src/place.ts`; the worked links in `website/src/reference/viewer-urls.ts` |
 

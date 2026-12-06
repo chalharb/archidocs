@@ -1,5 +1,5 @@
 import { join, relative, sep } from "node:path";
-import { fillTemplate, MADR_MINIMAL, PROJECT_TEMPLATE, splitFrontmatter, WORKSPACE_TEMPLATE } from "../core/adr.ts";
+import { FRONTMATTER_LINE_OFFSET, fillTemplate, MADR_MINIMAL, PROJECT_TEMPLATE, splitFrontmatter, WORKSPACE_TEMPLATE } from "../core/adr.ts";
 import type { LoadedWorkspace } from "../core/model.ts";
 import { qualify } from "../core/refs.ts";
 import { AdrRef } from "../schema/adr.ts";
@@ -86,6 +86,6 @@ export function adrReferences(ws: LoadedWorkspace, field: "elements" | "views", 
     const at = list.findIndex((ref) => qualify(ref, a.project) === id);
     if (at === -1) return [];
     const adrId = a.project.id !== undefined && a.number !== undefined ? `${a.project.id}:${a.number}` : a.path;
-    return [{ file: a.path, line: a.frontmatter.positionOf([field, at]).line + a.lineOffset, what: `ADR ${adrId} links it` }];
+    return [{ file: a.path, line: a.frontmatter.positionOf([field, at]).line + FRONTMATTER_LINE_OFFSET, what: `ADR ${adrId} links it` }];
   });
 }

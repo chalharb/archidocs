@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { rules } from "../../src/core/rules.ts";
+import { rules } from "../../src/core/rules/index.ts";
 import { EXAMPLES, exportDiagrams, THEMES } from "../src/lib/examples.ts";
 import { repoPath } from "../src/lib/repo.ts";
 import { SHOTS } from "../src/screenshots.ts";

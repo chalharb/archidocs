@@ -128,8 +128,6 @@ export interface AdrDecl {
   number?: string;
   /** The frontmatter's YAML, parsed; undefined when the file has no frontmatter. */
   frontmatter?: ParsedYaml;
-  /** Lines before the frontmatter's YAML; a position in `frontmatter` is this many lines further down the file. */
-  lineOffset: number;
   /** The frontmatter as plain data; empty when missing or unparsable. */
   data: Record<string, unknown>;
   /** The body's first `# ` heading, and its line in the file. */

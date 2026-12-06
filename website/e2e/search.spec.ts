@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { commandList } from "../../src/cli/commands.ts";
-import { rules } from "../../src/core/rules.ts";
+import { rules } from "../../src/core/rules/index.ts";
 import { PAGEFIND_RANKING } from "../src/lib/search.ts";
 import { listTools, toolPath } from "../src/reference/mcp.ts";
 

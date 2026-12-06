@@ -1,7 +1,7 @@
 import { McpServer, type CallToolResult, type StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { getDeployments, type DeploymentDetail } from "../core/deployments.ts";
-import { withDocs } from "../core/rules.ts";
+import { withDocs } from "../core/rules/index.ts";
 import { search } from "../core/search.ts";
 import {
   changeKinds,

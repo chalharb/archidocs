@@ -1,3 +1,4 @@
+import { cmp } from "./sort.ts";
 import type { Bundle, BundleElement, BundleRelationship } from "../schema/bundle.ts";
 import { ModelIndex } from "./model-index.ts";
 
@@ -84,4 +85,3 @@ export class Graph {
   }
 }
 
-export const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

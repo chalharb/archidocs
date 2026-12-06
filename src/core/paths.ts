@@ -1,5 +1,6 @@
 import type { Bundle, BundleRelationship } from "../schema/bundle.ts";
-import { cmp, finer, Graph, levelOf, lifter, within } from "./query.ts";
+import { finer, Graph, levelOf, lifter, within } from "./query.ts";
+import { cmp } from "./sort.ts";
 
 /** One step along a path, with the Relationships that carry it. */
 export interface Hop {

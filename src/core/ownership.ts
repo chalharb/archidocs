@@ -1,6 +1,7 @@
 import type { Bundle, BundleElement } from "../schema/bundle.ts";
 import { ModelIndex } from "./model-index.ts";
-import { cmp, within } from "./query.ts";
+import { within } from "./query.ts";
+import { cmp } from "./sort.ts";
 
 export type OwnedKind = BundleElement["kind"] | "target";
 

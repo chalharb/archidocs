@@ -51,3 +51,6 @@ export function referenceResolver(ws: LoadedWorkspace): (ref: unknown, from: Pro
 
 /** An Element's qualified id, `project:id`. */
 export const qualified = (e: ElementDecl) => `${e.project.id}:${e.id}`;
+
+export const asRecord = (v: unknown): Record<string, unknown> => (v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+export const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);

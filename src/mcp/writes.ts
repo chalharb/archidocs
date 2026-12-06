@@ -1,7 +1,7 @@
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { nodeFileSystem } from "../core/fs.ts";
-import { withDocs } from "../core/rules.ts";
+import { withDocs } from "../core/rules/index.ts";
 import { write, type SourceRef, type WriteItem, type WriteRequest, type WriteResult } from "../writer/index.ts";
 import { advertise, atRefused, takesAt, toResult, type ToolOutcome } from "./server.ts";
 import type { Source } from "./source.ts";
