@@ -13,7 +13,11 @@ async function firstResults(page: Page, queries: string[]): Promise<Record<strin
   await page.locator(".pagefind-ui__search-input").fill("unknown-field");
   await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
   return page.evaluate(async (queries) => {
-    const pagefind = await import(/* @vite-ignore */ `${location.origin}/pagefind/pagefind.js`);
+    const url = new URL("/pagefind/pagefind.js", location.href).href;
+    if (!performance.getEntriesByName(url).length) {
+      throw new Error(`The search box didn't load ${url}; has Starlight's Pagefind bundlePath moved? Importing it here would rank with Pagefind's defaults.`);
+    }
+    const pagefind = await import(/* @vite-ignore */ url);
     const found: Record<string, string | undefined> = {};
     for (const q of queries) {
       const [first] = (await pagefind.search(q)).results;
