@@ -126,6 +126,14 @@ jobs:
       - run: pnpm docs:tutorial
       - run: pnpm docs:quick-start
 
+  formal:
+    # The model check of concurrent writes (scripts/formal/concurrent-writes.ts).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: pnpm formal:writes
+
   actionlint:
     # The workflows and the setup action under .github/.
     runs-on: ubuntu-latest
@@ -203,7 +211,7 @@ jobs:
 
   release:
     # Every other job above, so nothing releases unless all of CI passed; never from a PR.
-    needs: [test, docs, docs-test, e2e, walkthroughs, actionlint, action]
+    needs: [test, docs, docs-test, e2e, walkthroughs, formal, actionlint, action]
     if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'beta')
     uses: ./.github/workflows/publish.yml
     # The most publish.yml's jobs need (a called workflow can't exceed them). npm needs id-token
