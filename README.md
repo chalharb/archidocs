@@ -23,11 +23,9 @@
 - **Every screen is a link.** Any view in the viewer can be shared by URL and saved as View YAML.
 - **Same answers for people and agents.** What the viewer shows, the MCP server can answer, and agents can edit the Model through it.
 
-## Install
+## Quick start
 
 Archidocs needs Node.js 22.18 or later. There is nothing to install: `npx` runs the CLI.
-
-## Golden path
 
 **1. Create a Workspace.**
 
@@ -35,7 +33,17 @@ Archidocs needs Node.js 22.18 or later. There is nothing to install: `npx` runs 
 npx archidocs init   # writes a starter archidocs/workspace.yaml
 ```
 
-**2. Copy the example.** Replace the starter files with the three files in [examples/quick-start/archidocs](examples/quick-start/archidocs). Its `model.yaml` declares a System that holds two Services:
+**2. Fetch the example.** Replace the starter files with the three files in [examples/quick-start/archidocs](examples/quick-start/archidocs):
+
+```bash
+base=https://raw.githubusercontent.com/chalharb/archidocs/v1/examples/quick-start/archidocs
+curl -fsSL --create-dirs \
+  -o archidocs/workspace.yaml "$base/workspace.yaml" \
+  -o archidocs/shop/project.yaml "$base/shop/project.yaml" \
+  -o archidocs/shop/model.yaml "$base/shop/model.yaml"
+```
+
+Its `archidocs/shop/model.yaml` declares, among other things, a System that holds two Services:
 
 ```yaml
 systems:
@@ -44,16 +52,20 @@ systems:
     services:
       web:
         name: Web
+        technology: TypeScript, React
         relationships:
           - to: api
+            description: Places orders through
+            technology: JSON/HTTPS
       api:
         name: API
+        technology: Node.js
 ```
 
 **3. Check it.**
 
 ```bash
-npx archidocs check   # 0 errors, 0 warnings
+npx archidocs check   # prints: 0 errors, 0 warnings
 ```
 
 **4. Open the viewer.**
