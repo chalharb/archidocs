@@ -15,6 +15,9 @@ ADR 0003 kept the release out of `ci.yml` because npm's Trusted Publisher named 
 - The release, smoke check, `v1` tag and production deploys are now jobs of the CI run, so a failed release shows as a failed CI run on that commit.
 - Each branch releases from its own copy of `publish.yml`: a change to it governs `main` once it is promoted, as before.
 - The `npm` environment's branch rule now sees the real branch, `beta` or `main`.
-- A push CI skips (only `docs/**`, `.claude/**` or `AGENTS.md`) still releases nothing.
+- A push to `main` or `beta` runs CI on every path, with no `paths-ignore`, so a docs-only push is tested and can release.
+- Skipping a push could strand an earlier `feat` unreleased: CI's checkout stops when the branch has moved past the tested commit, and a skipped newer push would never run the release that picks both up.
+- Only pull requests that touch just agent, planning and contributor files skip CI.
+- Each push run has a concurrency group of its own, so a newer push never cancels a release in progress; only a PR's superseded runs are cancelled.
 - The checkout still takes the branch's tip and stops when the branch has moved past the commit CI tested, so a newer, untested commit is never released by an older run; the newer run releases both.
 - The change can't run from a pull request: the first release from `beta` after it merges is its test, and the next promotion is the test for `main`.

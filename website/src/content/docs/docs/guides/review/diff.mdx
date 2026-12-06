@@ -92,6 +92,8 @@ archidocs: Unknown ref or date "origin/develop"; a date names the last Revision 
 
 Check the name. For a branch in CI, fetch it first, or check out with `fetch-depth: 0`.
 
+A diff against your working tree also stops when the Workspace has errors; fix them, then diff again. See [its exit codes](/docs/reference/cli/diff/#exit-codes).
+
 ## With an agent
 
 [`get_changes`](/docs/reference/mcp/read-tools/#get_changes) returns the Changes between two Revisions. A published viewer's **Compare** shows them on the diagram.

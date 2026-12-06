@@ -190,12 +190,13 @@ describe("the exit codes the command definitions list", () => {
     expect(listing(EXIT.couldNotRun)).toContain(name);
   });
 
-  it("check, gaps, build and export exit 1 on a Workspace with errors, and only they list 1", async () => {
+  it("only check, gaps, build, export and diff list exit 1", async () => {
     const { repoRoot } = await writeWorkspace(broken);
     const runs = { check: ["check"], gaps: ["gaps"], build: ["build", "--bundle-only", "--out", "out"], export: ["export", "c1"] };
+    const needsGitRepo = ["diff"];
 
     for (const args of Object.values(runs)) expect((await archidocs(repoRoot, ...args)).code, args.join(" ")).toBe(EXIT.foundErrors);
-    expect(listing(EXIT.foundErrors)).toEqual(Object.keys(runs));
+    expect(listing(EXIT.foundErrors)).toEqual([...Object.keys(runs), ...needsGitRepo]);
   });
 
   it("a command that needs a Workspace exits 2 with the message the reference quotes when there is none", async () => {
