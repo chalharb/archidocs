@@ -1,12 +1,27 @@
 import { execFile } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { inject } from "vitest";
 import { repoPath } from "../src/lib/repo.ts";
 
 const run = promisify(execFile);
 const WEBSITE = repoPath("website");
+
+const made: string[] = [];
+
+/** Removes each folder when the test file that made it finishes. */
+export const removeAfter = <T extends string>(path: T): T => {
+  made.push(path);
+  return path;
+};
+
+export const tempDir = (prefix: string): string => removeAfter(mkdtempSync(join(tmpdir(), prefix)));
+
+export const removeTempDirs = (): void => {
+  for (const path of made.splice(0)) rmSync(path, { recursive: true, force: true });
+};
 
 export interface BuildResult {
   ok: boolean;
@@ -20,7 +35,7 @@ export interface BuildResult {
  * → content); everything else in the copy links back to the real `src/`.
  */
 export async function buildSite({ pages }: { pages?: Record<string, string> } = {}): Promise<BuildResult> {
-  const tmp = mkdtempSync(join(tmpdir(), "archidocs-site-"));
+  const tmp = tempDir("archidocs-site-");
   const outDir = join(tmp, "dist");
   // Its own output and cache folders, so test builds never touch website/dist or each other.
   const env: NodeJS.ProcessEnv = { ...process.env, ARCHIDOCS_DOCS_OUT_DIR: outDir, ARCHIDOCS_DOCS_CACHE_DIR: join(tmp, "cache") };
@@ -48,3 +63,6 @@ export async function buildSite({ pages }: { pages?: Record<string, string> } = 
     return { ok: false, outDir, output: `${e.stdout ?? ""}${e.stderr ?? ""}` };
   }
 }
+
+/** The site `test/global-setup.ts` built once for the whole run. */
+export const sharedSite = (): string => inject("siteDir");

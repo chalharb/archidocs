@@ -2,7 +2,7 @@
  * The diagram palette: the Wayfinding Plate tokens (DESIGN.md) that a drawn
  * View uses, in light and in "Night shift" dark. This is the one source for
  * `renderSvg` and `renderSequenceSvg`; the viewer's CSS custom properties of
- * the same names in `viewer/src/styles.css` are checked against it by
+ * the same names in `viewer/src/styles/tokens.css` are checked against it by
  * `test/render/tokens.test.ts`, so the export and the viewer can't drift.
  */
 export const themes = ["light", "dark"] as const;

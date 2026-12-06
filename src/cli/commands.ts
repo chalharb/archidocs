@@ -352,7 +352,7 @@ export function parseCommand<N extends CommandName>(name: N, args: string[]): Pa
 }
 
 /** `parseArgs`'s typed result for a command: its flags' values and its positionals. */
-type ParsedCommand<N extends CommandName> = ReturnType<typeof parseArgs<{ args: string[]; options: (typeof commands)[N]["flags"]; allowPositionals: true; strict: true }>>;
+export type ParsedCommand<N extends CommandName> = ReturnType<typeof parseArgs<{ args: string[]; options: (typeof commands)[N]["flags"]; allowPositionals: true; strict: true }>>;
 
 /** The command a command line names, and the arguments after its name. */
 export function findCommand(argv: readonly string[]): { command: CommandDefinition; args: string[] } | undefined {

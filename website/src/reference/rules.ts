@@ -1,5 +1,5 @@
 /**
- * The check rule pages, from the rule registry in `src/core/rules.ts`: an
+ * The check rule pages, from the rule registry in `src/core/rules/`: an
  * index grouped by area, a page per rule at `/docs/reference/rules/<rule-id>/`
  * (the URL `check` output links to), and a stub per removed rule so the links
  * older CLIs print keep working.
@@ -14,12 +14,12 @@ import type { Files } from "../../../src/core/files.ts";
 import type { FileSystem } from "../../../src/core/fs.ts";
 import { load } from "../../../src/core/load.ts";
 import type { Issue } from "../../../src/core/model.ts";
-import { removed as removedRules, ruleAreas, rules as registry, type RemovedRule, type RuleArea, type RuleDefinition } from "../../../src/core/rules.ts";
+import { removed as removedRules, ruleAreas, rules as registry, type RemovedRule, type RuleArea, type RuleDefinition } from "../../../src/core/rules/index.ts";
 import { overlayFileSystem } from "../../../src/writer/overlay.ts";
 import { blocks, fence, table, text, type GeneratedPage } from "./page.ts";
 
 const BASE = "docs/reference/rules";
-const SOURCE = "src/core/rules.ts";
+const SOURCE = "src/core/rules/index.ts";
 
 export const rulePath = (id: string): string => `/${BASE}/${id}/`;
 
@@ -86,7 +86,7 @@ function rulePage(rule: RuleDefinition, reported: readonly Issue[], rules: reado
     id: `${BASE}/${rule.id}`,
     title: rule.id,
     description: rule.summary,
-    source: SOURCE,
+    source: `src/core/rules/${rule.area}.ts`,
     body: blocks(
       text(rule.summary),
       `**Severity:** ${rule.severity} · **Since:** v${rule.since}`,

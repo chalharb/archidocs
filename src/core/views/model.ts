@@ -1,6 +1,6 @@
 import type { BundleRelationship } from "../../schema/bundle.ts";
 import type { ModelIndex } from "../model-index.ts";
-import { cmp } from "../query.ts";
+import { cmp } from "../sort.ts";
 import type { ResolvedView, ViewEdge } from "./types.ts";
 
 /** The order Saved and Generated Views open boxes in: shallowest first, so a Service opens once its System has, whatever order they are written in. */

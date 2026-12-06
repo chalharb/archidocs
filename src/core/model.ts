@@ -12,15 +12,12 @@ export interface Issue {
   rule: string;
   severity: Severity;
   message: string;
+  /** Where the earlier declaration this one duplicates is. Output appends it to `message` as ` at <file>:<line>`. */
+  duplicateOf?: { file: string; line: number };
 }
 
 /** An issue as a rule's check reports it; the registry adds rule id and severity. */
-export interface IssueDraft {
-  file: string;
-  line: number;
-  column?: number;
-  message: string;
-}
+export type IssueDraft = Omit<Issue, "rule" | "severity">;
 
 export type FileRole = "workspace" | "project" | "model" | "outside";
 
@@ -128,8 +125,6 @@ export interface AdrDecl {
   number?: string;
   /** The frontmatter's YAML, parsed; undefined when the file has no frontmatter. */
   frontmatter?: ParsedYaml;
-  /** Lines before the frontmatter's YAML; a position in `frontmatter` is this many lines further down the file. */
-  lineOffset: number;
   /** The frontmatter as plain data; empty when missing or unparsable. */
   data: Record<string, unknown>;
   /** The body's first `# ` heading, and its line in the file. */

@@ -1,20 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
-import { rules } from "../../src/core/rules.ts";
+import { describe, expect, it } from "vitest";
+import { rules } from "../../src/core/rules/index.ts";
 import { EXAMPLES, exportDiagrams, THEMES } from "../src/lib/examples.ts";
 import { repoPath, VERSION } from "../src/lib/repo.ts";
 import { SHOTS } from "../src/screenshots.ts";
-import { buildSite, type BuildResult } from "./support.ts";
+import { sharedSite } from "./support.ts";
 
-let site: BuildResult;
-const file = (path: string) => join(site.outDir, path);
+const file = (path: string) => join(sharedSite(), path);
 const read = (path: string) => readFileSync(file(path), "utf8");
-
-beforeAll(async () => {
-  site = await buildSite();
-  if (!site.ok) throw new Error(`The site didn't build:\n${site.output}`);
-});
 
 describe("the built site", () => {
   it("has a page for every rule in the registry", () => {

@@ -1,0 +1,135 @@
+/* ADRs tab and reader */
+.arc-adr-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+    background: none;
+  text-align: left;
+  color: inherit;
+}
+
+.arc-adr-row:hover {
+  background: var(--tint);
+}
+
+.arc-adr-id {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.arc-adr-title {
+  order: -1;
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+[data-superseded="true"] .arc-adr-title {
+  text-decoration: line-through;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.arc-adr-status {
+  padding: 0 6px;
+  border: 1px solid currentColor;
+    font-size: 11px;
+  line-height: 18px;
+  color: var(--muted);
+}
+
+.arc-adr-status[data-status="accepted"] {
+  color: var(--added);
+}
+
+.arc-adr-status[data-status="proposed"] {
+  color: var(--changed);
+}
+
+.arc-adr-status[data-status="rejected"],
+.arc-adr-status[data-status="deprecated"] {
+  color: var(--removed);
+}
+
+.arc-reader {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 11;
+  width: min(520px, 100%);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+  border-left: 1.5px solid var(--ink);
+}
+
+.arc-reader-beside {
+  right: 340px;
+  width: min(520px, calc(100% - 340px));
+}
+
+.arc-reader-head {
+  position: relative;
+  padding: 14px 44px 8px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.arc-reader-head h2 {
+  margin: 2px 0;
+  font-size: 18px;
+}
+
+.arc-reader-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.arc-reader-body {
+  padding: 12px 20px 32px;
+  overflow: auto;
+}
+
+.arc-reader-banner {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--noteline);
+  background: var(--note);
+}
+
+.arc-markdown {
+  line-height: 1.55;
+}
+
+.arc-markdown h3,
+.arc-markdown h4 {
+  margin: 18px 0 6px;
+  font-size: 15px;
+}
+
+.arc-markdown pre {
+  padding: 8px 10px;
+    background: var(--ground);
+  overflow: auto;
+}
+
+.arc-markdown blockquote {
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+}
+
+.arc-reader-source {
+  margin-top: 24px;
+}
+

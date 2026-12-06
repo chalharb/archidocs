@@ -1,0 +1,338 @@
+/* Shell: rail | location plate over canvas */
+.arc-app {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  height: 100%;
+}
+
+.arc-main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  /* One column no wider than the screen: a wide location bar wraps instead of widening the canvas,
+     so fitting centres the drawing on the visible canvas. */
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  /* No taller than the screen: a long Changes list scrolls in place instead of pushing the canvas off it. */
+  min-height: 0;
+  position: relative;
+}
+
+.arc-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  background: var(--paper);
+  border-right: 1.5px solid var(--ink);
+  z-index: 30;
+}
+
+/* The Archidocs mark: the tile in ink, the keystone in the brand indigo. */
+.arc-logo-link {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.arc-logo {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+.arc-logo-link:hover .arc-logo-tile {
+  fill: var(--muted);
+}
+
+.arc-logo-tile {
+  fill: var(--ink);
+}
+
+.arc-logo-key {
+  fill: #5146e5;
+}
+
+.arc-rail-button {
+  width: 56px;
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+
+.arc-rail-button .arc-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.arc-rail-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.arc-rail-button:hover {
+  background: var(--tint);
+}
+
+.arc-rail-button[aria-expanded="true"],
+.arc-rail-button[aria-pressed="true"] {
+  background: var(--plate);
+  color: var(--on-plate);
+}
+
+.arc-scrim {
+  position: fixed;
+  inset: 0 0 0 64px;
+  background: rgba(16, 21, 28, 0.12);
+  z-index: 20;
+}
+
+.arc-flyout {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 64px;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-right: 1.5px solid var(--ink);
+  z-index: 25;
+}
+
+.arc-flyout-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  padding: 8px 8px 8px 16px;
+  background: var(--plate);
+  color: var(--on-plate);
+}
+
+.arc-flyout-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.arc-flyout-head :focus-visible {
+  outline-color: var(--here);
+}
+
+.arc-flyout-close {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid currentColor;
+  background: none;
+  color: inherit;
+}
+
+.arc-flyout-head .arc-flyout-close {
+  border-color: var(--plate-line);
+}
+
+.arc-flyout-close:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+
+.arc-flyout-by {
+  padding: 12px 16px 8px;
+}
+
+.arc-segmented {
+  display: inline-flex;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+}
+
+.arc-segmented label,
+.arc-segmented button {
+  position: relative;
+}
+
+.arc-segmented input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.arc-segmented span,
+.arc-segmented button {
+  display: block;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.arc-segmented label + label span,
+.arc-segmented button + button {
+  border-left: 1.5px solid var(--ink);
+}
+
+.arc-segmented input:checked + span,
+.arc-segmented button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.arc-segmented input:focus-visible + span {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* On a reversed (ink) option the focus ring turns yellow, so it stays visible against the fill. */
+.arc-segmented input:checked:focus-visible + span,
+.arc-segmented button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--here);
+  outline-offset: -4px;
+}
+
+/* Trees */
+.arc-tree,
+.arc-tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.arc-tree {
+  overflow: auto;
+  padding: 4px 0 16px;
+}
+
+.arc-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 12px;
+  min-height: 32px;
+}
+
+.arc-row:hover {
+  background: var(--tint);
+}
+
+.arc-row.arc-current {
+  background: var(--herebg);
+}
+
+.arc-row.arc-current .arc-row-label {
+  font-weight: 800;
+}
+
+.arc-disclosure,
+.arc-disclosure-space {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+.arc-disclosure::before {
+  content: "";
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: auto;
+  background: var(--muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5.5 2.5 11 8l-5.5 5.5' fill='none' stroke='%23000' stroke-width='2.25'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 160ms var(--ease);
+}
+
+.arc-disclosure.arc-open::before {
+  transform: rotate(90deg);
+}
+
+.arc-row-label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arc-row-icon {
+  color: var(--muted);
+}
+
+.arc-row-label.arc-group {
+  font-weight: 800;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.arc-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A Team's code as a sign tile: the Team colour as the tile's leading band, the code reversed beside it. */
+.arc-row-team,
+.arc-team,
+.arc-owner-code,
+.arc-code-tile {
+  flex: none;
+  display: inline-block;
+  padding: 1px 6px 0 5px;
+  border-left: 5px solid var(--team, var(--faint));
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font: 800 11px/16px var(--sans);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+/* A View row's tag: C1, C2, C3, Env, Saved or Dyn; Saved and Dynamic Views are dashed. */
+.arc-vtag {
+  flex: none;
+  min-width: 36px;
+  margin-right: 4px;
+  padding: 1px 4px 0;
+  border: 1.5px solid var(--ink);
+  font: 800 11px/14px var(--sans);
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--ink);
+}
+
+.arc-vtag-saved,
+.arc-vtag-dyn {
+  border-style: dashed;
+}
+

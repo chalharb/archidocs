@@ -1,13 +1,12 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { run } from "../../src/cli/run.ts";
 import { commandList, NO_WORKSPACE, parseCommandLine, type CommandDefinition } from "../../src/cli/commands.ts";
 import type { Files } from "../../src/core/files.ts";
-import { ruleAreas, rules } from "../../src/core/rules.ts";
+import { ruleAreas, rules } from "../../src/core/rules/index.ts";
 import { skills, topics } from "../../src/guide/index.ts";
 import { archidocsArgs, checkMarkdown } from "../src/lib/command-lines.ts";
 import { repoPath } from "../src/lib/repo.ts";
@@ -18,6 +17,7 @@ import { captureTools, EXAMPLES, listTools, mcpPages, toolErrors, toolPath } fro
 import { ERROR_CODES } from "../../src/mcp/index.ts";
 import { modelPages } from "../src/reference/model.ts";
 import { rulePages } from "../src/reference/rules.ts";
+import { tempDir } from "./support.ts";
 import { anchorTerms, glossaryPage, rewriteLinks, termAnchor } from "../src/reference/text-sources.ts";
 
 const byId = async () => new Map((await generatedPages()).map((p) => [p.id, p]));
@@ -82,7 +82,7 @@ const unescaped = (markdown: string): string => markdown.replace(/&lt;/g, "<");
 
 /** The issue lines the CLI itself prints for a Workspace: `archidocs check`, run in a temp folder that is its own repo root. */
 async function cliIssueLines(files: Files): Promise<string[]> {
-  const root = mkdtempSync(join(tmpdir(), "archidocs-rule-"));
+  const root = tempDir("archidocs-rule-");
   mkdirSync(join(root, ".git"));
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });

@@ -1,5 +1,15 @@
 import "@xyflow/react/dist/base.css";
-import "./styles.css";
+import "./styles/tokens.css";
+import "./styles/shell.css";
+import "./styles/plate.css";
+import "./styles/canvas.css";
+import "./styles/panel.css";
+import "./styles/lens.css";
+import "./styles/dynamic.css";
+import "./styles/save-as-view.css";
+import "./styles/history.css";
+import "./styles/adr.css";
+import "./styles/overrides.css";
 import { Component, StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";

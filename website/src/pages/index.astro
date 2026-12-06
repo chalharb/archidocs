@@ -15,17 +15,21 @@ import { captureLanding, countWord, LANDING_MAP_URL, landingDiagram, QUESTION } 
 import { GITHUB_URL, VERSION } from "../lib/repo.ts";
 import { shareHead } from "../lib/share.ts";
 import { toolPath } from "../reference/mcp.ts";
+import { WORKED_LINKS } from "../reference/viewer-urls.ts";
 
 const landing = await captureLanding();
 const example = findExample(QUESTION.example);
-// The map is drawn at 85% of the export's size, so its 13px node names stay readable.
 const MAP_SCALE = 0.85;
 const map = await landingDiagram();
 const live = liveViewerUrl(example, landing.view.id);
 
 const { impact, subject } = landing;
 const total = impact.upstream.total;
-const owners = [...new Set(impact.upstream.rings.flatMap((r) => r.elements.map((e) => e.owner)))].map((id) => landing.teams.get(id)?.name ?? id);
+const owners = [...new Set(impact.upstream.rings.flatMap((r) => r.elements.map((e) => e.owner)))].map((id) => {
+  const team = landing.teams.get(id);
+  if (!team) throw new Error(`The landing page names the Team ${id}, which the Workspace lacks.`);
+  return team.name;
+});
 const list = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const hops = (d: number) => (d === 1 ? "Directly" : `${capital(countWord(d))} hops away`);
@@ -49,21 +53,19 @@ const yaml = landing.yaml.lines
   .join("");
 const marked = { n: landing.yaml.lines.find((l) => l.mark)!.n, description: landing.yaml.description.charAt(0).toLowerCase() + landing.yaml.description.slice(1) };
 
-// The six persona questions (PRODUCT.md), each with where the viewer answers it and the MCP tools that do.
-const PERSONAS = [
-  { who: "Enterprise Architect", q: "How are two Services connected?", viewer: "Connect to… lens", tools: ["find_paths"] },
-  { who: "Solutions Architect", q: "Where is a Service deployed?", viewer: "Where is it deployed?", tools: ["get_deployments"] },
-  { who: "Developer", q: "What does my Team own?", viewer: "Team lens", tools: ["list_owned"] },
-  { who: "Product Owner", q: "What is upstream and downstream of an outage?", viewer: "Impact lens", tools: ["get_impact"] },
-  { who: "QA Tester", q: "What is a Service's URL in an Environment?", viewer: "Element panel, URLs tab", tools: ["get_deployments"] },
-  { who: "Technical staff", q: "Which decisions sit behind an Element, and how did it change?", viewer: "ADRs, History and Compare", tools: ["list_adrs", "get_changes"] },
-];
+const asked = new Map<string, { q: string; viewer: string[]; tools: Set<string> }>();
+for (const link of WORKED_LINKS) {
+  const row = asked.get(link.who) ?? { q: link.asked ?? link.question, viewer: [], tools: new Set<string>() };
+  row.viewer.push(link.viewer);
+  for (const name of link.tools) row.tools.add(name);
+  asked.set(link.who, row);
+}
 const tool = (name: string) => {
   const found = landing.tools.find((t) => t.name === name);
   if (!found) throw new Error(`The landing page names the MCP tool ${name}, which the server doesn't list.`);
   return found;
 };
-const personas = PERSONAS.map((p) => ({ ...p, tools: p.tools.map(tool) }));
+const personas = [...asked].map(([who, p]) => ({ who, q: p.q, viewer: p.viewer.join(", "), tools: [...p.tools].map(tool) }));
 
 const DEMO = example.demo;
 const QUICK_START = "/docs/start/quick-start/";

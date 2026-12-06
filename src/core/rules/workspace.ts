@@ -1,0 +1,220 @@
+import type { IssueDraft } from "../model.ts";
+import { qualified } from "../refs.ts";
+import { didYouMean } from "../suggest.ts";
+import { viewTeamRefs } from "./context.ts";
+import { base, cart, payments, relating, withServices } from "./examples.ts";
+import { at, findings, wellFormedButUnknown } from "./helpers.ts";
+import type { RuleDefinition } from "./types.ts";
+
+export const workspaceRules: RuleDefinition[] = [
+  {
+    id: "yaml-syntax",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "A file can't be parsed as YAML.",
+    why: "Nothing in a file that can't be parsed reaches the Model. Everything it declares goes missing, and every reference to those ids fails as well.",
+    fix: "Correct the YAML syntax at the reported position.",
+    related: ["invalid-adr-frontmatter"],
+    example: {
+      failing: withServices("services:\n  web:\n    name: [Web\n"),
+      passing: withServices("services:\n  web:\n    name: Web\n"),
+    },
+    check: ({ ws }) =>
+      ws.files.flatMap((file) => {
+        const e = file.parsed.syntaxError;
+        return e ? [{ file: file.path, line: e.line, column: e.column, message: e.message }] : [];
+      }),
+  },
+  {
+    id: "unknown-field",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "A key isn't in the schema.",
+    why: "A key the schema doesn't know is almost always a misspelling. If it were ignored, the Model would quietly lack what the author meant to declare, such as a Service's `technology`.",
+    fix: "Remove the key, or correct its spelling to the suggested field.",
+    related: ["missing-field", "invalid-value"],
+    example: {
+      failing: withServices("services:\n  web:\n    name: Web\n    techology: Go\n"),
+      passing: withServices("services:\n  web:\n    name: Web\n    technology: Go\n"),
+    },
+    check: findings("unknown-field"),
+  },
+  {
+    id: "missing-field",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "A required field is absent.",
+    why: "A required field is one the rest of the Model relies on, such as the `name` an Element is shown by or the `to` of a Relationship. Without it the declaration can't be drawn or resolved.",
+    fix: "Add the missing field.",
+    related: ["unknown-field", "invalid-value"],
+    example: {
+      failing: withServices("services:\n  web:\n    technology: Go\n"),
+      passing: withServices("services:\n  web:\n    name: Web\n    technology: Go\n"),
+    },
+    check: findings("missing-field"),
+  },
+  {
+    id: "invalid-value",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "A value has the wrong type, a bad enum value or a malformed URL.",
+    why: "A value a field doesn't accept means nothing to what reads the Model. A Service `type` outside `app`, `datastore` and `broker` can't be drawn, and a malformed `url` can't be opened.",
+    fix: "Change the value to one the field accepts.",
+    related: ["unknown-field", "missing-field"],
+    example: {
+      failing: withServices("services:\n  orders-db:\n    name: Orders DB\n    type: database\n"),
+      passing: withServices("services:\n  orders-db:\n    name: Orders DB\n    type: datastore\n"),
+    },
+    check: findings("invalid-value"),
+  },
+  {
+    id: "nested-project",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "A `project.yaml` sits inside another Project's folder.",
+    why: "A Project is one Team's folder: it namespaces the ids declared in it and gives them a default Owner. A Project inside another would put its files in two Teams' folders at once.",
+    fix: "Move the inner Project's folder out of the outer Project's folder.",
+    related: ["file-outside-project"],
+    example: {
+      failing: { ...base, "shop/legacy/project.yaml": "id: legacy\nname: Legacy\nowner: core\n" },
+      passing: { ...base, "legacy/project.yaml": "id: legacy\nname: Legacy\nowner: core\n" },
+    },
+    check: ({ ws }) =>
+      ws.projects.flatMap((p) =>
+        p.nestedIn
+          ? [at(p.file, [], `Project folder ${p.folder} is inside Project "${p.nestedIn.id ?? p.nestedIn.folder}" (${p.nestedIn.folder}); Projects can't nest`)]
+          : [],
+      ),
+  },
+  {
+    id: "file-outside-project",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "A model file is under no Project.",
+    why: "Elements, Deployments and Views always belong to a Project, which gives them their Qualified id and default Owner. A model file under no Project has neither, so nothing in it can join the Model.",
+    fix: "Move the file into a Project folder (one with a `project.yaml`).",
+    related: ["nested-project"],
+    example: {
+      failing: { ...base, "services.yaml": "services:\n  web:\n    name: Web\n" },
+      passing: withServices("services:\n  web:\n    name: Web\n"),
+    },
+    check: ({ ws }) =>
+      ws.files
+        .filter((f) => f.role === "outside")
+        .map((f) => ({ file: f.path, line: 1, message: "File is in no Project; move it into a folder with a project.yaml" })),
+  },
+  {
+    id: "duplicate-project-id",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "Two Projects share an id.",
+    why: "A Qualified id, `project:id`, names one thing across the whole Workspace. If two Projects were both `shop`, `shop:web` could mean an Element in either.",
+    fix: "Give one of the Projects a different id.",
+    related: ["unknown-project", "duplicate-id"],
+    example: {
+      failing: { ...base, "shop-admin/project.yaml": "id: shop\nname: Shop admin\nowner: core\n" },
+      passing: { ...base, "shop-admin/project.yaml": "id: shop-admin\nname: Shop admin\nowner: core\n" },
+    },
+    check: ({ ws }) =>
+      ws.projects.flatMap((p) =>
+        p.duplicateOf ? [at(p.file, ["id"], `Project id "${p.id}" is already used by ${p.duplicateOf.file.path}`)] : [],
+      ),
+  },
+  {
+    id: "definition-outside-workspace",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "`teams` or `environments` declared outside `workspace.yaml`.",
+    why: "Teams and Environments are defined once per Workspace, so `prod` means the same thing in every Project. A second definition inside a Project could disagree with the first.",
+    fix: "Move the definitions into `workspace.yaml` at the Workspace root.",
+    related: ["unknown-team", "unknown-environment"],
+    example: {
+      failing: withServices("teams:\n  web-team:\n    name: Web\n"),
+      passing: {
+        ...base,
+        "workspace.yaml": "teams:\n  core:\n    name: Core\n  web-team:\n    name: Web\nenvironments:\n  prod:\n    name: Production\n",
+      },
+    },
+    check: findings("definition-outside-workspace"),
+  },
+  {
+    id: "unknown-team",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "An `owner`, or a Saved View's `{team}` selector or Team Lens, names no Team.",
+    why: "Every Element has exactly one Owner, so there is one Team to ask when something breaks. An `owner` that names no Team leaves nobody accountable, and a `{team}` selector or Team Lens that names none shows nothing.",
+    fix: "Use the id of a Team defined in `workspace.yaml`, or define the Team there.",
+    related: ["definition-outside-workspace"],
+    example: {
+      failing: withServices("services:\n  web:\n    name: Web\n    owner: cor\n"),
+      passing: withServices("services:\n  web:\n    name: Web\n    owner: core\n"),
+    },
+    check: ({ ws }) => {
+      const teams = new Set(ws.teams.map((t) => t.id));
+      const message = (owner: string) => `Unknown Team "${owner}"${didYouMean(owner, teams)}`;
+      const unknown = wellFormedButUnknown(teams);
+      const issues: IssueDraft[] = [];
+      for (const p of ws.projects) {
+        if (unknown(p.owner)) issues.push(at(p.file, ["owner"], message(p.owner)));
+      }
+      for (const e of [...ws.elements, ...ws.targets]) {
+        const owner = e.data.owner;
+        if (unknown(owner)) issues.push(at(e.file, [...e.path, "owner"], message(owner)));
+      }
+      for (const v of ws.views) {
+        for (const { path, value } of viewTeamRefs(v)) if (unknown(value)) issues.push(at(v.file, [...v.path, ...path], message(value)));
+      }
+      return issues;
+    },
+  },
+  {
+    id: "unknown-project",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "A `project:` prefix names no Project.",
+    why: "A Qualified id names its Project first. If no Project has that id, the reference points at nothing, and the Relationship or Saved View that makes it can't be resolved.",
+    fix: "Correct the prefix to the id of an existing Project.",
+    related: ["own-project-prefix", "unknown-element", "duplicate-project-id"],
+    example: {
+      failing: { ...relating("to: paymnts:payments-api"), ...payments },
+      passing: { ...relating("to: payments:payments-api"), ...payments },
+    },
+    check: ({ ws, elementRefs }) => {
+      const projectIds = ws.projects.flatMap((p) => (p.id !== undefined && !p.duplicateOf ? [p.id] : []));
+      const elementIds = ws.elements.filter((e) => e.project.id !== undefined && !e.project.duplicateOf).map(qualified);
+      return elementRefs().flatMap(({ file, path, ref, resolved }) => {
+        if (resolved.ok || resolved.reason !== "unknown-project") return [];
+        const hint = didYouMean(ref, elementIds) || didYouMean(resolved.project, projectIds);
+        return [at(file, path, `Unknown Project "${resolved.project}" in "${ref}"${hint}`)];
+      });
+    },
+  },
+  {
+    id: "own-project-prefix",
+    severity: "error",
+    area: "workspace",
+    since: "1.0.0",
+    summary: "A Project qualifies its own ids.",
+    why: "Every id has one spelling: bare inside its own Project, qualified from any other. If `cart` and `shop:cart` both worked inside `shop`, one Element would be written two ways in the same Project's files.",
+    fix: "Drop the `project:` prefix; within its own Project an id is written bare.",
+    related: ["unknown-project"],
+    example: {
+      failing: relating("to: shop:cart", cart),
+      passing: relating("to: cart", cart),
+    },
+    check: ({ elementRefs }) =>
+      elementRefs().flatMap(({ file, path, project, ref, resolved }) =>
+        resolved.ok && resolved.ownPrefix ? [at(file, path, `Write "${resolved.element.id}", not "${ref}", inside Project "${project.id}"`)] : [],
+      ),
+  },
+];

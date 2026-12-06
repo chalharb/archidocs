@@ -1,5 +1,6 @@
 import type { Bundle, BundleElement, BundleRelationship } from "../schema/bundle.ts";
-import { cmp, Graph, levelOf, lifter, within } from "./query.ts";
+import { Graph, levelOf, lifter, within } from "./query.ts";
+import { cmp } from "./sort.ts";
 
 export type Direction = "upstream" | "downstream" | "both";
 

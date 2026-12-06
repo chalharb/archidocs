@@ -1,3 +1,4 @@
+import { cmp } from "./sort.ts";
 import { AdrFrontmatter } from "../schema/adr.ts";
 import type { Bundle, BundleAdr } from "../schema/bundle.ts";
 import { qualifyAdr } from "./adr.ts";
@@ -89,4 +90,3 @@ export function listAdrs(bundle: Bundle, options: ListAdrsOptions = {}): ListedA
 export const adrsFor = (bundle: Bundle, id: string) => listAdrs(bundle, { element: id });
 
 const numberOf = (a: BundleAdr) => a.id.slice(a.id.indexOf(":") + 1);
-const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

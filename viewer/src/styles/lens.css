@@ -1,0 +1,192 @@
+/* Lens */
+.arc-chip-lens {
+  padding-left: 0;
+  border-width: 1.5px;
+}
+
+.arc-lens-kind {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.arc-chip-clear {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+.arc-banner {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px 7px;
+  background: var(--plate);
+  color: var(--on-plate);
+  border: 2px solid var(--plate-line);
+  font-size: 13px;
+  font-weight: 700;
+  z-index: 20;
+}
+
+/* With the Element panel open, centre the banner on the canvas beside it, not across the panel. */
+.arc-main:has(.arc-panel) .arc-banner {
+  left: calc(50% - 170px);
+}
+
+/* Dimmed, never gone: what a Lens leaves out steps back to the ground and a quiet frame, and its text stays readable. */
+.arc-box.arc-dim,
+.arc-box.arc-unchanged,
+:where(.arc-hovering) .arc-box:not(.arc-hover-end) {
+  background-color: var(--ground);
+  border-color: var(--line);
+  color: var(--faint);
+}
+
+.arc-box.arc-dim.arc-container,
+.arc-box.arc-unchanged.arc-container,
+:where(.arc-hovering) .arc-box.arc-container:not(.arc-hover-end) {
+  background: transparent;
+}
+
+.arc-box.arc-dim .arc-sublabel,
+.arc-box.arc-dim .arc-kind-glyph,
+.arc-box.arc-unchanged .arc-sublabel,
+.arc-box.arc-unchanged .arc-kind-glyph,
+:where(.arc-hovering) .arc-box:not(.arc-hover-end) .arc-sublabel,
+:where(.arc-hovering) .arc-box:not(.arc-hover-end) .arc-kind-glyph {
+  color: var(--faint);
+}
+
+/* On a lit box, secondary text is tinted from the ink, not grey. */
+.arc-box.arc-hit:not(:where(.arc-hovering *)) .arc-sublabel,
+.arc-box.arc-hit:not(:where(.arc-hovering *)) .arc-kind-glyph {
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+}
+
+/* A hit node on a path Lens. Impact hits take their side's colour instead. */
+.arc-box.arc-hit:not(:where(.arc-hovering *)) {
+  border-color: var(--path);
+  background-color: var(--pathbg);
+}
+
+/* A Team Lens rings what the Team owns in the Team's own colour. */
+.arc-box.arc-ringed:not(:where(.arc-hovering *)) {
+  border-color: var(--nodeline);
+  border-left-color: var(--team, var(--nodeline));
+  background-color: var(--paper);
+  box-shadow: 0 0 0 4px var(--team, var(--ink));
+}
+
+/* The two ends of a hovered edge. */
+.arc-box.arc-hover-end {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Picked for export: a solid frame and a check tile on the corner. */
+.arc-box.arc-picked {
+  outline: 2.5px solid var(--path);
+  outline-offset: 3px;
+}
+
+.arc-box.arc-picked::after {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: -14px;
+  width: 18px;
+  height: 18px;
+  background: var(--path) var(--check) center / 12px no-repeat;
+}
+
+/* An impact badge above the box: the origin, or the side and distance from it. */
+.arc-badge {
+  position: absolute;
+  top: -12px;
+  right: 36px;
+  padding: 1px 6px 0;
+  font: 800 11px/16px var(--sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.arc-badge-upstream {
+  background: var(--up);
+  color: var(--paper);
+}
+
+.arc-badge-downstream {
+  background: var(--down);
+  color: var(--paper);
+}
+
+.arc-badge-origin {
+  background: var(--here);
+  color: var(--on-here);
+  outline: 1.5px solid var(--ink);
+}
+
+.arc-badge-distance {
+  background: var(--paper);
+  color: var(--ink);
+  outline: 1.5px solid var(--ink);
+}
+
+/* A hit box takes its side's colour: rust upstream, blue downstream (with a double frame), yellow at the origin. */
+.arc-box.arc-side-upstream:not(:where(.arc-hovering *)) {
+  border-color: var(--up);
+  background-color: var(--upbg);
+}
+
+.arc-box.arc-side-downstream:not(:where(.arc-hovering *)) {
+  border-color: var(--down);
+  background-color: var(--downbg);
+  border-style: double;
+  border-width: 4px;
+  border-left-width: 6px;
+  border-left-style: solid;
+}
+
+.arc-box.arc-side-origin:not(:where(.arc-hovering *)) {
+  border-color: var(--ink);
+  background-color: var(--herebg);
+  box-shadow: 0 0 0 4px var(--here);
+}
+
+.arc-holds {
+  position: absolute;
+  bottom: 8px;
+  right: 32px;
+  width: 10px;
+  height: 10px;
+  background: var(--ink);
+  outline: 2px solid var(--paper);
+}
+
+.arc-hovering :is(.arc-badge, .arc-holds) {
+  display: none;
+}
+
+.arc-edge.arc-lit:not(:where(.arc-hovering *)),
+.arc-edge.arc-hovered {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.arc-flow .react-flow__edge:has(.arc-lit) .react-flow__arrowhead polyline {
+  stroke: var(--ink);
+  fill: var(--ink);
+}
+

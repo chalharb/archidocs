@@ -2,9 +2,10 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
 import { DynamicView, Instances, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
-import type { ElementDecl, Finding, Issue, Located, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
-import { indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
-import { rules } from "./rules.ts";
+import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
+import { asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
+import { issueMessage, ruleContext, rules } from "./rules/index.ts";
+import { byPosition, cmp } from "./sort.ts";
 import { checkSchema } from "./schema-check.ts";
 import { bundleAdrs } from "./adrs.ts";
 import { PROJECT_TEMPLATE, readAdr } from "./adr.ts";
@@ -51,7 +52,8 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const toRepoPath = (abs: string) => relative(repoRoot, abs).split(sep).join("/");
 
   const { files: yamlPaths, markdown, dirs } = await walk(fs, root);
-  const projectDirs = dirs.filter((d) => yamlPaths.includes(join(d, PROJECT_FILE)));
+  const yamlPathSet = new Set(yamlPaths);
+  const projectDirs = dirs.filter((d) => yamlPathSet.has(join(d, PROJECT_FILE)));
   const nearestProjectDir = (dir: string, strict: boolean) =>
     projectDirs
       .filter((p) => (strict ? dir.startsWith(p + sep) : dir === p || dir.startsWith(p + sep)))
@@ -60,8 +62,8 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const ws: LoadedWorkspace = { files: [], projects: [], teams: [], environments: [], elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
   const projectByDir = new Map<string, Project>();
 
-  // Read every file; project.yaml files first so model files can find their Project.
-  const ordered = [...yamlPaths].sort((a, b) => Number(basename(b) === PROJECT_FILE) - Number(basename(a) === PROJECT_FILE) || cmp(a, b));
+  const isProjectFile = (path: string) => basename(path) === PROJECT_FILE;
+  const ordered = [...yamlPaths.filter(isProjectFile), ...yamlPaths.filter((path) => !isProjectFile(path))];
   const texts = await readAll(fs, ordered);
   for (const [i, abs] of ordered.entries()) {
     const text = texts[i]!;
@@ -86,7 +88,6 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   }
   ws.files.sort((a, b) => cmp(a.path, b.path));
 
-  // ADRs: every `.md` directly in a Project's `adr/` folder, but its template.
   const adrs = markdown.flatMap((abs) => {
     const dir = dirname(abs);
     const project = basename(dir) === ADR_DIR ? projectByDir.get(dirname(dir)) : undefined;
@@ -95,7 +96,6 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const adrTexts = await readAll(fs, adrs.map((a) => a.abs));
   ws.adrs.push(...adrs.map(({ abs, project }, i) => readAdr(adrTexts[i]!, { project, path: toRepoPath(abs), filename: basename(abs) })));
 
-  // Projects in folder order: nesting and duplicate ids point back at the earlier one.
   const firstById = new Map<string, Project>();
   for (const [dir, project] of [...projectByDir].sort(([a], [b]) => cmp(a, b))) {
     project.file.project = project;
@@ -108,8 +108,6 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
     }
     ws.projects.push(project);
   }
-  const byPosition = (a: { file: SourceFile; line: number; column: number }, b: { file: SourceFile; line: number; column: number }) =>
-    cmp(a.file.path, b.file.path) || a.line - b.line || a.column - b.column;
   ws.elements.sort(byPosition);
   ws.targets.sort(byPosition);
   ws.deployments.sort(byPosition);
@@ -119,9 +117,20 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   resolveDeployments(ws);
 
   const bundle = toBundle(ws, options);
+  const ctx = ruleContext(ws, bundle);
   const issues = rules
-    .flatMap((rule) => rule.check(ws, bundle).map(({ file, line, column, message }) => ({ file, line, ...(column === undefined ? {} : { column }), rule: rule.id, severity: rule.severity, message })))
-    .sort((a, b) => cmp(a.file, b.file) || a.line - b.line || cmp(a.rule, b.rule) || (a.column ?? 0) - (b.column ?? 0) || cmp(a.message, b.message));
+    .flatMap((rule) =>
+      rule.check(ctx).map(({ file, line, column, message, duplicateOf }) => ({
+        file,
+        line,
+        ...(column === undefined ? {} : { column }),
+        rule: rule.id,
+        severity: rule.severity,
+        message,
+        ...(duplicateOf ? { duplicateOf } : {}),
+      })),
+    )
+    .sort((a, b) => cmp(a.file, b.file) || a.line - b.line || cmp(a.rule, b.rule) || (a.column ?? 0) - (b.column ?? 0) || cmp(issueMessage(a), issueMessage(b)));
 
   return { bundle, issues, workspace: ws, repoRoot };
 }
@@ -344,8 +353,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
   const str = (v: unknown) => (typeof v === "string" ? v : null);
   const links = (v: unknown) =>
     Array.isArray(v) ? v.map(asRecord).map((l) => ({ label: String(l.label ?? ""), url: String(l.url ?? "") })) : [];
-  // Scalars only, as strings; a nested value is a schema finding and is left out here.
-  const metadata = (v: unknown) =>
+  const scalarMetadata = (v: unknown) =>
     Object.fromEntries(Object.entries(asRecord(v)).flatMap(([k, x]) => (["string", "number", "boolean"].includes(typeof x) ? [[k, String(x)]] : [])));
   const byId = <T extends { id: string }>(a: T, b: T) => cmp(a.id, b.id);
   const projects = ws.projects.filter((p): p is Project & { id: string } => p.id !== undefined && !p.duplicateOf);
@@ -363,7 +371,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         owner: str(d.owner) ?? e.project.owner ?? "",
         tags: Array.isArray(d.tags) ? d.tags.map(String) : [],
         links: links(d.links),
-        metadata: metadata(d.metadata),
+        metadata: scalarMetadata(d.metadata),
         source: source(e),
       };
       const external = d.external === true;
@@ -382,7 +390,6 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     });
 
   const inBundle = (p: Project) => p.id !== undefined && !p.duplicateOf;
-  // Declared Relationships whose consumer and provider resolve; an unresolved `via` is left out.
   const resolve = referenceResolver(ws);
   const relationships = ws.relationships.flatMap((r): BundleRelationship[] => {
     const to = resolve(r.data.to, r.from.project);
@@ -486,16 +493,13 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
       },
     ];
   });
-  // The first declaration of an id keeps it; `duplicate-view-id` reports the others.
-  const viewIds = new Set<string>();
-  const uniqueViews = views.filter((v) => !viewIds.has(v.id) && viewIds.add(v.id));
 
   const bundle: z.input<typeof Bundle> = {
     schemaVersion: SCHEMA_VERSION,
     commit: options.commit ?? null,
     builtAt: options.builtAt ?? null,
     teams: ws.teams
-      .map((t: Located<Record<string, unknown>>) => ({ id: t.id, name: str(t.data.name) ?? t.id, description: str(t.data.description), links: links(t.data.links), source: source(t) }))
+      .map((t) => ({ id: t.id, name: str(t.data.name) ?? t.id, description: str(t.data.description), links: links(t.data.links), source: source(t) }))
       .sort(byId),
     environments: ws.environments
       .map((e) => ({ id: e.id, name: str(e.data.name) ?? e.id, description: str(e.data.description), source: source(e) }))
@@ -507,17 +511,18 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     relationships: relationships.sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || bySource(a, b)),
     targets: targets.sort(byId),
     deployments: deployments.sort((a, b) => cmp(a.service, b.service) || cmp(a.environment, b.environment) || cmp(a.target, b.target) || cmp(a.source.file, b.source.file) || a.source.line - b.source.line),
-    views: uniqueViews.sort(byId),
+    views: firstPerId(views).sort(byId),
     adrs: bundleAdrs(ws),
   };
-  // Parsing fixes key order to the schema's.
-  return Bundle.parse(bundle);
+  return inSchemaKeyOrder(bundle);
 }
 
-const asRecord = (v: unknown): Record<string, unknown> =>
-  v !== null && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+const inSchemaKeyOrder = (bundle: z.input<typeof Bundle>) => Bundle.parse(bundle);
 
-const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const firstPerId = <T extends { id: string }>(items: T[]): T[] => {
+  const seen = new Set<string>();
+  return items.filter((x) => !seen.has(x.id) && seen.add(x.id));
+};
 
 /** A Deployment's `instances` as the Bundle carries it: 1 when absent or invalid (Load has already reported an invalid one). */
 function instancesOf(value: unknown): number | { min: number; max: number } {

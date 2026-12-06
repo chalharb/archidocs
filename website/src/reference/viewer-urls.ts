@@ -18,6 +18,12 @@ export interface WorkedLink {
   place: Place;
   /** What the link opens, as Markdown. */
   shows: string;
+  /** Where the viewer answers the question. */
+  viewer: string;
+  /** The MCP tools that answer it. */
+  tools: readonly string[];
+  /** The landing page's wording, where it differs. */
+  asked?: string;
 }
 
 const placeOn = (view: string, fields: Partial<Place>): Place => ({ ...viewPlace(view), ...fields });
@@ -28,42 +34,58 @@ export const WORKED_LINKS: readonly WorkedLink[] = [
     question: "How are two Services connected?",
     place: placeOn("c2", { lens: { path: { from: "digital:spa", to: "core:mainframe", paths: "shortest" } } }),
     shows: "The Service Landscape with the Connect to… Lens from the Single-Page Application to the Mainframe.",
+    viewer: "Connect to… lens",
+    tools: ["find_paths"],
   },
   {
     who: "Solutions Architect",
     question: "Where is a Service deployed?",
     place: placeOn("deployment/prod", { selected: "payments:payments-service@platform:eks-prod" }),
     shows: "The Production Deployment View, with the Payments Service's Deployment on EKS prod selected.",
+    viewer: "Where is it deployed?",
+    tools: ["get_deployments"],
   },
   {
     who: "Developer",
     question: "What does my Team own?",
     place: placeOn("c2", { lens: { team: "payments" } }),
     shows: "The Service Landscape with the Team Lens on the Payments Team.",
+    viewer: "Team lens",
+    tools: ["list_owned"],
   },
   {
     who: "Product Owner",
     question: "What is upstream and downstream of an outage?",
     place: placeOn("c2", { lens: { impact: "core:mainframe", direction: "upstream" } }),
     shows: "The Service Landscape with the Impact Lens upstream of the Mainframe: everything a Mainframe outage reaches.",
+    viewer: "Impact lens",
+    tools: ["get_impact"],
   },
   {
     who: "QA Tester",
     question: "What is a Service's URL in a given Environment?",
     place: placeOn("c2", { open: ["payments:payments"], selected: "payments:payments-service" }),
     shows: "The Payments System opened, with the Payments Service selected. Its Element panel lists the Service's URL in each Environment.",
+    viewer: "Element panel, URLs tab",
+    tools: ["get_deployments"],
+    asked: "What is a Service's URL in an Environment?",
   },
   {
     who: "Technical staff",
     question: "Which decisions sit behind an Element?",
     place: placeOn("c2", { adr: "digital:0002" }),
     shows: "The ADR reader, open on the Digital Banking Team's decision to delegate sign-in to the Identity Platform.",
+    viewer: "ADRs",
+    tools: ["list_adrs"],
+    asked: "Which decisions sit behind an Element, and how did it change?",
   },
   {
     who: "Technical staff",
     question: "How has the system changed?",
     place: placeOn("c2", { vs: "2025-07-21" }),
     shows: "The Service Landscape in Compare against the Revision of 21 July 2025. Payments and Card Network were added since, and are marked.",
+    viewer: "History and Compare",
+    tools: ["get_changes"],
   },
 ];
 

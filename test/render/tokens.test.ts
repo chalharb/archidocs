@@ -5,7 +5,7 @@ import { load, nodeFileSystem, resolveView } from "../../src/core/index.ts";
 import { layoutView, PALETTES, renderSequenceSvg, renderSvg, teamStyles, themes, type Theme } from "../../src/render/index.ts";
 import { flatten } from "../../src/render/tokens.ts";
 
-const css = await readFile(new URL("../../viewer/src/styles.css", import.meta.url), "utf8");
+const css = await readFile(new URL("../../viewer/src/styles/tokens.css", import.meta.url), "utf8");
 
 /** The custom properties a CSS block sets directly to a colour, by name. */
 function declared(block: string): Map<string, string> {

@@ -2,6 +2,9 @@ import { ADR_FILENAME, AdrRef } from "../schema/adr.ts";
 import type { AdrDecl, Project } from "./model.ts";
 import { parseYaml } from "./yaml.ts";
 
+/** Lines before an ADR's frontmatter YAML: a position in it is this many lines further down the file. */
+export const FRONTMATTER_LINE_OFFSET = 1;
+
 /** The file a Project's ADR template lives in, inside its `adr/` folder; it is not an ADR. */
 export const PROJECT_TEMPLATE = "template.md";
 /** The Workspace's ADR template, beside `workspace.yaml`. */
@@ -39,7 +42,6 @@ export function readAdr(text: string, at: { project: Project; path: string; file
     ...at,
     ...(ADR_FILENAME.test(at.filename) ? { number: at.filename.slice(0, 4) } : {}),
     ...(frontmatter ? { frontmatter } : {}),
-    lineOffset: 1,
     data: data !== null && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : {},
     ...(heading ? { title: { text: heading.text, line: heading.line + bodyLine - 1 } } : {}),
     body,

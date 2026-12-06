@@ -49,7 +49,7 @@ export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allow
     void (async () => {
       const abort = new AbortController();
       res.on("close", () => abort.abort());
-      const request = toRequest(req, base, abort.signal);
+      const request = toRequest(req, boundOrigin, abort.signal);
       const response =
         hostHeaderValidationResponse(request, allowedHosts) ??
         originValidationResponse(request, allowedOrigins) ??
@@ -70,10 +70,10 @@ export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allow
     });
   });
   const bound = (server.address() as AddressInfo).port;
-  const base = `http://${host.includes(":") ? `[${host}]` : host}:${bound}`;
+  const boundOrigin = `http://${host.includes(":") ? `[${host}]` : host}:${bound}`;
 
   return {
-    url: `${base}/mcp`,
+    url: `${boundOrigin}/mcp`,
     async close() {
       await handler.close();
       server.closeAllConnections();
@@ -82,15 +82,15 @@ export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allow
   };
 }
 
-/** A web-standard Request for a Node one. The URL is built on the bound address, never on the client's Host header. */
-function toRequest(req: IncomingMessage, base: string, signal: AbortSignal): Request {
+/** The URL is built on the bound address, never on the client's Host header. */
+function toRequest(req: IncomingMessage, boundOrigin: string, signal: AbortSignal): Request {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) {
     if (value === undefined) continue;
     for (const v of Array.isArray(value) ? value : [value]) headers.append(name, v);
   }
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
-  return new Request(new URL(req.url ?? "/", base), {
+  return new Request(new URL(req.url ?? "/", boundOrigin), {
     method: req.method,
     headers,
     signal,
@@ -98,7 +98,6 @@ function toRequest(req: IncomingMessage, base: string, signal: AbortSignal): Req
   } as RequestInit);
 }
 
-/** Writes a web-standard Response to Node, streaming the body (SSE included) as it comes. */
 async function send(response: Response, res: ServerResponse): Promise<void> {
   res.writeHead(response.status, Object.fromEntries(response.headers));
   if (!response.body) {
