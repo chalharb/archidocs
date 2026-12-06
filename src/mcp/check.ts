@@ -1,5 +1,6 @@
 import { InMemoryTransport, LATEST_PROTOCOL_VERSION, type JSONRPCMessage } from "@modelcontextprotocol/server";
 import { startupLine } from "./announce.ts";
+import { reason } from "./errors.ts";
 import { createServer, type ServerOptions } from "./server.ts";
 
 const TIMEOUT_MS = 30_000;
@@ -51,7 +52,7 @@ export async function checkServer(options: ServerOptions & { version: string }):
     lines.push(`ok: ${tools.length} tools; list_teams answered`);
     return { ok: true, lines };
   } catch (error) {
-    return { ok: false, lines, error: error instanceof Error ? error.message : String(error) };
+    return { ok: false, lines, error: reason(error) };
   } finally {
     await server.close();
   }

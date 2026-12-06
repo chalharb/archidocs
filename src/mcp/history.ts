@@ -1,6 +1,7 @@
 import { bundleAt, buildHistory, resolvePoint, type History } from "../history/index.ts";
 import { find, INDEX_PATH, span, timeSpan, type Dated, type Found, type RevisionEntry, type Span } from "../revisions/index.ts";
 import { commitInfo } from "../history/git.ts";
+import { reason } from "./errors.ts";
 import type { BundleSource, CheckoutSource, Snapshot, Source } from "./source.ts";
 
 /** Why a point in time can't be answered: it names no commit, or its Bundle can't be had. */
@@ -49,7 +50,6 @@ const noCommit = (point: string, suggestions?: string[]): PastFailure => ({
   message: `"${point}" names no Revision: give a ref (sha, tag or branch) or a date (YYYY-MM-DD).`,
   ...(suggestions?.length ? { suggestions } : {}),
 });
-const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** `find`'s failure in MCP's words: no Revision (naming the first one for a date before it), or a prefix of several. */
 function findFailure(point: string, failure: Exclude<Found<Dated>, { ok: true }>): PastFailure {
@@ -59,6 +59,9 @@ function findFailure(point: string, failure: Exclude<Found<Dated>, { ok: true }>
   const missing = noCommit(point, failure.tags);
   return failure.first ? { ...missing, message: `${missing.message} The first Revision is ${failure.first.sha.slice(0, 7)}, ${failure.first.date}.` } : missing;
 }
+
+/** A ref spans its commit's instant, a tag that looks like a date included; otherwise a day or a time spans itself. */
+const refWinsOverDate = (resolved: Awaited<ReturnType<typeof resolvePoint>>) => resolved.ok && resolved.ref;
 
 function checkoutPast(source: CheckoutSource): Past {
   const repo = async (): Promise<History | undefined> => (await source.checkout.repo())?.history;
@@ -81,20 +84,17 @@ function checkoutPast(source: CheckoutSource): Past {
       const h = await repo();
       if (!h) return noGit;
       try {
-        // Builds what the cache lacks, once per Revision; afterwards the index is only read.
         return { ok: true, revisions: (await buildHistory(h)).index.revisions };
       } catch (error) {
         return unavailable(`Could not read the history of ${h.repoRoot}: ${reason(error)}`);
       }
     },
     async span(point) {
-      // A ref spans its commit's instant, a tag that looks like a date included;
-      // otherwise a day or a time spans itself, as on a site.
       const own = timeSpan(point);
       const h = await repo();
       if (!h) return own ? { ok: true, span: own } : noGit;
       const resolved = await resolvePoint(h, point);
-      if (own && !(resolved.ok && resolved.ref)) return { ok: true, span: own };
+      if (own && !refWinsOverDate(resolved)) return { ok: true, span: own };
       if (!resolved.ok) return findFailure(point, resolved);
       const at = Date.parse((await commitInfo(h.repoRoot, resolved.sha)).date);
       return { ok: true, span: { start: at, end: at + 1 } };
@@ -116,13 +116,14 @@ function bundlePast(source: BundleSource): Past {
     index,
     async at(point, current) {
       const commit = current.bundle.commit;
-      // The current commit answers without the index; a prefix of it does unless the index says it starts other shas too.
-      if (commit && point === commit) return { ok: true, commit, snapshot: current };
-      const startsCommit = !!commit && /^[0-9a-f]{4,64}$/i.test(point) && commit.startsWith(point.toLowerCase());
+      const isCurrent = commit !== null && point === commit;
+      if (isCurrent) return { ok: true, commit, snapshot: current };
+      const prefixesCurrent = !!commit && /^[0-9a-f]{4,64}$/i.test(point) && commit.startsWith(point.toLowerCase());
+      const answerFromCurrent = { ok: true, commit: commit!, snapshot: current } as const;
       const listed = await index();
-      if (!listed.ok) return startsCommit ? { ok: true, commit: commit!, snapshot: current } : listed;
+      if (!listed.ok) return prefixesCurrent ? answerFromCurrent : listed;
       const found = find(listed.revisions, point);
-      if (!found.ok) return found.kind === "not_found" && startsCommit ? { ok: true, commit: commit!, snapshot: current } : findFailure(point, found);
+      if (!found.ok) return found.kind === "not_found" && prefixesCurrent ? answerFromCurrent : findFailure(point, found);
       const entry = found.revision;
       if (entry.sha === commit) return { ok: true, commit, snapshot: current };
       const past = await site.bundle(entry);
@@ -130,7 +131,6 @@ function bundlePast(source: BundleSource): Past {
       return { ok: true, commit: entry.sha, snapshot: { bundle: past.bundle, issues: [] } };
     },
     async span(point) {
-      // Tags come first, so read the index; a day or a time still spans itself without one.
       const listed = await index();
       if (!listed.ok) {
         const own = timeSpan(point);

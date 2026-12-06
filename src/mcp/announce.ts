@@ -1,11 +1,13 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
+import { reason } from "./errors.ts";
+import { issueCounts } from "./format.ts";
 import type { Source } from "./source.ts";
 
 /** Where the server's log lines go: stderr, which every MCP client shows in its MCP log. */
 export type Log = (line: string) => void;
 
 /** The source as the log names it: `Workspace <root>` or `Bundle <location>`. */
-export const describeSource = (source: Source): string => (source.kind === "checkout" ? `Workspace ${source.root}` : `Bundle ${source.location}`);
+const describeSource = (source: Source): string => (source.kind === "checkout" ? `Workspace ${source.root}` : `Bundle ${source.location}`);
 
 export interface StartupOptions {
   version: string;
@@ -24,10 +26,10 @@ export async function startupLine({ version, transport, source, writesAllowed }:
   const head = `archidocs ${version} MCP server (${transport}): ${describeSource(source)}`;
   try {
     const { bundle, issues } = await source.snapshot();
-    const errors = issues.filter((i) => i.severity === "error").length;
-    return `${head} — ${bundle.projects.length} Projects, ${bundle.elements.length} Elements; check: ${errors} errors, ${issues.length - errors} warnings; writes ${writesAllowed ? "on" : "off"}`;
+    const { errors, warnings } = issueCounts(issues);
+    return `${head} — ${bundle.projects.length} Projects, ${bundle.elements.length} Elements; check: ${errors} errors, ${warnings} warnings; writes ${writesAllowed ? "on" : "off"}`;
   } catch (error) {
-    return `${head} — can't load it: ${error instanceof Error ? error.message : String(error)}; tools return source_unavailable until it loads`;
+    return `${head} — can't load it: ${reason(error)}; tools return source_unavailable until it loads`;
   }
 }
 
@@ -37,7 +39,7 @@ export async function startupLine({ version, transport, source, writesAllowed }:
  * failed read names its error code.
  */
 export function callLine(name: string, args: unknown, result: CallToolResult): string {
-  const target = label(args);
+  const target = callTarget(args);
   const data = (result.structuredContent ?? {}) as { code?: string; action?: string; files?: string[]; dryRun?: boolean };
   let outcome: string;
   if (result.isError) outcome = `refused (${data.code ?? "error"})`;
@@ -46,8 +48,7 @@ export function callLine(name: string, args: unknown, result: CallToolResult): s
   return `${name}${target ? ` ${target}` : ""}: ${outcome}`;
 }
 
-/** What a call is about, from its arguments: an Element or other id (qualified by `project`), a Relationship's ends, or a Deployment. */
-function label(args: unknown): string {
+function callTarget(args: unknown): string {
   if (typeof args !== "object" || args === null) return "";
   const a = args as Record<string, unknown>;
   const str = (k: string) => (typeof a[k] === "string" ? (a[k] as string) : undefined);

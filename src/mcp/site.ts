@@ -23,6 +23,8 @@ export function siteAt(location: string): { reader: SiteReader; bundle: string }
   return path.endsWith(".json") ? { reader: fileReader(dirname(path)), bundle: basename(path) } : { reader: fileReader(path), bundle: LATEST_BUNDLE_PATH };
 }
 
+const absent = new Set(["ENOENT", "ENOTDIR"]);
+
 function fileReader(root: string): SiteReader {
   const location = (path: string) => join(root, ...path.split("/"));
   return {
@@ -35,8 +37,7 @@ function fileReader(root: string): SiteReader {
         if (validators?.etag === etag) return { kind: "not_modified" };
         return { kind: "text", text: await readFile(where, "utf8"), validators: { etag } };
       } catch (error) {
-        // A missing file, or a folder missing on the way to it.
-        if ((error as NodeJS.ErrnoException).code === "ENOENT" || (error as NodeJS.ErrnoException).code === "ENOTDIR") return { kind: "missing" };
+        if (absent.has((error as NodeJS.ErrnoException).code ?? "")) return { kind: "missing" };
         throw error;
       }
     },

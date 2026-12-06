@@ -1,10 +1,11 @@
-import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { nodeFileSystem } from "../core/fs.ts";
 import { withDocs } from "../core/rules.ts";
 import { write, type SourceRef, type WriteItem, type WriteRequest, type WriteResult } from "../writer/index.ts";
-import { advertise, atRefused, takesAt, toResult, type ToolOutcome } from "./server.ts";
-import type { Source } from "./source.ts";
+import { reason } from "./errors.ts";
+import { ElementKind } from "./schemas.ts";
+import { fail, type ToolOutcome } from "./result.ts";
+import { defineTool, type ToolHost } from "./tools.ts";
 
 const Project = z.string().min(1).describe("The Project to edit, by id");
 const Bare = z.string().min(1);
@@ -32,46 +33,29 @@ const WriteOutput = z.object({
  * The Model write tools: thin adapters over the YAML writer. Each edits the
  * checkout's YAML in place, refuses with `validation_failed` if the edit
  * would introduce an error, takes `dry_run` and returns a unified diff.
- * They never touch git. With `readOnly` set (a Bundle source, or HTTP
+ * They never touch git. With writes off (a Bundle source, or HTTP
  * without --allow-writes) each returns `read_only` with that reason.
  */
-export function registerWriteTools(
-  server: McpServer,
-  source: Source,
-  readOnly: string | undefined,
-  logged: (name: string, write: boolean, handle: (raw: unknown) => Promise<CallToolResult>) => (raw: unknown) => Promise<CallToolResult>,
-): void {
+export function registerWriteTools(host: ToolHost): void {
   const fs = nodeFileSystem();
 
-  const writeTool = <I extends z.ZodObject>(name: string, config: { title: string; description: string; input: I; destructive?: boolean; idempotent?: boolean }, toRequest: (args: z.output<I>) => WriteRequest) => {
-    server.registerTool(
-      name,
-      {
-        title: config.title,
-        description: config.description,
-        inputSchema: advertise(config.input),
-        outputSchema: WriteOutput,
-        annotations: { readOnlyHint: false, destructiveHint: config.destructive ?? false, idempotentHint: config.idempotent ?? true, openWorldHint: false },
-      },
-      logged(name, true, async (raw: unknown): Promise<CallToolResult> => {
-        if (readOnly !== undefined || source.kind !== "checkout") return toResult({ ok: false, code: "read_only", message: readOnly ?? "Write tools need a checkout." });
-        if (takesAt(raw)) return toResult({ ok: false, code: "invalid_input", message: atRefused });
-        const args = config.input.safeParse(raw ?? {});
-        if (!args.success) return toResult({ ok: false, code: "invalid_input", message: z.prettifyError(args.error) });
-        const dryRun = (args.data as { dry_run: boolean }).dry_run;
-        let result: WriteResult;
-        try {
-          result = await write({ fs, root: source.root }, toRequest(args.data), { dryRun });
-        } catch (error) {
-          return toResult({ ok: false, code: "source_unavailable", message: `Could not write the Workspace at ${source.root}: ${error instanceof Error ? error.message : String(error)}` });
-        }
-        return toResult(outcome(result));
-      }),
-    );
-  };
+  const writeTool = <I extends z.ZodObject>(
+    name: string,
+    op: WriteRequest["op"],
+    config: { title: string; description: string; input: I; destructive?: boolean; idempotent?: boolean },
+  ) =>
+    defineTool(host, name, "write", { ...config, output: WriteOutput }, async (args, checkout) => {
+      const { dry_run: dryRun, ...fields } = args as { dry_run: boolean };
+      try {
+        return outcome(await write({ fs, root: checkout.root }, { op, ...fields } as WriteRequest, { dryRun }));
+      } catch (error) {
+        return fail("source_unavailable", `Could not write the Workspace at ${checkout.root}: ${reason(error)}`);
+      }
+    });
 
   writeTool(
     "upsert_element",
+    "upsert-element",
     {
       title: "Add or update an Element",
       description: [
@@ -80,7 +64,7 @@ export function registerWriteTools(
       ].join(" "),
       input: z.object({
         project: Project,
-        kind: z.enum(["person", "system", "service", "component"]),
+        kind: ElementKind,
         id: Ref,
         fields: Fields,
         parent: Ref.optional().describe("The parent Element, for a new Service or Component"),
@@ -88,11 +72,11 @@ export function registerWriteTools(
         dry_run: DryRun,
       }),
     },
-    (a) => ({ op: "upsert-element", project: a.project, kind: a.kind, id: a.id, fields: a.fields, ...(a.parent === undefined ? {} : { parent: a.parent }), ...(a.file === undefined ? {} : { file: a.file }) }),
   );
 
   writeTool(
     "upsert_relationship",
+    "upsert-relationship",
     {
       title: "Add or update a Relationship",
       description: [
@@ -108,11 +92,11 @@ export function registerWriteTools(
         dry_run: DryRun,
       }),
     },
-    (a) => ({ op: "upsert-relationship", project: a.project, from: a.from, to: a.to, fields: a.fields, ...(a.id === undefined ? {} : { id: a.id }) }),
   );
 
   writeTool(
     "remove_element",
+    "remove-element",
     {
       title: "Remove an Element",
       description:
@@ -120,22 +104,22 @@ export function registerWriteTools(
       input: z.object({ project: Project, id: Ref, dry_run: DryRun }),
       destructive: true,
     },
-    (a) => ({ op: "remove-element", project: a.project, id: a.id }),
   );
 
   writeTool(
     "remove_relationship",
+    "remove-relationship",
     {
       title: "Remove a Relationship",
       description: "Removes one Relationship, named by (from, to) plus `id` if given. With no id and several on the pair, returns `ambiguous` with each candidate's file:line.",
       input: z.object({ project: Project, from: Ref, to: Ref, id: Ref.optional(), dry_run: DryRun }),
       destructive: true,
     },
-    (a) => ({ op: "remove-relationship", project: a.project, from: a.from, to: a.to, ...(a.id === undefined ? {} : { id: a.id }) }),
   );
 
   writeTool(
     "upsert_target",
+    "upsert-target",
     {
       title: "Add or update a Deployment Target",
       description: [
@@ -152,18 +136,17 @@ export function registerWriteTools(
         dry_run: DryRun,
       }),
     },
-    (a) => ({ op: "upsert-target", project: a.project, id: a.id, fields: a.fields, ...(a.parent === undefined ? {} : { parent: a.parent }), ...(a.file === undefined ? {} : { file: a.file }) }),
   );
 
   writeTool(
     "remove_target",
+    "remove-target",
     {
       title: "Remove a Deployment Target",
       description: "Removes a Deployment Target. Refused while a Target is nested in it, a Deployment uses it or an ADR links it, with each reference's file:line; nothing cascades.",
       input: z.object({ project: Project, id: Ref, dry_run: DryRun }),
       destructive: true,
     },
-    (a) => ({ op: "remove-target", project: a.project, id: a.id }),
   );
 
   const Triple = {
@@ -174,6 +157,7 @@ export function registerWriteTools(
 
   writeTool(
     "upsert_deployment",
+    "upsert-deployment",
     {
       title: "Add or update a Deployment",
       description: [
@@ -190,42 +174,42 @@ export function registerWriteTools(
         dry_run: DryRun,
       }),
     },
-    (a) => ({ op: "upsert-deployment", project: a.project, service: a.service, environment: a.environment, target: a.target, fields: a.fields, ...(a.file === undefined ? {} : { file: a.file }) }),
   );
 
   writeTool(
     "remove_deployment",
+    "remove-deployment",
     {
       title: "Remove a Deployment",
       description: "Removes the Deployment its (service, environment, target) triple names from this Project's YAML.",
       input: z.object({ project: Project, ...Triple, dry_run: DryRun }),
       destructive: true,
     },
-    (a) => ({ op: "remove-deployment", project: a.project, service: a.service, environment: a.environment, target: a.target }),
   );
 
   writeTool(
     "upsert_team",
+    "upsert-team",
     {
       title: "Add or update a Team",
       description: "Adds a Team to workspace.yaml, or updates the fields (name, description, links) of an existing one; comments and formatting are kept.",
       input: z.object({ id: Bare.describe("The Team's bare id"), fields: Fields, dry_run: DryRun }),
     },
-    (a) => ({ op: "upsert-team", id: a.id, fields: a.fields }),
   );
 
   writeTool(
     "upsert_environment",
+    "upsert-environment",
     {
       title: "Add or update an Environment",
       description: "Adds an Environment to workspace.yaml, or updates the fields (name, description) of an existing one; comments and formatting are kept.",
       input: z.object({ id: Bare.describe("The Environment's bare id"), fields: Fields, dry_run: DryRun }),
     },
-    (a) => ({ op: "upsert-environment", id: a.id, fields: a.fields }),
   );
 
   writeTool(
     "upsert_view",
+    "upsert-view",
     {
       title: "Add or update a Saved View",
       description: [
@@ -243,22 +227,22 @@ export function registerWriteTools(
         dry_run: DryRun,
       }),
     },
-    (a) => ({ op: "upsert-view", project: a.project, id: a.id, definition: a.definition, ...(a.file === undefined ? {} : { file: a.file }) }),
   );
 
   writeTool(
     "remove_view",
+    "remove-view",
     {
       title: "Remove a Saved View",
       description: "Removes a Saved View from its Project's YAML. Refused while an ADR links it, with each reference's file:line.",
       input: z.object({ project: Project, id: Ref, dry_run: DryRun }),
       destructive: true,
     },
-    (a) => ({ op: "remove-view", project: a.project, id: a.id }),
   );
 
   writeTool(
     "propose_adr",
+    "propose-adr",
     {
       title: "Propose an ADR",
       description: [
@@ -277,19 +261,11 @@ export function registerWriteTools(
       }),
       idempotent: false,
     },
-    (a) => ({
-      op: "propose-adr",
-      project: a.project,
-      title: a.title,
-      ...(a.elements === undefined ? {} : { elements: a.elements }),
-      ...(a.views === undefined ? {} : { views: a.views }),
-      ...(a.supersedes === undefined ? {} : { supersedes: a.supersedes }),
-      ...(a.body === undefined ? {} : { body: a.body }),
-    }),
   );
 
   writeTool(
     "create_project",
+    "create-project",
     {
       title: "Create a Project",
       description: "Writes a new Project's project.yaml into `folder` (relative to the Workspace root; `<id>/` by default). Refused for an id already in use, and for a folder inside another Project or holding one.",
@@ -302,7 +278,6 @@ export function registerWriteTools(
       }),
       idempotent: false,
     },
-    (a) => ({ op: "create-project", id: a.id, name: a.name, owner: a.owner, ...(a.folder === undefined ? {} : { folder: a.folder }) }),
   );
 }
 
