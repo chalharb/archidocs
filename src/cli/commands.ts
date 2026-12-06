@@ -87,16 +87,18 @@ export const commands = {
   },
   init: {
     name: "init",
-    synopsis: ["init [--skill [--workspace <dir>]] [--no-claude-skills]"],
+    synopsis: ["init [--example <name>] [--skill [--workspace <dir>]] [--no-claude-skills]"],
     description: "Set up a Workspace in this repo and install the four agent skills, or with `--skill` install only the skills in a code repo. Safe to re-run.",
     arguments: [],
     flags: {
       skill: { type: "boolean", default: false, description: "Install only the agent skills and their pointers, for a code repo that has no Workspace of its own." },
       "no-claude-skills": { type: "boolean", default: false, description: "Skip `.claude/skills/`, for teams that use the Claude Code plugin. The MCP server is still registered in `.mcp.json`, which other agents read." },
+      example: { type: "string", value: "<name>", description: "Start from an example instead of an empty Workspace: `quick-start`, `big-bank` or `kitchen-sink`. Copies its current Workspace into `archidocs/`. Refuses if the repo already has a Workspace or Project. Not with `--skill`." },
       workspace: { type: "string", value: "<dir>", description: "With `--skill`: the Workspace checkout that the printed MCP command points at." },
     },
     examples: [
       { command: "archidocs init", description: "Write `archidocs/workspace.yaml` if the repo has no Workspace yet, and install the agent skills." },
+      { command: "archidocs init --example quick-start", description: "Copy the small shop example into `archidocs/` and install the agent skills, so `archidocs check` passes straight away." },
       {
         command: "archidocs init --skill --workspace ../architecture/archidocs",
         description: "In a code repo, install only the agent skills, and print the MCP command for the Workspace checked out beside it.",

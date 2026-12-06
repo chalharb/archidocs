@@ -70,9 +70,10 @@ type Handlers = { [N in CommandName]: (parsed: ParsedCommand<N>, io: Io) => Prom
 const handlers: Handlers = {
   async init({ values }, io) {
     if (values.workspace !== undefined && !values.skill) throw new UsageError("--workspace only applies with --skill; without it, init uses or creates this repo's Workspace.");
+    if (values.example !== undefined && values.skill) throw new UsageError("--example needs a Workspace to write; drop --skill.");
     const cwd = await realpath(io.cwd);
     const repoRoot = (await gitTopLevel(cwd)) ?? cwd;
-    const lines = await init({ repoRoot, cwd, skillOnly: values.skill, noClaudeSkills: values["no-claude-skills"], env: io.env, version: await packageVersion(), ...(values.workspace === undefined ? {} : { workspace: values.workspace }) });
+    const lines = await init({ ...(values.example === undefined ? {} : { example: values.example }), repoRoot, cwd, skillOnly: values.skill, noClaudeSkills: values["no-claude-skills"], env: io.env, version: await packageVersion(), ...(values.workspace === undefined ? {} : { workspace: values.workspace }) });
     io.stdout.write(lines.join("\n") + "\n");
     return OK;
   },

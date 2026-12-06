@@ -310,3 +310,54 @@ describe("archidocs init registers the MCP server", () => {
     expect(named.stdout).toContain("  archidocs mcp --workspace ../architecture/archidocs --check\n");
   });
 });
+
+describe("archidocs init --example", () => {
+  it.each(["quick-start", "big-bank", "kitchen-sink"])("scaffolds %s into an empty repo and checks clean", async (name) => {
+    const repo = await emptyRepo();
+    const init = await archidocs(repo, globalBin, "init", "--example", name);
+    expect(init.code).toBe(0);
+    expect(existsSync(join(repo, "archidocs/workspace.yaml"))).toBe(true);
+    expect(existsSync(join(repo, ".claude/skills/archidocs-authoring/SKILL.md"))).toBe(true);
+    expect(existsSync(join(repo, "archidocs/history"))).toBe(false);
+    const check = await archidocs(repo, "check");
+    expect(check.code).toBe(0);
+    expect(check.stdout).toContain("0 errors");
+  });
+
+  it("fails on an unknown name, listing the valid ones, and writes nothing", async () => {
+    const repo = await emptyRepo();
+    const { code, stderr } = await archidocs(repo, "init", "--example", "nope");
+    expect(code).not.toBe(0);
+    expect(stderr).toContain("quick-start, big-bank, kitchen-sink");
+    expect(existsSync(join(repo, "archidocs"))).toBe(false);
+    expect(existsSync(join(repo, ".claude"))).toBe(false);
+  });
+
+  it("refuses a repo that already has a Workspace and leaves it untouched", async () => {
+    const repo = await emptyRepo();
+    await mkdir(join(repo, "archidocs"));
+    await writeFile(join(repo, "archidocs/workspace.yaml"), "teams: {}\n");
+    const { code, stderr } = await archidocs(repo, "init", "--example", "quick-start");
+    expect(code).not.toBe(0);
+    expect(stderr).toContain("already holds a Workspace");
+    expect(await read(repo, "archidocs/workspace.yaml")).toBe("teams: {}\n");
+    expect(existsSync(join(repo, "archidocs/shop"))).toBe(false);
+    expect(existsSync(join(repo, ".claude"))).toBe(false);
+  });
+
+  it("refuses a folder that holds a Project but no workspace.yaml", async () => {
+    const repo = await emptyRepo();
+    await mkdir(join(repo, "archidocs/mine"), { recursive: true });
+    await writeFile(join(repo, "archidocs/mine/project.yaml"), "team: x\n");
+    const { code } = await archidocs(repo, "init", "--example", "quick-start");
+    expect(code).not.toBe(0);
+    expect(existsSync(join(repo, "archidocs/workspace.yaml"))).toBe(false);
+  });
+
+  it("is a usage error with --skill", async () => {
+    const repo = await emptyRepo();
+    const { code, stderr } = await archidocs(repo, "init", "--skill", "--example", "quick-start");
+    expect(code).not.toBe(0);
+    expect(stderr).toContain("--example");
+  });
+});

@@ -17,6 +17,9 @@
   },
   "files": [
     "dist",
+    "examples/big-bank/archidocs",
+    "examples/kitchen-sink/archidocs",
+    "examples/quick-start/archidocs",
     "guide",
     "schemas"
   ],
