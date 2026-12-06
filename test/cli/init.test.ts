@@ -354,6 +354,17 @@ describe("archidocs init --example", () => {
     expect(existsSync(join(repo, "archidocs/workspace.yaml"))).toBe(false);
   });
 
+  it("refuses a non-empty archidocs/ with no Workspace or Project and writes nothing", async () => {
+    const repo = await emptyRepo();
+    await mkdir(join(repo, "archidocs/shop"), { recursive: true });
+    await writeFile(join(repo, "archidocs/shop/model.yaml"), "elements: {}\n");
+    const { code } = await archidocs(repo, "init", "--example", "quick-start");
+    expect(code).not.toBe(0);
+    expect(await read(repo, "archidocs/shop/model.yaml")).toBe("elements: {}\n");
+    expect(existsSync(join(repo, "archidocs/workspace.yaml"))).toBe(false);
+    expect(existsSync(join(repo, ".claude"))).toBe(false);
+  });
+
   it("is a usage error with --skill", async () => {
     const repo = await emptyRepo();
     const { code, stderr } = await archidocs(repo, "init", "--skill", "--example", "quick-start");

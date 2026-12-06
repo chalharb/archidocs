@@ -30,7 +30,7 @@ async function filesUnder(fs: FileSystem, dir: string, prefix = ""): Promise<str
 }
 
 export interface InitOptions {
-  /** `--example`: scaffold this shipped example into the new Workspace; it never overwrites a Workspace. */
+  /** `--example`: scaffold this shipped example into the new Workspace. */
   example?: string;
   /** The repo being set up: its git top level, or the current folder outside git. */
   repoRoot: string;
@@ -82,25 +82,30 @@ export async function init({ example, repoRoot, cwd, skillOnly, noClaudeSkills, 
   const wrote = (path: string, what: string) => out.push(`${what} ${posix(relative(repoRoot, path))}`);
   const fs = nodeFileSystem();
 
-  if (example !== undefined && !(EXAMPLES as readonly string[]).includes(example)) throw new Error(`Unknown example "${example}"; use ${EXAMPLES.join(", ")}.`);
+  const found = (await findWorkspaceRoot(fs, cwd)) ?? undefined;
   const exampleTarget = join(repoRoot, "archidocs");
   if (example !== undefined) {
-    const existing = (await findWorkspaceRoot(fs, cwd)) ?? ((await fs.exists(exampleTarget)) && (await filesUnder(fs, exampleTarget)).some((f) => /(^|[\\/])project\.yaml$/.test(f)) ? exampleTarget : undefined);
-    if (existing !== undefined) throw new Error(`${posix(relative(repoRoot, existing)) || "."} already holds a Workspace; --example never overwrites one. Run it in an empty repo.`);
+    if (!(EXAMPLES as readonly string[]).includes(example)) throw new Error(`Unknown example "${example}"; use ${EXAMPLES.join(", ")}.`);
+    const blocker = found ?? ((await fs.exists(exampleTarget)) && (await fs.readDir(exampleTarget)).length > 0 ? exampleTarget : undefined);
+    if (blocker !== undefined) throw new Error(`${posix(relative(repoRoot, blocker)) || "."} already holds a Workspace or other files; --example never overwrites them. Run it in an empty repo.`);
   }
 
   let workspaceDir: string | undefined;
   if (!skillOnly) {
-    workspaceDir = (await findWorkspaceRoot(nodeFileSystem(), cwd)) ?? undefined;
+    workspaceDir = found;
     if (!workspaceDir) {
-      workspaceDir = join(repoRoot, "archidocs");
+      workspaceDir = exampleTarget;
       if (example === undefined) {
         await mkdir(workspaceDir, { recursive: true });
         await writeFile(join(workspaceDir, "workspace.yaml"), STARTER_WORKSPACE);
         wrote(join(workspaceDir, "workspace.yaml"), "Wrote");
       } else {
         const source = join(EXAMPLES_DIR, example, "archidocs");
-        for (const file of await filesUnder(fs, source)) await fs.writeFile(join(workspaceDir, file), await fs.readFile(join(source, file)));
+        try {
+          for (const file of await filesUnder(fs, source)) await fs.writeFile(join(workspaceDir, file), await fs.readFile(join(source, file)));
+        } catch (error) {
+          throw new Error(`Copying the ${example} example failed partway (${(error as Error).message}); remove ${posix(relative(repoRoot, workspaceDir))}/ and re-run.`, { cause: error });
+        }
         out.push(`Copied the ${example} example into ${posix(relative(repoRoot, workspaceDir))}`);
       }
     }
