@@ -113,8 +113,16 @@ A commit on the Workspace's default branch that changed the Model; the points in
 _Avoid_: Version, snapshot, release
 
 **Revision index**:
-The list of a Workspace's Revisions, newest first, each with its commit, tags and Change counts, that a published site and a checkout's cache keep beside the past Workspace Bundles.
+The list of a Workspace's Revisions, newest first, each with its commit, tags and Change counts, that a **Published Site** and a checkout's cache keep beside the past Workspace Bundles.
 _Avoid_: History file, manifest
+
+**Published Site**:
+The viewer and a Workspace's **Workspace Bundles** and **Revision index**, built to be served together at one URL; whoever can reach it can read the whole Model.
+_Avoid_: Deployment (a Model term), docs site, static export
+
+**Hosted MCP Endpoint**:
+The read-only MCP server that answers at `/mcp` beside a **Published Site**, from that site's **Workspace Bundles**; anyone who can reach the site can reach it, and no one else.
+_Avoid_: Remote MCP, cloud MCP, MCP server (unqualified)
 
 **Change**:
 One item of the Model added, removed or changed between two Revisions.
