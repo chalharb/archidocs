@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { unionBundle } from "../../src/core/compare.ts";
 import { diff, type Change } from "../../src/core/diff.ts";
-import { compareView, ownViewId, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
+import { compareView, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { AdrReader } from "./AdrReader.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen } from "./DynamicScreen.tsx";
@@ -11,9 +11,10 @@ import { RelationshipPanel } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
+import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
-import { HOME, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type Place } from "./place.ts";
+import { HOME, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens } from "./place.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, ChangesList, Unavailable, useTimes } from "./History.tsx";
@@ -123,10 +124,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
     const resolved = resolveView(plain.bundle, place.view);
     return resolved?.kind === "dynamic" ? resolved : undefined;
   }, [plain, place.view]);
-  /** The direction on screen: the one the viewer turned it to, else the View's own. */
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
-  /** The boxes that show a − to close them: those opened, every open System on the C2 Landscape, and every open box of a Saved View. */
   const closable = useMemo(() => {
     const systems = (view?.nodes ?? []).filter((n) => !n.collapsed && closesIntoClosed(workspace, place.view, n.id) && workspace.children(n.id).length > 0).map((n) => n.id);
     return [...new Set([...place.open, ...systems])];
@@ -135,7 +134,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   // Keyed by what its Layout was made for, not the place now, so a Layout still in flight never takes the new place's key.
   const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}`;
   const [settled, setSettled] = useState<LaidOut>();
-  // Ready once the Layout of exactly this screen is drawn and still; tests and screenshots wait for it.
   const ready = !loading && laidOut !== undefined && settled === laidOut && laidOut.view === view && laidOut.layout.direction === direction;
   const title = workspace.title(place.view);
   const lensKey = place.lens ? JSON.stringify(place.lens) : "";
@@ -143,7 +141,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   // eslint-disable-next-line react-hooks/exhaustive-deps -- openKey and lensKey stand for place.open, place.closed and place.lens.
   const lensed = useMemo(() => (place.lens ? structuralView(workspace.bundle, place.view, { ...boxes, lens: place.lens }) : undefined), [workspace, place.view, openKey, lensKey]);
   const [finding, setFinding] = useState(false);
-  /** The start of a Connect to… waiting for its end node. */
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
 
   useEffect(() => {
@@ -155,10 +152,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
 
   /** Turns a Lens on, off or to another; a path Lens picks the nodes on its paths. */
   const setLens = useCallback(
-    (lens: Lens | null) => {
-      const picks = lens && "path" in lens ? (structuralView(workspace.bundle, place.view, { expand: place.open, collapse: place.closed, lens })?.nodes.filter((n) => n.mark?.hit).map((n) => n.id) ?? []) : place.picks;
-      go({ ...place, lens, picks });
-    },
+    (lens: Lens | null) => go(lensTo(workspace, place, lens)),
     [place, workspace],
   );
 
@@ -173,7 +167,10 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
 
   const select = useCallback(
     (id: string | null) => {
-      if (connectFrom !== null && id !== null) return connect(id);
+      if (connectFrom !== null && id !== null) {
+        connect(id);
+        return;
+      }
       go({ ...place, selected: id, edge: null }, { replace: true });
     },
     [place, connectFrom, connect],
@@ -188,7 +185,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
     [place, connectFrom],
   );
 
-  const pick = useCallback((id: string) => go({ ...place, picks: place.picks.includes(id) ? place.picks.filter((p) => p !== id) : [...place.picks, id] }, { replace: true }), [place]);
+  const pick = useCallback((id: string) => go(togglePick(place, id), { replace: true }), [place]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -208,58 +205,36 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
   /** Opens an ADR in the reader, or closes it with null; like selection, it replaces the history entry. */
   const openAdr = useCallback((adr: string | null) => go({ ...place, adr }, { replace: true }), [place]);
 
-  /** Closes boxes and everything opened inside them; a box the View itself opens (a System on the C2 Landscape, or one a Saved View expands) closes into `closed`. */
-  const collapse = useCallback(
-    (ids: string[]) => {
-      const closing = (other: string) => ids.some((id) => other === id || workspace.ancestors(other).includes(id));
-      const selectedHidden = place.selected !== null && workspace.ancestors(place.selected).some((a) => ids.includes(a));
-      const open = place.open.filter((o) => !closing(o));
-      // A Saved View's box is the View's own to open only if it is still drawn open once the viewer's `open` no longer opens it.
-      const stillOpen = workspace.bundle.views.some((v) => v.id === place.view) ? new Set(structuralView(workspace.bundle, place.view, { expand: open, collapse: place.closed, lens: "none" })?.nodes.filter((n) => !n.collapsed).map((n) => n.id)) : undefined;
-      const systems = ids.filter((id) => (landscapeSystem(workspace, place.view, id) || stillOpen?.has(id)) && !place.closed.includes(id));
-      go({ ...place, open, closed: [...place.closed, ...systems], selected: selectedHidden ? null : place.selected });
-    },
-    [place, workspace],
-  );
+  const collapse = useCallback((ids: string[]) => go(collapseBoxes(workspace, place, ids)), [place, workspace]);
 
   /** Opens a box, or closes it with everything opened inside it; a box in `closed` opens by leaving it. */
   const toggle = useCallback(
     (id: string, open: boolean) => {
-      if (open) return go(landscapeSystem(workspace, place.view, id) || place.closed.includes(id) ? { ...place, closed: place.closed.filter((c) => c !== id) } : { ...place, open: [...place.open, id] });
-      collapse([id]);
+      if (open) go(openBox(workspace, place, id));
+      else collapse([id]);
     },
     [place, workspace, collapse],
   );
 
   const openView = useCallback(
     (node: string) => {
-      // A Deployment or a Target's System box opens the View of the Element it draws.
-      const id = view?.nodes.find((n) => n.id === node)?.element ?? node;
-      // Down one rung at a time: a System on the C1 Landscape opens the C2 Landscape, there selected.
-      if (place.view === "c1" && workspace.byId.get(id)?.kind === "system") return go(viewPlace("c2", id, place.lens, place));
-      const target = ownViewId(workspace.bundle, id);
-      if (target !== undefined && target !== place.view) go(viewPlace(target, null, place.lens, place));
+      const next = viewOf(workspace, place, view, node);
+      if (next) go(next);
     },
     [place, workspace, view],
   );
 
-  /** Focuses an Element, closing any ADR: in the current View when opening its boxes shows it there, else in its own View. */
   const focus = useCallback(
     (id: string) => {
-      const boxes = opening(workspace, place, id);
-      if (boxes) return go({ ...place, ...boxes, selected: id, edge: null, adr: null }, { replace: boxes.open.length === place.open.length && boxes.closed.length === place.closed.length });
-      const element = workspace.byId.get(id);
-      const home = element?.kind === "component" ? ownViewId(workspace.bundle, element.parent!) : element?.kind === "person" ? "c1" : ownViewId(workspace.bundle, id);
-      // An Element outside any System has no View of its own; it sits on the C2 Landscape, which C1 (home) leaves out.
-      go(viewPlace(home ?? "c2", id, place.lens, place));
+      const next = focusOn(workspace, place, id);
+      go(next.place, { replace: next.replace });
     },
     [place, workspace],
   );
 
   const setDirection = useCallback((d: Direction) => go({ ...place, direction: d === view?.direction ? null : d }), [place, view]);
 
-  /** Opens a View from the rail: a Saved View with its own Lens, any other keeping the current Lens. */
-  const pickView = useCallback((v: string) => go(viewPlace(v, null, structuralView(workspace.bundle, v, { lens: "own" })?.lens ?? place.lens, place)), [workspace, place]);
+  const pickView = useCallback((v: string) => go(viewFromRail(workspace, place, v)), [workspace, place]);
 
   const [saving, setSaving] = useState(false);
   const [exportFailure, runExport] = useExport(place.view);
@@ -273,18 +248,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
     [workspace, lensed, view, place.picks, place.view, direction, runExport],
   );
 
-  /** Opens a Generated View from a Step: the boxes that show both ends of its Relationship open, its consumer (or what shows it) selected. */
-  const openStepView = useCallback(
-    (target: string, step: ResolvedStep) => {
-      const ends = [step.relationship.from, step.relationship.to];
-      let boxes: Pick<Place, "open" | "closed"> = { open: [], closed: [] };
-      for (const id of ends) boxes = opening(workspace, { ...viewPlace(target), ...boxes }, id) ?? boxes;
-      const shown = new Set(structuralView(workspace.bundle, target, { expand: boxes.open, collapse: boxes.closed, lens: "none" })?.nodes.map((n) => n.id) ?? []);
-      const selected = [ends[0]!, ...workspace.ancestors(ends[0]!).reverse()].find((id) => shown.has(id)) ?? null;
-      go({ ...viewPlace(target, null, null, place), ...boxes, selected });
-    },
-    [workspace, place],
-  );
+  const openStepView = useCallback((target: string, step: ResolvedStep) => go(stepViewPlace(workspace, place, target, step)), [workspace, place]);
 
   const rail = (
     <Rail
@@ -312,11 +276,16 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
     return (
       <div className="arc-app">
         {rail}
-        {finding && <Find workspace={workspace} onClose={() => setFinding(false)} onPick={(id) => {
+        {finding && (
+          <Find
+            workspace={workspace}
+            onClose={() => setFinding(false)}
+            onPick={(id) => {
               setFinding(false);
               focus(id);
             }}
-          />}
+          />
+        )}
         <main className={at || place.vs ? "arc-main arc-main-dynamic arc-has-notes" : "arc-main arc-main-dynamic"}>
           {(at || place.vs) && (
             <div>
@@ -334,7 +303,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
       </div>
     );
   }
-
 
   if (!view) {
     return (
@@ -390,98 +358,73 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
           </p>
         )}
         <div className="arc-stage">
-        {comparison && <ChangesList changes={comparison.changes} label={comparison.label} onElement={focus} onView={(v) => go(viewPlace(v, null, place.lens, place))} />}
-        <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
-          {error && <p className="arc-error">Layout failed: {error}</p>}
-          {laidOut && (
-            <Canvas
-              workspace={workspace}
-              laidOut={laidOut}
-              selected={place.selected}
-              selectedEdge={edge ? place.edge : null}
-              open={closable}
-              fitKey={fitKey!}
-              lensed={lensed}
-              picks={place.picks}
-              ring={place.lens !== null && "team" in place.lens}
-              onSelect={select}
-              onSelectEdge={selectEdge}
-              onPick={pick}
-              onToggle={toggle}
-              onOpenView={openView}
-              onSettled={setSettled}
-            />
-          )}
-          {panelFor !== undefined && (
-            <ElementPanel
-              workspace={workspace}
-              id={panelFor}
-              timeline={timeline}
-              comparison={comparison}
-              onLens={setLens}
-              onConnect={setConnectFrom}
-              onFocus={focus}
-              onOpenView={openView}
-              onOpenAdr={openAdr}
-              onTime={(time) => go({ ...place, ...time })}
-              onDeployed={(target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes })}
-              onClose={() => select(null)}
-            />
-          )}
-          {edge && panelFor === undefined && (
-            <RelationshipPanel
-              key={`${edge.from}>${edge.to}`}
-              workspace={workspace}
-              edge={edge}
-              fromName={nodeName(edge.from)}
-              toName={nodeName(edge.to)}
-              onSelectNode={select}
-              onFocus={focus}
-              onClose={() => go({ ...place, edge: null }, { replace: true })}
-            />
-          )}
-          {place.adr !== null && (
-            <AdrReader
-              workspace={workspace}
-              id={place.adr}
-              beside={panelFor !== undefined || edge !== undefined}
-              onClose={() => openAdr(null)}
-              onOpenAdr={openAdr}
-              onFocus={focus}
-              onOpenView={(v) => go(viewPlace(v, null, place.lens, place))}
-            />
-          )}
-        </div>
+          {comparison && <ChangesList changes={comparison.changes} label={comparison.label} onElement={focus} onView={(v) => go(viewPlace(v, null, place.lens, place))} />}
+          <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
+            {error && <p className="arc-error">Layout failed: {error}</p>}
+            {laidOut && (
+              <Canvas
+                workspace={workspace}
+                laidOut={laidOut}
+                selected={place.selected}
+                selectedEdge={edge ? place.edge : null}
+                open={closable}
+                fitKey={fitKey!}
+                lensed={lensed}
+                picks={place.picks}
+                ring={place.lens !== null && "team" in place.lens}
+                onSelect={select}
+                onSelectEdge={selectEdge}
+                onPick={pick}
+                onToggle={toggle}
+                onOpenView={openView}
+                onSettled={setSettled}
+              />
+            )}
+            {panelFor !== undefined && (
+              <ElementPanel
+                workspace={workspace}
+                id={panelFor}
+                timeline={timeline}
+                comparison={comparison}
+                onLens={setLens}
+                onConnect={setConnectFrom}
+                onFocus={focus}
+                onOpenView={openView}
+                onOpenAdr={openAdr}
+                onTime={(time) => go({ ...place, ...time })}
+                onDeployed={(target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes })}
+                onClose={() => select(null)}
+              />
+            )}
+            {edge && panelFor === undefined && (
+              <RelationshipPanel
+                key={`${edge.from}>${edge.to}`}
+                workspace={workspace}
+                edge={edge}
+                fromName={nodeName(edge.from)}
+                toName={nodeName(edge.to)}
+                onSelectNode={select}
+                onFocus={focus}
+                onClose={() => go({ ...place, edge: null }, { replace: true })}
+              />
+            )}
+            {place.adr !== null && (
+              <AdrReader
+                workspace={workspace}
+                id={place.adr}
+                beside={panelFor !== undefined || edge !== undefined}
+                onClose={() => openAdr(null)}
+                onOpenAdr={openAdr}
+                onFocus={focus}
+                onOpenView={(v) => go(viewPlace(v, null, place.lens, place))}
+              />
+            )}
+          </div>
         </div>
       </main>
     </div>
   );
 }
-
-/**
- * The open and closed boxes that show `id` in the current View: those already
- * open plus each ancestor the View shows collapsed on the way down (on the C2
- * Landscape a closed System opens by leaving `closed`); undefined when the
- * View can't show it.
- */
-function opening(workspace: Workspace, place: Place, id: string): Pick<Place, "open" | "closed"> | undefined {
-  const open = [...place.open];
-  let closed = [...place.closed];
-  for (const a of [...workspace.ancestors(id), id]) {
-    const nodes = structuralView(workspace.bundle, place.view, { expand: open, collapse: closed, lens: "none" })?.nodes ?? [];
-    if (nodes.some((n) => n.id === id)) return { open, closed };
-    if (a === id || !nodes.some((n) => n.id === a)) continue;
-    if (closed.includes(a)) closed = closed.filter((c) => c !== a);
-    else if (!open.includes(a)) open.push(a);
-  }
-  return undefined;
-}
-
-/** Whether a box is a System on the C2 Landscape, which opens it unless it is in `closed`. */
-const landscapeSystem = (workspace: Workspace, view: string, id: string) => view === "c2" && workspace.byId.get(id)?.kind === "system";
-
-/** Whether a box the View draws open closes through `closed`: a System on the C2 Landscape, or any box of a Saved View. */
-const closesIntoClosed = (workspace: Workspace, view: string, id: string) => landscapeSystem(workspace, view, id) || workspace.bundle.views.some((v) => v.id === view);
 
 function Message({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
@@ -492,16 +435,10 @@ function Message({ title, children }: { title: string; children?: React.ReactNod
   );
 }
 
-/** How long a closed Element panel waits before it opens, so it never lands under the second click of a double-click. */
 const PANEL_OPEN_DELAY = 250;
 
-/**
- * The Element to show in the panel. A closed panel opens a moment after a selection, because the drawing
- * now runs under where it opens: shown at once, it would catch a double-click's second click meant for the box.
- * An open panel follows a new selection immediately, and closes immediately; a selection in the URL shows at once.
- */
+/** The Element to show in the panel: a closed panel opens a moment after a selection, so it never catches a double-click's second click; an open panel follows and closes at once. */
 function useOpensAfterDoubleClick(id: string | undefined): string | undefined {
-  // `ready` is the Element whose panel may show; `previous` is the last selection, to tell a first selection from a change.
   const [ready, setReady] = useState(id);
   const [previous, setPrevious] = useState(id);
   if (id !== previous) {

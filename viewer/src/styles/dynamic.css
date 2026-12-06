@@ -1,0 +1,443 @@
+/* Dynamic View screen: walkthrough | chart | Step detail */
+.arc-main-dynamic {
+  grid-template-rows: 1fr;
+  min-height: 0;
+}
+
+.arc-main-dynamic.arc-has-notes {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.arc-dynamic {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr) 300px;
+  height: 100%;
+  min-height: 0;
+}
+
+.arc-dyn-left,
+.arc-dyn-detail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel);
+}
+
+.arc-dyn-left {
+  border-right: 1px solid var(--line);
+}
+
+.arc-dyn-detail {
+  border-left: 1px solid var(--line);
+  overflow: auto;
+}
+
+.arc-dyn-detail h2 {
+  margin: 2px 0 6px;
+  font-size: 17px;
+}
+
+.arc-dyn-main {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-width: 0;
+  min-height: 0;
+}
+
+.arc-dyn-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.arc-dyn-title h1 {
+  margin: 0;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arc-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.arc-transport {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.arc-transport-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.arc-transport-buttons button {
+  min-width: 36px;
+  height: 32px;
+  border: 1px solid var(--line);
+    background: var(--panel);
+  font-size: 12px;
+}
+
+.arc-transport-buttons .arc-play {
+  min-width: 52px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.arc-transport-count {
+  margin: 8px 0 6px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.arc-progress {
+  position: relative;
+  display: flex;
+  height: 14px;
+    background: var(--canvas);
+  overflow: hidden;
+}
+
+.arc-progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--tint);
+  transition: width 0.2s var(--ease);
+  pointer-events: none;
+}
+
+.arc-tick {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-right: 1px solid var(--panel);
+  background: none;
+}
+
+.arc-tick:hover,
+.arc-tick[aria-current="step"] {
+  background: var(--accent);
+}
+
+.arc-outline {
+  flex: 1;
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  overflow: auto;
+}
+
+.arc-outline button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 6px 14px;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.arc-outline button:hover {
+  background: var(--canvas);
+}
+
+.arc-outline button[aria-current="step"] {
+  background: var(--herebg);
+  font-weight: 700;
+  border-left-color: var(--accent);
+}
+
+.arc-outline-n {
+  flex: none;
+  width: 22px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.arc-outline-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.arc-outline-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arc-outline-ends {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* An arrow-style glyph: a short line with the Step's head and dash. */
+.arc-glyph {
+  display: inline-block;
+  position: relative;
+  width: 22px;
+  height: 0;
+  margin: 0 3px;
+  vertical-align: middle;
+  border-top: 1.5px solid var(--edge);
+}
+
+.arc-glyph.arc-step-return {
+  border-top-style: dashed;
+}
+
+.arc-glyph::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  top: -5.5px;
+  border-left: 7px solid var(--edge);
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+}
+
+.arc-glyph.arc-step-async::after,
+.arc-glyph.arc-step-return::after {
+  width: 7px;
+  height: 7px;
+  top: -4.5px;
+  border: 0;
+  border-top: 1.5px solid var(--edge);
+  border-right: 1.5px solid var(--edge);
+  transform: rotate(45deg);
+}
+
+.arc-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.arc-legend-bar {
+  display: inline-block;
+  width: 10px;
+  height: 18px;
+  margin: 0 9px;
+  border: 1px solid var(--faint);
+  background: var(--canvas);
+}
+
+.arc-note {
+  padding: 8px 12px;
+  border: 1.5px dashed var(--line);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.arc-view-links li {
+  padding: 2px 0;
+}
+
+/* Sequence chart */
+.arc-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.arc-head {
+  fill: var(--ink);
+}
+
+.arc-head-open {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.arc-seq .react-flow__node {
+  pointer-events: none;
+  cursor: default;
+}
+
+.arc-lifeline svg {
+  overflow: visible;
+}
+
+.arc-lifeline-line {
+  stroke: var(--faint);
+  stroke-dasharray: 3 4;
+}
+
+.arc-activation {
+  fill: var(--tint);
+  stroke: var(--faint);
+}
+
+.arc-seq-headers {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.arc-seq-header {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 14px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1.5px solid var(--ink);
+    font-size: 13px;
+  font-weight: 600;
+}
+
+.arc-seq-header.arc-external {
+  border-style: dashed;
+  background: var(--ground);
+}
+
+.arc-seq-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arc-seq-header .arc-team {
+  position: static;
+  font-weight: 500;
+}
+
+.arc-seq-tools {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 6;
+}
+
+.arc-step {
+  cursor: pointer;
+  transition: opacity 0.2s var(--ease);
+}
+
+.arc-step-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+}
+
+.arc-step-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.arc-step-line.arc-step-return {
+  stroke-dasharray: 6 4;
+}
+
+.arc-step-badge {
+  fill: var(--ink);
+}
+
+.arc-step-number {
+  fill: var(--paper);
+  font-size: 10px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.arc-step-label {
+  fill: var(--ink);
+  font-size: 12px;
+}
+
+.arc-step-sub {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.arc-step-selected .arc-step-line {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.arc-step-selected .arc-step-badge {
+  fill: var(--accent);
+}
+
+.arc-step-selected .arc-step-label {
+  font-weight: 600;
+}
+
+/* Steps still to come step back, but stay readable. */
+.arc-step-later .arc-step-line {
+  stroke: var(--edge-faint);
+}
+
+.arc-step-later .arc-step-badge {
+  fill: var(--edge-faint);
+}
+
+.arc-step-later .arc-step-label,
+.arc-step-later .arc-step-sub {
+  fill: var(--faint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-step,
+  .arc-progress-fill {
+    transition: none;
+  }
+}
+
+/* Numbered-Step graph */
+.arc-graph-node {
+  cursor: default;
+}
+
+.arc-graph-steps {
+  position: absolute;
+  display: flex;
+  gap: 3px;
+  pointer-events: all;
+}
+
+.arc-graph-step {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1.5px solid var(--panel);
+    background: var(--ink);
+  color: var(--on-accent);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.arc-graph-step.arc-step-return {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1.5px dashed var(--ink);
+}
+
+.arc-graph-step[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+}
+

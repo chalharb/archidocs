@@ -1,0 +1,79 @@
+/* Save as View */
+.arc-dialog {
+  position: fixed;
+  top: 48px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 32px));
+  max-height: calc(100vh - 96px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1.5px solid var(--ink);
+    z-index: 30;
+}
+
+.arc-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr;
+  gap: 8px;
+  padding: 0 16px 8px;
+}
+
+.arc-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.arc-form input,
+.arc-form select {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+    font: inherit;
+  color: inherit;
+  background: var(--panel);
+}
+
+.arc-snippet {
+  padding: 8px 16px 12px;
+}
+
+.arc-snippet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.arc-snippet pre {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 240px;
+  overflow: auto;
+  background: var(--tint);
+    font-size: 12px;
+}
+
+.arc-menu button {
+  display: block;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+    background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.arc-menu button:hover,
+.arc-menu button:focus-visible {
+  background: var(--tint);
+}
+

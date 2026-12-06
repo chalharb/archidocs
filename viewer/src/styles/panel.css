@@ -1,0 +1,365 @@
+/* Find */
+.arc-find-input {
+  margin: 12px 16px 8px;
+  padding: 8px 12px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  font: inherit;
+}
+
+.arc-find-input::placeholder {
+  color: var(--faint);
+}
+
+.arc-results,
+.arc-team-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 8px 16px;
+  overflow: auto;
+}
+
+.arc-results li[role="option"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 8px;
+  border-bottom: 1px solid var(--rule);
+  cursor: pointer;
+}
+
+.arc-results li[role="option"]:hover,
+.arc-results[data-keyed] li[role="option"][aria-selected="true"] {
+  background: var(--tint);
+}
+
+.arc-results .arc-row-team {
+  justify-self: end;
+}
+
+.arc-result-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.arc-results code {
+  grid-column: 1;
+  font-size: 11px;
+}
+
+.arc-result-url {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  word-break: break-all;
+}
+
+.arc-team-list .arc-row-label {
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+}
+
+.arc-team-list .arc-row-label:hover {
+  background: var(--tint);
+}
+
+.arc-muted,
+.arc-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Element panel */
+.arc-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--paper);
+  border-left: 1.5px solid var(--ink);
+  overflow: hidden;
+}
+
+.arc-panel-head {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px 16px 12px 20px;
+}
+
+.arc-panel-title {
+  min-width: 0;
+}
+
+.arc-panel-head h2 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.arc-panel-kind {
+  margin: 0 0 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.arc-panel-id {
+  font: 400 11px var(--mono);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Never squeezed by a long tab body: the body scrolls instead. */
+.arc-tabs {
+  flex-shrink: 0;
+  display: flex;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1.5px solid var(--ink);
+  overflow-x: auto;
+}
+
+.arc-tabs button {
+  flex: 1 0 auto;
+  padding: 10px 8px 9px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.arc-tabs button:hover {
+  color: var(--ink);
+  background: var(--tint);
+}
+
+.arc-tabs button[aria-selected="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.arc-tabs :focus-visible {
+  outline-offset: -4px;
+  outline-color: var(--ink);
+}
+
+.arc-tabs button[aria-selected="true"]:focus-visible {
+  outline-color: var(--here);
+}
+
+.arc-panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 12px 20px 24px;
+  overflow: auto;
+}
+
+.arc-description {
+  margin: 4px 0 12px;
+  max-width: 65ch;
+}
+
+.arc-panel-body h3 {
+  margin: 20px 0 8px;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.arc-panel-body ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.arc-panel-body li {
+  padding: 4px 0;
+}
+
+.arc-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  margin: 8px 0;
+}
+
+.arc-facts dt {
+  color: var(--muted);
+}
+
+.arc-facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The Overview's facts end with a gap before the questions below them. */
+.arc-facts + .arc-actions,
+.arc-panel-body section:has(> .arc-facts) + .arc-actions {
+  margin-top: 16px;
+}
+
+.arc-panel-body .arc-fact-list li {
+  padding: 0 0 4px;
+}
+
+.arc-panel-body .arc-fact-list li:last-child {
+  padding-bottom: 0;
+}
+
+/* An Element's description is Markdown: undo the panel's list and heading styles inside it. */
+.arc-description > :first-child {
+  margin-top: 0;
+}
+
+.arc-description > :last-child {
+  margin-bottom: 0;
+}
+
+.arc-panel-body .arc-description ul,
+.arc-panel-body .arc-description ol {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.arc-panel-body .arc-description ul {
+  list-style: disc;
+}
+
+.arc-panel-body .arc-description li {
+  padding: 2px 0;
+}
+
+.arc-panel-body .arc-description :is(h3, h4, h5, h6) {
+  margin: 14px 0 6px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.arc-owner,
+.arc-action,
+.arc-copy,
+.arc-link {
+  padding: 4px 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.arc-copy:hover,
+.arc-link:hover,
+.arc-action:hover {
+  background: var(--tint);
+}
+
+/* The owning Team as a sign: its tile, then its name. Clicking it turns on the Team Lens. */
+.arc-owner {
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0;
+}
+
+.arc-owner .arc-owner-code {
+  padding-top: 3px;
+  padding-bottom: 2px;
+}
+
+.arc-owner-name {
+  padding: 3px 10px 2px 8px;
+}
+
+.arc-owner:hover .arc-owner-name {
+  background: var(--tint);
+}
+
+.arc-action {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 700;
+}
+
+.arc-deployed .arc-action {
+  display: inline-flex;
+  width: auto;
+  margin: 0;
+}
+
+.arc-link {
+  border-color: var(--line);
+}
+
+.arc-env li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.arc-target {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.arc-url {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  min-width: 0;
+}
+
+.arc-url a {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.arc-endpoint {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 6px;
+  background: var(--tint);
+}
+
+.arc-distance-inline {
+  display: inline-block;
+  min-width: 20px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1.5px solid var(--ink);
+}
+

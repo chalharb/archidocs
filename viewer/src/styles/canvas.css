@@ -1,0 +1,515 @@
+/* Canvas */
+.arc-canvas {
+  position: relative;
+  min-height: 0;
+}
+
+.arc-flow {
+  background: var(--ground);
+  --xy-background-color: var(--ground);
+  --xy-controls-button-background-color: var(--paper);
+  --xy-controls-button-background-color-hover: var(--tint);
+  --xy-controls-button-color: var(--ink);
+  --xy-controls-button-color-hover: var(--ink);
+  --xy-controls-button-border-color: var(--line);
+  --xy-controls-box-shadow: none;
+  --xy-minimap-background-color: var(--paper);
+  --xy-minimap-mask-background-color: rgba(16, 21, 28, 0.08);
+  --xy-minimap-node-background-color: var(--line);
+}
+
+/* Nodes: [+] kind Name TEAM on one row, the sub-label under it, the Team colour as the box's own left edge. */
+.arc-box {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 8px 12px 8px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--nodeline);
+  border-left: 6px solid var(--team, var(--nodeline));
+  /* Visible, so impact badges can sit on the top edge; the name clips itself. */
+  overflow: visible;
+  cursor: pointer;
+  transition: opacity 0.2s var(--ease);
+}
+
+.arc-box-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.arc-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arc-kind-glyph {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+.arc-sublabel {
+  margin-top: 0;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arc-toggle {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  line-height: 0;
+}
+
+.arc-toggle .arc-icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.25;
+}
+
+.arc-toggle:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.arc-box.arc-person {
+  border-radius: 36px;
+  padding-left: 18px;
+  padding-right: 16px;
+}
+
+/* A collapsed System reads as a group: tinted, with a heavier frame. */
+.arc-box.arc-system:not(.arc-container) {
+  background: var(--tint);
+  border-width: 2px;
+  border-left-width: 6px;
+}
+
+/* A Service's type changes its shape: a datastore's rounded base, a broker's striped band. */
+.arc-box.arc-t-datastore {
+  border-radius: 0 0 12px 12px;
+}
+
+.arc-box.arc-t-broker {
+  background-image: repeating-linear-gradient(90deg, transparent 0 8px, var(--rule) 8px 12px);
+}
+
+.arc-box.arc-external {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+/* An open box: a solid frame around what it holds, its head row at the top; only an External one is dashed. */
+.arc-box.arc-container {
+  justify-content: flex-start;
+  padding-top: 10px;
+  background: var(--container);
+  border-color: var(--line);
+  border-width: 1.5px;
+  border-left-width: 6px;
+}
+
+.arc-box.arc-container.arc-external {
+  border-color: var(--nodeline);
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.arc-container .arc-box-head {
+  font-size: 13px;
+}
+
+/* The name keeps its room; the sub-label takes what is left and truncates first. */
+.arc-container .arc-name {
+  flex: 0 1 auto;
+}
+
+.arc-csub {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0 0 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: right;
+}
+
+/* A Deployment Target is a solid, quiet frame on its Target Depth ground, one step off its parent's, so nesting reads at a glance. */
+.arc-box.arc-target.arc-container {
+  border: 1.5px solid var(--line);
+}
+
+.arc-box.arc-target.arc-container.arc-target-step-1 {
+  background: var(--target-1);
+}
+
+.arc-box.arc-target.arc-container.arc-target-step-2 {
+  background: var(--target-2);
+}
+
+.arc-box.arc-target.arc-container.arc-target-step-3 {
+  background: var(--target-3);
+}
+
+/* A scaled Deployment: two framed copies of its box behind it, down and to the right, as the SVG export draws them. */
+.arc-stack {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.arc-stack::before,
+.arc-stack::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  background: var(--paper);
+  border: 1.5px solid var(--nodeline);
+}
+
+.arc-stack::before {
+  transform: translate(10px, 10px);
+}
+
+.arc-stack::after {
+  transform: translate(5px, 5px);
+}
+
+.arc-stack-faint::before,
+.arc-stack-faint::after {
+  background: var(--ground);
+  border-color: var(--line);
+}
+
+/* A scaled Deployment's count, `×3` or `2–10`, beside the Team code. */
+.arc-instances {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid currentColor;
+  background: var(--paper);
+  font: 700 10px/14px var(--sans);
+  white-space: nowrap;
+}
+
+/* Selected: an ink frame inside the yellow you-are-here ring. */
+.arc-box.arc-selected {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 6px var(--here);
+}
+
+.arc-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The map key and the overview map. */
+.react-flow__panel.arc-key-panel {
+  margin: 16px;
+}
+
+.arc-key {
+  width: 264px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+}
+
+.arc-key summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px 5px;
+  background: var(--plate);
+  color: var(--on-plate);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  list-style: none;
+}
+
+.arc-key summary::-webkit-details-marker {
+  display: none;
+}
+
+.arc-key summary::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 10l5-5 5 5' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.arc-key:not([open]) summary::after {
+  transform: rotate(180deg);
+}
+
+.arc-key summary:focus-visible {
+  outline-color: var(--here);
+  outline-offset: -4px;
+}
+
+.arc-key ul {
+  margin: 0;
+  padding: 8px 12px 4px;
+  list-style: none;
+}
+
+/* The icons the View draws, two to a row, each beside the kind it names; a rule parts them from the marks below. */
+.arc-key ul.arc-key-icons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.arc-key-icons .arc-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.arc-key li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.arc-key-swatch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 16px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+}
+
+.arc-key-team {
+  width: auto;
+  border: 0;
+  padding: 1px 5px 0 4px;
+  border-left: 4px solid #c0392b;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  font: 800 11px/14px var(--sans);
+  letter-spacing: 0.06em;
+}
+
+.arc-key-external {
+  border-style: dashed;
+}
+
+.arc-key-broker {
+  background-image: repeating-linear-gradient(90deg, transparent 0 4px, var(--line) 4px 7px);
+}
+
+/* Three small frames, back to front, as a scaled Deployment stacks. */
+.arc-key-stacked {
+  width: 22px;
+  height: 12px;
+  margin: 0 6px 4px 0;
+  box-shadow:
+    3px 3px 0 -1.5px var(--paper),
+    3px 3px 0 0 var(--ink),
+    6px 6px 0 -1.5px var(--paper),
+    6px 6px 0 0 var(--ink);
+}
+
+.arc-key-origin {
+  background: var(--herebg);
+  box-shadow: 0 0 0 2.5px var(--here);
+}
+
+.arc-key-up {
+  border-color: var(--up);
+  background: var(--up);
+}
+
+.arc-key-down {
+  border-color: var(--down);
+  background: var(--down);
+  margin-left: 8px;
+}
+
+.arc-key-holds span {
+  width: 8px;
+  height: 8px;
+  background: var(--ink);
+}
+
+.arc-key-gestures {
+  margin: 0;
+  padding: 4px 12px 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.react-flow__panel.arc-minimap {
+  border: 1.5px solid var(--ink);
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.arc-handle.react-flow__handle {
+  opacity: 0;
+  pointer-events: none;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+}
+
+.arc-edge {
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  transition:
+    opacity 150ms var(--ease),
+    stroke 150ms var(--ease);
+}
+
+/* An edge's hover target: a wide, unseen stroke over the line. */
+.arc-edge-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+}
+
+/* Clicking an edge opens its Relationships. */
+.arc-flow .arc-edge-hit {
+  cursor: pointer;
+}
+
+.arc-edge.arc-edge-picked {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+
+.arc-flow .react-flow__edge:has(.arc-edge-picked) .react-flow__arrowhead polyline {
+  stroke: var(--ink);
+  fill: var(--ink);
+}
+
+.arc-edge.arc-faded {
+  stroke: var(--edge-faint);
+}
+
+.arc-flow .react-flow__edge:has(.arc-faded) .react-flow__arrowhead polyline {
+  stroke: var(--edge-faint);
+  fill: var(--edge-faint);
+}
+
+.arc-flow .react-flow__edge-path,
+.arc-flow .react-flow__edge {
+  pointer-events: none;
+}
+
+.arc-flow .react-flow__arrowhead polyline {
+  stroke: var(--edge);
+  fill: var(--edge);
+}
+
+/* Below 45% zoom, sub-labels and Team codes hide. */
+.arc-zoomed-out .arc-sublabel,
+.arc-zoomed-out .arc-team {
+  display: none;
+}
+
+/* Animated transitions: on up to 100 nodes, and never with reduced motion. */
+.arc-animate .react-flow__node {
+  transition:
+    transform 300ms var(--ease),
+    width 300ms var(--ease),
+    height 300ms var(--ease);
+}
+
+.arc-animate .arc-edge {
+  transition:
+    d 300ms var(--ease),
+    opacity 150ms var(--ease),
+    stroke 150ms var(--ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-animate .react-flow__node,
+  .arc-animate .arc-edge,
+  .arc-edge,
+  .arc-disclosure::before {
+    transition: none;
+  }
+}
+
+.arc-flow .react-flow__controls {
+  border: 1.5px solid var(--ink);
+  box-shadow: none;
+}
+
+.arc-flow .react-flow__controls-button {
+  width: 36px;
+  height: 36px;
+  border-bottom: 1px solid var(--line);
+}
+
+.arc-flow .react-flow__controls-button svg {
+  fill: var(--ink);
+}
+
+.arc-error,
+.arc-message {
+  max-width: 560px;
+  margin: 15vh auto 0;
+  padding: 24px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  color: var(--muted);
+}
+
+.arc-message h1 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.arc-crash {
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 11px/1.5 var(--mono);
+  background: var(--ground);
+  border: 1.5px solid var(--line);
+  padding: 12px;
+}
+
