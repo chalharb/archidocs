@@ -210,8 +210,7 @@ async function onCopy(before: Call, then: Call, what: string): Promise<Record<st
   }
 }
 
-/** The file that registers each tool outside `writes.ts`, for the page's edit link. */
-const TOOL_SOURCE: Record<string, string> = Object.fromEntries([
+const REGISTERING_FILE: Record<string, string> = Object.fromEntries([
   ...["get_workspace_info", "get_element", "search_elements", "get_deployments", "list_teams", "list_environments", "list_gaps", "list_owned"].map((n) => [n, "model-tools"]),
   ...["list_views", "get_view"].map((n) => [n, "view-tools"]),
   ...["find_paths", "get_impact", "check"].map((n) => [n, "analysis-tools"]),
@@ -297,7 +296,7 @@ function toolPage({ tool, example }: CapturedTool, order: number): GeneratedPage
     title: tool.name,
     order: 10 + order,
     description: tool.title ?? tool.name,
-    source: `src/mcp/${TOOL_SOURCE[tool.name] ?? "writes"}.ts`,
+    source: `src/mcp/${REGISTERING_FILE[tool.name] ?? "writes"}.ts`,
     body: blocks(
       `**${titleOf(tool, " · ")}** · ${write ? "write tool" : "read tool"}`,
       tool.description && text(tool.description),
