@@ -1,6 +1,6 @@
 import type { Bundle } from "../schema/bundle.ts";
 import { migrateBundle, migrations, type Migration } from "./migrate.ts";
-import { INDEX_PATH, INDEX_VERSION, LATEST_BUNDLE_PATH, pastBundlePath, type PreviewMark, type RevisionEntry, type RevisionIndex } from "./index.ts";
+import { INDEX_PATH, INDEX_VERSION, isPastBundleFile, LATEST_BUNDLE_PATH, pastBundleFile, pastBundlePath, type PreviewMark, type RevisionEntry, type RevisionIndex } from "./index.ts";
 
 /**
  * A Bundle read from a site, latest or past: migrated to this Archidocs's
@@ -11,11 +11,13 @@ export function readBundle(raw: unknown, chain: Readonly<Record<number, Migratio
   return migrateBundle(raw, chain);
 }
 
-/** A Revision index this version can read: {@link INDEX_VERSION} and an array of Revisions. Undefined otherwise. */
+/** A Revision index this version can read: {@link INDEX_VERSION} and an array of Revisions, each named by a full sha. Undefined otherwise. */
 export function readIndex(raw: unknown): RevisionIndex | undefined {
   if (raw === null || typeof raw !== "object") return undefined;
   const { schemaVersion, revisions, preview } = raw as { schemaVersion?: unknown; revisions?: unknown; preview?: Partial<PreviewMark> };
   if (schemaVersion !== INDEX_VERSION || !Array.isArray(revisions)) return undefined;
+  // The sha becomes a path below bundles/, so anything but a full sha could read elsewhere on the site.
+  if (!revisions.every((r) => typeof r?.sha === "string" && isPastBundleFile(pastBundleFile(r.sha)))) return undefined;
   return {
     schemaVersion,
     revisions: revisions as RevisionEntry[],
