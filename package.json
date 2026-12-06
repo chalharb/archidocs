@@ -27,7 +27,7 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && pnpm build:viewer",
+    "build": "node scripts/embed-guide.ts && tsc -p tsconfig.build.json && pnpm build:viewer",
     "typecheck": "tsc --noEmit && tsc --noEmit -p viewer && pnpm --dir website check",
     "lint": "eslint .",
     "test": "vitest run",

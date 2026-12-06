@@ -1,7 +1,8 @@
 import type { Issue } from "../core/index.ts";
 import { checkoutAt, type Checkout } from "../workspace/index.ts";
 import type { Bundle } from "../schema/bundle.ts";
-import { openSite, type Site } from "../revisions/index.ts";
+import type { Site } from "../revisions/index.ts";
+import { readerSource } from "./bundle-source.ts";
 import { siteAt } from "./site.ts";
 
 /** The Bundle the server answers from, with the issues Load found building it. */
@@ -62,35 +63,12 @@ export function checkoutSource({ root }: { root: string }): CheckoutSource {
   };
 }
 
-/** How long the site's latest Bundle and index are trusted before the site is asked again. */
-const RECHECK_MS = 60_000;
-
 /**
- * A published Workspace Bundle, read-only. `location` is a URL or a path,
- * naming either the Bundle file or the site (folder) that holds
- * `workspace.bundle.json`. The Bundle and the site's Revision index are
- * re-checked at most every 60 s; over HTTP the re-check is a conditional
- * request when the host gave an ETag or Last-Modified, so an unchanged file
- * costs a 304. A Bundle from an older Archidocs is migrated. A source that
- * can't be read, or doesn't hold a Bundle this version can read, rejects and
- * the tool returns `source_unavailable`; the next call tries again.
+ * A published Workspace Bundle, read-only, as {@link readerSource} reads it.
+ * `location` is a URL or a path, naming either the Bundle file or the site
+ * (folder) that holds `workspace.bundle.json`.
  */
 export function bundleSource({ location }: { location: string }): BundleSource {
   const { reader, bundle } = siteAt(location);
-  const site = openSite(reader, { recheckMs: RECHECK_MS, bundle });
-  let held: Snapshot | undefined;
-  return {
-    kind: "bundle",
-    site,
-    get location() {
-      return site.location;
-    },
-    writesAllowed: false,
-    async snapshot() {
-      const latest = await site.latest();
-      // A Bundle is only ever published from a Workspace with no errors; check's warnings aren't kept in it.
-      if (held?.bundle !== latest) held = { bundle: latest, issues: [] };
-      return held;
-    },
-  };
+  return readerSource(reader, bundle);
 }

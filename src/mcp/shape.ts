@@ -1,6 +1,8 @@
 import type { DeploymentDetail } from "../core/deployments.ts";
 import type { ListedAdr } from "../core/adrs.ts";
-import { countChanges, changeKinds, type Change, type ChangeCounts, type ImpactRing, type resolveScope } from "../core/index.ts";
+import { countChanges, changeKinds, type Change, type ChangeCounts } from "../core/diff.ts";
+import type { resolveScope } from "../core/history-scope.ts";
+import type { ImpactRing } from "../core/impact.ts";
 import type { BundleElement } from "../schema/bundle.ts";
 import { fail, notFound, type ToolOutcome } from "./result.ts";
 

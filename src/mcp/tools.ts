@@ -3,7 +3,7 @@ import { z } from "zod";
 import { reason } from "./errors.ts";
 import { callLine, type Log } from "./announce.ts";
 import { where } from "./format.ts";
-import type { Past } from "./history.ts";
+import type { Past } from "./past.ts";
 import { advertise, fail, toResult, type ToolOutcome } from "./result.ts";
 import { At } from "./schemas.ts";
 import type { CheckoutSource, Snapshot, Source } from "./source.ts";

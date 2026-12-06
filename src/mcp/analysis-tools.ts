@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { findPaths, getImpact } from "../core/index.ts";
+import { getImpact } from "../core/impact.ts";
+import { findPaths } from "../core/paths.ts";
 import { issueMessage, withDocs } from "../core/rules/index.ts";
 import { BundleRelationship } from "../schema/bundle.ts";
 import { count, label, relationshipLabel, issueCounts } from "./format.ts";
