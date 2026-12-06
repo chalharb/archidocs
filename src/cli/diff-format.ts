@@ -28,9 +28,11 @@ const summary = (changes: Change[]) => {
   return `${added} added, ${removed} removed, ${changed} changed`;
 };
 
-/** A field's before and after, or just that it changed for an ADR's body. */
-const fieldLines = (c: Change, value: (v: unknown) => string) =>
-  c.fields.map((f) => (c.kind === "adr" && f === "body" ? "body changed" : `${f}: ${value(c.before![f])} → ${value(c.after![f])}`));
+/** A field's before and after (a side without the field reads "(none)"), or just that it changed for an ADR's body. */
+const fieldLines = (c: Change, value: (v: unknown) => string) => {
+  const show = (item: Change["before"], f: string) => (f in item! ? value(item![f]) : "(none)");
+  return c.fields.map((f) => (c.kind === "adr" && f === "body" ? "body changed" : `${f}: ${show(c.before, f)} → ${show(c.after, f)}`));
+};
 
 const sign = { added: "+", removed: "-", changed: "~" } as const;
 
