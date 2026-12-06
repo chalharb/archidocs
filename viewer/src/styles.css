@@ -1373,7 +1373,8 @@ select.arc-tool option {
   cursor: pointer;
 }
 
-.arc-results li[role="option"]:hover {
+.arc-results li[role="option"]:hover,
+.arc-results li[role="option"][aria-selected="true"] {
   background: var(--tint);
 }
 
