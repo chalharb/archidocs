@@ -6,7 +6,8 @@ name: Sites
 #     beta.big-bank.archidocs.dev and beta.kitchen-sink.archidocs.dev, public but marked noindex.
 #     "Run workflow" on beta (Actions → Sites) does the same, for when a push skipped it: a push
 #     that touches only ignored paths, or the push that created the branch.
-#   - each PR gets a Worker Preview named pr-<number> per site, listed in one PR comment
+#   - each PR gets a Worker Preview named pr-<number> per site, listed in one PR comment, except a PR
+#     that touches only agent, planning and contributor files (the same list as ci.yml's pull_request)
 #   - closing the PR deletes its Previews
 # Production (archidocs.dev, big-bank.archidocs.dev, kitchen-sink.archidocs.dev) deploys from `main`,
 # which holds only released code, in publish.yml, once CI passes and any release it made is published.
@@ -22,7 +23,7 @@ on:
     paths-ignore: [".claude/**", "docs/**", "AGENTS.md"]
   pull_request:
     types: [opened, synchronize, reopened, closed]
-    paths-ignore: [".claude/**", "docs/**", "AGENTS.md"]
+    paths-ignore: [".claude/**", ".agents/**", "docs/**", ".github/ISSUE_TEMPLATE/**", ".github/pull_request_template.md", "AGENTS.md", "CLAUDE.md", "skills-lock.json", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "ACCESSIBILITY.md", "DESIGN.md", "PRODUCT.md"]
 
 permissions:
   contents: read

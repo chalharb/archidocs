@@ -2,9 +2,10 @@ name: CI
 
 # Pushes to main and beta, plus every PR (which covers pushes to its branch).
 # Triggering on all pushes too would run CI twice for each PR push.
-# Changes only to agent and planning folders (specs, tickets, design notes) skip CI:
-# nothing in the build, tests or docs reads them. No status check is required on main,
-# so a PR that touches only these never waits on a check that didn't run.
+# A PR that touches only agent, planning and contributor files (agent folders, docs/, issue and PR
+# templates, and root files such as AGENTS.md, CONTRIBUTING.md and SECURITY.md) skips CI: nothing in the
+# build, tests or docs reads them. No status check is required on main, so such a PR never waits on a
+# check that didn't run. Only the pull_request list is widened; the push list is unchanged (#277).
 # On a push to main or beta, the last job is the release (publish.yml), once every other job has
 # passed; why in docs/adr/0003-release-gated-on-ci.md and docs/adr/0007-release-is-ci-last-job.md.
 # A push CI skips releases nothing.
@@ -13,7 +14,7 @@ on:
     branches: [main, beta]
     paths-ignore: [".claude/**", "docs/**", "AGENTS.md"]
   pull_request:
-    paths-ignore: [".claude/**", "docs/**", "AGENTS.md"]
+    paths-ignore: [".claude/**", ".agents/**", "docs/**", ".github/ISSUE_TEMPLATE/**", ".github/pull_request_template.md", "AGENTS.md", "CLAUDE.md", "skills-lock.json", "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md", "ACCESSIBILITY.md", "DESIGN.md", "PRODUCT.md"]
 
 permissions:
   contents: read
