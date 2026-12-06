@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
-import { DynamicView, Instances, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
+import { DynamicView, Instances, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, Located, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
@@ -352,7 +352,8 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
       const d = e.data;
       const common = {
         id: `${e.project.id}:${e.id}`,
-        parent: e.parent ? `${e.parent.project.id}:${e.parent.id}` : null,
+        // A parent `invalid-nesting` rejects is dropped.
+        parent: e.parent && parentKindOf[e.kind] === e.parent.kind ? `${e.parent.project.id}:${e.parent.id}` : null,
         name: str(d.name) ?? e.id,
         description: str(d.description),
         owner: str(d.owner) ?? e.project.owner ?? "",

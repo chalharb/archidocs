@@ -234,8 +234,11 @@ export const Deployment = z
 /** How far `upstream` or `downstream` reaches: a number of hops, or `all` for the full transitive closure. */
 const Hops = z.union([z.number().int().min(0), z.literal("all")], { error: "must be a number of hops, or `all`" }).describe("A number of hops, or `all`.");
 
+// Path search lists every path, about tenfold more per two hops; Views use up to the Viewer's 4, and 6 stays fast on a dense mesh.
+const MAX_PATH_HOPS = 6;
+
 /** Which paths a path selector or Lens takes: the shortest, or every path of at most n hops. */
-const Paths = z.union([z.literal("shortest"), z.number().int().min(1)], { error: "must be `shortest`, or a number of hops" }).describe("`shortest`, or n for every path of at most n hops. Default: `shortest`.");
+const Paths = z.union([z.literal("shortest"), z.number().int().min(1).max(MAX_PATH_HOPS, { error: `must be at most ${MAX_PATH_HOPS} hops` })], { error: "must be `shortest`, or a number of hops" }).describe(`\`shortest\`, or n for every path of at most n hops, up to ${MAX_PATH_HOPS}. Default: \`shortest\`.`);
 
 /** `{element}`: an Element, optionally with its children or descendants, and what it reaches upstream or downstream. */
 export const ElementSelector = z
@@ -258,7 +261,7 @@ export const PathSelector = z
   .strictObject({
     from: Ref.describe("One end of the paths: an id in this Project, or `project:id`."),
     to: Ref.describe("The other end of the paths: an id in this Project, or `project:id`."),
-    paths: Paths.optional().describe("Which paths to take. `shortest`: the shortest paths, however long. A number n: every path of at most n hops. Default: `shortest`."),
+    paths: Paths.optional().describe(`Which paths to take. \`shortest\`: the shortest paths, however long. A number n, up to ${MAX_PATH_HOPS}: every path of at most n hops. Default: \`shortest\`.`),
   })
   .meta({
     id: "PathSelector",

@@ -174,4 +174,47 @@ describe("ADR check rules", () => {
       { file: "shop/adr/0002-b.md", line: 4, rule: "supersedes-cycle", severity: "error", message: "ADRs supersede each other in a cycle: shop:0001, shop:0002" },
     ]);
   });
+
+  it("gives a duplicate number to the first file by path, valid or not, and names the other", async () => {
+    const { bundle, issues } = await loadWorkspace(
+      withAdrs({
+        "shop/adr/0001-old.md": adr("status: accepted\ndate: 2025-01-01"),
+        "shop/adr/0002-a.md": adr("status: bogus\ndate: 2026-01-01"),
+        "shop/adr/0002-b.md": adr("status: accepted\ndate: 2026-01-02\nsupersedes: [\"0001\", \"0001\"]"),
+      }),
+    );
+
+    expect(issues.map((i) => [i.rule, i.file])).toEqual([
+      ["invalid-adr-frontmatter", "archidocs/shop/adr/0002-a.md"],
+      ["duplicate-adr-number", "archidocs/shop/adr/0002-b.md"],
+    ]);
+    expect(bundle.adrs.map((a) => a.id)).toEqual(["shop:0001"]);
+  });
+
+  it("counts a repeated supersedes entry once", async () => {
+    const { bundle, issues } = await loadWorkspace(
+      withAdrs({
+        "shop/adr/0001-old.md": adr("status: accepted\ndate: 2025-01-01"),
+        "shop/adr/0002-new.md": adr("status: accepted\ndate: 2026-01-02\nsupersedes: [\"0001\", \"0001\"]"),
+      }),
+    );
+
+    expect(issues).toEqual([]);
+    expect(bundle.adrs.map((a) => [a.id, a.supersedes, a.supersededBy])).toEqual([
+      ["shop:0001", [], ["shop:0002"]],
+      ["shop:0002", ["shop:0001"], []],
+    ]);
+  });
+
+  it("reports a repeated bad supersedes entry once", async () => {
+    expect(
+      await issuesOf({
+        "shop/adr/0001-idea.md": adr("status: proposed\ndate: 2025-01-01"),
+        "shop/adr/0002-new.md": adr("status: accepted\ndate: 2026-01-02\nsupersedes: [\"0001\", \"0009\", \"0001\", \"0009\"]"),
+      }),
+    ).toEqual([
+      { file: "shop/adr/0002-new.md", line: 4, rule: "supersedes-unaccepted", severity: "warning", message: "Supersedes shop:0001, which is proposed; only an accepted or deprecated ADR is superseded" },
+      { file: "shop/adr/0002-new.md", line: 4, rule: "unknown-adr-link", severity: "error", message: 'Unknown ADR "0009" in Project "shop"; did you mean "0001"?' },
+    ]);
+  });
 });

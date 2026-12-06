@@ -1,10 +1,11 @@
 import type { Bundle, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
 import { getImpact } from "../impact.ts";
+import type { ModelIndex } from "../model-index.ts";
 import { pathsBetween } from "../paths.ts";
 import { lifter, type Level } from "../query.ts";
 import { resolveDeployment } from "./deployment.ts";
 import { applyLens, nodesOn } from "./lens.ts";
-import { build, type ModelIndex } from "./model.ts";
+import { build } from "./model.ts";
 import type { ResolvedView, ViewKind } from "./types.ts";
 
 /** An `expand` or `collapse` entry that can't apply: its id is not a node of the View, or it has no children. */
@@ -105,11 +106,7 @@ function savedDeployment(bundle: Bundle, model: ModelIndex, def: BundleStructura
   };
   const included = def.include === null ? undefined : services(def.include, "include");
   const excluded = services(def.exclude, "exclude");
-  const parentOf = new Map(bundle.targets.map((t) => [t.id, t.parent]));
-  const under = (target: string) => {
-    for (let t: string | null | undefined = target; t; t = parentOf.get(t)) if (def.targets.includes(t)) return true;
-    return false;
-  };
+  const under = (target: string) => model.ancestry(target).some((t) => def.targets.includes(t));
   const view = resolveDeployment(bundle, model, { id: def.id, title: def.title }, def.environment ?? "", {
     keep: (s) => !excluded.has(s),
     deployed: (d) => (included === undefined || included.has(d.service)) && (def.targets.length === 0 || under(d.target)),

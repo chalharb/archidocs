@@ -1,4 +1,5 @@
 import type { Bundle, BundleElement } from "../schema/bundle.ts";
+import { ModelIndex } from "./model-index.ts";
 import { cmp, within } from "./query.ts";
 
 export type OwnedKind = BundleElement["kind"] | "target";
@@ -41,6 +42,7 @@ const kinds: OwnedKind[] = ["person", "system", "service", "component", "target"
  */
 export function listOwned(bundle: Bundle, team: string, kind?: OwnedKind): OwnedResult {
   const ownerOf = new Map([...bundle.elements, ...bundle.targets].map((e) => [e.id, e.owner]));
+  const model = new ModelIndex(bundle);
   const inside = within(bundle);
   const others = (ids: Iterable<string>) => new Set([...ids].map((id) => ownerOf.get(id)).filter((o) => o && o !== team)).size;
 
@@ -57,16 +59,10 @@ export function listOwned(bundle: Bundle, team: string, kind?: OwnedKind): Owned
     return { id: e.id, name: e.name, parent: e.parent, upstreamTeams: others(up), downstreamTeams: others(down) };
   };
 
-  const targetParent = new Map(bundle.targets.map((t) => [t.id, t.parent]));
-  const underTarget = (id: string, root: string) => {
-    for (let at: string | null | undefined = id; at; at = targetParent.get(at)) if (at === root) return true;
-    return false;
-  };
   const targetItem = (t: Bundle["targets"][number]): OwnedItem => {
-    const deployers = new Set(bundle.deployments.filter((d) => underTarget(d.target, t.id)).map((d) => d.owner));
-    const beneath = bundle.targets.filter((x) => x.id !== t.id && underTarget(x.id, t.id)).map((x) => x.owner);
-    const above = new Set<string>();
-    for (let at = t.parent; at; at = targetParent.get(at) ?? null) above.add(ownerOf.get(at) ?? "");
+    const deployers = new Set(bundle.deployments.filter((d) => inside(d.target, t.id)).map((d) => d.owner));
+    const beneath = bundle.targets.filter((x) => x.id !== t.id && inside(x.id, t.id)).map((x) => x.owner);
+    const above = new Set(model.ancestry(t.id).slice(1).map((at) => ownerOf.get(at) ?? ""));
     const count = (owners: Iterable<string>) => new Set([...owners].filter((o) => o && o !== team)).size;
     return { id: t.id, name: t.name, parent: t.parent, upstreamTeams: count([...deployers, ...beneath]), downstreamTeams: count(above) };
   };

@@ -86,6 +86,21 @@ describe("Load of a Workspace with problems", () => {
   });
 });
 
+describe("All-digit ids", () => {
+  it("keep their exact text, and issues point at their own lines", async () => {
+    const { bundle, issues } = await loadWorkspace({
+      ...validWorkspace,
+      "shop/digits.yaml": "services:\n  2024:\n    name: A\n  0123:\n    nme: B\n",
+    });
+
+    expect(bundle.elements.map((e) => e.id)).toEqual(expect.arrayContaining(["shop:2024", "shop:0123"]));
+    expect(issues.map((i) => [i.file, i.line, i.rule])).toEqual([
+      ["archidocs/shop/digits.yaml", 4, "missing-field"],
+      ["archidocs/shop/digits.yaml", 5, "unknown-field"],
+    ]);
+  });
+});
+
 describe("URL fields", () => {
   const issuesOf = async (files: Record<string, string>) => (await loadWorkspace({ ...validWorkspace, ...files })).issues.map((i) => [i.file, i.line, i.rule, i.message]);
 

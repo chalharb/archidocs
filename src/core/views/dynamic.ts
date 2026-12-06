@@ -1,5 +1,6 @@
 import type { Bundle, BundleDynamicView, BundleElement, BundleRelationship, BundleStep } from "../../schema/bundle.ts";
 import { within } from "../query.ts";
+import { ModelIndex } from "../model-index.ts";
 import { formatViewId } from "./ids.ts";
 
 /** How a Step reads: a consumer calling its provider, the provider's reply, or an event a publisher sends one subscriber. */
@@ -180,23 +181,18 @@ function toStep(n: number, s: BundleStep, kind: StepKind, r: BundleRelationship)
  * top-level Elements. The consumer of an event Step is its subscriber.
  */
 export function stepViews(bundle: Bundle, step: ResolvedStep): string[] {
-  const byId = new Map(bundle.elements.map((e) => [e.id, e]));
-  const ancestry = (id: string): BundleElement[] => {
-    const out: BundleElement[] = [];
-    for (let e = byId.get(id); e !== undefined && !out.includes(e); e = e.parent === null ? undefined : byId.get(e.parent)) out.unshift(e);
-    return out;
-  };
-  const system = (id: string) => ancestry(id).find((e) => e.kind === "system");
+  const model = new ModelIndex(bundle);
+  const system = (id: string) => model.ancestry(id).find((a) => model.byId.get(a)?.kind === "system");
   const { from, to } = step.relationship;
-  const [a, b] = [byId.get(from), byId.get(to)];
+  const [a, b] = [model.byId.get(from), model.byId.get(to)];
   const views: string[] = [];
   if (a?.kind === "component" && b?.kind === "component" && a.parent === b.parent && a.parent !== null) views.push(formatViewId({ form: "focused", level: "c3", element: a.parent }));
   for (const id of [from, to, ...(step.via === undefined ? [] : [step.via])]) {
     const s = system(id);
-    if (s) views.push(formatViewId({ form: "focused", level: "c2", element: s.id }));
+    if (s) views.push(formatViewId({ form: "focused", level: "c2", element: s }));
   }
   views.push("c2");
-  if (ancestry(from)[0] !== ancestry(to)[0]) views.push("c1");
+  if (model.ancestry(from).at(-1) !== model.ancestry(to).at(-1)) views.push("c1");
   return [...new Set(views)];
 }
 

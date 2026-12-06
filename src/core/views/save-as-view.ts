@@ -1,7 +1,7 @@
 import { stringify } from "yaml";
 import type { Bundle, BundleLens, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
+import { ModelIndex } from "../model-index.ts";
 import { parseViewId } from "./ids.ts";
-import { ModelIndex } from "./model.ts";
 import { pickedView, resolveStructural } from "./resolve.ts";
 import { resolveSaved } from "./saved.ts";
 import type { ViewDirection, ViewKind } from "./types.ts";
