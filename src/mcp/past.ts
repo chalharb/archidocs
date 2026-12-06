@@ -53,17 +53,17 @@ export function bundlePast(source: BundleSource): Past {
   return {
     index,
     async at(point, current) {
-      const commit = current.bundle.commit;
-      const isCurrent = commit !== null && point === commit;
-      if (isCurrent) return { ok: true, commit, snapshot: current };
-      const prefixesCurrent = !!commit && /^[0-9a-f]{4,64}$/i.test(point) && commit.startsWith(point.toLowerCase());
-      const answerFromCurrent = { ok: true, commit: commit!, snapshot: current } as const;
+      const { commit } = current.bundle;
+      // A Bundle with no commit can only be answered from the index.
+      const fromCurrent = commit === null ? undefined : ({ ok: true, commit, snapshot: current } as const);
+      if (fromCurrent && point === commit) return fromCurrent;
+      const prefixesCurrent = fromCurrent !== undefined && /^[0-9a-f]{4,64}$/i.test(point) && fromCurrent.commit.startsWith(point.toLowerCase());
       const listed = await index();
-      if (!listed.ok) return prefixesCurrent ? answerFromCurrent : listed;
+      if (!listed.ok) return prefixesCurrent ? fromCurrent : listed;
       const found = find(listed.revisions, point);
-      if (!found.ok) return found.kind === "not_found" && prefixesCurrent ? answerFromCurrent : findFailure(point, found);
+      if (!found.ok) return found.kind === "not_found" && prefixesCurrent ? fromCurrent : findFailure(point, found);
       const entry = found.revision;
-      if (entry.sha === commit) return { ok: true, commit, snapshot: current };
+      if (fromCurrent && entry.sha === commit) return fromCurrent;
       const past = await site.bundle(entry);
       if (!past.ok) return unavailable(past.message);
       return { ok: true, commit: entry.sha, snapshot: { bundle: past.bundle, issues: [] } };
