@@ -152,11 +152,11 @@ Chosen option: "{title of option 1}", because {justification}.
     expect(listed[0]).toMatchObject({ id: "shop:0004", status: "proposed" });
   });
 
-  it("returns validation_failed with the file and line for a template whose frontmatter is malformed", async () => {
+  it("returns validation_failed naming the template and line when its frontmatter is malformed", async () => {
     const { call } = await setup({ ...workspace, "adr-template.md": "---\nstatus: [oops\n---\n\n# {{title}}\n" });
     const result = await call("propose_adr", { project: "shop", title: "Split the cart" });
     expect(result.isError).toBe(true);
-    expect(result.structuredContent).toMatchObject({ code: "validation_failed", message: expect.stringContaining("archidocs/shop/adr/0004-split-the-cart.md:") });
+    expect(result.structuredContent).toMatchObject({ code: "validation_failed", message: expect.stringContaining("archidocs/adr-template.md:3") });
   });
 
   it("uses the Workspace template over the default, and the Project template over both", async () => {

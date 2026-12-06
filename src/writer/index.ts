@@ -88,6 +88,7 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
   const before = await loadDetailed({ fs, root, ...(options.repoRoot ? { repoRoot: options.repoRoot } : {}) });
   const { workspace: ws, repoRoot } = before;
 
+  const rel = (abs: string) => abs.slice(repoRoot.length + 1).split(sep).join("/");
   const files = new Map<string, YamlFile>();
   const created = new Map<string, string>();
   const edit: Edit = {
@@ -97,7 +98,7 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
     async open(abs) {
       let file = files.get(abs);
       if (!file) {
-        file = new YamlFile((await fs.exists(abs)) ? await fs.readFile(abs) : null, abs.slice(repoRoot.length + 1).split(sep).join("/"));
+        file = new YamlFile((await fs.exists(abs)) ? await fs.readFile(abs) : null, rel(abs));
         files.set(abs, file);
       }
       return file;
@@ -126,7 +127,6 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
     originals.set(abs, null);
     changed.set(abs, text);
   }
-  const rel = (abs: string) => abs.slice(repoRoot.length + 1).split(sep).join("/");
   const ordered = [...changed.keys()].sort((a, b) => (rel(a) < rel(b) ? -1 : 1));
   const result = {
     ok: true as const,

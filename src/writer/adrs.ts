@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fillTemplate, MADR_MINIMAL, PROJECT_TEMPLATE, splitFrontmatter, WORKSPACE_TEMPLATE } from "../core/adr.ts";
 import type { LoadedWorkspace } from "../core/model.ts";
 import { qualify } from "../core/refs.ts";
@@ -49,23 +49,33 @@ export async function proposeAdr(edit: Edit, request: AdrRequest): Promise<Plann
   const now = new Date();
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
+  const file = join(folder, `${number}-${slug}.md`);
+  // A frontmatter error names the file it came from: the agent's body is the new ADR, a template is itself.
   let text: string;
+  let from = file;
   if (request.body !== undefined) {
     const body = request.body.trimEnd() + "\n";
     text = /^# /m.test(body) ? body : `# ${title}\n\n${body}`;
   } else {
-    const template = (await edit.read(join(folder, PROJECT_TEMPLATE))) ?? (await edit.read(join(edit.root, WORKSPACE_TEMPLATE))) ?? MADR_MINIMAL;
+    let template = MADR_MINIMAL;
+    for (const path of [join(folder, PROJECT_TEMPLATE), join(edit.root, WORKSPACE_TEMPLATE)]) {
+      const found = await edit.read(path);
+      if (found === undefined) continue;
+      template = found;
+      from = path;
+      break;
+    }
     text = fillTemplate(template, { title, date, elements: links.elements, views: links.views });
   }
 
   const { yaml, body } = splitFrontmatter(text);
-  const frontmatter = new YamlFile(yaml ?? null, `${project.folder}/adr/${number}-${slug}.md`, 2);
+  const frontmatter = new YamlFile(yaml ?? null, relative(edit.repoRoot, from).split(sep).join("/"), 2);
   frontmatter.set(["status"], "proposed");
   frontmatter.set(["date"], date);
   for (const [field, refs] of Object.entries(links)) {
     if (refs.length > 0) frontmatter.set([field], refs, { flow: true });
   }
-  edit.create(join(folder, `${number}-${slug}.md`), `---\n${frontmatter.toString()}---\n\n${body.trimEnd()}\n`);
+  edit.create(file, `---\n${frontmatter.toString()}---\n\n${body.trimEnd()}\n`);
   return { ok: true, action: "created", item: "adr", subject: { id: `${project.id}:${number}` } };
 }
 

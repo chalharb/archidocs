@@ -3,7 +3,9 @@ import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { elementTreeWorkspace, validWorkspace } from "../support/fixtures.ts";
-import { connect } from "../support/mcp.ts";
+import { checkoutSource } from "../../src/mcp/index.ts";
+import { connect, connectTo } from "../support/mcp.ts";
+import { writeWorkspace } from "../support/workspace.ts";
 
 describe("get_workspace_info", () => {
   it("reports the checkout source, its commit and that writes are allowed", async () => {
@@ -18,6 +20,16 @@ describe("get_workspace_info", () => {
       issues: { errors: 0, warnings: 0 },
     });
     expect(text(result)).toContain(`checkout at ${commit.slice(0, 7)}`);
+  });
+});
+
+describe("a tool whose handler throws", () => {
+  it("returns a coded result that doesn't blame the Workspace", async () => {
+    const { root } = await writeWorkspace(validWorkspace);
+    const broken = { ...checkoutSource({ root }), snapshot: async () => ({ bundle: null!, issues: [] }) };
+    const result = await (await connectTo(broken)).call("get_workspace_info");
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({ code: "source_unavailable", message: expect.stringContaining("get_workspace_info failed inside the server, not reading the Workspace") });
   });
 });
 

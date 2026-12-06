@@ -23,7 +23,7 @@ export class YamlFile {
   readonly original: string | null;
 
   /** `name` is the file's repo-relative path, for the error a syntax error raises; `firstLine` is the line `original` starts on in that file. */
-  constructor(original: string | null, name = "the file", firstLine = 1) {
+  constructor(original: string | null, name: string, firstLine = 1) {
     this.original = original;
     this.#doc = original === null ? new Document({}) : parseDocument(original);
     const [error] = this.#doc.errors;
