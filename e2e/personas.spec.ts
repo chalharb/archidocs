@@ -178,7 +178,6 @@ test.describe("Find keyboard", () => {
     const box = page.getByRole("dialog", { name: "Find" }).getByRole("searchbox");
     await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
     const background = (i: number) => options.nth(i).evaluate((li) => getComputedStyle(li).backgroundColor);
-    // Until the arrow keys move it, the active result looks like any other, as it does for a mouse user.
     expect(await background(0)).toBe(await background(1));
     await page.keyboard.press("ArrowDown");
     await expect(options.nth(0)).toHaveAttribute("aria-selected", "false");

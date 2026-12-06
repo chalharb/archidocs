@@ -39,7 +39,6 @@ function describe(node: ViewNode, element: BundleElement | undefined, technology
   return [KIND_LABEL[node.kind], technology].filter(Boolean).join(" · ");
 }
 
-/** The key a Deployment is looked up by: its Service and the Deployment Target it runs on. */
 const deploymentKey = (service?: string, target?: string) => `${service}>${target}`;
 
 /** A Deployment's sub-label, as the prototype writes it: its URL's host and path, else the Deployment Target it runs on. */
@@ -126,13 +125,13 @@ interface BoxData extends Record<string, unknown> {
    */
   wayIn: "own" | "landscape" | null;
   onOpenView: (id: string) => void;
-  mark: NodeMark | undefined;
-  ring: boolean;
-  picked: boolean;
+  mark?: NodeMark;
+  ring?: boolean;
+  picked?: boolean;
   /** Set while Comparing: how this node changed between the two Revisions. */
   change: CompareMark | undefined;
   /** Set while an edge is hovered: whether this box is one of its two ends, or fades with the rest. */
-  hover: "end" | "faded" | undefined;
+  hover?: "end" | "faded";
 }
 
 interface RouteData extends Record<string, unknown> {
@@ -186,7 +185,6 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     return { depth, edgeZ: 1 + Math.max(0, ...depth.values()) };
   }, [view]);
 
-  // What a box shows of its View, Layout and Workspace, built once per Layout; selection, Lens and hover go on top below.
   const boxes = useMemo<Node<BoxData>[]>(() => {
     const byId = new Map(view.nodes.map((n) => [n.id, n]));
     const containers = new Set(view.nodes.map((n) => n.parent).filter((p) => p !== null));
@@ -212,7 +210,6 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
         // A rebuilt node without `measured` loses its handle bounds, and React Flow hides its edges until it measures it again.
         measured: { width: box.width, height: box.height },
         zIndex: containers.has(box.id) ? depth.get(box.id)! : edgeZ + 1,
-        selected: false,
         draggable: false,
         connectable: false,
         data: {
@@ -227,19 +224,14 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           twoLine: !containers.has(box.id) && box.height > NODE_SIZES[node.kind].height,
           toggle: canOpen ? "expand" : open.includes(box.id) ? "collapse" : null,
           onToggle,
-          wayIn: wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element!.kind === "system" ? "landscape" : "own",
+          wayIn: wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element?.kind === "system" ? "landscape" : "own",
           onOpenView,
-          mark: undefined,
-          ring: false,
-          picked: false,
           change: node.change,
-          hover: undefined,
         },
       };
     });
   }, [view, layout, workspace, open, onToggle, onOpenView, depth, edgeZ]);
 
-  // Selection, picks and Lens marks: a box none of them touch keeps its object, so its memoised Box doesn't redraw.
   const marked = useMemo(
     () =>
       boxes.map((n) => {
@@ -249,11 +241,10 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       }),
     [boxes, selected, marks, ring, picks],
   );
-  // Each box's faded copy is made once, so moving from one edge to the next redraws only the boxes whose part changes.
-  const faded = useMemo(() => new Map(marked.map((n) => [n.id, { ...n, data: { ...n.data, hover: "faded" as const } }])), [marked]);
+  const fadedById = useMemo(() => new Map(marked.map((n) => [n.id, { ...n, data: { ...n.data, hover: "faded" as const } }])), [marked]);
   const nodes = useMemo(
-    () => (hovered ? marked.map((n) => (n.id === hovered.from || n.id === hovered.to ? { ...n, data: { ...n.data, hover: "end" as const } } : faded.get(n.id)!)) : marked),
-    [marked, faded, hovered],
+    () => (hovered ? marked.map((n) => (n.id === hovered.from || n.id === hovered.to ? { ...n, data: { ...n.data, hover: "end" as const } } : fadedById.get(n.id)!)) : marked),
+    [marked, fadedById, hovered],
   );
 
   const keyIcons = useMemo(() => iconsOn(nodes.map((n) => n.data.type ?? n.data.node.kind)), [nodes]);

@@ -15,7 +15,6 @@ let worker: Worker | undefined;
 let next = 0;
 const pending = new Map<number, (reply: LayoutReply) => void>();
 
-/** Answers every waiting request with `error` and drops the worker, so the next Layout starts a fresh one. */
 function failWorker(error: string) {
   worker?.terminate();
   worker = undefined;
@@ -32,9 +31,9 @@ export function layoutInWorker(view: ResolvedView, direction?: Direction): Promi
       pending.get(event.data.request)?.(event.data);
       pending.delete(event.data.request);
     };
-    // A late event from a worker already replaced must not fail its successor's requests.
-    made.onerror = (event) => worker === made && failWorker(event.message || "the layout worker failed to load");
-    made.onmessageerror = () => worker === made && failWorker("the layout worker sent a reply that couldn't be read");
+    const isCurrent = () => worker === made;
+    made.onerror = (event) => isCurrent() && failWorker(event.message || "the layout worker failed to load");
+    made.onmessageerror = () => isCurrent() && failWorker("the layout worker sent a reply that couldn't be read");
   }
   const request = ++next;
   return new Promise((resolve) => {
@@ -48,10 +47,7 @@ export interface LaidOut {
   layout: Layout;
 }
 
-/**
- * The latest View's Layout, in `direction` or else the View's own. While one request runs, only the newest View
- * waits: those passed over are never laid out, and a reply that's been superseded is dropped.
- */
+/** The latest View's Layout, in `direction` or else the View's own. */
 export function useLayout(view: ResolvedView | undefined, direction?: Direction): { laidOut: LaidOut | undefined; error: string | undefined } {
   const [state, setState] = useState<{ laidOut?: LaidOut; error?: string }>({});
   const wanted = useRef<{ view: ResolvedView; direction?: Direction }>(undefined);

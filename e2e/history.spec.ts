@@ -172,7 +172,6 @@ test.describe("Place is kept", () => {
 
     expect(hash(page)).toBe("#/view/deployment/staging?impact=shop:cart&way=both&at=v1&vs=v1");
     await expect(page.getByRole("status", { name: "Past Revision" })).toBeVisible();
-    // The current tile keeps them too.
     expect(await staging.getAttribute("href")).toBe(hash(page));
   });
 });

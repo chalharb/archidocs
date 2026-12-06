@@ -318,7 +318,6 @@ test.describe("the Key", () => {
 
 test.describe("fast navigation", () => {
   test("Views passed while a Layout runs are never laid out, and the last one draws", async ({ page }) => {
-    // Counts Layout requests, and holds the worker's replies while `hold` is set, so the first Layout is still running.
     await page.addInitScript(() => {
       const w = window as unknown as { layouts: number; held: (() => void)[] | undefined };
       w.layouts = 0;
@@ -348,7 +347,7 @@ test.describe("fast navigation", () => {
     await settled(page);
     await expect(node(page, "shop:cart")).toHaveAttribute("data-parent", "shop:checkout");
     await expect(node(page, "payments:payments")).toHaveCount(1);
-    // The first move's Layout, already running, and then only the newest.
-    expect(await page.evaluate(() => (window as unknown as { layouts: number }).layouts)).toBe(before + 2);
+    const firstAndNewest = 2;
+    expect(await page.evaluate(() => (window as unknown as { layouts: number }).layouts)).toBe(before + firstAndNewest);
   });
 });

@@ -27,6 +27,10 @@ test.describe("failures are visible", () => {
     await page.evaluate(() => (location.hash = "#/view/c1"));
     await settled(page);
     await expect(page.getByRole("alert")).toHaveCount(0);
+
+    await page.evaluate(() => (location.hash = "#/view/c2"));
+    await settled(page);
+    await expect(page.getByRole("alert")).toHaveCount(0);
   });
 
   test("a failed Dynamic View export shows its message in a banner", async ({ page }) => {

@@ -130,9 +130,9 @@ const DIRECTION_SHORT: Record<Direction, string> = { LR: "→", RL: "←", TB: "
 /** Below this width the plate's secondary tools drop their words and keep their pictograms. */
 export const COMPACT_TOOLS = "(max-width: 1279px)";
 
-/** Saves an export as `name`, and its "Export failed" alert, which lasts until the next export or until `view` changes. */
 export function useExport(view: string) {
   const [failure, setFailure] = useState<{ view: string; message: string }>();
+  if (failure && failure.view !== view) setFailure(undefined);
   const run = useCallback(
     (picture: Promise<Blob>, name: string) => {
       setFailure(undefined);
@@ -140,7 +140,7 @@ export function useExport(view: string) {
     },
     [view],
   );
-  const alert = failure?.view === view && (
+  const alert = failure && (
     <p className="arc-banner" role="alert">
       Export failed: {failure.message}
     </p>

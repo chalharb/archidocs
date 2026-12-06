@@ -16,16 +16,16 @@ export interface FindProps {
 
 /**
  * Find (`/`): the core engine's `search` over name, id, Team, technology and
- * URL, the same function MCP's `search_elements` runs. Arrow keys move the active
- * result and Enter picks it; Escape, the close button or a click outside closes.
+ * URL, the same function MCP's `search_elements` runs. Escape, the close button
+ * or a click outside closes.
  */
 export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  // The active result is tinted only once the arrow keys move it, so a mouse user sees no change.
-  const [keyed, setKeyed] = useState(false);
+  const [cursor, setActive] = useState(0);
+  const [movedByArrowKeys, setMovedByArrowKeys] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const results = useMemo(() => (query.trim() ? search(workspace.bundle, query, { fields: ["team", "technology"] }).slice(0, LIMIT) : []), [workspace, query]);
+  const active = Math.min(cursor, results.length - 1);
 
   useEffect(() => input.current?.focus(), []);
   useEffect(() => {
@@ -60,12 +60,12 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
             if (e.key === "Enter" && results[active]) onPick(results[active].element.id);
             else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
-              setKeyed(true);
-              setActive((i) => Math.max(0, Math.min(results.length - 1, i + (e.key === "ArrowDown" ? 1 : -1))));
+              setMovedByArrowKeys(true);
+              setActive(Math.max(0, Math.min(results.length - 1, active + (e.key === "ArrowDown" ? 1 : -1))));
             }
           }}
         />
-        <ul className="arc-results" id="arc-find-results" role="listbox" aria-label="Results" data-keyed={keyed || undefined}>
+        <ul className="arc-results" id="arc-find-results" role="listbox" aria-label="Results" data-keyed={movedByArrowKeys || undefined}>
           {results.map(({ element, deployment }, i) => {
             const team = workspace.teams.get(element.owner);
             return (
