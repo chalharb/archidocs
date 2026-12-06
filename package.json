@@ -34,13 +34,14 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "build": "node scripts/embed-guide.ts && tsc -p tsconfig.build.json && pnpm build:viewer",
+    "build": "pnpm guide && tsc -p tsconfig.build.json && pnpm build:viewer",
     "typecheck": "tsc --noEmit && tsc --noEmit -p viewer && pnpm --dir website check",
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "formal:writes": "node scripts/formal/concurrent-writes.ts",
     "schemas": "node scripts/generate-schemas.ts",
+    "guide": "node scripts/embed-guide.ts",
     "build:viewer": "vite build --config viewer/vite.config.ts",
     "test:e2e": "playwright test",
     "dev": "pnpm build:viewer && node src/cli/main.ts dev --workspace \"${INIT_CWD:-.}\"",
