@@ -18,6 +18,12 @@ on:
 permissions:
   contents: read
 
+# A newer push to a PR cancels its older run. Pushes are keyed by sha and never cancelled:
+# on main and beta the last job is the release (docs/adr/0007-release-is-ci-last-job.md).
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     # Two OSes, so golden SVGs are proven byte-identical across runners, plus the minimum Node
