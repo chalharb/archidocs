@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { siteAt } from "../../src/mcp/site.ts";
-import { fetchReader, INDEX_PATH, LATEST_BUNDLE_PATH, openSite, pastBundlePath, readIndex, type Migration, type RevisionEntry } from "../../src/revisions/index.ts";
+import { fetchReader, INDEX_PATH, LATEST_BUNDLE_PATH, openSite, pastBundlePath, readIndex, type Migration, type RevisionEntry, type SiteReader } from "../../src/revisions/index.ts";
 import { bundleText } from "../support/bundle-site.ts";
 import { validWorkspace } from "../support/fixtures.ts";
 import { memoryReader } from "../support/site-reader.ts";
@@ -63,10 +63,28 @@ describe("openSite", () => {
   it("reads each past Bundle once", async () => {
     const memory = memoryReader(await files());
     const site = openSite(memory.reader, { recheckMs: 60_000 });
-    const [one, two] = await Promise.all([site.bundle(entry(PAST)), site.bundle(entry(PAST))]);
-    expect(one).toBe(two);
+    const one = await site.bundle(entry(PAST));
     expect(await site.bundle(entry(PAST))).toBe(one);
     expect(memory.readsOf(pastBundlePath(PAST))).toHaveLength(1);
+  });
+
+  it("doesn't make a read wait on another request's read still in flight", async () => {
+    const memory = memoryReader(await files());
+    let first = true;
+    const stalling: SiteReader = { ...memory.reader, read: (path, validators) => (first ? ((first = false), new Promise(() => {})) : memory.reader.read(path, validators)) };
+    const site = openSite(stalling, { recheckMs: 60_000 });
+    void site.bundle(entry(PAST));
+    expect(await site.bundle(entry(PAST))).toMatchObject({ ok: true, bundle: { commit: PAST } });
+  });
+
+  it("holds only the pastBundlesHeld most recently used past Bundles", async () => {
+    const [A, B, C] = ["1", "2", "3"].map((c) => c.repeat(40)) as [string, string, string];
+    const all: Record<string, string> = await files();
+    for (const sha of [A, B, C]) all[pastBundlePath(sha)] = await bundleText(validWorkspace, sha);
+    const memory = memoryReader(all);
+    const site = openSite(memory.reader, { recheckMs: 60_000, pastBundlesHeld: 2 });
+    for (const sha of [A, B, A, C, A, B]) await site.bundle(entry(sha));
+    expect([A, B, C].map((sha) => memory.readsOf(pastBundlePath(sha)).length)).toEqual([1, 2, 1]);
   });
 
   it("holds every past Bundle unless told how many to hold", async () => {

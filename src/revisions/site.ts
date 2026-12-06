@@ -114,7 +114,7 @@ export interface Site {
   latest(): Promise<Bundle>;
   /** The Revision index; `index: undefined` when the site has none, which is no history. */
   index(): Promise<{ ok: true; index: RevisionIndex | undefined } | HistoryUnavailable>;
-  /** A past Revision's Bundle, held while recently used; a failure is dropped so the next call asks again. */
+  /** A past Revision's Bundle, held while recently used; a failure isn't held, so the next call asks again. */
   bundle(revision: RevisionEntry): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>;
 }
 
@@ -183,7 +183,7 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
     (value) => value.ok,
   );
 
-  const held = new Map<string, Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>>();
+  const held = new Map<string, { ok: true; bundle: Bundle }>();
   const past = async (sha: string): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable> => {
     const short = sha.slice(0, 7);
     let read: SiteRead;
@@ -209,16 +209,18 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
         return unavailable("index", `The site has no readable Revision index (${INDEX_PATH}): ${errorText(error)}`);
       }
     },
-    bundle(revision) {
-      if (revision.bundle === false) return Promise.resolve(unavailable("dropped", `The Bundle at ${revision.sha.slice(0, 7)} (${revision.date}) was not kept on this site.`));
-      let read = held.get(revision.sha);
-      // Re-inserting marks it most recently used: a Map iterates in insertion order.
-      held.delete(revision.sha);
-      if (!read) {
-        read = past(revision.sha);
-        // A failure may be a host's hiccup; ask again next time.
-        void read.then((r) => !r.ok && held.get(revision.sha) === read && held.delete(revision.sha));
+    async bundle(revision) {
+      if (revision.bundle === false) return unavailable("dropped", `The Bundle at ${revision.sha.slice(0, 7)} (${revision.date}) was not kept on this site.`);
+      const kept = held.get(revision.sha);
+      if (kept) {
+        // Re-inserting marks it most recently used: a Map iterates in insertion order.
+        held.delete(revision.sha);
+        held.set(revision.sha, kept);
+        return kept;
       }
+      // Only a settled success is held: a long-lived host shares this cache across requests, and one request's read must not stall another's.
+      const read = await past(revision.sha);
+      if (!read.ok) return read;
       held.set(revision.sha, read);
       if (held.size > pastBundlesHeld) held.delete(held.keys().next().value!);
       return read;
