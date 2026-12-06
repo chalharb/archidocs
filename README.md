@@ -27,21 +27,13 @@
 
 Archidocs needs Node.js 22.18 or later. There is nothing to install: `npx` runs the CLI.
 
-**1. Create a Workspace.**
+**1. Create a Workspace from the example.**
 
 ```bash
-npx archidocs init   # writes a starter archidocs/workspace.yaml
+npx archidocs init --example quick-start   # writes archidocs/ and installs the agent skills
 ```
 
-**2. Fetch the example.** Replace the starter files with the three files in [examples/quick-start/archidocs](examples/quick-start/archidocs):
-
-```bash
-base=https://raw.githubusercontent.com/chalharb/archidocs/v1/examples/quick-start/archidocs
-curl -fsSL --create-dirs \
-  -o archidocs/workspace.yaml "$base/workspace.yaml" \
-  -o archidocs/shop/project.yaml "$base/shop/project.yaml" \
-  -o archidocs/shop/model.yaml "$base/shop/model.yaml"
-```
+This copies the three files of [examples/quick-start/archidocs](examples/quick-start/archidocs) into `archidocs/`. For an empty Workspace instead, run `npx archidocs init`. Either way, `init` never overwrites a Workspace you already have.
 
 Its `archidocs/shop/model.yaml` declares, among other things, a System that holds two Services:
 
@@ -62,13 +54,13 @@ systems:
         technology: Node.js
 ```
 
-**3. Check it.**
+**2. Check it.**
 
 ```bash
 npx archidocs check   # prints: 0 errors, 0 warnings
 ```
 
-**4. Open the viewer.**
+**3. Open the viewer.**
 
 ```bash
 npx archidocs dev
