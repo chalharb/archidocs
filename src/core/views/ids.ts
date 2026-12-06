@@ -57,5 +57,5 @@ export function ownViewId(bundle: Bundle, element: string): string | undefined {
   return undefined;
 }
 
-/** The base name an exported View is written to, CLI and viewer alike: `/` becomes `-`, `:` becomes `_`. */
+/** The base name an exported View is written to, CLI and viewer alike. */
 export const viewFileName = (id: string) => id.replace(/\//g, "-").replace(/:/g, "_");

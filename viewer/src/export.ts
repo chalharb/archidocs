@@ -38,7 +38,7 @@ async function blobOf(svg: string, format: ExportFormat): Promise<Blob> {
   return new Blob([png as Uint8Array<ArrayBuffer>], { type: "image/png" });
 }
 
-/** The file a picture saves as: the View's id with `/` turned into `-` and `:` into `_`, as `archidocs export` names it. */
+/** The file a picture saves as, named as `archidocs export` names it. */
 export const fileName = (view: string, format: ExportFormat, picks = false) => `${viewFileName(view)}${picks ? "-picks" : ""}.${format}`;
 
 /** Hands the browser a file to save. */
