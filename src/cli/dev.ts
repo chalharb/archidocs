@@ -67,6 +67,7 @@ const TYPES: Record<string, string> = {
  */
 const CLIENT = `<script>
 (() => {
+  window.__archidocsDev = true;
   let banner;
   const events = new EventSource(".${EVENTS}");
   events.addEventListener("reload", async () => {
