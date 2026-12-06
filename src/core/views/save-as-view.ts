@@ -69,12 +69,11 @@ export function saveAsView(bundle: Bundle, screen: Screen, target: { project: st
   } else {
     const kept = new Set((screen.picks.length === 0 ? view : pickedView(view, screen.picks)).nodes.map((n) => n.id));
 
-    const depthOf = (id: string) => model.ancestry(id).length;
     const opens = (id: string) => kept.has(id) && model.children(id).length > 0 && model.children(id).every((c) => kept.has(c.id));
     // On the C2 Landscape every System is open unless closed, as `resolveGenerated` opens them.
     const landscape = !own && view.id === "c2";
     const systems = landscape ? model.elements.filter((e) => e.kind === "system" && !screen.closed.includes(e.id)).map((e) => e.id) : [];
-    const expand = [...new Set([...systems, ...screen.open])].filter(opens).sort((a, b) => depthOf(a) - depthOf(b));
+    const expand = [...new Set([...systems, ...screen.open])].filter(opens);
     const byExpand = new Set(expand.flatMap((id) => model.children(id).map((c) => c.id)));
     const ids = [...kept].filter((id) => !byExpand.has(id)).sort();
     const deepest = ids.reduce((d, id) => Math.max(d, levelDepth[kindLevel[model.byId.get(id)!.kind]!]), levelDepth[view.kind as Level]);
