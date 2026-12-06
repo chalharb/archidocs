@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { getDeployments } from "../core/deployments.ts";
 import { listAdrs } from "../core/adrs.ts";
-import { deriveEdges, formatGaps, gapNames, levelOf, listGaps, listOwned } from "../core/index.ts";
+import { formatGaps, gapNames, listGaps } from "../core/gaps.ts";
+import { listOwned } from "../core/ownership.ts";
+import { deriveEdges, levelOf } from "../core/query.ts";
 import { listViews } from "../core/views/index.ts";
 import { search } from "../core/search.ts";
 import { suggest } from "../core/suggest.ts";

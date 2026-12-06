@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { changeKinds, diff, filterChanges, resolveScope, scopeMatcher, type ChangeCounts, type HistoryScope } from "../core/index.ts";
+import { changeKinds, diff, type ChangeCounts } from "../core/diff.ts";
+import { filterChanges, resolveScope, scopeMatcher, type HistoryScope } from "../core/history-scope.ts";
 import { POINT_GRAMMAR, touching, type Span } from "../revisions/index.ts";
 import { changeLine, count } from "./format.ts";
 import { ok } from "./result.ts";

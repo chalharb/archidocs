@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { changeKinds } from "../core/index.ts";
+import { changeKinds } from "../core/diff.ts";
 import { BundleAdr, BundleDeployment, BundleRelationship } from "../schema/bundle.ts";
 import { POINT_GRAMMAR } from "../revisions/index.ts";
 
