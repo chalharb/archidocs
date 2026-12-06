@@ -11,6 +11,8 @@
 
 <p align="center"><a href="https://archidocs.dev/docs/">Read the docs at archidocs.dev</a></p>
 
+<p align="center"><a href="https://github.com/chalharb/archidocs/actions/workflows/ci.yml?query=branch%3Abeta"><img src="https://github.com/chalharb/archidocs/actions/workflows/ci.yml/badge.svg?branch=beta" alt="CI"></a></p>
+
 ---
 
 ## Why
