@@ -172,7 +172,7 @@ export const commands = {
   },
   build: {
     name: "build",
-    synopsis: ["build [--out <dir>] [--bundle-only] [--keep <n|all>]", "build --preview [--base <branch>] [--out <dir>]"],
+    synopsis: ["build [--out <dir>] [--bundle-only] [--keep <n|all>] [--mcp-endpoint <path-or-url>]", "build --preview [--base <branch>] [--out <dir>] [--mcp-endpoint <path-or-url>]"],
     description: "Write the static viewer site with the Workspace's Bundle and past Revisions, or a PR preview site.",
     arguments: [],
     flags: {
@@ -181,10 +181,16 @@ export const commands = {
       keep: { type: "string", value: "<n|all>", defaultText: "200", description: "How many of the latest past Revisions the site keeps Bundles for, or `all`; tagged Revisions are always kept." },
       preview: { type: "boolean", default: false, description: "Build a PR preview site holding just the PR head and the base branch's latest Revision, for Compare." },
       base: { type: "string", value: "<branch>", defaultText: "the branch origin/HEAD points at", description: "With `--preview`: the base branch, read from `origin/<branch>` without fetching." },
+      "mcp-endpoint": {
+        type: "string",
+        value: "<path-or-url>",
+        description: "The Hosted MCP Endpoint the site's \"Connect an agent\" flyout shows, written to `site.json`: a site-relative path or an absolute `https:` URL. The flyout shows the command to run the server without it.",
+      },
     },
     examples: [
       { command: "archidocs build --out site", description: "Write the viewer, the latest Bundle and the past Revisions' Bundles into `site/`, ready for any static host." },
       { command: "archidocs build --out site --keep 50", description: "Keep Bundles for the latest 50 past Revisions only, and for every tagged one." },
+      { command: "archidocs build --out site --mcp-endpoint https://mcp.example.com/mcp", description: "Show that Hosted MCP Endpoint in the viewer's \"Connect an agent\" flyout." },
       { command: "archidocs build --bundle-only --out public", description: "Write only `public/workspace.bundle.json`, for `mcp --bundle` or a script to read." },
       { command: "archidocs build --preview --base main --out preview", description: "Write a PR preview site that opens on Compare, from `origin/main` to the pull request checked out." },
     ],
@@ -193,7 +199,7 @@ export const commands = {
       { code: EXIT.foundErrors, meaning: "The Workspace has errors. They are printed as `check` prints them, and nothing is written." },
       {
         code: EXIT.couldNotRun,
-        meaning: `It could not run: ${USAGE_ERROR}, flags that don't go together, a \`--keep\` that is not a count or \`all\`, no Workspace found, or with \`--preview\` a Workspace outside git or a base branch that is not in the checkout.`,
+        meaning: `It could not run: ${USAGE_ERROR}, flags that don't go together, a \`--keep\` that is not a count or \`all\`, a \`--mcp-endpoint\` that is not a site-relative path or an \`https:\` URL, \`--mcp-endpoint\` with \`--bundle-only\`, no Workspace found, or with \`--preview\` a Workspace outside git or a base branch that is not in the checkout.`,
       },
     ],
   },

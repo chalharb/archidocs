@@ -19,13 +19,13 @@ import { PORT, SITES } from "./sites.ts";
 await build({ configFile: fileURLToPath(new URL("../viewer/vite.config.ts", import.meta.url)), logLevel: "warn" });
 
 /** Builds a fixture site; `exports` are Views `archidocs export` also draws into the site's `expected/`, for the viewer's exports to match. */
-async function site(files: Files, exports: string[] = []): Promise<string> {
+async function site(files: Files, exports: string[] = [], buildArgs: string[] = []): Promise<string> {
   const { repoRoot } = await writeWorkspace(files);
   const run = async (...args: string[]) => {
     const { code, stdout, stderr } = await archidocs(repoRoot, ...args);
     if (code !== 0) throw new Error(`archidocs ${args.join(" ")} failed:\n${stdout}${stderr}`);
   };
-  await run("build", "--out", "site");
+  await run("build", "--out", "site", ...buildArgs);
   await mkdir(join(repoRoot, "site", "expected"));
   for (const view of exports) await run("export", view, "--out", join("site", "expected", `${viewFileName(view)}.svg`));
   return join(repoRoot, "site");
@@ -66,6 +66,7 @@ async function bigBankSite(): Promise<string> {
 
 const roots = new Map<string, string>([
   [SITES.landscape, await site(viewerWorkspace, ["c2", "shop:checkout-impact"])],
+  [SITES.mcp, await site(viewerWorkspace, [], ["--mcp-endpoint", "mcp"])],
   [SITES.big, await site(syntheticWorkspace({ systems: 6, services: 20 }))],
   [SITES.checkout, await site(checkoutScenarioWorkspace)],
   [SITES.history, await historySite()],

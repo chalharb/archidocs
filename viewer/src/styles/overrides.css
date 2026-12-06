@@ -210,7 +210,7 @@
   }
 }
 
-/* Phones: the rail becomes a bottom tab bar (home mark, Find, Model, Teams, Views) within thumb reach,
+/* Phones: the rail becomes a bottom tab bar (home mark, Find, Model, Teams, Views, Connect an agent) within thumb reach,
    giving the canvas the full width; flyouts open full width above it. */
 @media (max-width: 640px) {
   .arc-app {
