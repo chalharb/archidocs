@@ -274,6 +274,25 @@ describe("every write", () => {
     expect(await read("shop/systems.yaml")).toBe(before);
   });
 
+  it("returns the hunk for a dry run on an 11,000-line file", async () => {
+    const description = Array.from({ length: 7 }, (_, i) => `      Line ${i}.\n`).join("");
+    const services = Array.from({ length: 1000 }, (_, i) => `  bulk-${i}:\n    name: Bulk ${i}\n    description: |\n${description}    technology: Go\n`).join("");
+    const { call } = await setup({ ...commented, "shop/bulk.yaml": `services:\n${services}` });
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "bulk-500", fields: { technology: "Rust" }, dry_run: true });
+    expect(result.structuredContent!.diff).toBe(`--- a/archidocs/shop/bulk.yaml
++++ b/archidocs/shop/bulk.yaml
+@@ -5509,7 +5509,7 @@
+       Line 4.
+       Line 5.
+       Line 6.
+-    technology: Go
++    technology: Rust
+   bulk-501:
+     name: Bulk 501
+     description: |
+`);
+  });
+
   it("runs overlapping writes one at a time, so neither undoes the other", async () => {
     const { call, read } = await setup();
     const results = await Promise.all(
