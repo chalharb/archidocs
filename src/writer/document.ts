@@ -2,6 +2,12 @@ import { Document, isCollection, isMap, isSeq, parseDocument, type ToStringOptio
 
 type Path = readonly (string | number)[];
 
+export class YamlSyntaxError extends Error {
+  constructor(where: string, detail: string) {
+    super(`${where} is not valid YAML (${detail}); nothing was written.`);
+  }
+}
+
 /**
  * One YAML file being edited. Edits go through the parsed document, which
  * keeps comments, key order, quoting and flow style; the file's own indent,
@@ -15,9 +21,11 @@ export class YamlFile {
   /** The text before any edit; null for a file that does not exist yet. */
   readonly original: string | null;
 
-  constructor(original: string | null) {
+  constructor(original: string | null, repoPath: string, startLine = 1) {
     this.original = original;
     this.#doc = original === null ? new Document({}) : parseDocument(original);
+    const [error] = this.#doc.errors;
+    if (error) throw new YamlSyntaxError(`${repoPath}:${(error.linePos?.[0].line ?? 1) + startLine - 1}`, error.message.split("\n")[0]!.replace(/ at line \d+, column \d+:?$/, ""));
     this.#style = detectStyle(original ?? "");
   }
 

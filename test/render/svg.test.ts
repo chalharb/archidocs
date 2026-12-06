@@ -92,13 +92,16 @@ describe("renderSvg", () => {
     expect(texts(svg).slice(0, 2)).toEqual(["C1 Landscape", "Big Bank · v1.2.0"]);
   });
 
-  it("cuts a name too long for its box, ending it with an ellipsis", async () => {
-    const long = "An extraordinarily long service name that cannot possibly fit";
+  it("sets a name too long for one line on two, cutting only the second with an ellipsis", async () => {
+    const long = "An extraordinarily long service name that cannot possibly fit on a single line of any box at all";
     const svg = await render({ ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("name: Web", `name: ${long}`) }, "c1");
 
-    const label = texts(svg).find((t) => t.startsWith("An ex"))!;
-    expect(label.endsWith("…")).toBe(true);
-    expect(label.length).toBeLessThan(long.length);
+    const lines = texts(svg);
+    const i = lines.findIndex((t) => t.startsWith("An ex"));
+    expect(long.startsWith(lines[i]!)).toBe(true);
+    expect(lines[i + 1]!.length).toBeGreaterThan(0);
+    expect(long.endsWith(lines[i + 1]!) || lines[i + 1]!.endsWith("…")).toBe(true);
+    expect(lines[i + 1]).not.toBe(lines[i]);
   });
 
   it("escapes names, so any text is safe in the SVG", async () => {

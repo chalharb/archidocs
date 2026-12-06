@@ -84,7 +84,13 @@ export function createServer(options: ServerOptions): McpServer {
   const logged =
     (name: string, write: boolean, handle: (raw: unknown) => Promise<CallToolResult>) =>
     async (raw: unknown): Promise<CallToolResult> => {
-      const result = await handle(raw);
+      let result: CallToolResult;
+      try {
+        result = await handle(raw);
+      } catch (error) {
+        // Backstop: a handler that throws still returns a coded result; no code means "server bug", so this one says so.
+        result = toResult(fail("source_unavailable", `${name} failed inside the server, not reading the Workspace: ${error instanceof Error ? error.message : String(error)}`));
+      }
       if (options.log && (write || options.logReads)) options.log(callLine(name, raw, result));
       return result;
     };
