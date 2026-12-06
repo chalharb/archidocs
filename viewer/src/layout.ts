@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ResolvedView } from "../../src/core/views/index.ts";
 import type { Direction, Layout } from "../../src/render/layout.ts";
 
@@ -15,14 +15,25 @@ let worker: Worker | undefined;
 let next = 0;
 const pending = new Map<number, (reply: LayoutReply) => void>();
 
+function failWorker(error: string) {
+  worker?.terminate();
+  worker = undefined;
+  for (const [request, resolve] of pending) resolve({ request, error });
+  pending.clear();
+}
+
 /** Lays out a View in the shared layout worker, with the same `layoutView` that `archidocs export` runs. */
 export function layoutInWorker(view: ResolvedView, direction?: Direction): Promise<LayoutReply> {
   if (!worker) {
-    worker = new Worker(new URL("./layout.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = (event: MessageEvent<LayoutReply>) => {
+    const made = new Worker(new URL("./layout.worker.ts", import.meta.url), { type: "module" });
+    worker = made;
+    made.onmessage = (event: MessageEvent<LayoutReply>) => {
       pending.get(event.data.request)?.(event.data);
       pending.delete(event.data.request);
     };
+    const isCurrent = () => worker === made;
+    made.onerror = (event) => isCurrent() && failWorker(event.message || "the layout worker failed to load");
+    made.onmessageerror = () => isCurrent() && failWorker("the layout worker sent a reply that couldn't be read");
   }
   const request = ++next;
   return new Promise((resolve) => {
@@ -36,18 +47,27 @@ export interface LaidOut {
   layout: Layout;
 }
 
-/** The latest View's Layout, in `direction` or else the View's own; an older request finishing late never replaces a newer one. */
+/** The latest View's Layout, in `direction` or else the View's own. */
 export function useLayout(view: ResolvedView | undefined, direction?: Direction): { laidOut: LaidOut | undefined; error: string | undefined } {
   const [state, setState] = useState<{ laidOut?: LaidOut; error?: string }>({});
+  const wanted = useRef<{ view: ResolvedView; direction?: Direction }>(undefined);
+  const running = useRef(false);
   useEffect(() => {
-    if (!view) return;
-    let current = true;
-    void layoutInWorker(view, direction).then((reply) => {
-      if (!current) return;
-      setState("layout" in reply ? { laidOut: { view, layout: reply.layout } } : { error: reply.error });
-    });
+    wanted.current = view && { view, direction };
+    const run = () => {
+      const want = wanted.current;
+      if (!want || running.current) return;
+      running.current = true;
+      void layoutInWorker(want.view, want.direction).then((reply) => {
+        running.current = false;
+        const now = wanted.current;
+        if (now?.view !== want.view || now.direction !== want.direction) return run();
+        setState("layout" in reply ? { laidOut: { view: want.view, layout: reply.layout } } : { error: reply.error });
+      });
+    };
+    run();
     return () => {
-      current = false;
+      wanted.current = undefined;
     };
   }, [view, direction]);
   return { laidOut: state.laidOut, error: state.error };

@@ -16,13 +16,16 @@ export interface FindProps {
 
 /**
  * Find (`/`): the core engine's `search` over name, id, Team, technology and
- * URL, the same function MCP's `search_elements` runs. Enter picks the first
- * result; Escape, the close button or a click outside closes.
+ * URL, the same function MCP's `search_elements` runs. Escape, the close button
+ * or a click outside closes.
  */
 export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
   const [query, setQuery] = useState("");
+  const [cursor, setActive] = useState(0);
+  const [movedByArrowKeys, setMovedByArrowKeys] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const results = useMemo(() => (query.trim() ? search(workspace.bundle, query, { fields: ["team", "technology"] }).slice(0, LIMIT) : []), [workspace, query]);
+  const active = Math.min(cursor, results.length - 1);
 
   useEffect(() => input.current?.focus(), []);
   useEffect(() => {
@@ -48,16 +51,25 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
           aria-label="Find"
           aria-controls="arc-find-results"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          aria-activedescendant={results[active] ? `arc-find-opt-${active}` : undefined}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setActive(0);
+          }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && results[0]) onPick(results[0].element.id);
+            if (e.key === "Enter" && results[active]) onPick(results[active].element.id);
+            else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              setMovedByArrowKeys(true);
+              setActive(Math.max(0, Math.min(results.length - 1, active + (e.key === "ArrowDown" ? 1 : -1))));
+            }
           }}
         />
-        <ul className="arc-results" id="arc-find-results" role="listbox" aria-label="Results">
-          {results.map(({ element, deployment }) => {
+        <ul className="arc-results" id="arc-find-results" role="listbox" aria-label="Results" data-keyed={movedByArrowKeys || undefined}>
+          {results.map(({ element, deployment }, i) => {
             const team = workspace.teams.get(element.owner);
             return (
-              <li key={element.id} role="option" aria-selected="false" tabIndex={-1} onClick={() => onPick(element.id)} onKeyDown={(e) => e.key === "Enter" && onPick(element.id)}>
+              <li key={element.id} id={`arc-find-opt-${i}`} role="option" aria-selected={i === active} tabIndex={-1} onClick={() => onPick(element.id)} onKeyDown={(e) => e.key === "Enter" && onPick(element.id)}>
                 <span className="arc-result-name">
                   <Icon name={GLYPH_ICON[GLYPHS[element.kind]]!} className="arc-row-icon" />
                   {element.name}

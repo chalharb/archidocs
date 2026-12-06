@@ -20,7 +20,7 @@ export function exitCodeFor(issues: Issue[], { strict = false }: { strict?: bool
   return issues.some((i) => strict || i.severity === "error") ? 1 : 0;
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function summarize(issues: Issue[]) {
   const errors = issues.filter((i) => i.severity === "error").length;

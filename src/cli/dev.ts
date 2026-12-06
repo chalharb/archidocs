@@ -44,11 +44,14 @@ export interface DevServer {
   close(): Promise<void>;
 }
 
+const HTML_TYPE = "text/html; charset=utf-8";
+const JSON_TYPE = "application/json; charset=utf-8";
+
 const TYPES: Record<string, string> = {
-  ".html": "text/html; charset=utf-8",
+  ".html": HTML_TYPE,
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
+  ".json": JSON_TYPE,
   ".svg": "image/svg+xml",
   ".wasm": "application/wasm",
   ".ttf": "font/ttf",
@@ -101,7 +104,6 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
     first = false;
     if (failed.length > 0) {
       errors = formatText(failed).trimEnd();
-      // With no good Bundle yet, serve this one so the page still opens.
       bundleJson ??= serializeBundle(bundle);
       broadcast("errors", errors);
       return;
@@ -115,9 +117,6 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
     } else if (hadErrors) broadcast("ok");
   };
 
-  // Changes in a burst (an editor's write-then-rename, a git checkout, an agent's
-  // run of MCP edits) make one rebuild once the Workspace has been quiet for
-  // QUIET_MS, or MAX_WAIT_MS after the burst's first change at the latest.
   let timer: NodeJS.Timeout | undefined;
   let burstStart: number | undefined;
   let running: Promise<void> = Promise.resolve();
@@ -178,11 +177,11 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
         req.on("close", () => clients.delete(res));
         return;
       }
-      if (path === "/" || path === "/index.html") return send(index, TYPES[".html"]!);
-      if (path === `/${LATEST_BUNDLE_PATH}`) return send(bundleJson!, TYPES[".json"]!);
-      if (path === `/${SITE_FILE_PATH}`) return send(site, TYPES[".json"]!);
+      if (path === "/" || path === "/index.html") return send(index, HTML_TYPE);
+      if (path === `/${LATEST_BUNDLE_PATH}`) return send(bundleJson!, JSON_TYPE);
+      if (path === `/${SITE_FILE_PATH}`) return send(site, JSON_TYPE);
       // Dev mode shows the working tree only; the viewer reads an empty index as no history.
-      if (path === `/${INDEX_PATH}`) return send(noHistory, TYPES[".json"]!);
+      if (path === `/${INDEX_PATH}`) return send(noHistory, JSON_TYPE);
       const file = normalize(join(viewerDir, path));
       if (!file.startsWith(normalize(viewerDir + sep)) || !(await stat(file).catch(() => undefined))?.isFile()) {
         res.writeHead(404).end("Not found");
