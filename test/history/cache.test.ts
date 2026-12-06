@@ -1,11 +1,27 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { diff } from "../../src/core/index.ts";
 import { bundleAt, buildHistory, history, readIndex } from "../../src/history/index.ts";
 import { serializeBundle } from "../../src/revisions/index.ts";
 import { validWorkspace } from "../support/fixtures.ts";
 import { scriptedRepo, type RepoChanges } from "../support/git-history.ts";
+
+// Simulates a crash mid-write: any cache write lands half its text, then throws.
+const crash = vi.hoisted(() => ({ on: false }));
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof import("node:fs/promises")>();
+  return {
+    ...fs,
+    writeFile: (async (path, data, ...rest) => {
+      if (crash.on) {
+        await fs.writeFile(path, String(data).slice(0, 10));
+        throw new Error("crash");
+      }
+      return fs.writeFile(path, data, ...rest);
+    }) as typeof fs.writeFile,
+  };
+});
 
 const under = (folder: string, files: Record<string, string>): RepoChanges => Object.fromEntries(Object.entries(files).map(([path, text]) => [`${folder}/${path}`, text]));
 const service = (id: string) => ({ "shop/extra.yaml": `services:\n  ${id}:\n    name: ${id}\n` });
@@ -52,5 +68,17 @@ describe("the history cache", () => {
     const root = history(repo.repoRoot, repo.repoRoot);
     expect(ids((await bundleAt(root, first)).bundle)).toEqual([]);
     expect((await readIndex(root)).revisions).toEqual([]);
+  });
+
+  it("leaves no half-written cache file when a write dies midway", async () => {
+    const { first, a } = await twoWorkspaces();
+    crash.on = true;
+    try {
+      await expect(bundleAt(a, first)).rejects.toThrow("crash");
+    } finally {
+      crash.on = false;
+    }
+    const files = await readdir(join(a.repoRoot, ".archidocs", "cache"), { recursive: true });
+    expect(files.filter((f) => f.endsWith(".json"))).toEqual([]);
   });
 });
