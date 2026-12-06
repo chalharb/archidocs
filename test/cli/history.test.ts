@@ -148,7 +148,7 @@ describe("archidocs diff", () => {
     const from = await repo.commit("Model", "2026-01-10T12:00:00Z", inWorkspace(landscapeWorkspace));
     await repo.commit("Rename web", "2026-02-10T12:00:00Z", { "archidocs/shop/web.yaml": relationshipWorkspace["shop/web.yaml"]!.replace("name: Web", "name: Web shop") });
     const first = await archidocs(repo.repoRoot, "diff", from, "HEAD");
-    const cached = join(repo.repoRoot, ".archidocs/cache/bundles", `${from}.json`);
+    const cached = join(repo.repoRoot, ".archidocs/cache/workspaces/archidocs/bundles", `${from}.json`);
     await writeFile(cached, JSON.stringify({ schemaVersion: 0, commit: from, elements: [] }));
 
     const second = await archidocs(repo.repoRoot, "diff", from, "HEAD");
@@ -184,21 +184,21 @@ describe("archidocs history build", () => {
 
     expect(code).toBe(0);
     expect(stdout).toBe("Built 3 Revisions; 0 of 3 already built.\n");
-    const index = JSON.parse(await readFile(join(repo.repoRoot, ".archidocs/cache/bundles/index.json"), "utf8"));
+    const index = JSON.parse(await readFile(join(repo.repoRoot, ".archidocs/cache/workspaces/archidocs/bundles/index.json"), "utf8"));
     expect(index.revisions.map((r: { sha: string; subject: string; tags: string[]; counts: unknown; changedIds: string[] }) => [r.sha, r.subject, r.tags, r.counts, r.changedIds])).toEqual([
       [merge, "Merge feature", [], { added: 1, removed: 0, changed: 0 }, ["shop:wishlist"]],
       [third, "Rename web", ["v1"], { added: 0, removed: 0, changed: 1 }, ["shop:web"]],
       [first, "Model", [], { added: 30, removed: 0, changed: 0 }, expect.arrayContaining(["shop:web", "payments:charges", "platform:eks-prod"])],
     ]);
     expect(index.revisions[1]).toMatchObject({ date: "2026-02-10T12:00:00Z", author: "Ana Author", bundle: true });
-    const bundle = JSON.parse(await readFile(join(repo.repoRoot, ".archidocs/cache/bundles", `${third}.json`), "utf8"));
+    const bundle = JSON.parse(await readFile(join(repo.repoRoot, ".archidocs/cache/workspaces/archidocs/bundles", `${third}.json`), "utf8"));
     expect(bundle).toMatchObject({ schemaVersion: 1, commit: third, builtAt: "2026-02-10T12:00:00Z" });
   });
 
   it("builds nothing the second time", async () => {
     const { repo, third } = await repoWithHistory();
     await archidocs(repo.repoRoot, "history", "build");
-    const files = [".archidocs/cache/bundles/index.json", `.archidocs/cache/bundles/${third}.json`].map((f) => join(repo.repoRoot, f));
+    const files = [".archidocs/cache/workspaces/archidocs/bundles/index.json", `.archidocs/cache/workspaces/archidocs/bundles/${third}.json`].map((f) => join(repo.repoRoot, f));
     const before = await Promise.all(files.map(async (f) => (await stat(f)).mtimeMs));
 
     const { stdout } = await archidocs(repo.repoRoot, "history", "build");
@@ -242,7 +242,7 @@ describe("archidocs history build", () => {
     const { stdout } = await archidocs(repo.repoRoot, "history", "build");
 
     expect(stdout).toBe("Built 0 Revisions; 2 of 2 already built.\n");
-    const index = JSON.parse(await readFile(join(repo.repoRoot, ".archidocs/cache/bundles/index.json"), "utf8"));
+    const index = JSON.parse(await readFile(join(repo.repoRoot, ".archidocs/cache/workspaces/archidocs/bundles/index.json"), "utf8"));
     expect(index.revisions.map((r: { sha: string }) => r.sha)).toEqual([third, first]);
   });
 });

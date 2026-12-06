@@ -67,7 +67,7 @@ describe("`at` on a checkout", () => {
 describe("`at` on a checkout's edges", () => {
   it("rebuilds a cached Bundle from an older schema rather than reading it", async () => {
     const { repo, call, first } = await checkout();
-    const cached = join(repo.repoRoot, ".archidocs", "cache", "bundles", `${first}.json`);
+    const cached = join(repo.repoRoot, ".archidocs", "cache", "workspaces", "archidocs", "bundles", `${first}.json`);
     await mkdir(dirname(cached), { recursive: true });
     await writeFile(cached, JSON.stringify({ ...JSON.parse(await bundleText(validWorkspace, first)), schemaVersion: 0, elements: [] }));
     expect((await call("get_workspace_info", { at: "v1" })).structuredContent).toMatchObject({ commit: first, counts: { elements: 4 } });
