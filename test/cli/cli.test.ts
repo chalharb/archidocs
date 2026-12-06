@@ -190,7 +190,7 @@ describe("the exit codes the command definitions list", () => {
     expect(listing(EXIT.couldNotRun)).toContain(name);
   });
 
-  it("check, gaps, build and export exit 1 on a Workspace with errors, and only they and diff list 1", async () => {
+  it("check, gaps, build and export exit 1 on a Workspace with errors, and diff is the only other command that lists exit 1", async () => {
     const { repoRoot } = await writeWorkspace(broken);
     const runs = { check: ["check"], gaps: ["gaps"], build: ["build", "--bundle-only", "--out", "out"], export: ["export", "c1"] };
 

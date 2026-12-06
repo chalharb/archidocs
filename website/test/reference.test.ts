@@ -9,7 +9,7 @@ import type { Files } from "../../src/core/files.ts";
 import { ruleAreas, rules } from "../../src/core/rules/index.ts";
 import { skills, topics } from "../../src/guide/index.ts";
 import { archidocsArgs, checkMarkdown } from "../src/lib/command-lines.ts";
-import { repoPath } from "../src/lib/repo.ts";
+import { readRepoFile, repoPath } from "../src/lib/repo.ts";
 import { cliPages, commandPath, FILES_SECTION, handWrittenFile, SEE_ALSO, WORKSPACE_SECTION } from "../src/reference/cli.ts";
 import { generatedPages } from "../src/reference/index.ts";
 import { fieldSections, type JsonSchema } from "../src/reference/json-schema.ts";
@@ -319,6 +319,14 @@ describe("MCP tool pages", () => {
       expect(page!.title).toBe(tool.name);
       expect(headings(page!.body), tool.name).toEqual(["Input", "Output", "Example", "Errors", "See also"]);
       expect(page!.body, tool.name).toMatch(/^## Example\n\n[^\n]+\n\nArguments:\n\n```json\n[\s\S]+?\n```\n\nResult:\n\n```json\n\{/m);
+    }
+  });
+
+  it("links each tool page to the file that registers the tool", async () => {
+    const all = await pages();
+    for (const tool of await listTools()) {
+      const { source } = all.get(`docs/reference/mcp/${tool.name}`)!;
+      expect(readRepoFile(source), `${tool.name} in ${source}`).toContain(`"${tool.name}"`);
     }
   });
 
