@@ -14,9 +14,9 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { instancesChip, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
-import type { BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
+import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
 import { NODE_SIZES } from "../../src/render/layout.ts";
@@ -39,9 +39,10 @@ function describe(node: ViewNode, element: BundleElement | undefined, technology
   return [KIND_LABEL[node.kind], technology].filter(Boolean).join(" · ");
 }
 
+const deploymentKey = (service?: string, target?: string) => `${service}>${target}`;
+
 /** A Deployment's sub-label, as the prototype writes it: its URL's host and path, else the Deployment Target it runs on. */
-function deployedAt(workspace: Workspace, environment: string | undefined, node: ViewNode): string | undefined {
-  const deployment = workspace.bundle.deployments.find((d) => d.service === node.element && d.target === node.target && d.environment === environment);
+function deployedAt(workspace: Workspace, deployment: BundleDeployment | undefined, node: ViewNode): string | undefined {
   if (deployment?.url) return deployment.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
   return node.target === undefined ? undefined : workspace.targets.get(node.target)?.name;
 }
@@ -124,13 +125,13 @@ interface BoxData extends Record<string, unknown> {
    */
   wayIn: "own" | "landscape" | null;
   onOpenView: (id: string) => void;
-  mark: NodeMark | undefined;
-  ring: boolean;
-  picked: boolean;
+  mark?: NodeMark;
+  ring?: boolean;
+  picked?: boolean;
   /** Set while Comparing: how this node changed between the two Revisions. */
   change: CompareMark | undefined;
   /** Set while an edge is hovered: whether this box is one of its two ends, or fades with the rest. */
-  hover: "end" | "faded" | undefined;
+  hover?: "end" | "faded";
 }
 
 interface RouteData extends Record<string, unknown> {
@@ -145,7 +146,6 @@ interface RouteData extends Record<string, unknown> {
   to: string;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
-  onHover: (id: string, on: boolean) => void;
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -170,26 +170,35 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   // The hovered edge, while it is still on screen: it lights over any Lens or selection, which return when it is left.
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const hovered = useMemo(() => layout.edges.find((e) => `${e.from}>${e.to}` === hoveredId), [layout, hoveredId]);
-  const onHover = useCallback((id: string, on: boolean) => setHoveredId((current) => (on ? id : current === id ? null : current)), []);
+  // Read from what the pointer is over, not each edge's enter and leave: the hovered edge moves to draw last, and a pointer
+  // that leaves before the browser re-hits it gets no mouseleave, so the edge would stay lit.
+  useEffect(() => {
+    const over = (event: Event) => setHoveredId((event.target as Element).closest?.(".arc-edge-hit")?.getAttribute("data-edge-hit") ?? null);
+    const out = () => setHoveredId(null);
+    document.addEventListener("mouseover", over);
+    document.documentElement.addEventListener("mouseleave", out);
+    return () => {
+      document.removeEventListener("mouseover", over);
+      document.documentElement.removeEventListener("mouseleave", out);
+    };
+  }, []);
 
   // Stacking, bottom to top: open boxes by depth, then every edge, then the boxes with nothing open inside them.
   // Edges sit over the open boxes they cross, so those never take the pointer from an edge's hover target.
-  const edgeZ = useMemo(() => {
+  const { depth, edgeZ } = useMemo(() => {
     const byId = new Map(view.nodes.map((n) => [n.id, n]));
-    const depth = (id: string): number => {
+    const depthOf = (id: string): number => {
       const parent = byId.get(id)?.parent ?? null;
-      return parent === null ? 0 : 1 + depth(parent);
+      return parent === null ? 0 : 1 + depthOf(parent);
     };
-    return 1 + Math.max(0, ...view.nodes.map((n) => depth(n.id)));
+    const depth = new Map(view.nodes.map((n) => [n.id, depthOf(n.id)]));
+    return { depth, edgeZ: 1 + Math.max(0, ...depth.values()) };
   }, [view]);
 
-  const nodes = useMemo<Node<BoxData>[]>(() => {
+  const boxes = useMemo<Node<BoxData>[]>(() => {
     const byId = new Map(view.nodes.map((n) => [n.id, n]));
     const containers = new Set(view.nodes.map((n) => n.parent).filter((p) => p !== null));
-    const depth = (id: string): number => {
-      const parent = byId.get(id)?.parent ?? null;
-      return parent === null ? 0 : 1 + depth(parent);
-    };
+    const deployments = new Map(workspace.bundle.deployments.filter((d) => d.environment === view.environment).map((d) => [deploymentKey(d.service, d.target), d]));
     const targetDepth = (id: string): number => {
       const node = byId.get(id);
       return node?.kind !== "target" ? 0 : 1 + (node.parent === null ? 0 : targetDepth(node.parent));
@@ -199,8 +208,8 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       const element = workspace.byId.get(node.element ?? box.id);
       const target = node.kind === "target" ? workspace.targets.get(box.id) : undefined;
       const technology = element && "technology" in element ? element.technology : null;
-      const inside = (id: string | undefined) => countInside(workspace, id);
       const canOpen = view.kind !== "c1" && view.kind !== "deployment" && node.collapsed && (node.kind === "system" || node.kind === "service");
+      const wayIn = element && workspace.wayIn(element.id);
       return {
         id: box.id,
         type: "box",
@@ -210,31 +219,43 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
         style: { width: box.width, height: box.height },
         // A rebuilt node without `measured` loses its handle bounds, and React Flow hides its edges until it measures it again.
         measured: { width: box.width, height: box.height },
-        zIndex: containers.has(box.id) ? depth(box.id) : edgeZ + 1,
-        selected: box.id === selected,
+        zIndex: containers.has(box.id) ? depth.get(box.id)! : edgeZ + 1,
         draggable: false,
         connectable: false,
         data: {
           node,
           type: element?.kind === "service" && element.type !== "app" ? element.type : undefined,
-          sublabel: target ? target.kind : describe(node, element, technology, containers.has(box.id) ? undefined : inside(element?.id), node.kind === "deployment" ? deployedAt(workspace, view.environment, node) : undefined),
+          sublabel: target
+            ? target.kind
+            : describe(node, element, technology, containers.has(box.id) ? undefined : countInside(workspace, element?.id), node.kind === "deployment" ? deployedAt(workspace, deployments.get(deploymentKey(node.element, node.target)), node) : undefined),
           team: workspace.teams.get(element?.owner ?? target?.owner ?? ""),
           container: containers.has(box.id),
           targetStep: node.kind === "target" ? targetStep(targetDepth(box.id)) : undefined,
           twoLine: !containers.has(box.id) && box.height > NODE_SIZES[node.kind].height,
           toggle: canOpen ? "expand" : open.includes(box.id) ? "collapse" : null,
           onToggle,
-          wayIn: element === undefined || workspace.wayIn(element.id) === undefined || workspace.wayIn(element.id) === view.id ? null : view.id === "c1" && element.kind === "system" ? "landscape" : "own",
+          wayIn: wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element?.kind === "system" ? "landscape" : "own",
           onOpenView,
-          mark: marks.get(box.id),
-          ring,
-          picked: picks.includes(box.id),
           change: node.change,
-          hover: hovered ? (box.id === hovered.from || box.id === hovered.to ? "end" : "faded") : undefined,
         },
       };
     });
-  }, [view, layout, workspace, selected, open, onToggle, onOpenView, marks, ring, picks, hovered, edgeZ]);
+  }, [view, layout, workspace, open, onToggle, onOpenView, depth, edgeZ]);
+
+  const marked = useMemo(
+    () =>
+      boxes.map((n) => {
+        const mark = marks.get(n.id);
+        const picked = picks.includes(n.id);
+        return n.id === selected || mark || picked ? { ...n, selected: n.id === selected, data: { ...n.data, mark, ring, picked } } : n;
+      }),
+    [boxes, selected, marks, ring, picks],
+  );
+  const fadedById = useMemo(() => new Map(marked.map((n) => [n.id, { ...n, data: { ...n.data, hover: "faded" as const } }])), [marked]);
+  const nodes = useMemo(
+    () => (hovered ? marked.map((n) => (n.id === hovered.from || n.id === hovered.to ? { ...n, data: { ...n.data, hover: "end" as const } } : fadedById.get(n.id)!)) : marked),
+    [marked, fadedById, hovered],
+  );
 
   const keyIcons = useMemo(() => iconsOn(nodes.map((n) => n.data.type ?? n.data.node.kind)), [nodes]);
 
@@ -263,13 +284,12 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           from: e.from,
           to: e.to,
           tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
-          onHover,
         },
       }),
     );
     // The hovered edge draws last, over the others.
     return hovered ? [...drawn.filter((e) => e.data!.lit !== true), ...drawn.filter((e) => e.data!.lit === true)] : drawn;
-  }, [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, hovered, onHover, edgeZ]);
+  }, [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, hovered, edgeZ]);
 
   return (
     <ReactFlow
@@ -658,7 +678,7 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
 
 function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
-  const { faded, picked, lit, change, from, to, tooltip, onHover } = data!;
+  const { faded, picked, lit, change, from, to, tooltip } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
   const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
   const path = (
@@ -675,7 +695,7 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
   );
   // A wide, unseen stroke over the line, so a 1.5px edge is easy to hover.
   const hit = (
-    <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`} onMouseEnter={() => onHover(`${from}>${to}`, true)} onMouseLeave={() => onHover(`${from}>${to}`, false)}>
+    <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
       <title>{tooltip}</title>
     </path>
   );
