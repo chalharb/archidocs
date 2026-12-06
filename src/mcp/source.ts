@@ -62,9 +62,6 @@ export function checkoutSource({ root }: { root: string }): CheckoutSource {
   };
 }
 
-/** A Bundle is only ever published from a Workspace with no errors, and check's warnings aren't kept in it. */
-const PUBLISHED_ISSUES: Issue[] = [];
-
 /** How long the site's latest Bundle and index are trusted before the site is asked again. */
 const RECHECK_MS = 60_000;
 
@@ -91,7 +88,8 @@ export function bundleSource({ location }: { location: string }): BundleSource {
     writesAllowed: false,
     async snapshot() {
       const latest = await site.latest();
-      if (held?.bundle !== latest) held = { bundle: latest, issues: PUBLISHED_ISSUES };
+      // A Bundle is only ever published from a Workspace with no errors; check's warnings aren't kept in it.
+      if (held?.bundle !== latest) held = { bundle: latest, issues: [] };
       return held;
     },
   };

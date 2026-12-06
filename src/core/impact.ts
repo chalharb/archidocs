@@ -71,9 +71,9 @@ export function getImpact(bundle: Bundle, id: string, direction: Direction, opti
       const elements = [...reached]
         .sort(([a], [b]) => cmp(a, b))
         .map(([x, rels]) => {
-          const e = byId.get(x)!;
+          const e = byId.get(x);
           const order = (r: BundleRelationship) => bundle.relationships.indexOf(r);
-          return { id: x, kind: e.kind, name: e.name, owner: e.owner, relationships: rels.sort((p, q) => order(p) - order(q)) };
+          return { id: x, kind: e?.kind ?? "service", name: e?.name ?? x, owner: e?.owner ?? "", relationships: rels.sort((p, q) => order(p) - order(q)) };
         });
       for (const e of elements) seen.add(e.id);
       rings.push({ distance, elements });

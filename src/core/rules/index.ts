@@ -1,8 +1,8 @@
+import type { Issue } from "../model.ts";
 import { decisionsRules } from "./decisions.ts";
 import { deploymentsRules } from "./deployments.ts";
 import { elementsRules } from "./elements.ts";
 import { relationshipsRules } from "./relationships.ts";
-import type { Issue } from "../model.ts";
 import type { RuleDefinition } from "./types.ts";
 import { viewsRules } from "./views.ts";
 import { workspaceRules } from "./workspace.ts";
@@ -10,8 +10,20 @@ import { workspaceRules } from "./workspace.ts";
 export { ruleAreas, type RuleArea, type RuleDefinition } from "./types.ts";
 export { ruleContext, type RuleContext } from "./context.ts";
 
-/** Every check rule, area by area in the order the docs list them. */
-export const rules: RuleDefinition[] = [...workspaceRules, ...elementsRules, ...relationshipsRules, ...deploymentsRules, ...viewsRules, ...decisionsRules];
+const projectRef = ({ id }: RuleDefinition) => id === "unknown-project" || id === "own-project-prefix";
+const wrongKind = ({ id }: RuleDefinition) => id === "wrong-kind";
+
+/** Every check rule, in the order the authoring guide's rule catalogue has always listed them, which predates the split by area. */
+export const rules: RuleDefinition[] = [
+  ...workspaceRules.filter((r) => !projectRef(r)),
+  ...elementsRules.filter((r) => !wrongKind(r)),
+  ...workspaceRules.filter(projectRef),
+  ...relationshipsRules,
+  ...deploymentsRules,
+  ...elementsRules.filter(wrongKind),
+  ...viewsRules,
+  ...decisionsRules,
+];
 
 /** Base URL of the per-rule pages on the docs site; a rule's page is `<base><rule-id>/`. */
 export const RULE_DOCS_BASE_URL = "https://archidocs.dev/docs/reference/rules/";

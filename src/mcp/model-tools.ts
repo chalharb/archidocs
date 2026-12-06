@@ -12,7 +12,7 @@ import { AdrSummary, DeploymentResult, Edge, ElementKind, ElementSummary, Limit,
 import { adrSummary, cutGroups, deploymentResult, page, summary, viewerLink } from "./shape.ts";
 import { defineTool, type ToolHost } from "./tools.ts";
 
-/** The Model's Elements, Deployments, Teams, Environments, gaps and ownership. */
+/** The Model's Elements, Deployments, Teams and Environments. */
 export function registerModelTools(host: ToolHost): void {
   const { source, viewerUrl, writable } = host;
 
@@ -45,7 +45,7 @@ export function registerModelTools(host: ToolHost): void {
         writesAllowed: writable !== undefined,
         counts,
         issues: { errors, warnings },
-        ...(viewerUrl ? { viewerUrl: viewerUrl } : {}),
+        ...(viewerUrl ? { viewerUrl } : {}),
       };
       const at = bundle.commit ? `at ${bundle.commit.slice(0, 7)}` : "with no commit";
       return ok(
@@ -287,7 +287,10 @@ export function registerModelTools(host: ToolHost): void {
       );
     },
   );
+}
 
+/** Where the Model has gaps, and what each Team owns. */
+export function registerOwnershipTools(host: ToolHost): void {
   defineTool(
     host,
     "list_gaps",

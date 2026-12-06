@@ -8,7 +8,7 @@ import { Edge, ImpactSide, IssueRecord, Limit, QualifiedId } from "./schemas.ts"
 import { page, pageRings } from "./shape.ts";
 import { defineTool, type ToolHost } from "./tools.ts";
 
-/** What the Model implies: how Elements connect, what an outage reaches, and what check finds. */
+/** What the Model implies: how Elements connect and what an outage reaches. */
 export function registerAnalysisTools(host: ToolHost): void {
   defineTool(
     host,
@@ -94,7 +94,10 @@ export function registerAnalysisTools(host: ToolHost): void {
       );
     },
   );
+}
 
+/** What `check` finds in the Workspace on disk. */
+export function registerCheckTool(host: ToolHost): void {
   defineTool(
     host,
     "check",
@@ -117,6 +120,4 @@ export function registerAnalysisTools(host: ToolHost): void {
       );
     },
   );
-
-  // Taken like every read tool's, but the guides ship with this Archidocs, so they are the same at every point.
 }

@@ -150,7 +150,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formatPlace(place), title]);
 
-  /** Turns a Lens on, off or to another; a path Lens picks the nodes on its paths. */
   const setLens = useCallback(
     (lens: Lens | null) => go(lensTo(workspace, place, lens)),
     [place, workspace],

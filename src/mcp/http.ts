@@ -82,6 +82,7 @@ export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allow
   };
 }
 
+/** The URL is built on the bound address, never on the client's Host header. */
 function toRequest(req: IncomingMessage, boundOrigin: string, signal: AbortSignal): Request {
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers)) {

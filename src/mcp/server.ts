@@ -1,11 +1,11 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { registerAdrTools } from "./adr-tools.ts";
-import { registerAnalysisTools } from "./analysis-tools.ts";
+import { registerAnalysisTools, registerCheckTool } from "./analysis-tools.ts";
 import type { Log } from "./announce.ts";
 import { registerGuideTools } from "./guide-tools.ts";
 import { registerHistoryTools } from "./history-tools.ts";
 import { pastOf } from "./history.ts";
-import { registerModelTools } from "./model-tools.ts";
+import { registerModelTools, registerOwnershipTools } from "./model-tools.ts";
 import type { Source } from "./source.ts";
 import type { ToolHost } from "./tools.ts";
 import { registerViewTools } from "./view-tools.ts";
@@ -56,8 +56,10 @@ export function createServer(options: ServerOptions): McpServer {
   registerModelTools(host);
   registerViewTools(host);
   registerAnalysisTools(host);
+  registerOwnershipTools(host);
   registerAdrTools(host);
   registerHistoryTools(host);
+  registerCheckTool(host);
   registerGuideTools(host);
   registerWriteTools(host);
   return server;
