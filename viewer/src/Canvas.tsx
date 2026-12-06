@@ -8,7 +8,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  useStore,
+  useViewportStore,
   type Edge,
   type EdgeProps,
   type Node,
@@ -162,7 +162,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const { view, layout } = laidOut;
   const reducedMotion = useReducedMotion();
   const animate = !reducedMotion && view.nodes.length <= ANIMATE_MAX_NODES;
-  const zoomedOut = useStore((s) => s.transform[2] < DETAIL_ZOOM);
+  const zoomedOut = useViewportStore((s) => s.transform[2] < DETAIL_ZOOM);
 
   const marks = useMemo(() => new Map(lensed?.nodes.map((n) => [n.id, n.mark]) ?? []), [lensed]);
   const litEdges = useMemo(() => (lensed ? new Map(lensed.edges.map((e) => [`${e.from}>${e.to}`, e.lit === true])) : undefined), [lensed]);
@@ -446,8 +446,8 @@ function besidePanel(width: number): number {
  */
 function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: LaidOut; fitKey: string; selected: string | null; animate: boolean; onSettled: (laidOut: LaidOut) => void }) {
   const { setViewport } = useReactFlow();
-  const width = useStore((s) => s.width);
-  const height = useStore((s) => s.height);
+  const width = useViewportStore((s) => s.width);
+  const height = useViewportStore((s) => s.height);
   const first = useRef(true);
   const fitted = useRef<string>(undefined);
   const sized = width > 0 && height > 0;
@@ -501,7 +501,7 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
  */
 function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string | null; animate: boolean; drawingWidth: number }) {
   const { getInternalNode, getViewport, setViewport } = useReactFlow();
-  const width = useStore((s) => s.width);
+  const width = useViewportStore((s) => s.width);
   useEffect(() => {
     if (selected === null || width === 0) return;
     // Wait out a double-click first: panning between its two clicks would move the box from under the second one.
