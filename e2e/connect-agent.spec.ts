@@ -58,6 +58,21 @@ test.describe("Connect an agent", () => {
     expect(await page.evaluate(() => (window as unknown as { pwned?: number }).pwned)).toBeUndefined();
   });
 
+  test("fits the phone tab bar, all six items, on a 375px screen", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("./#/view/c2");
+    await settled(page);
+    const rail = page.getByRole("navigation", { name: "Rail" });
+    expect(await rail.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    for (const item of await rail.locator("a, button").all()) {
+      const box = (await item.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(375);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect(rail.getByRole("button", { name: "Connect an agent" })).toBeInViewport({ ratio: 1 });
+  });
+
   test.describe("under archidocs dev", () => {
     let dev: DevServer | undefined;
     test.afterEach(async () => dev?.close());

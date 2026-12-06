@@ -1,6 +1,5 @@
 // Writes src/guide/text.ts from guide/**/*.md, so the guide tools need no
-// file system. `pnpm build` runs it; run it after editing guide/:
-//   node scripts/embed-guide.ts
+// file system. `pnpm build` runs it; run `pnpm guide` after editing guide/.
 import { glob, readFile, writeFile } from "node:fs/promises";
 
 const root = new URL("../guide/", import.meta.url);

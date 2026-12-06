@@ -69,6 +69,16 @@ describe("openSite", () => {
     expect(memory.readsOf(pastBundlePath(PAST))).toHaveLength(1);
   });
 
+  it("holds every past Bundle unless told how many to hold", async () => {
+    const shas = ["1", "2", "3", "4", "5"].map((c) => c.repeat(40));
+    const all: Record<string, string> = await files();
+    for (const sha of shas) all[pastBundlePath(sha)] = await bundleText(validWorkspace, sha);
+    const memory = memoryReader(all);
+    const site = openSite(memory.reader, { recheckMs: 60_000 });
+    for (const sha of [...shas, ...shas]) await site.bundle(entry(sha));
+    expect(shas.map((sha) => memory.readsOf(pastBundlePath(sha)).length)).toEqual([1, 1, 1, 1, 1]);
+  });
+
   it("asks again for a past Bundle it failed to read", async () => {
     const memory = memoryReader({ ...(await files()), [pastBundlePath(PAST)]: new Error("memory:/bundles/b… answered 503") });
     const site = openSite(memory.reader, { recheckMs: 60_000 });

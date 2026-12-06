@@ -8,7 +8,7 @@ import {
   localhostAllowedOrigins,
   originValidationResponse,
 } from "@modelcontextprotocol/server";
-import { createMcpEndpoint } from "./hosted.ts";
+import { readOnlyEndpoint } from "./hosted.ts";
 import { createServer, type ServerOptions } from "./server.ts";
 
 export interface ServeHttpOptions extends ServerOptions {
@@ -51,13 +51,13 @@ export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allow
     const what = source.kind === "checkout" ? "a checkout" : "a file-path Bundle";
     throw new Error(`--public needs a URL --bundle: ${what} is only served on this machine, and a public server would show it to everyone who can reach it.`);
   }
+  if (hosted && allowWrites) throw new Error("--allow-writes doesn't apply to --public, which serves the read tools only.");
   if (!hosted && !LOOPBACK.has(host)) {
     const hint = siteUrl === undefined ? "" : " Add --public if the site is reachable by everyone who can reach this server.";
     throw new Error(`The HTTP server only binds to localhost (127.0.0.1, localhost or ::1), not "${host}": it has no authentication.${hint}`);
   }
   const handler = createMcpHandler(() => createServer({ ...options, allowWrites }));
-  // shortcut: the endpoint serves the site's latest Bundle (workspace.bundle.json), whatever Bundle file `--bundle` named; upgrade if createMcpEndpoint takes a bundle path.
-  const endpoint = hosted ? createMcpEndpoint({ url: new URL(/\.json$/.test(new URL(siteUrl!).pathname) ? "./" : "", siteUrl).href }) : undefined;
+  const endpoint = hosted && source.kind === "bundle" ? readOnlyEndpoint({ ...options, source }) : undefined;
   const allowedHosts = localhostAllowedHostnames();
   const allowedOrigins = localhostAllowedOrigins();
 

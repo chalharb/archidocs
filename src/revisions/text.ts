@@ -12,7 +12,12 @@ export function serializeBundle(bundle: Bundle): string {
 }
 
 /** `site.json`: the Workspace's name, for the viewer's exports, and the Hosted MCP Endpoint when the site has one. */
-export function serializeSiteFile(workspace: string, mcp?: string): string {
+export interface SiteFile {
+  workspace: string;
+  mcp?: string;
+}
+
+export function serializeSiteFile({ workspace, mcp }: SiteFile): string {
   return JSON.stringify(mcp === undefined ? { workspace } : { workspace, mcp }) + "\n";
 }
 

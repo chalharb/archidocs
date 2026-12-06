@@ -188,6 +188,7 @@ describe("archidocs mcp", () => {
     [["--public"], "--public only applies with --http"],
     [["--http", "--public"], "--public needs a URL --bundle"],
     [["--http", "--public", "--bundle", "x.json"], "file-path Bundle"],
+    [["--http", "--public", "--allow-writes", "--bundle", "https://example.com/"], "--allow-writes doesn't apply to --public"],
     [["--http", "--host", "0.0.0.0", "--bundle", "https://example.com/"], "Add --public"],
   ])("exits with 2 for %j", async (args, message) => {
     const { repoRoot } = await writeWorkspace(validWorkspace);

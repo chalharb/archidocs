@@ -49,9 +49,10 @@ export interface SiteReader {
  * A browser-safe {@link SiteReader} over `fetch`, rooted at `base` (a URL
  * or a relative path such as `"./"`), reading with `fetch` (the global one
  * unless given). It never uses the HTTP cache: the validators it is given go
- * out as `If-None-Match` and `If-Modified-Since`.
+ * out as `If-None-Match` and `If-Modified-Since`. With a `fetch` given, its
+ * messages name only `base`: that `fetch` may read from an internal origin.
  */
-export function fetchReader(base: string, fetch: typeof globalThis.fetch = globalThis.fetch): SiteReader {
+export function fetchReader(base: string, fetch?: typeof globalThis.fetch): SiteReader {
   const root = base.endsWith("/") ? base : `${base}/`;
   const location = (path: string) => `${root}${path}`;
   return {
@@ -61,13 +62,19 @@ export function fetchReader(base: string, fetch: typeof globalThis.fetch = globa
       const headers: Record<string, string> = { accept: "application/json" };
       if (validators?.etag) headers["if-none-match"] = validators.etag;
       if (validators?.lastModified) headers["if-modified-since"] = validators.lastModified;
-      const response = await fetch(where, { headers, cache: "no-store" });
+      let response: Response;
+      try {
+        response = await (fetch ?? globalThis.fetch)(where, { headers, cache: "no-store" });
+      } catch (error) {
+        if (fetch) throw new Error(`${where} could not be read.`, { cause: error });
+        throw error;
+      }
       if (response.status === 304) return { kind: "not_modified" };
       if (response.status === 404) return { kind: "missing" };
       if (!response.ok) throw new Error(`${where} answered ${response.status} ${response.statusText}`.trim());
       // A gate's login page, reached directly or by a redirect, would otherwise read as a Bundle that "is not JSON".
       if (response.headers.get("content-type")?.includes("text/html")) {
-        const redirected = response.redirected ? ` (redirected to ${response.url})` : "";
+        const redirected = response.redirected && !fetch ? ` (redirected to ${response.url})` : "";
         throw new Error(`${where} answered with an HTML page${redirected}, not JSON: the site may be gated or redirected.`);
       }
       const etag = response.headers.get("etag");
@@ -93,6 +100,8 @@ export interface SiteOptions {
   recheckMs: number;
   /** The latest Bundle's path below the root. */
   bundle?: string;
+  /** How many past Bundles are held at once, the most recently used; every one unless given. */
+  pastBundlesHeld?: number;
   /** The migration chain; tests only, to migrate Bundles at a made-up older schema. */
   migrations?: Readonly<Record<number, Migration>>;
 }
@@ -108,9 +117,6 @@ export interface Site {
   /** A past Revision's Bundle, held while recently used; a failure is dropped so the next call asks again. */
   bundle(revision: RevisionEntry): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>;
 }
-
-/** How many past Bundles a site holds at once; each can be megabytes, and one call reads at most two. */
-const PAST_BUNDLES_HELD = 4;
 
 const unavailable = (reason: UnavailableReason, message: string): HistoryUnavailable => ({ ok: false, code: "history_unavailable", reason, message });
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -149,9 +155,9 @@ const parseJson = (text: string): { ok: true; value: unknown } | { ok: false } =
  * Opens a published site through `reader`. The latest Bundle and the index
  * are re-checked at most every `recheckMs`, with conditional requests when
  * the host gave validators. Past Bundles never change, so the
- * {@link PAST_BUNDLES_HELD} most recently used are held and the rest read again.
+ * `pastBundlesHeld` most recently used are held and the rest read again.
  */
-export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = LATEST_BUNDLE_PATH, migrations: chain = migrations }: SiteOptions): Site {
+export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = LATEST_BUNDLE_PATH, pastBundlesHeld = Infinity, migrations: chain = migrations }: SiteOptions): Site {
   const location = reader.location(latestPath);
 
   const latest = rechecked(reader, latestPath, recheckMs, (text) => {
@@ -214,7 +220,7 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
         void read.then((r) => !r.ok && held.get(revision.sha) === read && held.delete(revision.sha));
       }
       held.set(revision.sha, read);
-      if (held.size > PAST_BUNDLES_HELD) held.delete(held.keys().next().value!);
+      if (held.size > pastBundlesHeld) held.delete(held.keys().next().value!);
       return read;
     },
   };

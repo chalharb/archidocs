@@ -4,6 +4,9 @@ import type { BundleSource, Snapshot } from "./source.ts";
 /** How long the site's latest Bundle and index are trusted before the site is asked again. */
 const RECHECK_MS = 60_000;
 
+/** How many past Bundles a long-running server holds at once; each can be megabytes, and one call reads at most two. */
+const PAST_BUNDLES_HELD = 4;
+
 /**
  * A published Workspace Bundle, read-only, through `reader`: its latest at
  * `bundle` below the site's root. The Bundle and the site's Revision index are
@@ -14,7 +17,7 @@ const RECHECK_MS = 60_000;
  * the tool returns `source_unavailable`; the next call tries again.
  */
 export function readerSource(reader: SiteReader, bundle: string = LATEST_BUNDLE_PATH): BundleSource {
-  const site = openSite(reader, { recheckMs: RECHECK_MS, bundle });
+  const site = openSite(reader, { recheckMs: RECHECK_MS, bundle, pastBundlesHeld: PAST_BUNDLES_HELD });
   let held: Snapshot | undefined;
   return {
     kind: "bundle",

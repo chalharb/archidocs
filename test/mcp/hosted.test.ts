@@ -79,6 +79,18 @@ describe("the Hosted MCP Endpoint", () => {
     expect((await call("list_history")).structuredContent).toMatchObject({ revisions: [{ sha: SHA_B }, { sha: SHA_A }] });
   });
 
+  it("reads the site only through the fetch it is given", async () => {
+    const text = await bundleText(validWorkspace, SHA_A);
+    const asked: string[] = [];
+    const fetch = async (input: RequestInfo | URL) => {
+      asked.push(String(input));
+      return String(input).endsWith("/workspace.bundle.json") ? new Response(text, { headers: { "content-type": "application/json" } }) : new Response(null, { status: 404 });
+    };
+    const { call } = await connectHandler(createMcpEndpoint({ url: PUBLIC, fetch }));
+    expect((await call("get_workspace_info")).structuredContent).toMatchObject({ commit: SHA_A, source: { kind: "bundle", location: `${PUBLIC}workspace.bundle.json` } });
+    expect(asked).toEqual([`${PUBLIC}workspace.bundle.json`]);
+  });
+
   it("reads a gated site only through the fetch it is given", async () => {
     const text = await bundleText(validWorkspace, SHA_A);
     const gated = await serveBundleSite(text, { gated: true });
@@ -100,6 +112,19 @@ describe("the Hosted MCP Endpoint", () => {
     expect(answers[1]!.structuredContent).toMatchObject({ source: { location: `${PUBLIC}workspace.bundle.json` } });
     const said = answers.map((a) => `${text(a)}\n${JSON.stringify(a.structuredContent)}`).join("\n");
     expect(said).not.toContain(new URL(site.url).host);
+  });
+
+  it("names only the public URL when the fetch it is given redirects or fails", async () => {
+    const gated = await serveBundleSite("", { gated: true });
+    const internal = "http://10.0.0.5:8080/";
+    const failing = () => Promise.reject(new Error(`connect ECONNREFUSED ${internal}`));
+    for (const fetch of [readingFrom(PUBLIC, gated.url), failing]) {
+      const { call } = await connectHandler(createMcpEndpoint({ url: PUBLIC, fetch }));
+      const answer = JSON.stringify((await call("get_workspace_info")).structuredContent);
+      expect(answer).toContain(`${PUBLIC}workspace.bundle.json`);
+      expect(answer).not.toContain(new URL(gated.url).host);
+      expect(answer).not.toContain(internal);
+    }
   });
 
   it("tears down each request's server once the response is done, though the Request never aborts", async () => {

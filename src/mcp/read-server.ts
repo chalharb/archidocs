@@ -1,9 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
-import { fetchReader } from "../revisions/index.ts";
 import { registerAdrTools } from "./adr-tools.ts";
 import { registerAnalysisTools } from "./analysis-tools.ts";
 import type { Log } from "./announce.ts";
-import { readerSource } from "./bundle-source.ts";
 import { registerGuideTools } from "./guide-tools.ts";
 import { registerHistoryTools } from "./history-tools.ts";
 import { registerModelTools, registerOwnershipTools } from "./model-tools.ts";
@@ -57,11 +55,3 @@ export function createReadServer(options: ReadServerOptions): McpServer {
   return server;
 }
 
-/**
- * The read-only server over the site at `url`, read with `fetch` (the global
- * one unless given). Responses name `url`, whatever `fetch` reads from.
- */
-export function createSiteServer(options: Omit<ReadServerOptions, "source"> & { url: string; fetch?: typeof globalThis.fetch }): McpServer {
-  const { url, fetch, ...rest } = options;
-  return createReadServer({ ...rest, source: readerSource(fetchReader(url, fetch)) });
-}
