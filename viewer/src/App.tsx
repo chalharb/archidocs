@@ -18,7 +18,7 @@ import { HOME, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, ChangesList, Unavailable, useTimes } from "./History.tsx";
-import { SITE_FILE_PATH, type RevisionEntry } from "../../src/revisions/index.ts";
+import { SITE_FILE_PATH, type RevisionEntry, type SiteFile } from "../../src/revisions/index.ts";
 import { loadTimeline, pointLabel, site, type Timeline } from "./revisions.ts";
 import { remember } from "./recent.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
@@ -34,8 +34,8 @@ function useSite(): { latest?: Bundle; timeline?: Timeline; name?: string; mcp?:
   useEffect(() => {
     // site.json names the Workspace for exports and may name its Hosted MCP Endpoint; a site without it still opens.
     const siteFile = fetch(`./${SITE_FILE_PATH}`)
-      .then((r): Promise<{ workspace?: string; mcp?: string }> | { workspace?: string; mcp?: string } => (r.ok ? r.json() : {}))
-      .catch((): { workspace?: string; mcp?: string } => ({}));
+      .then((r): Promise<Partial<SiteFile>> | Partial<SiteFile> => (r.ok ? r.json() : {}))
+      .catch((): Partial<SiteFile> => ({}));
     Promise.all([site.latest(), loadTimeline(), siteFile])
       .then(([bundle, timeline, file]) => {
         openPreview(timeline);

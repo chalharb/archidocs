@@ -6,6 +6,7 @@ import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
 type Panel = "Model" | "Views" | "Teams" | "Agent";
 
 const ICONS: Record<Panel, IconName> = { Model: "model", Teams: "teams", Views: "views", Agent: "agent" };
+const LABELS: Record<Panel, string> = { Model: "Model", Teams: "Teams", Views: "Views", Agent: "Connect an agent" };
 
 /** The published guide to connecting an agent. */
 const GUIDE_URL = "https://archidocs.dev/docs/guides/agents/connect-mcp/";
@@ -78,8 +79,8 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
             key={name}
             type="button"
             className="arc-rail-button"
-            title={name === "Agent" ? "Connect an agent" : name}
-            aria-label={name === "Agent" ? "Connect an agent" : name}
+            title={LABELS[name]}
+            aria-label={LABELS[name]}
             aria-expanded={panel === name}
             onClick={() => {
               if (panel !== name) onOpenPanel();

@@ -42,7 +42,7 @@ export interface SiteContent {
  */
 export async function writeSite(out: string, { bundle, workspace, mcp, index, past = [] }: SiteContent): Promise<void> {
   const { writeFile } = nodeFileSystem();
-  if (workspace !== undefined) await writeFile(join(out, SITE_FILE_PATH), serializeSiteFile(workspace, mcp));
+  if (workspace !== undefined) await writeFile(join(out, SITE_FILE_PATH), serializeSiteFile({ workspace, mcp }));
   await writeFile(join(out, LATEST_BUNDLE_PATH), serializeBundle(bundle));
   if (!index) return;
   const dir = join(out, BUNDLES_DIR);

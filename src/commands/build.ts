@@ -56,7 +56,7 @@ export async function build(checkout: Checkout, options: BuildOptions): Promise<
   await cp(viewerDir, out, { recursive: true });
   // The viewer's exports name the Workspace as `archidocs export` does: by its repo's folder.
   const latest = { bundle, workspace: await checkout.name(), ...(options.mcpEndpoint === undefined ? {} : { mcp: options.mcpEndpoint }) };
-  if (preview) return { kind: "preview", out, ...(await publishPreview(preview.h, out, preview.sides, bundle, latest.workspace, options.mcpEndpoint)) };
+  if (preview) return { kind: "preview", out, ...(await publishPreview(preview.h, out, preview.sides, latest)) };
   const repo = await checkout.repo();
   if (repo) await publishHistory(repo.history, out, latest, { keep });
   // Outside git, an empty index, so the viewer knows there is no history.
