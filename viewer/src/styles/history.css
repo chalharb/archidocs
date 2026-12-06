@@ -1,0 +1,234 @@
+/* History: the `at` banner, Compare marks, the Changes list and the Revision timeline */
+.arc-main.arc-has-time {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.arc-stage {
+  display: flex;
+  min-height: 0;
+}
+
+.arc-stage > .arc-canvas {
+  flex: 1;
+  min-width: 0;
+}
+
+.arc-at {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  padding: 6px 16px;
+  background: var(--note);
+  border-bottom: 1px solid var(--noteline);
+  font-size: 13px;
+}
+
+.arc-at a {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.arc-box.arc-added {
+  border-color: var(--added);
+  box-shadow: 0 0 0 2px var(--added);
+}
+
+.arc-box.arc-removed {
+  border: 1.5px dashed var(--removed);
+  background: var(--paper);
+  opacity: 0.75;
+}
+
+
+.arc-added-mark {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--added);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.arc-changed-mark {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--changed);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+
+.arc-edge.arc-added {
+  stroke: var(--added);
+  stroke-width: 2;
+}
+
+.arc-edge.arc-removed {
+  stroke: var(--removed);
+  stroke-dasharray: 5 4;
+}
+
+.arc-edge.arc-changed {
+  stroke: var(--changed);
+}
+
+.arc-edge.arc-unchanged {
+  stroke: var(--edge-faint);
+}
+
+.arc-edge-added {
+  fill: var(--added);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.arc-edge-changed {
+  fill: var(--changed);
+}
+
+.arc-changes {
+  width: 280px;
+  flex: none;
+  overflow: auto;
+  background: var(--panel);
+  border-right: 1.5px solid var(--ink);
+  padding: 12px 10px;
+}
+
+.arc-changes h2 {
+  margin: 0 0 2px;
+  font-size: 14px;
+}
+
+.arc-changes ul,
+.arc-timeline ol,
+.arc-history-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.arc-change {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border: 0;
+    background: none;
+  text-align: left;
+}
+
+button.arc-change:hover,
+button.arc-change:focus-visible {
+  background: var(--tint);
+}
+
+.arc-change-sign {
+  flex: none;
+  width: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.arc-change-added .arc-change-sign {
+  color: var(--added);
+}
+
+.arc-change-removed .arc-change-sign {
+  color: var(--removed);
+}
+
+.arc-change-changed .arc-change-sign {
+  color: var(--changed);
+}
+
+.arc-change-kind {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.arc-timeline {
+  min-width: 360px;
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.arc-timeline li,
+.arc-history-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.arc-revision-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.arc-tag {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 6px;
+    background: var(--tint);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.arc-dropped {
+  color: var(--faint);
+  font-style: italic;
+}
+
+.arc-revision-actions {
+  display: flex;
+  gap: 4px;
+  align-items: start;
+}
+
+.arc-revision-actions button,
+.arc-history-list button {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+    background: var(--panel);
+  font-size: 12px;
+}
+
+.arc-fields {
+  margin: 4px 0 0;
+  font-size: 12px;
+}
+
+.arc-fields dt {
+  font-weight: 600;
+}
+
+.arc-fields dd {
+  margin: 0 0 4px;
+  font-family: var(--mono);
+  word-break: break-word;
+}
+
+.arc-unavailable {
+  max-width: 560px;
+  margin: 15vh auto 0;
+  padding: 20px 24px;
+  background: var(--panel);
+  border: 1.5px solid var(--ink);
+  }
+
+.arc-unavailable code {
+  font-family: var(--mono);
+}
+

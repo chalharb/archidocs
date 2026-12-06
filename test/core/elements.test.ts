@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { issueMessage } from "../../src/core/index.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
 import { elementTreeWorkspace } from "../support/fixtures.ts";
 
@@ -182,7 +183,7 @@ describe("duplicate-id", () => {
       ...elementTreeWorkspace,
       "shop/z-more.yaml": "services:\n  ops:\n    name: Ops\n    components:\n      cart:\n        name: Cart again\n",
     });
-    expect(issues.map((i) => [i.file, i.line, i.rule, i.message])).toEqual([
+    expect(issues.map((i) => [i.file, i.line, i.rule, issueMessage(i)])).toEqual([
       ["archidocs/shop/z-more.yaml", 5, "duplicate-id", 'Id "cart" is already declared in Project "shop" at archidocs/shop/systems.yaml:5'],
     ]);
   });

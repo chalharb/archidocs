@@ -2,6 +2,7 @@ import { decisionsRules } from "./decisions.ts";
 import { deploymentsRules } from "./deployments.ts";
 import { elementsRules } from "./elements.ts";
 import { relationshipsRules } from "./relationships.ts";
+import type { Issue } from "../model.ts";
 import type { RuleDefinition } from "./types.ts";
 import { viewsRules } from "./views.ts";
 import { workspaceRules } from "./workspace.ts";
@@ -18,8 +19,15 @@ export const RULE_DOCS_BASE_URL = "https://archidocs.dev/docs/reference/rules/";
 /** The docs page for a check rule. The site keeps a page for every rule id, removed ones included. */
 export const ruleDocsUrl = (ruleId: string): string => `${RULE_DOCS_BASE_URL}${ruleId}/`;
 
-/** An issue with a link to its rule's docs page, as `check --format json` and MCP report it. */
-export const withDocs = <T extends { rule: string }>(issue: T): T & { docs: string } => ({ ...issue, docs: ruleDocsUrl(issue.rule) });
+/** The message as `check` and MCP print it: a duplicate's ends with where the earlier declaration is. */
+export const issueMessage = ({ message, duplicateOf }: Issue): string => (duplicateOf ? `${message} at ${duplicateOf.file}:${duplicateOf.line}` : message);
+
+/** An issue with its printed message and a link to its rule's docs page, as `check --format json` and MCP report it. */
+export const withDocs = ({ duplicateOf, ...issue }: Issue): Omit<Issue, "duplicateOf"> & { docs: string } => ({
+  ...issue,
+  message: issueMessage({ ...issue, duplicateOf }),
+  docs: ruleDocsUrl(issue.rule),
+});
 
 /** A check rule taken out of the registry. The docs site keeps a stub page for it, so links older CLIs print still work. */
 export interface RemovedRule {

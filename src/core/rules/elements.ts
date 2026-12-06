@@ -41,7 +41,7 @@ export const elementsRules: RuleDefinition[] = [
         const key = `${e.project.id}:${e.id}`;
         const first = seen.get(key);
         if (first) {
-          issues.push(at(e.file, e.path, `Id "${e.id}" is already declared in Project "${e.project.id}" at ${first.file}:${first.line}`, true));
+          issues.push({ ...at(e.file, e.path, `Id "${e.id}" is already declared in Project "${e.project.id}"`, true), duplicateOf: first });
         } else {
           seen.set(key, { file: e.file.path, line: e.line });
         }

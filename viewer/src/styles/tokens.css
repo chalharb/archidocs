@@ -1,0 +1,202 @@
+/* Wayfinding Plate: the viewer orients like a station. One dark sign plate says where you are,
+   a single yellow marks "you are here", and the diagram is the map behind it.
+   Flat fields, square corners, 1.5px ink frames, one 4px module, two chrome type sizes (13 and 11). */
+
+/* Overpass, from the Highway Gothic signage lineage (SIL OFL 1.1), self-hosted: the viewer is a static site. */
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/overpass-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Overpass";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("../fonts/overpass-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Overpass Mono";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("../fonts/overpass-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Overpass Mono";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("../fonts/overpass-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Ground and ink */
+  --ground: #f3f4f1;
+  --paper: #ffffff;
+  --ink: #1c2633;
+  --muted: #4f5966;
+  --faint: #616a76;
+  --line: #c4c9c1;
+  --rule: #e2e4df;
+  --tint: #e8eae5;
+  /* The sign plate and the one yellow */
+  --plate: #1c2633;
+  --on-plate: #ffffff;
+  --plate-muted: #c3cbd6;
+  --plate-line: #48566b;
+  --here: #ffc629;
+  --on-here: #1c2633;
+  --herebg: #fff4cc;
+  /* Team code tiles */
+  --code-bg: #1c2633;
+  --code-fg: #ffffff;
+  /* Lenses and history */
+  --up: #a4461a;
+  --upbg: #fbeee6;
+  --down: #1d5fa8;
+  --downbg: #e8f0fa;
+  --path: #5b3aa8;
+  --pathbg: #efeaf9;
+  --added: #1f7a4d;
+  --removed: #b3261e;
+  --changed: #9a6200;
+  --note: #fff4cc;
+  --noteline: #d9a600;
+  /* Older names the rest of the sheet uses */
+  --panel: var(--paper);
+  --canvas: var(--ground);
+  --accent: var(--ink);
+  --on-accent: var(--paper);
+  --edge: #5b6573;
+  /* A stepped-back edge: solid and fainter, still 3:1 against the ground; dashes keep their own meanings. */
+  --edge-faint: #80878f;
+  --nodeline: var(--ink);
+  --origin: var(--ink);
+  --originbg: var(--herebg);
+  --container: rgba(232, 234, 229, 0.6);
+  /* Target Depth: a Deployment Target's ground, one step darker per level it nests, capped at the third. */
+  --target-1: #ebede8;
+  --target-2: #e2e5df;
+  --target-3: #d9ddd6;
+  --radius: 0;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --sans: "Overpass", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8.5 6 12l7.5-8' fill='none' stroke='%23fff' stroke-width='2.25'/%3E%3C/svg%3E");
+  color-scheme: light;
+  color: var(--ink);
+  font: 400 13px/1.45 var(--sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  accent-color: var(--ink);
+  scrollbar-color: var(--line) transparent;
+}
+
+/* Night shift: the same station after dark. The plate stays a lit slate-navy sign, a step above the ground. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #10151c;
+    --paper: #18202a;
+    --ink: #e6eaef;
+    --muted: #a9b2bd;
+    --faint: #8f99a5;
+    --line: #36414f;
+    --rule: #252e3a;
+    --tint: #232c38;
+    --plate: #1f2a3a;
+    --on-plate: #ffffff;
+    --plate-muted: #c3ccd8;
+    --plate-line: #4a586d;
+    --here: #ffc629;
+    --on-here: #10151c;
+    --herebg: #3a3216;
+    --code-bg: #e6eaef;
+    --code-fg: #10151c;
+    --up: #f0925f;
+    --upbg: #3a2419;
+    --down: #78aef5;
+    --downbg: #172a45;
+    --path: #b79cff;
+    --pathbg: #2a2142;
+    --added: #5cc893;
+    --removed: #ff8a80;
+    --changed: #e3a63a;
+    --note: #3a3216;
+    --noteline: #8a6d00;
+    --edge: #8f99a5;
+    --edge-faint: #646d78;
+    --container: rgba(35, 44, 56, 0.55);
+    --target-1: #0d1117;
+    --target-2: #0a0d12;
+    --target-3: #06080c;
+    --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8.5 6 12l7.5-8' fill='none' stroke='%2310151c' stroke-width='2.25'/%3E%3C/svg%3E");
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  background: var(--ground);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+::selection {
+  background: var(--here);
+  color: var(--on-here);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+code,
+kbd,
+pre {
+  font-family: var(--mono);
+}
+
+.arc-icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+}
+

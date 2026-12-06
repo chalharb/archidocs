@@ -76,7 +76,7 @@ describe("View rules", () => {
     const { issues } = await loadWorkspace(withViews(`v:\n  title: V\n  level: c1`, { "shop/more.yaml": "views:\n  structural:\n    v:\n      title: Again\n      level: c1\n" }));
 
     expect(issues).toEqual([
-      { file: "archidocs/shop/views.yaml", line: 3, column: 5, rule: "duplicate-view-id", severity: "error", message: 'View id "v" is already used in Project "shop" at archidocs/shop/more.yaml:3' },
+      { file: "archidocs/shop/views.yaml", line: 3, column: 5, rule: "duplicate-view-id", severity: "error", message: 'View id "v" is already used in Project "shop"', duplicateOf: { file: "archidocs/shop/more.yaml", line: 3 } },
     ]);
   });
 

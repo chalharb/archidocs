@@ -81,7 +81,7 @@ describe("Load of a Workspace with problems", () => {
     });
 
     expect(issues).toEqual([
-      { file: "archidocs/shop/z-more.yaml", line: 2, column: 3, rule: "duplicate-id", severity: "error", message: 'Id "web" is already declared in Project "shop" at archidocs/shop/services.yaml:2' },
+      { file: "archidocs/shop/z-more.yaml", line: 2, column: 3, rule: "duplicate-id", severity: "error", message: 'Id "web" is already declared in Project "shop"', duplicateOf: { file: "archidocs/shop/services.yaml", line: 2 } },
     ]);
   });
 });
