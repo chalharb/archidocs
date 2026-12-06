@@ -1,28 +1,32 @@
 import { expect, test, type Page } from "@playwright/test";
 import { commandList } from "../../src/cli/commands.ts";
 import { rules } from "../../src/core/rules/index.ts";
-import { PAGEFIND_RANKING } from "../src/lib/search.ts";
 import { listTools, toolPath } from "../src/reference/mcp.ts";
 
-/** The URLs of Pagefind's first results for each query, searching the built index with the ranking the site's search box uses. */
+/** The URLs of Pagefind's first results for each query, ranked as the site's search box ranks them:
+ * a search in the box loads Pagefind with Starlight's ranking, and importing it here reuses the box's loaded instance. */
 async function firstResults(page: Page, queries: string[]): Promise<Record<string, string | undefined>> {
-  return page.evaluate(
-    async ({ queries, ranking }) => {
-      const pagefind = await import(/* @vite-ignore */ `${location.origin}/pagefind/pagefind.js`);
-      await pagefind.options({ ranking });
-      await pagefind.init();
-      const found: Record<string, string | undefined> = {};
-      for (const q of queries) {
-        const [first] = (await pagefind.search(q)).results;
-        found[q] = first ? ((await first.data()) as { url: string }).url : undefined;
-      }
-      return found;
-    },
-    { queries, ranking: PAGEFIND_RANKING },
-  );
+  await page.getByRole("button", { name: "Search" }).first().click();
+  await page.locator(".pagefind-ui__search-input").fill("unknown-field");
+  await expect(page.locator(".pagefind-ui__result-link").first()).toBeVisible();
+  return page.evaluate(async (queries) => {
+    const url = new URL("/pagefind/pagefind.js", location.href).href;
+    if (!performance.getEntriesByName(url).length) {
+      throw new Error(`Search box didn't load ${url}; Starlight's bundlePath moved?`);
+    }
+    const pagefind = await import(/* @vite-ignore */ url);
+    const found: Record<string, string | undefined> = {};
+    for (const q of queries) {
+      const [first] = (await pagefind.search(q)).results;
+      found[q] = first ? ((await first.data()) as { url: string }).url : undefined;
+    }
+    return found;
+  }, queries);
 }
 
 test.beforeEach(async ({ page }) => {
+  // Room past the default 250 resource-timing entries, so firstResults' guard still sees pagefind.js.
+  await page.addInitScript(() => performance.setResourceTimingBufferSize(1000));
   await page.goto("/docs/");
 });
 
@@ -54,6 +58,10 @@ test("a CLI flag only one command takes finds that command's page first", async 
   const expected = Object.fromEntries(unique.map(([flag, [name]]) => [`--${flag}`, `/docs/reference/cli/${name!.replace(/ /g, "-")}/`]));
   expect(Object.keys(expected)).toContain("--all-saved");
   expect(await firstResults(page, Object.keys(expected))).toEqual(expected);
+});
+
+test("a bare word still finds the page that names it first", async ({ page }) => {
+  expect(await firstResults(page, ["example"])).toEqual({ example: "/docs/examples/" });
 });
 
 test("an MCP tool name finds the tool's own page first, for every tool", async ({ page }) => {

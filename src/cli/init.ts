@@ -1,7 +1,8 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
-import { findWorkspaceRoot, nodeFileSystem } from "../core/index.ts";
+import { fileURLToPath } from "node:url";
+import { findWorkspaceRoot, nodeFileSystem, type FileSystem } from "../core/index.ts";
 import { SKILL_NAME, skills, skillStub } from "../guide/index.ts";
 
 /** Where coding agents look for skills; the stub goes into each. */
@@ -16,7 +17,21 @@ environments: {}
 /** The local history cache, kept out of git. */
 const CACHE_IGNORE = ".archidocs/";
 
+/** The examples that ship in the package, by folder name under `examples/`. */
+export const EXAMPLES = ["quick-start", "big-bank", "kitchen-sink"] as const;
+
+const EXAMPLES_DIR = fileURLToPath(new URL("../../examples/", import.meta.url));
+
+/** Every file under `dir`, as paths relative to it. */
+async function filesUnder(fs: FileSystem, dir: string, prefix = ""): Promise<string[]> {
+  const entries = await fs.readDir(join(dir, prefix));
+  const nested = await Promise.all(entries.map(async (e) => (e.isDirectory ? filesUnder(fs, dir, join(prefix, e.name)) : [join(prefix, e.name)])));
+  return nested.flat();
+}
+
 export interface InitOptions {
+  /** `--example`: scaffold this shipped example into the new Workspace. */
+  example?: string;
   /** The repo being set up: its git top level, or the current folder outside git. */
   repoRoot: string;
   cwd: string;
@@ -61,19 +76,38 @@ async function listsArchidocs(path: string): Promise<boolean> {
  * and existing pointers are left alone, and the stub is rewritten as is.
  * Returns the lines to print.
  */
-export async function init({ repoRoot, cwd, skillOnly, noClaudeSkills, workspace, env, version }: InitOptions): Promise<string[]> {
+export async function init({ example, repoRoot, cwd, skillOnly, noClaudeSkills, workspace, env, version }: InitOptions): Promise<string[]> {
   const out: string[] = [];
   const runner = await archidocsCommand(repoRoot, env, version);
   const wrote = (path: string, what: string) => out.push(`${what} ${posix(relative(repoRoot, path))}`);
+  const fs = nodeFileSystem();
+
+  const found = (await findWorkspaceRoot(fs, cwd)) ?? undefined;
+  const exampleTarget = join(repoRoot, "archidocs");
+  if (example !== undefined) {
+    if (!(EXAMPLES as readonly string[]).includes(example)) throw new Error(`Unknown example "${example}"; use ${EXAMPLES.join(", ")}.`);
+    const blocker = found ?? ((await fs.exists(exampleTarget)) && (await fs.readDir(exampleTarget)).length > 0 ? exampleTarget : undefined);
+    if (blocker !== undefined) throw new Error(`${posix(relative(repoRoot, blocker)) || "."} already holds a Workspace or other files; --example never overwrites them. Run it in an empty repo.`);
+  }
 
   let workspaceDir: string | undefined;
   if (!skillOnly) {
-    workspaceDir = (await findWorkspaceRoot(nodeFileSystem(), cwd)) ?? undefined;
+    workspaceDir = found;
     if (!workspaceDir) {
-      workspaceDir = join(repoRoot, "archidocs");
-      await mkdir(workspaceDir, { recursive: true });
-      await writeFile(join(workspaceDir, "workspace.yaml"), STARTER_WORKSPACE);
-      wrote(join(workspaceDir, "workspace.yaml"), "Wrote");
+      workspaceDir = exampleTarget;
+      if (example === undefined) {
+        await mkdir(workspaceDir, { recursive: true });
+        await writeFile(join(workspaceDir, "workspace.yaml"), STARTER_WORKSPACE);
+        wrote(join(workspaceDir, "workspace.yaml"), "Wrote");
+      } else {
+        const source = join(EXAMPLES_DIR, example, "archidocs");
+        try {
+          for (const file of await filesUnder(fs, source)) await fs.writeFile(join(workspaceDir, file), await fs.readFile(join(source, file)));
+        } catch (error) {
+          throw new Error(`Copying the ${example} example failed partway (${(error as Error).message}); remove ${posix(relative(repoRoot, workspaceDir))}/ and re-run.`, { cause: error });
+        }
+        out.push(`Copied the ${example} example into ${posix(relative(repoRoot, workspaceDir))}`);
+      }
     }
     if (await appendOnce(join(repoRoot, ".gitignore"), CACHE_IGNORE, (text) => text.split(/\r?\n/).includes(CACHE_IGNORE), { create: true })) {
       wrote(join(repoRoot, ".gitignore"), "Updated");
