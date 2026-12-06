@@ -105,11 +105,13 @@ export function saveAsView(bundle: Bundle, screen: Screen, target: { project: st
   };
 }
 
-/** Writes the target Project's own ids bare, as Load wants them inside that Project; Team and Environment ids are never qualified. */
-function localise(value: unknown, project: string, key?: string): unknown {
-  if (typeof value === "string") return key === "team" || key === "environment" || key === "title" || key === "level" || key === "direction" ? value : value.startsWith(`${project}:`) ? value.slice(project.length + 1) : value;
-  if (Array.isArray(value)) return value.map((v) => localise(v, project));
-  if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, localise(v, project, k)]));
+const idKeys = new Set(["include", "exclude", "element", "from", "to", "impact", "expand", "collapse", "targets"]);
+
+/** Writes the target Project's own ids bare, as Load wants them inside that Project. Only fields that hold ids are touched; tags, teams and the rest are copied as written. */
+function localise(value: unknown, project: string, isId = false): unknown {
+  if (typeof value === "string") return isId && value.startsWith(`${project}:`) ? value.slice(project.length + 1) : value;
+  if (Array.isArray(value)) return value.map((v) => localise(v, project, isId));
+  if (value !== null && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, localise(v, project, idKeys.has(k))]));
   return value;
 }
 

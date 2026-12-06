@@ -112,6 +112,15 @@ describe("Save as View", () => {
     expect(ids(view)).toEqual(ids(structuralView(bundle as Bundle, "shop:mine")));
   });
 
+  it("keeps a free-form value that starts with the Project prefix, and still localises ids", async () => {
+    const files: Files = {
+      ...landscapeWorkspace,
+      "shop/views.yaml": `views:\n  structural:\n    mine:\n      title: Mine\n      level: c2\n      include: [{ tag: "shop:legacy" }, { element: checkout, with: children }]\n`,
+    };
+    const { definition } = await saved(screen({ view: "shop:mine" }), files);
+    expect(definition.include).toEqual([{ tag: "shop:legacy" }, { element: "checkout", with: "children" }]);
+  });
+
   it("saves an Environment's Deployment View as level: deployment over that Environment", async () => {
     const { definition, view, screenView } = await saved(screen({ view: "deployment/prod" }), deploymentViewWorkspace);
     expect(definition).toEqual({ title: "Saved", level: "deployment", environment: "prod" });
