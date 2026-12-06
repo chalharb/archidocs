@@ -301,7 +301,7 @@ export const commands = {
   },
   mcp: {
     name: "mcp",
-    synopsis: ["mcp [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>] [--check]", "mcp --http [--host <loopback>] [--port <n>] [--allow-writes] [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>]"],
+    synopsis: ["mcp [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>] [--check]", "mcp --http [--host <loopback>] [--port <n>] [--allow-writes] [--public] [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>]"],
     description: "Serve the Model to AI agents over MCP, from a Workspace checkout or a published Bundle, on stdio or local HTTP.",
     arguments: [],
     flags: {
@@ -309,9 +309,10 @@ export const commands = {
       bundle: { type: "string", value: "<url|path>", description: "Serve a published Bundle, read-only, instead of a checkout." },
       "viewer-url": { type: "string", value: "<url>", description: "The published viewer's base URL; tool results then link to it." },
       http: { type: "boolean", default: false, description: "Serve Streamable HTTP at `/mcp` instead of stdio." },
-      host: { type: "string", value: "<loopback>", defaultText: "127.0.0.1", description: "With `--http`: the loopback address to listen on, `127.0.0.1`, `localhost` or `::1`." },
+      host: { type: "string", value: "<loopback>", defaultText: "127.0.0.1", description: "With `--http`: the loopback address to listen on, `127.0.0.1`, `localhost` or `::1`. Beyond loopback needs `--public`." },
       port: { type: "string", value: "<n>", defaultText: "3737", description: "With `--http`: the port to serve on." },
       "allow-writes": { type: "boolean", default: false, description: "With `--http`: allow the write tools, which are off over HTTP by default." },
+      public: { type: "boolean", default: false, description: "With `--http` and a URL `--bundle`: serve the site as the Hosted MCP Endpoint, read tools only, with no Host or Origin checks, and allow `--host` beyond loopback. It has no auth: use it only when everyone who can reach the server may read the site. A file-path Bundle or a checkout is refused." },
       check: { type: "boolean", default: false, description: "Check the server instead of serving: run it behind an in-process client, print what it serves, and exit 0, or 2 with the reason." },
     },
     examples: [
@@ -326,6 +327,7 @@ export const commands = {
         description: "Serve your own published Bundle, with links to its viewer in the tool results.",
       },
       { command: "archidocs mcp --http --port 3737 --workspace archidocs", description: "Serve Streamable HTTP at `/mcp` on a loopback address, with the write tools off." },
+      { command: "archidocs mcp --http --public --host 0.0.0.0 --bundle https://architecture.example.com/", description: "Serve a published site as a Hosted MCP Endpoint on every interface." },
       { command: "archidocs mcp --http --allow-writes --workspace archidocs", description: "Serve over HTTP with the write tools on." },
     ],
     exitCodes: [
