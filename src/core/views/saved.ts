@@ -64,13 +64,12 @@ export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStruc
   const shown = new Set([...members].filter((id) => !isExcluded(id)).map(lift));
 
   const badExpand: BadExpand[] = [];
-  // `index` stays the written one, so an issue points at the entry as written.
   const entries = {
-    expand: shallowestFirst(model, def.expand.map((id, index) => ({ id, index }))),
-    collapse: def.collapse.map((id, index) => ({ id, index })),
+    expand: shallowestFirst(model, def.expand.map((id, writtenIndex) => ({ id, writtenIndex }))),
+    collapse: def.collapse.map((id, writtenIndex) => ({ id, writtenIndex })),
   };
   for (const field of ["expand", "collapse"] as const) {
-    entries[field].forEach(({ id, index }) => {
+    entries[field].forEach(({ id, writtenIndex: index }) => {
       const children = model.children(id);
       if (!shown.has(id)) badExpand.push({ field, index, id, reason: "not-in-view" });
       else if (children.length === 0) badExpand.push({ field, index, id, reason: "no-children" });

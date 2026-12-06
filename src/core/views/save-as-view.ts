@@ -10,7 +10,7 @@ import type { ViewDirection, ViewKind } from "./types.ts";
 export interface Screen {
   view: string;
   open: readonly string[];
-  /** Systems closed on the C2 Landscape, which opens every other System. */
+  /** Systems closed on the C2 Landscape, which opens every other System, or boxes a Saved View opens that the reader closed. */
   closed: readonly string[];
   lens: BundleLens | null;
   picks: readonly string[];

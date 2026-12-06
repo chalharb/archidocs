@@ -68,8 +68,8 @@ describe("compareView", () => {
   it("marks Deployment View nodes changed when their Deployment, Deployment Target or Service changed", async () => {
     const loaded = (await loadWorkspace(deploymentViewWorkspace)).bundle;
     const staging = loaded.deployments.find((d) => d.environment === "staging")!;
-    // A staging Deployment on a Target prod also uses, so only its Environment tells it apart.
-    const before = { ...loaded, deployments: [...loaded.deployments, { ...staging, target: "platform:ns-shop" }] };
+    const stagingOnProdTarget = { ...staging, target: "platform:ns-shop" };
+    const before = { ...loaded, deployments: [...loaded.deployments, stagingOnProdTarget] };
     const after = {
       ...before,
       deployments: before.deployments.map((d) =>

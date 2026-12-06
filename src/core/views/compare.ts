@@ -22,8 +22,7 @@ export function compareView(before: Bundle, after: Bundle, id: string, options: 
   const view = resolveStructural(both, model, id, options);
   if (!view) return undefined;
   const [b, a] = [before, after].map((side) => resolveStructural(side, new ModelIndex(side), id, options));
-  // Element and Target ids, and `<service>@<target>` Deployment node ids.
-  const changed = new Set(
+  const changedIds = new Set(
     diff(before, after).flatMap((c) => {
       if (c.kind === "element" || c.kind === "target") return [c.id];
       if (c.kind !== "deployment") return [];
@@ -31,7 +30,7 @@ export function compareView(before: Bundle, after: Bundle, id: string, options: 
       return d.environment === view.environment ? [deploymentNodeId(d)] : [];
     }),
   );
-  const holdsChange = (nodeId: string) => [...changed].some((c) => c !== nodeId && model.ancestry(c).includes(nodeId));
+  const holdsChange = (nodeId: string) => [...changedIds].some((c) => c !== nodeId && model.ancestry(c).includes(nodeId));
   const sides = <T>(list: (v: ResolvedView) => T[], key: (item: T) => string) => [b, a].map((v) => new Map((v ? list(v) : []).map((x) => [key(x), x])));
   const [bNodes, aNodes] = sides((v) => v.nodes, (n) => n.id);
   const edgeKey = (e: { from: string; to: string }) => `${e.from}\0${e.to}`;
@@ -40,7 +39,7 @@ export function compareView(before: Bundle, after: Bundle, id: string, options: 
   const mark = (inBefore: boolean, inAfter: boolean, isChanged: () => boolean): CompareMark =>
     inAfter && !inBefore ? "added" : inBefore && !inAfter ? "removed" : isChanged() ? "changed" : "unchanged";
   for (const node of view.nodes) {
-    node.change = mark(bNodes!.has(node.id), aNodes!.has(node.id), () => changed.has(node.id) || (node.element !== undefined && changed.has(node.element)) || (node.collapsed && holdsChange(node.id)));
+    node.change = mark(bNodes!.has(node.id), aNodes!.has(node.id), () => changedIds.has(node.id) || (node.element !== undefined && changedIds.has(node.element)) || (node.collapsed && holdsChange(node.id)));
   }
   const relationships = (e: { relationships: object[] } | undefined) => (e?.relationships.map(withoutSource).sort() ?? []).join("\n");
   for (const edge of view.edges) {
