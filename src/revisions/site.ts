@@ -66,7 +66,7 @@ export function fetchReader(base: string, fetch?: typeof globalThis.fetch): Site
       try {
         response = await (fetch ?? globalThis.fetch)(where, { headers, cache: "no-store" });
       } catch (error) {
-        if (fetch) throw new Error(`${where} could not be read.`);
+        if (fetch) throw new Error(`${where} could not be read.`, { cause: error });
         throw error;
       }
       if (response.status === 304) return { kind: "not_modified" };
