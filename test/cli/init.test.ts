@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { EXAMPLES } from "../../src/cli/init.ts";
 import { archidocs } from "../support/cli.ts";
 
 const skillDirs = [".agents/skills", ".claude/skills", ".github/skills"];
@@ -312,7 +313,7 @@ describe("archidocs init registers the MCP server", () => {
 });
 
 describe("archidocs init --example", () => {
-  it.each(["quick-start", "big-bank", "kitchen-sink"])("scaffolds %s into an empty repo and checks clean", async (name) => {
+  it.each(EXAMPLES)("scaffolds %s into an empty repo and checks clean", async (name) => {
     const repo = await emptyRepo();
     const init = await archidocs(repo, globalBin, "init", "--example", name);
     expect(init.code).toBe(0);
@@ -328,7 +329,7 @@ describe("archidocs init --example", () => {
     const repo = await emptyRepo();
     const { code, stderr } = await archidocs(repo, "init", "--example", "nope");
     expect(code).not.toBe(0);
-    expect(stderr).toContain("quick-start, big-bank, kitchen-sink");
+    expect(stderr).toContain(EXAMPLES.join(", "));
     expect(existsSync(join(repo, "archidocs"))).toBe(false);
     expect(existsSync(join(repo, ".claude"))).toBe(false);
   });
