@@ -186,15 +186,14 @@ export interface PublishResult {
  * the folder by an earlier build is removed once its Revision is dropped.
  */
 export async function publishHistory(h: History, out: string, latest: Latest, { keep = DEFAULT_KEEP }: { keep?: number | "all" } = {}): Promise<PublishResult> {
-  const built = (await gitHasCommits(h.repoRoot)) ? (await buildHistory(h)).index : { schemaVersion: INDEX_VERSION, revisions: [] };
-  const revisionsOut = built.revisions.map((entry, i) => ({ ...entry, bundle: keep === "all" || i < keep || entry.tags.length > 0 }));
-  const fs = nodeFileSystem();
+  const index = (await gitHasCommits(h.repoRoot)) ? (await buildHistory(h)).index : { schemaVersion: INDEX_VERSION, revisions: [] };
+  const revisionsOut = index.revisions.map((entry, i) => ({ ...entry, bundle: keep === "all" || i < keep || entry.tags.length > 0 }));
   const past: PastBundle[] = [];
-  for (const { sha, bundle } of revisionsOut) {
-    if (!bundle) continue;
-    const from = bundleFile(h, sha);
-    // A Bundle the cache could not keep is built again rather than dropped.
-    past.push((await fs.exists(from)) ? { sha, from } : { sha, bundle: (await bundleAt(h, sha)).bundle });
+  for (const { sha, bundle: keepIt } of revisionsOut) {
+    if (!keepIt) continue;
+    // Copy only a cache file readCached accepted; one the cache could not rewrite may be stale, so publish the fresh build.
+    const { bundle, built } = await bundleAt(h, sha);
+    past.push(built ? { sha, bundle } : { sha, from: bundleFile(h, sha) });
   }
   await writeSite(out, { ...latest, index: { schemaVersion: INDEX_VERSION, revisions: revisionsOut }, past });
   return { revisions: revisionsOut.length, kept: past.length };

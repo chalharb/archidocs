@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { nodeFileSystem } from "../core/index.ts";
 import type { Bundle } from "../schema/bundle.ts";
@@ -51,7 +51,7 @@ export async function writeSite(out: string, { bundle, workspace, index, past = 
   }
   for (const p of past) {
     const to = join(out, pastBundlePath(p.sha));
-    await writeFile(to, "from" in p ? await readFile(p.from, "utf8") : serializeBundle(p.bundle));
+    await writeFile(to, "from" in p ? await nodeFileSystem().readFile(p.from) : serializeBundle(p.bundle));
   }
   await writeFile(join(out, INDEX_PATH), serializeIndex(index));
 }

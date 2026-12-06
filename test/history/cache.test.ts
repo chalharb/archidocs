@@ -135,6 +135,22 @@ describe("the history cache", () => {
     expect(ids(JSON.parse(await readFile(join(out, "bundles", `${first}.json`), "utf8")))).toContain("shop:only-in-a");
   });
 
+  it("publishes a current Bundle, not a stale cache file the cache could not rewrite", async () => {
+    const { first, second, a } = await twoWorkspaces();
+    const current = (await bundleAt(a, first)).bundle;
+    const file = join(a.repoRoot, ".archidocs", "cache", "workspaces", "a", "archidocs", "bundles", `${first}.json`);
+    await writeFile(file, (await readFile(file, "utf8")).replace(/"schemaVersion": *\d+/, '"schemaVersion": 0'));
+    const out = await mkdtemp(join(tmpdir(), "archidocs-site-"));
+    onTestFinished(() => rm(out, { recursive: true, force: true }));
+    crash.rename = true;
+    try {
+      await publishHistory(a, out, { bundle: (await bundleAt(a, second)).bundle });
+    } finally {
+      crash.rename = false;
+    }
+    expect(JSON.parse(await readFile(join(out, "bundles", `${first}.json`), "utf8"))).toEqual(JSON.parse(serializeBundle(current)));
+  });
+
   it("keeps a published site's index, past Bundles and Workspace Bundle whole when a rewrite dies midway", async () => {
     const { first, second, a } = await twoWorkspaces();
     const out = await mkdtemp(join(tmpdir(), "archidocs-site-"));
