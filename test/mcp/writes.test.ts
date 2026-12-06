@@ -507,6 +507,18 @@ describe("writes and git", () => {
   });
 });
 
+describe("a YAML syntax error in a file the write touches", () => {
+  it("returns validation_failed with the file and line, and writes nothing", async () => {
+    const { call, root } = await connect(validWorkspace);
+    const broken = "services:\n  cart:\n    name: [oops\n";
+    await writeFile(join(root, "shop/model.yaml"), broken);
+    const result = await call("upsert_element", { project: "shop", kind: "person", id: "shopper", fields: { name: "Shopper" } });
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toMatchObject({ code: "validation_failed", message: expect.stringMatching(/archidocs\/shop\/model\.yaml:\d+ is not valid YAML/) });
+    expect(await readFile(join(root, "shop/model.yaml"), "utf8")).toBe(broken);
+  });
+});
+
 describe("check and write gating", () => {
   it("run against a checkout: check validates what is on disk", async () => {
     const { call, text, root } = await connect(validWorkspace);

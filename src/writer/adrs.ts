@@ -59,7 +59,7 @@ export async function proposeAdr(edit: Edit, request: AdrRequest): Promise<Plann
   }
 
   const { yaml, body } = splitFrontmatter(text);
-  const frontmatter = new YamlFile(yaml ?? null);
+  const frontmatter = new YamlFile(yaml ?? null, `${project.folder}/adr/${number}-${slug}.md`, 2);
   frontmatter.set(["status"], "proposed");
   frontmatter.set(["date"], date);
   for (const [field, refs] of Object.entries(links)) {
