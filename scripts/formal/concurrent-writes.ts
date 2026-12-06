@@ -3,7 +3,7 @@
  * upsert_*, remove_* and propose_adr tools) against two concurrent callers,
  * over every schedule of their file-system calls with at most `--bound`
  * preemptions (default 2). It runs the real `write()`; only the file system
- * is in memory. See .claude/skills/concurrent-model-writes/SKILL.md.
+ * is in memory.
  *
  *   node scripts/formal/concurrent-writes.ts [--bound N] [--scenario name] [--all]
  *
