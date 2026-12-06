@@ -317,7 +317,18 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
               focus(id);
             }}
           />}
-        <main className="arc-main arc-main-dynamic">
+        <main className={at || place.vs ? "arc-main arc-main-dynamic arc-has-notes" : "arc-main arc-main-dynamic"}>
+          {(at || place.vs) && (
+            <div>
+              {at && <AtBanner revision={at} place={place} />}
+              {place.vs && (
+                <p className="arc-at" role="status" aria-label="Compare">
+                  <span>Compare isn't shown on Dynamic Views.</span>
+                  <a href={formatPlace({ ...place, vs: null })}>Clear compare</a>
+                </p>
+              )}
+            </div>
+          )}
           <DynamicScreen workspace={plain} view={dynamic} place={place} keys={!finding} onOpenStepView={openStepView} onOpenView={(v) => go(viewPlace(v, null, null, place))} />
         </main>
       </div>
