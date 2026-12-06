@@ -89,6 +89,13 @@ describe("View rules", () => {
     ]);
   });
 
+  it("target-outside-environment: a duplicate Target id resolves to the same Target as its Deployment", async () => {
+    const extra = { "platform/zz-targets.yaml": "targets:\n  eks-prod:\n    name: EKS prod copy\n    kind: cluster\n" };
+    const issues = await issuesOf(`d:\n  title: D\n  level: deployment\n  environment: prod\n  targets: [platform:eks-prod]`, extra);
+
+    expect(issues.filter((i) => i.rule === "target-outside-environment")).toEqual([]);
+  });
+
   it("bad-expand: an expand or collapse id is not in the View, or has no children", async () => {
     const issues = await issuesOf(`v:\n  title: V\n  level: c1\n  include: [web, checkout]\n  expand: [web, checkout, payments:payments]\n  collapse: [checkout]`);
 

@@ -4,16 +4,22 @@ import { qualifyAdr } from "./adr.ts";
 import type { AdrDecl, LoadedWorkspace } from "./model.ts";
 import { qualify } from "./refs.ts";
 
-/** ADRs that make it into the Bundle: a usable Project, an `NNNN-slug.md` name, valid frontmatter, and the first file with its number. */
+/** The file that owns each ADR number, by qualified id: the first by path in a usable Project. Later files with the number are duplicates. */
+export function adrOwners(ws: LoadedWorkspace): Map<string, AdrDecl> {
+  const owners = new Map<string, AdrDecl>();
+  for (const a of ws.adrs) {
+    if (a.project.id === undefined || a.project.duplicateOf || a.number === undefined) continue;
+    const id = `${a.project.id}:${a.number}`;
+    if (!owners.has(id)) owners.set(id, a);
+  }
+  return owners;
+}
+
+/** ADRs that make it into the Bundle: each number's owner, when its frontmatter is valid. */
 function bundledAdrs(ws: LoadedWorkspace): { decl: AdrDecl; id: string; frontmatter: AdrFrontmatter }[] {
-  const seen = new Set<string>();
-  return ws.adrs.flatMap((decl) => {
-    if (decl.project.id === undefined || decl.project.duplicateOf || decl.number === undefined || !decl.frontmatter) return [];
-    const parsed = AdrFrontmatter.safeParse(decl.data);
-    const id = `${decl.project.id}:${decl.number}`;
-    if (!parsed.success || seen.has(id)) return [];
-    seen.add(id);
-    return [{ decl, id, frontmatter: parsed.data }];
+  return [...adrOwners(ws)].flatMap(([id, decl]) => {
+    const parsed = decl.frontmatter && AdrFrontmatter.safeParse(decl.data);
+    return parsed?.success ? [{ decl, id, frontmatter: parsed.data }] : [];
   });
 }
 
@@ -30,7 +36,7 @@ export function bundleAdrs(ws: LoadedWorkspace): BundleAdr[] {
       date: f.date,
       elements: (f.elements ?? []).map(ref),
       views: (f.views ?? []).map(ref),
-      supersedes: (f.supersedes ?? []).map((r) => qualifyAdr(r, decl.project) ?? r),
+      supersedes: [...new Set((f.supersedes ?? []).map((r) => qualifyAdr(r, decl.project) ?? r))],
       supersededBy: [] as string[],
       decisionMakers: f["decision-makers"] ?? [],
       consulted: f.consulted ?? [],
