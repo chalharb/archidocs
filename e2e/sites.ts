@@ -1,5 +1,7 @@
-/** Where e2e/serve.ts serves each fixture site; each sits under a sub-path, never at the root. `E2E_PORT` moves the port, so suites in several checkouts can run side by side. */
-export const PORT = Number(process.env.E2E_PORT ?? 4517);
+import { envPort } from "./free-port.ts";
+
+/** Where e2e/serve.ts serves each fixture site; each sits under a sub-path, never at the root. The port is `E2E_PORT` when set, else a free one, so suites in several checkouts can run side by side. */
+export const PORT = await envPort("E2E_PORT");
 export const SITES = {
   /** The landscape fixture: Systems, Services with Components, three Teams. */
   landscape: "/team/archidocs/",
