@@ -100,6 +100,8 @@ export interface SiteOptions {
   recheckMs: number;
   /** The latest Bundle's path below the root. */
   bundle?: string;
+  /** How many past Bundles are held at once, the most recently used; every one unless given. */
+  pastBundlesHeld?: number;
   /** The migration chain; tests only, to migrate Bundles at a made-up older schema. */
   migrations?: Readonly<Record<number, Migration>>;
 }
@@ -115,9 +117,6 @@ export interface Site {
   /** A past Revision's Bundle, held while recently used; a failure is dropped so the next call asks again. */
   bundle(revision: RevisionEntry): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>;
 }
-
-/** How many past Bundles a site holds at once; each can be megabytes, and one call reads at most two. */
-const PAST_BUNDLES_HELD = 4;
 
 const unavailable = (reason: UnavailableReason, message: string): HistoryUnavailable => ({ ok: false, code: "history_unavailable", reason, message });
 const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -156,9 +155,9 @@ const parseJson = (text: string): { ok: true; value: unknown } | { ok: false } =
  * Opens a published site through `reader`. The latest Bundle and the index
  * are re-checked at most every `recheckMs`, with conditional requests when
  * the host gave validators. Past Bundles never change, so the
- * {@link PAST_BUNDLES_HELD} most recently used are held and the rest read again.
+ * `pastBundlesHeld` most recently used are held and the rest read again.
  */
-export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = LATEST_BUNDLE_PATH, migrations: chain = migrations }: SiteOptions): Site {
+export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = LATEST_BUNDLE_PATH, pastBundlesHeld = Infinity, migrations: chain = migrations }: SiteOptions): Site {
   const location = reader.location(latestPath);
 
   const latest = rechecked(reader, latestPath, recheckMs, (text) => {
@@ -221,7 +220,7 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
         void read.then((r) => !r.ok && held.get(revision.sha) === read && held.delete(revision.sha));
       }
       held.set(revision.sha, read);
-      if (held.size > PAST_BUNDLES_HELD) held.delete(held.keys().next().value!);
+      if (held.size > pastBundlesHeld) held.delete(held.keys().next().value!);
       return read;
     },
   };
