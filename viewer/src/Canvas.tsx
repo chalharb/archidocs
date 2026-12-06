@@ -14,7 +14,7 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { instancesChip, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
@@ -146,7 +146,6 @@ interface RouteData extends Record<string, unknown> {
   to: string;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
-  onHover: (id: string, on: boolean) => void;
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -171,7 +170,18 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   // The hovered edge, while it is still on screen: it lights over any Lens or selection, which return when it is left.
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const hovered = useMemo(() => layout.edges.find((e) => `${e.from}>${e.to}` === hoveredId), [layout, hoveredId]);
-  const onHover = useCallback((id: string, on: boolean) => setHoveredId((current) => (on ? id : current === id ? null : current)), []);
+  // Read from what the pointer is over, not each edge's enter and leave: the hovered edge moves to draw last, and a pointer
+  // that leaves before the browser re-hits it gets no mouseleave, so the edge would stay lit.
+  useEffect(() => {
+    const over = (event: Event) => setHoveredId((event.target as Element).closest?.(".arc-edge-hit")?.getAttribute("data-edge-hit") ?? null);
+    const out = () => setHoveredId(null);
+    document.addEventListener("mouseover", over);
+    document.documentElement.addEventListener("mouseleave", out);
+    return () => {
+      document.removeEventListener("mouseover", over);
+      document.documentElement.removeEventListener("mouseleave", out);
+    };
+  }, []);
 
   // Stacking, bottom to top: open boxes by depth, then every edge, then the boxes with nothing open inside them.
   // Edges sit over the open boxes they cross, so those never take the pointer from an edge's hover target.
@@ -274,13 +284,12 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           from: e.from,
           to: e.to,
           tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
-          onHover,
         },
       }),
     );
     // The hovered edge draws last, over the others.
     return hovered ? [...drawn.filter((e) => e.data!.lit !== true), ...drawn.filter((e) => e.data!.lit === true)] : drawn;
-  }, [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, hovered, onHover, edgeZ]);
+  }, [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, hovered, edgeZ]);
 
   return (
     <ReactFlow
@@ -669,7 +678,7 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
 
 function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
-  const { faded, picked, lit, change, from, to, tooltip, onHover } = data!;
+  const { faded, picked, lit, change, from, to, tooltip } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
   const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
   const path = (
@@ -686,7 +695,7 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
   );
   // A wide, unseen stroke over the line, so a 1.5px edge is easy to hover.
   const hit = (
-    <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`} onMouseEnter={() => onHover(`${from}>${to}`, true)} onMouseLeave={() => onHover(`${from}>${to}`, false)}>
+    <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
       <title>{tooltip}</title>
     </path>
   );
