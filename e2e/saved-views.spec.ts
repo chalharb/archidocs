@@ -110,8 +110,8 @@ test.describe("Export", () => {
   test("a Saved View keeps its Lens in the SVG, as archidocs export draws it", async ({ page }) => {
     await open(page, "#/view/shop:checkout-impact?impact=shop:cart&way=upstream");
     const download = await exportAs(page, "View as SVG");
-    expect(download.suggestedFilename()).toBe("shop-checkout-impact.svg");
-    expect(await text(download)).toBe(await (await page.request.get("./expected/shop-checkout-impact.svg")).text());
+    expect(download.suggestedFilename()).toBe("shop_checkout-impact.svg");
+    expect(await text(download)).toBe(await (await page.request.get("./expected/shop_checkout-impact.svg")).text());
   });
 
   test("the picks as SVG are laid out again with their open containers", async ({ page }) => {

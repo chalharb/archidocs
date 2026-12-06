@@ -82,6 +82,21 @@ describe("archidocs diff", () => {
     );
   });
 
+  it("names a field present on one side only as (none), in text and markdown", async () => {
+    const gateway = (kind: string) => ({ "workspace.yaml": "teams:\n  t:\n    name: T\n", "shop/project.yaml": "id: shop\nname: Shop\nowner: t\n", "shop/gw.yaml": `${kind}:\n  gw:\n    name: Gateway\n` });
+    const repo = await scriptedRepo();
+    await repo.commit("System", "2026-01-10T12:00:00Z", inWorkspace(gateway("systems")));
+    await repo.commit("Service", "2026-02-10T12:00:00Z", inWorkspace(gateway("services")));
+
+    const markdown = await archidocs(repo.repoRoot, "diff", "main~1", "main", "--format", "markdown");
+    const text = await archidocs(repo.repoRoot, "diff", "main~1", "main");
+
+    expect(markdown.code).toBe(0);
+    expect(markdown.stdout).toContain("| changed | Element | `shop:gw` | kind: `\"system\"` → `\"service\"`<br>type: (none) → `\"app\"`<br>technology: (none) → `null` |\n");
+    expect(text.code).toBe(0);
+    expect(text.stdout).toContain('\n    type: (none) → "app"\n    technology: (none) → null\n');
+  });
+
   it("prints a Relationship it can't match as removed plus added, as markdown", async () => {
     // Two Relationships on one pair: "Lists" is unchanged, "Reads" changes technology, so it matches neither by pair nor by shape.
     const twoEdges = (technology: string) =>
@@ -122,6 +137,19 @@ describe("archidocs diff", () => {
     expect(byDate.changes.map((c: { id: string }) => c.id)).toEqual(["shop:web"]);
     expect(toWorkingTree.to).toEqual({ point: "working tree", commit: null });
     expect(toWorkingTree.changes.map((c: { after: { name: string } }) => c.after.name)).toEqual(["Storefront"]);
+  });
+
+  it("refuses a working tree with errors instead of reporting its Elements removed", async () => {
+    const repo = await scriptedRepo();
+    await repo.commit("Model", "2026-01-10T12:00:00Z", inWorkspace(landscapeWorkspace));
+    await writeFile(join(repo.repoRoot, "archidocs/shop/web.yaml"), "services:\n  web:\n    name: [Web\n");
+
+    const { code, stdout, stderr } = await archidocs(join(repo.repoRoot, "archidocs"), "diff", "HEAD");
+
+    expect(code).toBe(1);
+    expect(stdout).not.toContain("removed");
+    expect(stdout).toMatch(/archidocs\/shop\/web.yaml:\d+:\d+ +error +yaml-syntax +Flow sequence/);
+    expect(stderr).toBe("Not diffing: the Workspace has errors.\n");
   });
 
   it("reports a point that names no commit as a usage error, naming the first Revision for a date before it", async () => {

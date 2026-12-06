@@ -228,7 +228,7 @@ test.describe("Dynamic View screen", () => {
     const menu = page.getByRole("menu", { name: "Export" });
     await expect(menu.getByRole("menuitem")).toHaveText(["View as SVG", "View as PNG"]);
     const [download] = await Promise.all([page.waitForEvent("download"), menu.getByRole("menuitem", { name: "View as SVG" }).click()]);
-    expect(download.suggestedFilename()).toBe("shop-full-checkout.svg");
+    expect(download.suggestedFilename()).toBe("shop_full-checkout.svg");
 
     const svg = await readFile((await download.path())!, "utf8");
     const texts = await page.evaluate((doc) => [...new DOMParser().parseFromString(doc, "image/svg+xml").querySelectorAll("text")].map((t) => t.textContent), svg);

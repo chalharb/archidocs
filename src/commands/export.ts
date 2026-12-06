@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { resolveView, type AnyView, type Issue } from "../core/index.ts";
+import { resolveView, viewFileName, type AnyView, type Issue } from "../core/index.ts";
 // The render files themselves, not render/index.ts, which re-exports png.ts and so would load resvg for every caller.
 import { layoutView, type Direction } from "../render/layout.ts";
 import { renderSequenceSvg } from "../render/sequence-svg.ts";
@@ -63,7 +63,7 @@ export async function exportViews(checkout: Checkout, options: ExportOptions): P
   if (options.file === undefined) await mkdir(options.out, { recursive: true });
   const files: ExportedFile[] = [];
   for (const [id, view] of views) {
-    const path = options.file ?? join(options.out, `${id.replace(/\//g, "-").replace(/:/g, "_")}.${format}`);
+    const path = options.file ?? join(options.out, `${viewFileName(id)}.${format}`);
     // A Dynamic View draws as a sequence chart, any other as a diagram.
     const svg =
       view.kind === "dynamic"

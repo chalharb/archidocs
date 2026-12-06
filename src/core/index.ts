@@ -17,6 +17,7 @@ export {
   dynamicViewsUsing,
   parseViewId,
   formatViewId,
+  viewFileName,
   ownViewId,
   describeLens,
   type AnyView,

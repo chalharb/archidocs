@@ -1,4 +1,4 @@
-import type { ResolvedDynamicView, ResolvedView } from "../../src/core/views/index.ts";
+import { viewFileName, type ResolvedDynamicView, type ResolvedView } from "../../src/core/views/index.ts";
 import type { Direction } from "../../src/render/layout.ts";
 import { layoutInWorker } from "./layout.ts";
 import type { Workspace } from "./workspace.ts";
@@ -38,8 +38,8 @@ async function blobOf(svg: string, format: ExportFormat): Promise<Blob> {
   return new Blob([png as Uint8Array<ArrayBuffer>], { type: "image/png" });
 }
 
-/** The file a picture saves as: the View's id with `/` and `:` turned into `-`, as `archidocs export` names it. */
-export const fileName = (view: string, format: ExportFormat, picks = false) => `${view.replace(/[/:]/g, "-")}${picks ? "-picks" : ""}.${format}`;
+/** The file a picture saves as, named as `archidocs export` names it. */
+export const fileName = (view: string, format: ExportFormat, picks = false) => `${viewFileName(view)}${picks ? "-picks" : ""}.${format}`;
 
 /** Hands the browser a file to save. */
 export function save(blob: Blob, name: string) {
