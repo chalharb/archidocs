@@ -160,13 +160,34 @@ test.describe("Find", () => {
     await expect(page.getByRole("dialog", { name: "Find" })).toHaveCount(0);
   });
 
-  test("focusing a result stays in the current View when it can, and Enter picks the first", async ({ page }) => {
+  test("focusing a result stays in the current View when it can, and Enter picks the active result", async ({ page }) => {
     await open(page, "#/view/c2/shop:checkout");
     await find(page, "Cart DB");
     await page.keyboard.press("Enter");
     await settled(page);
     expect(hash(page)).toBe("#/view/c2/shop:checkout?sel=shop:cart-db");
     await expect(page.getByRole("dialog", { name: "Find" })).toHaveCount(0);
+  });
+});
+
+test.describe("Find keyboard", () => {
+  test("Arrow keys move the active result and Enter opens it", async ({ page }) => {
+    await open(page, "#/view/c2/shop:checkout");
+    const options = await find(page, "cart");
+    expect(await options.count()).toBeGreaterThan(1);
+    const box = page.getByRole("dialog", { name: "Find" }).getByRole("searchbox");
+    await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowDown");
+    await expect(options.nth(0)).toHaveAttribute("aria-selected", "false");
+    await expect(options.nth(1)).toHaveAttribute("aria-selected", "true");
+    await expect(box).toHaveAttribute("aria-activedescendant", (await options.nth(1).getAttribute("id"))!);
+    await page.keyboard.press("ArrowUp");
+    await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowDown");
+    const id = (await options.nth(1).locator("code").textContent())!;
+    await page.keyboard.press("Enter");
+    await settled(page);
+    expect(hash(page)).toContain(`sel=${id}`);
   });
 });
 

@@ -44,6 +44,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
   const layout = useMemo(() => layoutSequence(view, { name, brokers: place.brokers }), [view, name, place.brokers]);
   const fitKey = `${view.id}|${place.brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}`;
   const [settled, setSettled] = useState<string>();
+  const [exportError, setExportError] = useState<string>();
 
   const select = useCallback((n: number | null) => go({ ...place, step: n }, { replace: true }), [place]);
   const selectAt = useCallback((i: number) => select(steps[Math.max(0, Math.min(steps.length - 1, i))]?.n ?? null), [select, steps]);
@@ -157,10 +158,20 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
             <CopyLink />
             <ExportMenu
               picks={0}
-              onExport={(_, format) => void sequencePicture(workspace, view, place.brokers, format).then((blob) => save(blob, fileName(view.id, format)))}
+              onExport={(_, format) => {
+                setExportError(undefined);
+                sequencePicture(workspace, view, place.brokers, format)
+                  .then((blob) => save(blob, fileName(view.id, format)))
+                  .catch((e: unknown) => setExportError(e instanceof Error ? e.message : String(e)));
+              }}
             />
           </div>
         </header>
+        {exportError && (
+          <p className="arc-banner" role="alert">
+            Export failed: {exportError}
+          </p>
+        )}
         <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
           {place.graph ? (
             <StepGraph key={fitKey} workspace={workspace} view={view} brokers={place.brokers} fitKey={fitKey} selected={step?.n ?? null} onSelect={select} onSettled={setSettled} />
