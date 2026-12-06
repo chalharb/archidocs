@@ -1,14 +1,15 @@
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { diff } from "../../src/core/index.ts";
-import { bundleAt, buildHistory, history, readIndex } from "../../src/history/index.ts";
+import { bundleAt, buildHistory, history, publishHistory, readIndex, writeSite } from "../../src/history/index.ts";
 import { serializeBundle } from "../../src/revisions/index.ts";
 import { validWorkspace } from "../support/fixtures.ts";
 import { scriptedRepo, type RepoChanges } from "../support/git-history.ts";
 
-// Simulates a crash mid-write: any cache write lands half its text, then throws.
-const crash = vi.hoisted(() => ({ on: false }));
+// Simulates a crash mid-write (any write lands half its text, then throws) and a rename Windows refuses.
+const crash = vi.hoisted(() => ({ on: false, rename: false }));
 vi.mock("node:fs/promises", async (original) => {
   const fs = await original<typeof import("node:fs/promises")>();
   return {
@@ -20,6 +21,10 @@ vi.mock("node:fs/promises", async (original) => {
       }
       return fs.writeFile(path, data, ...rest);
     }) as typeof fs.writeFile,
+    rename: (async (from, to) => {
+      if (crash.rename && String(to).includes(".archidocs")) throw Object.assign(new Error("EPERM: operation not permitted, rename"), { code: "EPERM" });
+      return fs.rename(from, to);
+    }) as typeof fs.rename,
   };
 });
 
@@ -70,15 +75,80 @@ describe("the history cache", () => {
     expect((await readIndex(root)).revisions).toEqual([]);
   });
 
-  it("leaves no half-written cache file when a write dies midway", async () => {
+  it("leaves no half-written cache file when a write dies midway, and still returns the built Bundle", async () => {
     const { first, a } = await twoWorkspaces();
     crash.on = true;
     try {
-      await expect(bundleAt(a, first)).rejects.toThrow("crash");
+      expect(ids((await bundleAt(a, first)).bundle)).toContain("shop:only-in-a");
     } finally {
       crash.on = false;
     }
     const files = await readdir(join(a.repoRoot, ".archidocs", "cache"), { recursive: true });
     expect(files.filter((f) => f.endsWith(".json"))).toEqual([]);
+  });
+
+  it("keeps the previous cache file readable when a rewrite dies midway", async () => {
+    const { first, a } = await twoWorkspaces();
+    await bundleAt(a, first);
+    const file = join(a.repoRoot, ".archidocs", "cache", "workspaces", "a", "archidocs", "bundles", `${first}.json`);
+    const previous = (await readFile(file, "utf8")).replace(/"schemaVersion": *\d+/, '"schemaVersion": 0');
+    await writeFile(file, previous);
+    crash.on = true;
+    try {
+      expect(await bundleAt(a, first)).toMatchObject({ built: true });
+    } finally {
+      crash.on = false;
+    }
+    expect(await readFile(file, "utf8")).toBe(previous);
+  });
+
+  it("builds the same Bundle twice at once on an empty cache and leaves a valid file", async () => {
+    const { first, a } = await twoWorkspaces();
+    const both = await Promise.all([bundleAt(a, first), bundleAt(a, first)]);
+    expect(both.map((r) => ids(r.bundle))).toEqual([ids(both[0].bundle), ids(both[0].bundle)]);
+    expect(await bundleAt(a, first)).toMatchObject({ built: false });
+  });
+
+  it("still builds history when the cache can't be written, as when Windows refuses a rename", async () => {
+    const { first, a } = await twoWorkspaces();
+    crash.rename = true;
+    try {
+      expect(await buildHistory(a)).toMatchObject({ revisions: 2, built: 2 });
+      expect(ids((await bundleAt(a, first)).bundle)).toContain("shop:only-in-a");
+    } finally {
+      crash.rename = false;
+    }
+  });
+
+  it("still publishes every Revision and past Bundle when the cache can't be written", async () => {
+    const { first, second, a } = await twoWorkspaces();
+    const out = await mkdtemp(join(tmpdir(), "archidocs-site-"));
+    onTestFinished(() => rm(out, { recursive: true, force: true }));
+    crash.rename = true;
+    try {
+      expect(await publishHistory(a, out, { bundle: (await bundleAt(a, second)).bundle })).toEqual({ revisions: 2, kept: 2 });
+    } finally {
+      crash.rename = false;
+    }
+    const index = JSON.parse(await readFile(join(out, "bundles", "index.json"), "utf8"));
+    expect(index.revisions.map((r: { sha: string }) => r.sha)).toEqual([second, first]);
+    expect(ids(JSON.parse(await readFile(join(out, "bundles", `${first}.json`), "utf8")))).toContain("shop:only-in-a");
+  });
+
+  it("keeps a published site's index, past Bundles and Workspace Bundle whole when a rewrite dies midway", async () => {
+    const { first, second, a } = await twoWorkspaces();
+    const out = await mkdtemp(join(tmpdir(), "archidocs-site-"));
+    onTestFinished(() => rm(out, { recursive: true, force: true }));
+    await publishHistory(a, out, { bundle: (await bundleAt(a, second)).bundle });
+    const files = ["workspace.bundle.json", join("bundles", "index.json"), join("bundles", `${first}.json`)];
+    const before = await Promise.all(files.map((f) => readFile(join(out, f), "utf8")));
+    const index = JSON.parse(before[1]!);
+    crash.on = true;
+    try {
+      await expect(writeSite(out, { bundle: (await bundleAt(a, first)).bundle, index, past: [{ sha: first, bundle: (await bundleAt(a, second)).bundle }] })).rejects.toThrow("crash");
+    } finally {
+      crash.on = false;
+    }
+    expect(await Promise.all(files.map((f) => readFile(join(out, f), "utf8")))).toEqual(before);
   });
 });

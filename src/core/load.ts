@@ -89,7 +89,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
     return project && basename(abs) !== PROJECT_TEMPLATE ? [{ abs, project }] : [];
   });
   const adrTexts = await readAll(fs, adrs.map((a) => a.abs));
-  adrs.forEach(({ abs, project }, i) => ws.adrs.push(readAdr(adrTexts[i]!, { project, path: toRepoPath(abs), filename: basename(abs) })));
+  ws.adrs.push(...adrs.map(({ abs, project }, i) => readAdr(adrTexts[i]!, { project, path: toRepoPath(abs), filename: basename(abs) })));
 
   // Projects in folder order: nesting and duplicate ids point back at the earlier one.
   const firstById = new Map<string, Project>();
@@ -139,10 +139,13 @@ async function findRepoRoot(fs: FileSystem, root: string): Promise<string> {
   }
 }
 
+/** Files read at once: enough to overlap I/O, well under the open-file limit. */
+const READ_BATCH = 32;
+
 /** Reads `paths` in parallel, a batch at a time so a large Workspace never opens every file at once. */
 async function readAll(fs: FileSystem, paths: string[]): Promise<string[]> {
   const texts: string[] = [];
-  for (let i = 0; i < paths.length; i += 32) texts.push(...(await Promise.all(paths.slice(i, i + 32).map((path) => fs.readFile(path)))));
+  for (let i = 0; i < paths.length; i += READ_BATCH) texts.push(...(await Promise.all(paths.slice(i, i + READ_BATCH).map((path) => fs.readFile(path)))));
   return texts;
 }
 

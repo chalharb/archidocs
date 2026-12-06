@@ -1,5 +1,6 @@
-import { copyFile, mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { nodeFileSystem } from "../core/index.ts";
 import type { Bundle } from "../schema/bundle.ts";
 import {
   BUNDLES_DIR,
@@ -33,11 +34,12 @@ export interface SiteContent {
  * Writes a site to `out`: the latest Bundle, `site.json` when there is a
  * name, the Revision index and each past Bundle. With an index, a past
  * Bundle file left in `bundles/` by an earlier build is removed once it is
- * no longer kept. The only code that writes a site's files; the viewer's
+ * no longer kept. Each file is replaced whole, so a failed build never
+ * leaves one torn. The only code that writes a site's files; the viewer's
  * own files are copied in by `build`.
  */
 export async function writeSite(out: string, { bundle, workspace, index, past = [] }: SiteContent): Promise<void> {
-  await mkdir(out, { recursive: true });
+  const { writeFile } = nodeFileSystem();
   if (workspace !== undefined) await writeFile(join(out, SITE_FILE_PATH), serializeSiteFile(workspace));
   await writeFile(join(out, LATEST_BUNDLE_PATH), serializeBundle(bundle));
   if (!index) return;
@@ -49,8 +51,7 @@ export async function writeSite(out: string, { bundle, workspace, index, past = 
   }
   for (const p of past) {
     const to = join(out, pastBundlePath(p.sha));
-    if ("from" in p) await copyFile(p.from, to);
-    else await writeFile(to, serializeBundle(p.bundle));
+    await writeFile(to, "from" in p ? await readFile(p.from, "utf8") : serializeBundle(p.bundle));
   }
   await writeFile(join(out, INDEX_PATH), serializeIndex(index));
 }

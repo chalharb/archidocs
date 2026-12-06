@@ -1,4 +1,4 @@
-import { bundleAt, buildHistory, readIndex, resolvePoint, type History } from "../history/index.ts";
+import { bundleAt, buildHistory, resolvePoint, type History } from "../history/index.ts";
 import { find, INDEX_PATH, span, timeSpan, type Dated, type Found, type RevisionEntry, type Span } from "../revisions/index.ts";
 import { commitInfo } from "../history/git.ts";
 import type { BundleSource, CheckoutSource, Snapshot, Source } from "./source.ts";
@@ -68,8 +68,7 @@ function checkoutPast(source: CheckoutSource): Past {
       if (!h) return noGit;
       try {
         // Builds what the cache lacks, once per Revision; afterwards the index is only read.
-        await buildHistory(h);
-        return { ok: true, revisions: (await readIndex(h)).revisions };
+        return { ok: true, revisions: (await buildHistory(h)).index.revisions };
       } catch (error) {
         return unavailable(`Could not read the history of ${h.repoRoot}: ${reason(error)}`);
       }
