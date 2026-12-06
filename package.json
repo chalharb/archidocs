@@ -12,6 +12,13 @@
   "bugs": {
     "url": "https://github.com/chalharb/archidocs/issues"
   },
+  "exports": {
+    "./mcp": {
+      "types": "./dist/mcp/hosted.d.ts",
+      "default": "./dist/mcp/hosted.js"
+    },
+    "./package.json": "./package.json"
+  },
   "bin": {
     "archidocs": "dist/cli/main.js"
   },
