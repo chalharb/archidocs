@@ -1,0 +1,6 @@
+{
+  "env": {
+    "PSTACK_SESSION_HOOK": "off",
+    "PONYTAIL_DEFAULT_MODE": "lite"
+  }
+}

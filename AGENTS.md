@@ -8,7 +8,7 @@ GitHub issues typed Epic → Feature → Task: a spec is a `Feature` issue and i
 
 ### Working an issue
 
-Before working any issue, read its `Model` field on the Project and hand the work to a subagent or new session on that model; the session that was asked claims the issue and checks the result, but doesn't do the work. The steps are in `.claude/skills/work-issue/SKILL.md` (the `work-issue` skill in Claude Code); other harnesses follow the same file.
+Before working any issue, read its `Model` field on the Project and hand the work to a subagent or new session on that model; the session that was asked claims the issue and checks the result, but doesn't do the work. The steps are under "Working a ticket" in `docs/agents/issue-tracker.md`.
 
 Never open a pull request without an issue it closes. Work that has no issue gets one first, a `Task` or a `Bug` made as `docs/agents/issue-tracker.md` describes, and the PR body starts `Closes #<n>`. This holds for one-line and docs-only changes too.
 
@@ -19,3 +19,77 @@ The five default triage roles, recorded in the Project's `Status` field. See `do
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Agent workflow
+
+Three skill packs, one owner each: Matt Pocock's skills orchestrate, ponytail sets the coding style, pstack guards quality. `.claude/settings.json` turns off pstack's poteto-mode routing hook so it doesn't compete with the orchestrator, and starts ponytail at `lite` in the main session.
+
+### Main session is the chief of staff
+
+Follow `.agents/skills/chief-of-staff/SKILL.md`; its wiki is `docs/wiki/` (start at `index.md`). The main session grills, plans, decides, and relays results. Everything else goes to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content: code, codebase exploration, research, review. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one.
+
+### Worktrees
+
+`isolation: "worktree"` gives random names, so the orchestrator creates each worktree itself and hands over the path.
+
+**Naming:** `.claude/worktrees/<kind>-<issue>-<slug>` on branch `<kind>/<issue>-<slug>`. `<kind>` is `feat`, `fix`, `refactor`, `chore`, or `proto`. `<issue>` is the GitHub issue number, or `x` when there isn't one. `<slug>` is 2–4 kebab-case words. For example: `.claude/worktrees/feat-42-blog-index` on `feat/42-blog-index`. Under `/implement-spec`, base each worktree on the integration branch.
+
+**Create and hand off:**
+
+```sh
+git worktree add .claude/worktrees/feat-42-blog-index -b feat/42-blog-index <base>
+```
+
+Start the subagent brief with the worktree's absolute path and "call `EnterWorktree` with this `path` first, and work only there."
+
+**Clean up:**
+
+- When a worktree's branch is merged or abandoned, the orchestrator removes it in the same session: `git worktree remove <path>`, `git branch -d <branch>`, `git worktree prune`.
+- At the start and end of each chief-of-staff session, run `git worktree list`. Remove any worktree that is clean and whose branch is merged.
+- Hold everything else back and ask first. Never `--force`, and never `git branch -D`, without the user's OK: either one can delete uncommitted work or unmerged commits.
+- When the list has grown, follow the pstack playbook `.agents/skills/poteto-mode/playbooks/worktree-cleanup.md`. Its audit script, `node .agents/skills/poteto-mode/scripts/worktree-audit.mjs "$PWD"`, sorts worktrees by merge state, uncommitted work, and last chat.
+
+### Routing
+
+| Situation                           | Skill                                                               |
+| ----------------------------------- | ------------------------------------------------------------------- |
+| Huge or foggy effort                | `/wayfinder`, then `/to-spec`                                       |
+| An idea to build                    | `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement-spec` |
+| Small, well-scoped change           | `/implement` in one worktree subagent                               |
+| Bug that resists a first look       | `/diagnosing-bugs`                                                  |
+| Incoming issues                     | `/triage`                                                           |
+| Interface or module shape undecided | `pstack:architect`                                                  |
+| Contested design or risky change    | `pstack:interrogate`                                                |
+| Two or more viable approaches       | `pstack:arena`                                                      |
+
+### Implementer briefs
+
+Every code-writing subagent brief starts with: "Read `.agents/skills/ponytail/SKILL.md` and work in its full mode." SessionStart hooks don't reach subagents, so the brief is the only way the style arrives. Implementers drive `/tdd`.
+
+Subagents stop any dev, preview, or Playwright server they started before reporting, so `git worktree remove` doesn't trip on caches.
+
+### Review gate
+
+After `/code-review` and before any PR, run these as subagents on the branch diff and fix accepted findings:
+
+1. `pstack:no-comments` and `pstack:deslop`, always.
+2. `ponytail-review`, always: correctness, load, and whether every line earns its place.
+3. `pstack:thermos` when the diff touches auth, data, money, or more than ~300 lines.
+
+Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip).
+
+Then `/pr` for the body. After a spec lands, run `/retro` on the session.
+
+### Models
+
+Pass `model` on every `Agent` call.
+
+| Role                                    | Model                          |
+| --------------------------------------- | ------------------------------ |
+| Exploration, research, merger subagents | `haiku`                        |
+| Feature and refactor implementers       | `sonnet`                       |
+| Bug, perf, and fix-round implementers   | `opus`                         |
+| Reviewers and judgment                  | `opus`                         |
+| `fable`                                 | only when the user asks for it |
+
+pstack skills read their own roles from `~/.claude/pstack-models.md`.
