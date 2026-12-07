@@ -17,6 +17,11 @@ export default {
       endpoint = createMcpEndpoint({ url: `${origin}/`, fetch: (input, init) => env.ASSETS.fetch(new Request(input, init)) });
       endpoints.set(origin, endpoint);
     }
+    // Workers Logs keeps only the request line, so log each MCP message from the body.
+    const body: unknown = await request.clone().json().catch(() => null);
+    for (const msg of [body].flat() as { method?: string; params?: { name?: string; arguments?: unknown } }[]) {
+      if (msg?.method) console.log({ mcp: msg.method, tool: msg.params?.name, args: msg.params?.arguments });
+    }
     return endpoint(request);
   },
 };
