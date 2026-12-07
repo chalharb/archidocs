@@ -80,8 +80,8 @@ views:
                     when: each out-of-stock item
                     steps:
                       - from: api
-                        to: search
-                        description: Looks for a substitute
+                        to: orders-db
+                        description: Checks restock dates
         - from: api
           to: web
           return: true
