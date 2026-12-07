@@ -102,6 +102,8 @@ export interface SequenceFrameOperand {
   /** The operand's top: the frame's own top for the first operand, else the y of its separator. */
   top: number;
   guard?: string;
+  /** The guard's text width, for the plate behind it. */
+  guardWidth?: number;
 }
 
 /** A fragment's frame, a rectangle around the rows of its operands. Frames nest: a frame lies inside its parent with `frameInset` to spare. */
@@ -284,7 +286,10 @@ export function layoutSequence(view: ResolvedDynamicView, options: SequenceOptio
   const textOf = (guard: string | undefined) => (guard === undefined ? 0 : textWidth(guard, S.subSize));
   const frames: SequenceFrame[] = [];
   const operandsOf = (f: number): SequenceFrameOperand[] =>
-    view.fragments[f]!.operands.map((o, j) => ({ top: operandTop[f]![j]!, ...(o.else ? { guard: "[else]" } : o.when === undefined ? {} : { guard: `[${o.when}]` }) }));
+    view.fragments[f]!.operands.map((o, j) => {
+      const guard = o.else ? "[else]" : o.when === undefined ? undefined : `[${o.when}]`;
+      return { top: operandTop[f]![j]!, ...(guard === undefined ? {} : { guard, guardWidth: textWidth(guard, S.subSize) }) };
+    });
   const extent: { left: number; right: number }[] = [];
   const depthOf = (f: number): number => (view.fragments[f]!.parent === undefined ? 0 : depthOf(view.fragments[f]!.parent!) + 1);
   for (let f = view.fragments.length - 1; f >= 0; f--) {

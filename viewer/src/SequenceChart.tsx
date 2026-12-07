@@ -1,6 +1,7 @@
 import { Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo, useRef, type CSSProperties } from "react";
-import { SEQUENCE, viaLine, type Activation, type SequenceColumn, type SequenceLayout, type SequenceRow } from "../../src/render/sequence.ts";
+import { SEQUENCE, viaLine, type Activation, type SequenceColumn, type SequenceFrame, type SequenceLayout, type SequenceRow } from "../../src/render/sequence.ts";
+
 import type { Workspace } from "./workspace.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
@@ -17,6 +18,8 @@ export interface SequenceChartProps {
   /** Changes when the chart should fit again: a new View, or brokers shown or hidden. */
   fitKey: string;
   selected: number | null;
+  /** The fragments (indexes into the View's `fragments`) the selected Step sits in; their frames are drawn heavier. */
+  activeFragments?: ReadonlySet<number>;
   /** While playing, the camera centres each Step and later Steps fade. */
   playing: boolean;
   reducedMotion: boolean;
@@ -29,6 +32,12 @@ interface LifelineData extends Record<string, unknown> {
   column: SequenceColumn;
   height: number;
   activations: Activation[];
+}
+
+interface FrameData extends Record<string, unknown> {
+  frame: SequenceFrame;
+  /** The selected Step sits in this fragment. */
+  active: boolean;
 }
 
 interface MessageData extends Record<string, unknown> {
@@ -47,10 +56,10 @@ export function SequenceChart(props: SequenceChartProps) {
   );
 }
 
-function Chart({ workspace, layout, fitKey, selected, playing, reducedMotion, onSelect, onSettled }: SequenceChartProps) {
-  const nodes = useMemo<Node<LifelineData>[]>(
-    () =>
-      layout.columns.map((column) => ({
+function Chart({ workspace, layout, fitKey, selected, activeFragments, playing, reducedMotion, onSelect, onSettled }: SequenceChartProps) {
+  const nodes = useMemo<Node<LifelineData | FrameData>[]>(
+    () => [
+      ...layout.columns.map((column): Node<LifelineData> => ({
         id: column.id,
         type: "lifeline",
         position: { x: column.x - column.width / 2, y: 0 },
@@ -62,7 +71,20 @@ function Chart({ workspace, layout, fitKey, selected, playing, reducedMotion, on
         connectable: false,
         data: { column, height: layout.height, activations: layout.activations.filter((a) => a.participant === column.id) },
       })),
-    [layout],
+      ...layout.frames.map((frame): Node<FrameData> => ({
+        id: `fragment-${frame.fragment}`,
+        type: "frame",
+        position: { x: frame.x, y: frame.y },
+        width: frame.width,
+        height: frame.height,
+        style: { width: frame.width, height: frame.height, pointerEvents: "none" },
+        draggable: false,
+        selectable: false,
+        connectable: false,
+        data: { frame, active: activeFragments?.has(frame.fragment) ?? false },
+      })),
+    ],
+    [layout, activeFragments],
   );
 
   const edges = useMemo<Edge<MessageData>[]>(
@@ -264,5 +286,46 @@ function Message({ data }: EdgeProps<Edge<MessageData>>) {
   );
 }
 
-const nodeTypes = { lifeline: Lifeline };
+/** A fragment's frame: its rectangle, the operator tag, the guards and the dashed separators between operands. */
+const Frame = memo(function Frame({ data }: NodeProps<Node<FrameData>>) {
+  const { frame, active } = data;
+  const { width, height, tagWidth, operands } = frame;
+  const [first, ...rest] = operands;
+  const cut = 6;
+  const tag = SEQUENCE.tagHeight;
+  return (
+    <div className="arc-frame-node" data-fragment={frame.fragment} data-operator={frame.operator} data-active={active ? "true" : undefined}>
+      <svg width={width} height={height} aria-hidden="true">
+        <rect className="arc-frame" x={0} y={0} width={width} height={height} />
+        <path className="arc-frame-tag" d={`M0 0 H${tagWidth} V${tag - cut} L${tagWidth - cut} ${tag} H0 Z`} />
+        <text className="arc-frame-operator" x={SEQUENCE.tagPad} y={13}>
+          {frame.operator}
+        </text>
+        {first?.guard !== undefined && (
+          <>
+            <rect className="arc-frame-plate" x={tagWidth + SEQUENCE.tagPad - 3} y={3} width={first.guardWidth! + 6} height={15} />
+            <text className="arc-frame-guard" x={tagWidth + SEQUENCE.tagPad} y={14}>
+              {first.guard}
+            </text>
+          </>
+        )}
+        {rest.map((o) => (
+          <g key={o.top}>
+            <line className="arc-frame-separator" x1={0} y1={o.top - frame.y} x2={width} y2={o.top - frame.y} />
+            {o.guard !== undefined && (
+              <>
+                <rect className="arc-frame-plate" x={SEQUENCE.tagPad - 3} y={o.top - frame.y + 4} width={o.guardWidth! + 6} height={15} />
+                <text className="arc-frame-guard" x={SEQUENCE.tagPad} y={o.top - frame.y + 15}>
+                  {o.guard}
+                </text>
+              </>
+            )}
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+});
+
+const nodeTypes = { lifeline: Lifeline, frame: Frame };
 const edgeTypes = { message: Message };

@@ -791,3 +791,31 @@ export const historyAfter: Files = {
         description: Moves items to the cart
 `,
 };
+
+/** The checkout scenario plus `shop:pay-branches`: a Dynamic View with an alt/else, a loop holding a par, and Steps outside them. */
+export const fragmentsScenarioWorkspace: Files = {
+  ...checkoutScenarioWorkspace,
+  "shop/fragments.yaml": `views:
+  dynamic:
+    pay-branches:
+      title: Pay for an order, with branches
+      steps:
+        - { from: checkout-api, to: payments:payments-api, relationship: authorize }
+        - alt:
+            - when: risky order
+              steps:
+                - { from: payments:payments-api, to: payments:fraud-scorer }
+                - { from: payments:fraud-scorer, to: payments:payments-api, return: true }
+            - else: true
+              steps:
+                - loop:
+                    when: each retry
+                    steps:
+                      - par:
+                          - steps:
+                              - { from: payments:payments-api, to: payments:fraud-scorer, description: Scores the card }
+                          - steps:
+                              - { from: payments:payments-api, to: payments:fraud-scorer, description: Scores the device }
+        - { from: payments:payments-api, to: checkout-api, return: true, relationship: authorize }
+`,
+};

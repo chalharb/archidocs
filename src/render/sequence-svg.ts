@@ -96,8 +96,8 @@ function header(c: Palette, id: string, x: number, w: number, element: BundleEle
 }
 
 /** A guard on a ground-coloured plate, so a lifeline or bar behind it doesn't cut through the text. */
-const guard = (c: Palette, x: number, baseline: number, s: string): string[] => [
-  `<rect x="${fmt(x - 3)}" y="${fmt(baseline - 11)}" width="${fmt(textWidth(s, SEQUENCE.subSize) + 6)}" height="15" fill="${c.ground}"/>`,
+const guard = (c: Palette, x: number, baseline: number, s: string, width: number): string[] => [
+  `<rect x="${fmt(x - 3)}" y="${fmt(baseline - 11)}" width="${fmt(width + 6)}" height="15" fill="${c.ground}"/>`,
   text(x, baseline, s, { size: SEQUENCE.subSize, fill: c.ink }),
 ];
 
@@ -112,10 +112,10 @@ function frame(c: Palette, f: SequenceFrame): string {
     `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(width)}" height="${fmt(height)}" fill="none" stroke="${c.muted}" stroke-width="1.5"/>`,
     `<path d="M${fmt(x)},${fmt(y)} H${fmt(x + tagWidth)} V${fmt(y + S.tagHeight - cut)} L${fmt(x + tagWidth - cut)},${fmt(y + S.tagHeight)} H${fmt(x)} Z" fill="${c.tint}" stroke="${c.muted}" stroke-width="1.5"/>`,
     text(x + S.tagPad, y + 13, f.operator, { size: S.subSize, fill: c.ink, weight: 700 }),
-    ...(first?.guard === undefined ? [] : guard(c, x + tagWidth + S.tagPad, y + 14, first.guard)),
+    ...(first?.guard === undefined ? [] : guard(c, x + tagWidth + S.tagPad, y + 14, first.guard, first.guardWidth!)),
     ...rest.flatMap((o) => [
       `<path d="M${fmt(x)},${fmt(o.top)} H${fmt(x + width)}" fill="none" stroke="${c.muted}" stroke-width="1.5" stroke-dasharray="6 4"/>`,
-      ...(o.guard === undefined ? [] : guard(c, x + S.tagPad, o.top + 15, o.guard)),
+      ...(o.guard === undefined ? [] : guard(c, x + S.tagPad, o.top + 15, o.guard, o.guardWidth!)),
     ]),
     `</g>`,
   ].join("");

@@ -63,6 +63,20 @@ export interface ResolvedDynamicView {
   fragments: ResolvedFragment[];
 }
 
+/**
+ * Where a Step sits, outermost fragment first, each as `alt [cache hit]`, `alt else`
+ * or `par (branch 2 of 3)`: the operator, then the operand's guard or, when it has none
+ * and the fragment has several operands, its place among them. Empty at the top level.
+ */
+export function fragmentTrail(view: ResolvedDynamicView, step: ResolvedStep): string[] {
+  return step.path.map(({ fragment, operand }) => {
+    const f = view.fragments[fragment]!;
+    const o = f.operands[operand]!;
+    const guard = o.else ? "else" : o.when !== undefined ? `[${o.when}]` : f.operands.length > 1 ? `(branch ${operand + 1} of ${f.operands.length})` : "";
+    return guard === "" ? f.operator : `${f.operator} ${guard}`;
+  });
+}
+
 /** A problem `check` reports about a Dynamic View, at a path relative to the View. */
 export interface DynamicProblem {
   rule: "missing-step" | "ambiguous-step" | "return-without-relationship" | "return-on-async" | "ancestor-descendant-participants";

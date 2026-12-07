@@ -11,6 +11,8 @@ export const SITES = {
   big: "/team/big/",
   /** The sequence chart scenario: the 46-Step full checkout and a short payment, with event Steps via a broker. */
   checkout: "/team/checkout/",
+  /** The checkout scenario plus a Dynamic View with fragments: an alt/else, a loop holding a par. */
+  fragments: "/team/fragments/",
   /** A git history: the first model (dropped by `--keep 1`), Legacy added (tag v1), then Wishlist added, Web renamed and Legacy removed. */
   history: "/team/history/",
   /** A PR preview (`build --preview`): main has the Legacy shop (historyBefore); the PR adds Wishlist, renames Web and retires Legacy. */

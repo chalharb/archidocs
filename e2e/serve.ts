@@ -9,7 +9,7 @@ import { promisify } from "node:util";
 import { build } from "vite";
 import { viewFileName } from "../src/core/index.ts";
 import { archidocs } from "../test/support/cli.ts";
-import { checkoutScenarioWorkspace, decisionsWorkspace, historyAfter, historyBefore, viewerWorkspace } from "../test/support/fixtures.ts";
+import { checkoutScenarioWorkspace, decisionsWorkspace, fragmentsScenarioWorkspace, historyAfter, historyBefore, viewerWorkspace } from "../test/support/fixtures.ts";
 import { inWorkspace, scriptedRepo } from "../test/support/git-history.ts";
 import { writeWorkspace, type Files } from "../test/support/workspace.ts";
 import { syntheticWorkspace } from "../test/render/synthetic.ts";
@@ -69,6 +69,7 @@ const roots = new Map<string, string>([
   [SITES.mcp, await site(viewerWorkspace, [], ["--mcp-endpoint", "mcp"])],
   [SITES.big, await site(syntheticWorkspace({ systems: 6, services: 20 }))],
   [SITES.checkout, await site(checkoutScenarioWorkspace)],
+  [SITES.fragments, await site(fragmentsScenarioWorkspace)],
   [SITES.history, await historySite()],
   [SITES.preview, await previewSite()],
   [SITES.decisions, await site(decisionsWorkspace)],

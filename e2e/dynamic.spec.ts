@@ -238,3 +238,56 @@ test.describe("Dynamic View screen", () => {
     for (const label of labels) expect(texts).toContain(label);
   });
 });
+
+test.describe("Fragments in a Dynamic View", () => {
+  test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.fragments}` });
+  const BRANCHES = "#/view/shop:pay-branches";
+  const frame = (page: Page, operator: string) => page.locator(`[data-operator="${operator}"]`);
+
+  test("draws a frame per fragment with its tag and guards, numbers Steps through them, and plays them in order", async ({ page }) => {
+    await page.clock.install();
+    await openDynamic(page, BRANCHES);
+
+    await expect(page.locator("[data-fragment]")).toHaveCount(3);
+    await expect(frame(page, "alt")).toContainText("[risky order]");
+    await expect(frame(page, "alt")).toContainText("[else]");
+    await expect(frame(page, "loop")).toContainText("[each retry]");
+    await expect(frame(page, "par")).toBeVisible();
+    await expect(page.locator("[data-step-edge]")).toHaveCount(6);
+    // The par frame lies inside the loop frame.
+    const [loop, par] = await Promise.all([frame(page, "loop").boundingBox(), frame(page, "par").boundingBox()]);
+    expect(par!.x).toBeGreaterThan(loop!.x);
+    expect(par!.y).toBeGreaterThan(loop!.y);
+    expect(par!.x + par!.width).toBeLessThan(loop!.x + loop!.width);
+    expect(par!.y + par!.height).toBeLessThan(loop!.y + loop!.height);
+
+    await transport(page).getByRole("button", { name: "Play" }).click();
+    await expectSelected(page, 1);
+    await expect(transport(page)).toContainText("Step 1 of 6");
+    await page.clock.runFor(1400);
+    await expectSelected(page, 2);
+    await expect(transport(page)).toContainText("in alt [risky order]");
+    await expect(detail(page)).toContainText("In alt [risky order]");
+    await expect(frame(page, "alt")).toHaveAttribute("data-active", "true");
+    await expect(frame(page, "loop")).not.toHaveAttribute("data-active");
+    await page.clock.runFor(2800);
+    await expectSelected(page, 4);
+    await expect(detail(page)).toContainText("In alt else › loop [each retry] › par (branch 1 of 2)");
+    await expect(frame(page, "par")).toHaveAttribute("data-active", "true");
+    await page.clock.runFor(1400);
+    await expectSelected(page, 5);
+    await expect(detail(page)).toContainText("par (branch 2 of 2)");
+    await page.clock.runFor(1400);
+    await expectSelected(page, 6);
+    await expect(page.locator("[data-step-fragment]")).toHaveCount(0);
+  });
+
+  test("the outline names each Step's fragments, and the graph still draws every Step", async ({ page }) => {
+    await openDynamic(page, BRANCHES);
+    await expect(page.getByRole("list", { name: "Steps" }).locator('[data-step="2"]')).toContainText("alt [risky order]");
+    await expect(page.getByRole("list", { name: "Steps" }).locator('[data-step="1"]')).not.toContainText("alt");
+    await page.getByRole("button", { name: "Graph" }).click();
+    await settled(page);
+    await expect(page.locator("[data-graph-step]")).toHaveCount(6);
+  });
+});

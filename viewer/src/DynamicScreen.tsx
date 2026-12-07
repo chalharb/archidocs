@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { dynamicViewsUsing, stepViews, type ResolvedDynamicView, type ResolvedStep } from "../../src/core/views/index.ts";
+import { dynamicViewsUsing, fragmentTrail, stepViews, type ResolvedDynamicView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { layoutSequence, type MessageStyle } from "../../src/render/sequence.ts";
 import { go } from "./history.ts";
 import { fileName, sequencePicture } from "./export.ts";
@@ -40,6 +40,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
   const brokers = place.brokers ?? brokersDefault;
   const index = steps.findIndex((s) => s.n === place.step);
   const step = index < 0 ? undefined : steps[index];
+  const activeFragments = useMemo(() => new Set(step?.path.map((p) => p.fragment)), [step]);
   const [playing, setPlaying] = useState(false);
   const reducedMotion = useReducedMotion();
   const name = useCallback((id: string) => workspace.name(id), [workspace]);
@@ -113,7 +114,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
             </button>
           </div>
           <p className="arc-transport-count" aria-live="polite">
-            {step ? `Step ${step.n} of ${steps.length}` : `${steps.length} Steps`}
+            {step ? `Step ${step.n} of ${steps.length}${step.path.length > 0 ? `, in ${fragmentTrail(view, step).at(-1)}` : ""}` : `${steps.length} Steps`}
           </p>
           <div className="arc-progress" role="group" aria-label="Progress">
             <span className="arc-progress-fill" style={{ width: `${steps.length === 0 ? 0 : ((index + 1) / steps.length) * 100}%` }} />
@@ -132,6 +133,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
                   <span className="arc-outline-ends">
                     {workspace.name(s.from)} <Glyph style={STYLE_OF(s)} /> {workspace.name(s.to)}
                   </span>
+                  {s.path.length > 0 && <span className="arc-outline-fragment">{fragmentTrail(view, s).join(" › ")}</span>}
                 </span>
               </button>
             </li>
@@ -175,6 +177,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
               layout={layout}
               fitKey={fitKey}
               selected={step?.n ?? null}
+              activeFragments={activeFragments}
               playing={playing}
               reducedMotion={reducedMotion}
               onSelect={select}
@@ -215,6 +218,11 @@ function StepDetail({ workspace, view, step, onOpenStepView, onOpenView }: { wor
         {workspace.name(step.from)} <Glyph style={STYLE_OF(step)} /> {workspace.name(step.to)}
       </p>
       {step.note && <p className="arc-note">{step.note}</p>}
+      {step.path.length > 0 && (
+        <p className="arc-step-fragment" data-step-fragment>
+          In {fragmentTrail(view, step).join(" › ")}
+        </p>
+      )}
       <h3>Relationship</h3>
       <dl className="arc-facts">
         <dt>Id</dt>
