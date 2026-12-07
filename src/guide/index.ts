@@ -43,6 +43,8 @@ export interface Skill {
   /** The folder under `guide/` that holds its SKILL.md (and `topics/`), with a trailing slash; `""` for authoring. */
   readonly dir: string;
   readonly topics?: readonly Topic[];
+  /** The stub asks agents to load it only on demand, never by itself. */
+  readonly onDemand?: true;
 }
 
 /** Every skill, authoring first. */
@@ -75,6 +77,14 @@ export const skills = [
     description:
       "Build the Archidocs Model from the user's own explanation of their architecture, iteratively, with no code needed. Use when the user describes how their systems fit together in prose, wants to talk through or sketch an architecture, or is documenting something whose code isn't available.",
     dir: "describe/",
+  },
+  {
+    id: "session",
+    name: "archidocs",
+    description:
+      "Keep this session working on the Archidocs Model, picking the right Archidocs skill for each request. Run it once as /archidocs; Copilot users can pick the Archidocs agent instead.",
+    dir: "session/",
+    onDemand: true,
   },
 ] as const satisfies readonly Skill[];
 
@@ -127,6 +137,33 @@ export const authoringGuide = (topic?: string): Promise<GuideResult> => guide("a
 
 const titleOf = (id: string) => `Archidocs ${id.replaceAll("-", " ")}`;
 
+/** The session skill's instructions, without frontmatter: the one source for its stub and the Copilot agent. */
+function modeBody(runner: string): string {
+  const body = GUIDE_FILES["session/SKILL.md"]!.replace(/^---\n[\s\S]*?\n---\n\n# .*\n\n/, "").trimEnd();
+  return `${body}${runner === "archidocs" ? "" : `\n\nIn this repo, run every \`archidocs\` command as \`${runner}\`.`}\n`;
+}
+
+/** Where `init` writes the Copilot custom agent for the session mode. */
+export const AGENT_PATH = ".github/agents/archidocs.agent.md";
+
+/**
+ * The Copilot custom agent `init` writes: the same instructions as the
+ * `archidocs` skill, so picking it in the Agent dropdown keeps the session on
+ * the Model. Values are JSON, which is valid YAML.
+ */
+export function agentFile(runner: string): string {
+  const session = skills.find((s) => s.id === "session")!;
+  const names = skills.filter((s) => s.id !== "session").map((s) => s.name);
+  return `---
+name: Archidocs
+description: ${JSON.stringify(session.description)}
+tools: ${JSON.stringify(["read", "search", "edit", "execute", "todo", "archidocs/*"]).replaceAll('"', "'").replaceAll(",", ", ")}
+skills: ${JSON.stringify(names)}
+---
+
+${modeBody(runner)}`;
+}
+
 /**
  * The thin SKILL.md that `archidocs init` installs in a repo for one skill,
  * naming the command that runs archidocs there (`runner`, such as `npx
@@ -137,16 +174,18 @@ export function skillStub(id: SkillId, runner: string): string {
   const skill: Skill = skills.find((s) => s.id === id)!;
   const cli = (args: string) => `\`${runner} guide ${args}\``;
   const load =
-    skill.id === "authoring"
+    skill.id === "session"
+      ? modeBody(runner).trimEnd()
+      : skill.id === "authoring"
       ? `Before editing the Model, load the full guide: call \`get_guide("authoring")\` on the Archidocs MCP server, or run ${cli("--skill authoring")} when no Archidocs MCP server is connected. It lists the topics; load the one for the task with \`get_guide("authoring", topic)\` or ${cli("<topic> --skill authoring")}, and follow it.`
       : `Before you start, load the full guide: call \`get_guide("${skill.id}")\` on the Archidocs MCP server, or run ${cli(`--skill ${skill.id}`)} when no Archidocs MCP server is connected, and follow it.`;
   return `---
 name: ${skill.name}
-description: ${skill.description}
+description: ${skill.description}${"onDemand" in skill ? "\ndisable-model-invocation: true" : ""}
 ---
 
 # ${titleOf(skill.id)}
 
-${load}${runner === "archidocs" ? "" : ` In this repo, run every \`archidocs\` command as \`${runner}\`.`}
+${load}${runner === "archidocs" || skill.id === "session" ? "" : ` In this repo, run every \`archidocs\` command as \`${runner}\`.`}
 `;
 }
