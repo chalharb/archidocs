@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { PanelResizer } from "./panel-width.tsx";
 import { listAdrs } from "../../src/core/adrs.ts";
 import { getDeployments } from "../../src/core/deployments.ts";
 import { scopeMatcher } from "../../src/core/history-scope.ts";
@@ -57,6 +58,7 @@ export function ElementPanel({ workspace, id, onLens, onConnect, onFocus, onOpen
 
   return (
     <aside className="arc-panel" aria-label="Element">
+      <PanelResizer />
       <header className="arc-panel-head">
         <div className="arc-panel-title">
           <h2>{element.name}</h2>

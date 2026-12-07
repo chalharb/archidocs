@@ -1,4 +1,5 @@
 import type { ViewEdge } from "../../src/core/views/index.ts";
+import { PanelResizer } from "./panel-width.tsx";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import { Icon } from "./Icon.tsx";
 import type { Workspace } from "./workspace.ts";
@@ -28,6 +29,7 @@ export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectN
   const direct = count === 1 && edge.relationships[0]!.from === edge.from && edge.relationships[0]!.to === edge.to;
   return (
     <aside className="arc-panel arc-rel-panel" aria-label="Relationship">
+      <PanelResizer />
       <header className="arc-panel-head">
         <div className="arc-panel-title">
           <h2 className="arc-rel-title">

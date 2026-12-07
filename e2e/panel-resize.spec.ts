@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+import { node, open } from "./support.ts";
+
+test.describe("the side panel's width", () => {
+  test("the handle resizes by keyboard and drag, clamps, keeps the width across a reload, and double-click resets it", async ({ page }) => {
+    await open(page, "#/view/c2?open=shop:checkout");
+    await node(page, "shop:cart").click();
+    const panel = page.getByRole("complementary", { name: "Element" });
+    const handle = page.getByRole("separator", { name: "Resize panel" });
+    const width = async () => Math.round((await panel.boundingBox())!.width);
+    expect(await width()).toBe(340);
+    await expect(handle).toHaveAttribute("aria-orientation", "vertical");
+    await expect(handle).toHaveAttribute("aria-valuemin", "340");
+    await expect(handle).toHaveAttribute("aria-valuemax", "840");
+
+    await handle.focus();
+    await page.keyboard.press("ArrowLeft");
+    expect(await width()).toBe(364);
+    await expect(handle).toHaveAttribute("aria-valuenow", "364");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    expect(await width()).toBe(340);
+
+    const box = (await handle.boundingBox())!;
+    await page.mouse.move(box.x + 3, box.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 160, box.y + 100);
+    await page.mouse.up();
+    expect(Math.abs((await width()) - 500)).toBeLessThanOrEqual(2);
+    await page.keyboard.press("End");
+    expect(await width()).toBe(840);
+
+    await page.reload();
+    await expect(panel).toBeVisible();
+    expect(await width()).toBe(840);
+
+    await handle.dblclick();
+    expect(await width()).toBe(340);
+  });
+});
