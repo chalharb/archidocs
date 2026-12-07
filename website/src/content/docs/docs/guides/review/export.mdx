@@ -36,6 +36,8 @@ archidocs export payments:make-a-payment --format png --out make-a-payment.png
 Wrote make-a-payment.png
 ```
 
+A Dynamic View draws its event Steps through their brokers when `workspace.yaml` sets `viewer: brokers: true`. `--brokers` and `--no-brokers` override that for one export.
+
 The viewer also downloads the View on screen as SVG or PNG. Use `export` when the picture should be rebuilt from the Model, in CI or a docs build.
 
 ## 2. Export every Saved View

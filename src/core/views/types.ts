@@ -110,4 +110,6 @@ export interface ViewSummary {
   id: string;
   kind: ListedKind;
   title: string;
+  /** Only a Saved View has one: its folder, `/`-separated, or null at the top level. */
+  folder?: string | null;
 }

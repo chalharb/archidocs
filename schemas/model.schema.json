@@ -169,6 +169,11 @@
                 "type": "string",
                 "description": "The View's display title."
               },
+              "folder": {
+                "type": "string",
+                "pattern": "^[^/\\s](?:[^/]*[^/\\s])?(?:\\/[^/\\s](?:[^/]*[^/\\s])?)*$",
+                "description": "The folder the viewer lists the View in, such as `Providers`. `/` nests folders: `Providers/Sync`. Each name is non-empty with no space at either end. Default: no folder, so the View is listed at the top level."
+              },
               "description": {
                 "description": "What the View shows, or the question it answers.",
                 "type": "string"
@@ -271,6 +276,11 @@
               "title": {
                 "type": "string",
                 "description": "The View's display title."
+              },
+              "folder": {
+                "type": "string",
+                "pattern": "^[^/\\s](?:[^/]*[^/\\s])?(?:\\/[^/\\s](?:[^/]*[^/\\s])?)*$",
+                "description": "The folder the viewer lists the View in, such as `Providers`. `/` nests folders: `Providers/Sync`. Each name is non-empty with no space at either end. Default: no folder, so the View is listed at the top level."
               },
               "description": {
                 "description": "What the scenario is.",

@@ -226,8 +226,8 @@ export const commands = {
   export: {
     name: "export",
     synopsis: [
-      "export <view-id> [--format svg|png] [--out <file>] [--direction TB|BT|LR|RL] [--theme light|dark] [--label <text>]",
-      "export --all-saved --out <dir> [--format svg|png] [--direction TB|BT|LR|RL] [--theme light|dark] [--label <text>]",
+      "export <view-id> [--format svg|png] [--out <file>] [--direction TB|BT|LR|RL] [--theme light|dark] [--label <text>] [--brokers|--no-brokers]",
+      "export --all-saved --out <dir> [--format svg|png] [--direction TB|BT|LR|RL] [--theme light|dark] [--label <text>] [--brokers|--no-brokers]",
     ],
     description: "Render a View, or every Saved View, to an SVG or PNG picture.",
     arguments: [{ name: "<view-id>", description: "The View: c1, c2, c2/<system>, c3/<service>, deployment/<environment>, or a Saved View as project:view-id." }],
@@ -238,6 +238,8 @@ export const commands = {
       "all-saved": { type: "boolean", default: false, description: "Render every Saved View into the `--out` folder, one picture each." },
       theme: { type: "string", value: "light|dark", default: "light", description: "The palette: the viewer's light tokens, or its Night shift dark ones." },
       label: { type: "string", value: "<text>", defaultText: "the Workspace, short commit and date", description: "The line under the title, such as `Big Bank · v1.2.0`, in place of the source line." },
+      brokers: { type: "boolean", description: "Draw a Dynamic View's event Steps as publish and deliver legs through their broker, whatever `viewer: brokers` in `workspace.yaml` says." },
+      "no-brokers": { type: "boolean", description: "Draw a Dynamic View's event Steps direct, whatever `viewer: brokers` in `workspace.yaml` says." },
     },
     examples: [
       { command: "archidocs export c2", description: "Write the C2 Generated View, every System and Service, to `c2.svg` in the current folder." },
@@ -246,6 +248,7 @@ export const commands = {
         description: "Write one System's Services, the System named by its Qualified id, laid out top to bottom in the dark palette.",
       },
       { command: "archidocs export payments:make-a-payment --format png --out make-a-payment.png", description: "Write a Saved View, here a Dynamic View, as a PNG." },
+      { command: "archidocs export payments:make-a-payment --brokers", description: "Draw a Dynamic View's event Steps through their brokers; `--no-brokers` draws them direct. Left out, the Workspace's `viewer: brokers` decides." },
       { command: "archidocs export --all-saved --out views", description: "Write every Saved View into `views/`, one picture each, named by its id." },
       { command: 'archidocs export deployment/prod --label "Big Bank · v1.2.0"', description: "Write an Environment's Deployment View with a line of your own under the title, in place of the commit and date." },
     ],

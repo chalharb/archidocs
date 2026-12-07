@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { exportViews, type ExportOptions } from "../../src/commands/index.ts";
-import { landscapeWorkspace, viewerWorkspace } from "../support/fixtures.ts";
+import { checkoutScenarioWorkspace, landscapeWorkspace, viewerWorkspace } from "../support/fixtures.ts";
 import { brokenWorkspace, checkoutOf } from "./support.ts";
 
 const tempDir = () => mkdtemp(join(tmpdir(), "archidocs-export-"));
@@ -43,6 +43,21 @@ describe("exportViews", () => {
     expect(given).toEqual({ kind: "written", files: [{ view: "c1", path: file }] });
     expect(await readFile(file, "utf8")).toMatch(/^<svg /);
     expect(await readFile(file, "utf8")).toBe(await readFile(join(out, "c1.svg"), "utf8"));
+  });
+
+  it("draws a Dynamic View's event Steps through their brokers by the Workspace's `viewer: brokers`, unless the call says otherwise", async () => {
+    const draw = async (files: typeof checkoutScenarioWorkspace, more: Partial<ExportOptions> = {}) => {
+      const out = await tempDir();
+      await exportViews((await checkoutOf(files)).checkout, options(out, { views: ["shop:full-checkout"], label: "x", ...more }));
+      return readFile(join(out, "shop_full-checkout.svg"), "utf8");
+    };
+    const on = { ...checkoutScenarioWorkspace, "workspace.yaml": `${checkoutScenarioWorkspace["workspace.yaml"]}viewer:\n  brokers: true\n` };
+
+    const direct = await draw(checkoutScenarioWorkspace);
+    const viaBrokers = await draw(on);
+    expect(viaBrokers).not.toBe(direct);
+    expect(await draw(on, { brokers: false })).toBe(direct);
+    expect(await draw(checkoutScenarioWorkspace, { brokers: true })).toBe(viaBrokers);
   });
 
   it("draws every Saved View into the folder, creating it", async () => {

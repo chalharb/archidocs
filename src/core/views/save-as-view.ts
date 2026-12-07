@@ -140,6 +140,7 @@ function nodesOf(bundle: Bundle, model: ModelIndex, def: { level: Level; include
     project: "screen",
     kind: "structural",
     title: "",
+    folder: null,
     description: null,
     tags: [],
     level: def.level,

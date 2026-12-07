@@ -280,5 +280,5 @@ export class HistoryError extends Error {}
 
 /** The Bundle of a commit with no Workspace, or before the first Revision: an empty Model. */
 export function emptyBundle(commit: string | null, builtAt: string | null): Bundle {
-  return { schemaVersion: SCHEMA_VERSION, commit, builtAt, teams: [], environments: [], projects: [], elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
+  return { schemaVersion: SCHEMA_VERSION, commit, builtAt, teams: [], environments: [], viewer: { brokers: false }, projects: [], elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
 }

@@ -11,7 +11,7 @@ A Saved View is a structural or Deployment diagram the Model keeps: selectors pi
 
 ## Definition
 
-- `title` and `level` (`c1`, `c2`, `c3`, `deployment`) are required; `description`, `tags`, `direction` (`TB`, `BT`, `LR`, `RL`) are optional.
+- `title` and `level` (`c1`, `c2`, `c3`, `deployment`) are required; `description`, `tags`, `folder` (where the viewer lists it: `Providers`, or `Providers/Sync` to nest), `direction` (`TB`, `BT`, `LR`, `RL`) are optional.
 - `include`: selectors to show (every Element when absent). `exclude`: selectors to drop.
   - an id: the Element itself;
   - `{element, with?: children|descendants, upstream?: n|all, downstream?: n|all}`;

@@ -107,6 +107,7 @@ export const BundleStructuralView = z.object({
   project: z.string(),
   kind: z.literal("structural"),
   title: z.string(),
+  folder: z.string().nullable().default(null),
   description: z.string().nullable(),
   tags: z.array(z.string()),
   level: z.enum(["c1", "c2", "c3", "deployment"]),
@@ -137,6 +138,7 @@ export const BundleDynamicView = z.object({
   project: z.string(),
   kind: z.literal("dynamic"),
   title: z.string(),
+  folder: z.string().nullable().default(null),
   description: z.string().nullable(),
   tags: z.array(z.string()),
   participants: z.array(z.string()).nullable(),
@@ -186,6 +188,8 @@ export const Bundle = z.object({
   environments: z.array(
     z.object({ id: z.string(), name: z.string(), description: z.string().nullable(), source: Source }),
   ),
+  /** `workspace.yaml`'s `viewer:` settings; an older Bundle has none. */
+  viewer: z.object({ brokers: z.boolean() }).default({ brokers: false }),
   projects: z.array(
     z.object({ id: z.string(), name: z.string(), owner: z.string(), folder: z.string(), source: Source }),
   ),

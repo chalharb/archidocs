@@ -54,6 +54,7 @@ async function setup(files: Files = workspace) {
 }
 
 const purchase = { id: "shop:purchase", kind: "dynamic", title: "Purchase" };
+const listed = { ...purchase, folder: null };
 
 describe("get_view for a Dynamic View", () => {
   it("returns participants and Steps, an event drawn publisher → subscriber with its broker and channel", async () => {
@@ -83,9 +84,9 @@ describe("get_view for a Dynamic View", () => {
 describe("list_views and get_element for a Dynamic View", () => {
   it("lists a Dynamic View under `dynamic`, and for a broker that only routes its events", async () => {
     const { call } = await setup();
-    expect((await call("list_views", { kind: "dynamic" })).structuredContent).toEqual({ total: 1, truncated: false, views: [purchase] });
-    expect((await call("list_views", { element: "shop:bus" })).structuredContent).toMatchObject({ views: expect.arrayContaining([purchase]) });
-    expect((await call("list_views", { element: "shop:bus", kind: "dynamic" })).structuredContent).toEqual({ total: 1, truncated: false, views: [purchase] });
+    expect((await call("list_views", { kind: "dynamic" })).structuredContent).toEqual({ total: 1, truncated: false, views: [listed] });
+    expect((await call("list_views", { element: "shop:bus" })).structuredContent).toMatchObject({ views: expect.arrayContaining([listed]) });
+    expect((await call("list_views", { element: "shop:bus", kind: "dynamic" })).structuredContent).toEqual({ total: 1, truncated: false, views: [listed] });
   });
 
   it("gives each Element the Dynamic Views it takes part in", async () => {

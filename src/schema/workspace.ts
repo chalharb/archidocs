@@ -40,13 +40,21 @@ export const Environment = z
   })
   .describe("An Environment: a named stage that Services run in, such as prod or staging. Its key is the Environment's id.");
 
+/** The viewer's workspace-wide defaults. */
+export const ViewerSettings = z
+  .strictObject({
+    brokers: z.boolean().optional().describe("Whether a Dynamic View opens with its event Steps drawn as publish and deliver legs through their broker. A reader can still switch it per visit. Default: `false`."),
+  })
+  .describe("Settings for how the viewer, and `archidocs export`, show the Workspace.");
+
 /** `workspace.yaml`: the only place Teams and Environments are defined. */
 export const WorkspaceFile = z
   .strictObject({
     teams: z.record(Id, Team).optional().describe("The Teams of the Workspace, keyed by id. Every `owner` in every Project names one of these ids."),
     environments: z.record(Id, Environment).optional().describe("The Environments of the Workspace, keyed by id. Every Deployment in every Project names one of these ids."),
+    viewer: ViewerSettings.optional(),
   })
-  .describe("`workspace.yaml`: the Teams and Environments that every Project in the Workspace shares.");
+  .describe("`workspace.yaml`: the Teams and Environments that every Project in the Workspace shares, and the viewer's defaults.");
 
 /** `project.yaml`: marks a folder as a Project. */
 export const ProjectFile = z
@@ -318,8 +326,15 @@ export function lensSchemaFor(value: unknown): z.ZodType | undefined {
 
 export const levels = ["c1", "c2", "c3", "deployment"] as const;
 
+/** A View's folder: `/`-separated segments, none empty or padded with spaces. */
+export const FolderPath = z
+  .string()
+  .regex(/^[^/\s](?:[^/]*[^/\s])?(?:\/[^/\s](?:[^/]*[^/\s])?)*$/, "must be folder names separated by `/`, none empty or starting or ending with a space")
+  .describe("The folder the viewer lists the View in, such as `Providers`. `/` nests folders: `Providers/Sync`. Each name is non-empty with no space at either end. Default: no folder, so the View is listed at the top level.");
+
 const viewFields = {
   title: z.string().describe("The View's display title."),
+  folder: FolderPath.optional(),
   description: z.string().optional().describe("What the View shows, or the question it answers."),
   tags: z.array(z.string()).optional().describe("Free-form labels for the View."),
   level: z
@@ -391,6 +406,7 @@ export const Step = z
 export const DynamicView = z
   .strictObject({
     title: z.string().describe("The View's display title."),
+    folder: FolderPath.optional(),
     description: z.string().optional().describe("What the scenario is."),
     tags: z.array(z.string()).optional().describe("Free-form labels for the View."),
     participants: z

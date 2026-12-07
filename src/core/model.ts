@@ -142,6 +142,8 @@ export interface LoadedWorkspace {
   projects: Project[];
   teams: Located<Record<string, unknown>>[];
   environments: Located<Record<string, unknown>>[];
+  /** `workspace.yaml`'s `viewer:` settings, defaults filled in. */
+  viewer: { brokers: boolean };
   /** Sorted by file, then line. */
   elements: ElementDecl[];
   /** Sorted by file, then line. */

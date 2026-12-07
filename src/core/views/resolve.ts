@@ -76,7 +76,7 @@ export function pickedView(view: ResolvedView, picks: readonly string[]): Resolv
 export function listViews(bundle: Bundle, filter: { kind?: ListedKind; element?: string } = {}): ViewSummary[] {
   const model = new ModelIndex(bundle);
   const ids = generatedViewIds(bundle).filter((id) => filter.kind === undefined || summarise(id, bundle).kind === filter.kind);
-  const generated: ViewSummary[] = filter.element === undefined ? ids.map((id) => summarise(id, bundle)) : resolveAll(bundle, model, ids).filter((v) => shows(v, filter.element!));
+  const generated: ViewSummary[] = filter.element === undefined ? ids.map((id) => summarise(id, bundle)) : resolveAll(bundle, model, ids).filter((v) => shows(v, filter.element!)).map(({ id, kind, title }) => ({ id, kind, title }));
   const element = filter.element;
   const saved = bundle.views
     .map((v) => ({ v, kind: v.kind === "dynamic" ? ("dynamic" as const) : v.level }))
@@ -86,8 +86,8 @@ export function listViews(bundle: Bundle, filter: { kind?: ListedKind; element?:
       if (v.kind === "dynamic") return takesPart(resolveDynamic(bundle, v).view, element);
       return shows(resolveSaved(bundle, model, v).view, element);
     })
-    .map(({ v, kind }) => ({ id: v.id, kind, title: v.title }));
-  return [...generated, ...saved].map(({ id, kind, title }) => ({ id, kind, title }));
+    .map(({ v, kind }) => ({ id: v.id, kind, title: v.title, folder: v.folder }));
+  return [...generated, ...saved];
 }
 
 /** Whether a View draws an Element, as a node of its own or as a Deployment of it. */

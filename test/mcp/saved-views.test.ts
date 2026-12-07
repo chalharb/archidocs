@@ -42,10 +42,25 @@ describe("list_views", () => {
       truncated: false,
       views: [
         { id: "deployment/prod", kind: "deployment", title: "Production (Deployment)" },
-        { id: "architecture:runtime", kind: "deployment", title: "Runtime" },
+        { id: "architecture:runtime", kind: "deployment", title: "Runtime", folder: null },
       ],
     });
-    expect((await call("list_views", { element: "shop:web" })).structuredContent).toMatchObject({ views: expect.arrayContaining([{ id: "architecture:purchase", kind: "c2", title: "Purchase" }]) });
+    expect((await call("list_views", { element: "shop:web" })).structuredContent).toMatchObject({ views: expect.arrayContaining([{ id: "architecture:purchase", kind: "c2", title: "Purchase", folder: null }]) });
+  });
+
+  it("lists only each View's summary fields when filtered by Element, as its output schema declares", async () => {
+    const { call } = await setup(workspace);
+    const { views } = (await call("list_views", { element: "shop:web" })).structuredContent as { views: object[] };
+    expect(views.length).toBeGreaterThan(1);
+    for (const v of views) expect(Object.keys(v).filter((k) => !["id", "kind", "title", "folder"].includes(k))).toEqual([]);
+  });
+
+  it("returns a Saved View's folder, and shows it in the text", async () => {
+    const { call, text } = await setup({ ...workspace, "architecture/views.yaml": workspace["architecture/views.yaml"]!.replace("    runtime:\n      title: Runtime\n", "    runtime:\n      title: Runtime\n      folder: Ops/Prod\n") });
+    const result = await call("list_views", { kind: "deployment" });
+
+    expect(result.structuredContent).toMatchObject({ views: [{ id: "deployment/prod" }, { id: "architecture:runtime", folder: "Ops/Prod" }] });
+    expect(text(result)).toContain("- architecture:runtime: Runtime [Ops/Prod]");
   });
 });
 

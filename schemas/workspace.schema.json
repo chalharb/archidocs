@@ -66,10 +66,21 @@
         "additionalProperties": false,
         "description": "An Environment: a named stage that Services run in, such as prod or staging. Its key is the Environment's id."
       }
+    },
+    "viewer": {
+      "type": "object",
+      "properties": {
+        "brokers": {
+          "description": "Whether a Dynamic View opens with its event Steps drawn as publish and deliver legs through their broker. A reader can still switch it per visit. Default: `false`.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Settings for how the viewer, and `archidocs export`, show the Workspace."
     }
   },
   "additionalProperties": false,
-  "description": "`workspace.yaml`: the Teams and Environments that every Project in the Workspace shares.",
+  "description": "`workspace.yaml`: the Teams and Environments that every Project in the Workspace shares, and the viewer's defaults.",
   "$defs": {
     "Link": {
       "type": "object",

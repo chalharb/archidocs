@@ -14,7 +14,7 @@ export const ViewKind = z.enum(["c1", "c2", "c3", "deployment", "dynamic"]);
 export const ScopeKind = z.enum(["element", "team", "project"]).describe("What `scope` names, when a Team and a Project share the id");
 export const ChangeKind = z.enum(changeKinds);
 
-export const ViewSummary = z.object({ id: z.string(), kind: ViewKind, title: z.string() });
+export const ViewSummary = z.object({ id: z.string(), kind: ViewKind, title: z.string(), folder: z.string().nullable().optional().describe("A Saved View's folder, `/`-separated; null at the top level") });
 export const ElementSummary = z.object({ id: z.string(), kind: ElementKind, name: z.string() });
 
 export const ChangeRecord = z.object({

@@ -59,7 +59,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
       .filter((p) => (strict ? dir.startsWith(p + sep) : dir === p || dir.startsWith(p + sep)))
       .sort((a, b) => b.length - a.length)[0];
 
-  const ws: LoadedWorkspace = { files: [], projects: [], teams: [], environments: [], elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
+  const ws: LoadedWorkspace = { files: [], projects: [], teams: [], environments: [], viewer: { brokers: false }, elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
   const projectByDir = new Map<string, Project>();
 
   const isProjectFile = (path: string) => basename(path) === PROJECT_FILE;
@@ -187,6 +187,7 @@ function readWorkspaceFile(file: SourceFile, ws: LoadedWorkspace) {
       list.push({ id, file, data: asRecord(value), ...file.parsed.positionOf([key, id], { key: true }) });
     }
   }
+  ws.viewer.brokers = asRecord(data.viewer).brokers === true;
 }
 
 function readProjectFile(file: SourceFile, folder: string): Project {
@@ -450,6 +451,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
           project: v.project.id!,
           kind: "dynamic",
           title: d.title,
+          folder: d.folder ?? null,
           description: d.description ?? null,
           tags: d.tags ?? [],
           participants: d.participants ? d.participants.map(ref) : null,
@@ -478,6 +480,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         project: v.project.id!,
         kind: "structural",
         title: d.title,
+        folder: d.folder ?? null,
         description: d.description ?? null,
         tags: d.tags ?? [],
         level: d.level,
@@ -504,6 +507,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     environments: ws.environments
       .map((e) => ({ id: e.id, name: str(e.data.name) ?? e.id, description: str(e.data.description), source: source(e) }))
       .sort(byId),
+    viewer: ws.viewer,
     projects: projects
       .map((p) => ({ id: p.id, name: p.name, owner: p.owner ?? "", folder: p.folder, source: { file: p.file.path, line: 1 } }))
       .sort(byId),

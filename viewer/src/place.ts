@@ -11,6 +11,7 @@ export const directions: readonly Direction[] = ["TB", "BT", "LR", "RL"];
 const SHORTEST = "shortest";
 const GRAPH = "graph";
 const BROKERS_ON = "1";
+const BROKERS_OFF = "0";
 
 /** Values as a sentence: `` `a`, `b` or `c` ``. */
 const oneOf = (values: readonly (string | number)[]): string => {
@@ -58,7 +59,7 @@ export const URL_PARAMETERS = [
   { name: "picks", values: "Element or Deployment ids, separated by commas", does: "Picks these nodes, as Save as View and downloads use them." },
   { name: "step", values: "A whole number from 1", does: "Selects this Step of a Dynamic View." },
   { name: "mode", values: oneOf([GRAPH]), does: "Draws a Dynamic View as the graph of numbered Steps instead of the sequence chart." },
-  { name: "brokers", values: oneOf([BROKERS_ON]), does: "Draws a Dynamic View's event Steps as publish and deliver legs through their broker." },
+  { name: "brokers", values: oneOf([BROKERS_ON, BROKERS_OFF]), does: "`1` draws a Dynamic View's event Steps as publish and deliver legs through their broker, and `0` draws them direct. Left out, the Workspace's `viewer: brokers` setting." },
   { name: "at", values: POINT, does: "Shows the whole viewer at this past Revision." },
   { name: "vs", values: POINT, does: "Compares against this Revision: what changed from it to `at`, or to the latest. A Dynamic View ignores it: it shows a notice with a link to clear the compare." },
   { name: "adr", values: "An ADR's qualified id, such as `payments:0001`", does: "Opens this ADR in the reader." },
@@ -73,7 +74,7 @@ export const isPlaceHash = (hash: string): boolean => hash.startsWith(VIEW_ROUTE
  * Everything on screen, as the URL holds it: the View, its open boxes (in the
  * order they were opened) and, on the C2 Landscape or a Saved View, its closed boxes, the selected node, the direction (null for the
  * View's default), the Lens and the picked nodes; on a Dynamic View also the
- * selected Step, the Sequence | Graph mode and whether brokers are shown;
+ * selected Step, the Sequence | Graph mode and whether brokers are shown (null: the Workspace's default);
  * and the ADR open in the reader.
  */
 export interface Place {
@@ -91,8 +92,8 @@ export interface Place {
   step: number | null;
   /** A Dynamic View drawn as the numbered-Step graph instead of the sequence chart. */
   graph: boolean;
-  /** A Dynamic View's event Steps drawn as publish and deliver legs through their broker. */
-  brokers: boolean;
+  /** A Dynamic View's event Steps drawn as publish and deliver legs through their broker; null for the Workspace's default. */
+  brokers: boolean | null;
   /** A past Revision the whole viewer shows (a tag, sha or date); null for the latest. */
   at: string | null;
   /** A Revision to Compare against: Compare shows what changed from it to `at` (or the latest). */
@@ -108,7 +109,7 @@ export interface EdgeRef {
 }
 
 /** Where an empty or unreadable hash lands: the top-most View, the C1 Landscape. */
-export const HOME: Place = { view: "c1", open: [], closed: [], selected: null, edge: null, direction: null, lens: null, picks: [], step: null, graph: false, brokers: false, at: null, vs: null, adr: null };
+export const HOME: Place = { view: "c1", open: [], closed: [], selected: null, edge: null, direction: null, lens: null, picks: [], step: null, graph: false, brokers: null, at: null, vs: null, adr: null };
 
 /** The route, then the View id up to the first `?`, then the query. */
 const ROUTE_PATTERN = new RegExp(`^${ROUTE_PREFIX}([^?]*)(?:\\?(.*))?$`);
@@ -117,7 +118,7 @@ const ROUTE_PATTERN = new RegExp(`^${ROUTE_PREFIX}([^?]*)(?:\\?(.*))?$`);
  * Reads a place from a hash such as `#/view/c2?open=shop:cart&closed=payments:payments&sel=shop:cart&dir=TB`.
  * A Lens is `impact=<id>&way=upstream|downstream|both`, `team=<id>` or
  * `from=<id>&to=<id>&paths=shortest|4`; picks are `picks=a,b`. A Dynamic
- * View adds `step=<n>`, `mode=graph` and `brokers=1`; an open ADR is `adr=<id>`.
+ * View adds `step=<n>`, `mode=graph` and `brokers=1` or `brokers=0`; an open ADR is `adr=<id>`.
  * `at=<point>` shows a past Revision and `vs=<point>` Compares against one.
  */
 export function parsePlace(hash: string): Place {
@@ -138,7 +139,7 @@ export function parsePlace(hash: string): Place {
     picks: list("picks"),
     step: positive(get("step")),
     graph: get("mode") === GRAPH,
-    brokers: get("brokers") === BROKERS_ON,
+    brokers: { [BROKERS_ON]: true, [BROKERS_OFF]: false }[get("brokers") ?? ""] ?? null,
     at: get("at") || null,
     vs: get("vs") || null,
     adr: get("adr") || null,
@@ -202,7 +203,7 @@ export function formatPlace(place: Place): string {
   if (place.picks.length > 0) query.push(pair("picks", place.picks.map(encode).join(",")));
   if (place.step !== null) query.push(pair("step", place.step));
   if (place.graph) query.push(pair("mode", GRAPH));
-  if (place.brokers) query.push(pair("brokers", BROKERS_ON));
+  if (place.brokers !== null) query.push(pair("brokers", place.brokers ? BROKERS_ON : BROKERS_OFF));
   if (place.at !== null) query.push(pair("at", encode(place.at)));
   if (place.vs !== null) query.push(pair("vs", encode(place.vs)));
   if (place.adr !== null) query.push(pair("adr", encode(place.adr)));
@@ -227,7 +228,7 @@ export const viewPlace = (view: string, selected: string | null = null, lens: Le
   picks: [],
   step: null,
   graph: false,
-  brokers: false,
+  brokers: null,
   at: from?.at ?? null,
   vs: from?.vs ?? null,
   adr: null,

@@ -36,13 +36,15 @@ const STYLE_NAME: Record<MessageStyle, string> = { sync: "Sync call", async: "As
  */
 export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, onOpenView }: DynamicScreenProps) {
   const steps = view.steps;
+  const brokersDefault = workspace.bundle.viewer.brokers;
+  const brokers = place.brokers ?? brokersDefault;
   const index = steps.findIndex((s) => s.n === place.step);
   const step = index < 0 ? undefined : steps[index];
   const [playing, setPlaying] = useState(false);
   const reducedMotion = useReducedMotion();
   const name = useCallback((id: string) => workspace.name(id), [workspace]);
-  const layout = useMemo(() => layoutSequence(view, { name, brokers: place.brokers }), [view, name, place.brokers]);
-  const fitKey = `${view.id}|${place.brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}`;
+  const layout = useMemo(() => layoutSequence(view, { name, brokers }), [view, name, brokers]);
+  const fitKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}`;
   const [settled, setSettled] = useState<string>();
   const [exportFailure, runExport] = useExport(view.id);
 
@@ -144,7 +146,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
           </div>
           <div className="arc-tools">
             <label className="arc-check">
-              <input type="checkbox" checked={place.brokers} onChange={(e) => go({ ...place, brokers: e.target.checked }, { replace: true })} />
+              <input type="checkbox" checked={brokers} onChange={(e) => go({ ...place, brokers: e.target.checked === brokersDefault ? null : e.target.checked }, { replace: true })} />
               Show brokers
             </label>
             <div className="arc-segmented" role="group" aria-label="Chart">
@@ -158,14 +160,14 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
             <CopyLink />
             <ExportMenu
               picks={0}
-              onExport={(_, format) => runExport(sequencePicture(workspace, view, place.brokers, format), fileName(view.id, format))}
+              onExport={(_, format) => runExport(sequencePicture(workspace, view, brokers, format), fileName(view.id, format))}
             />
           </div>
         </header>
         {exportFailure}
         <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
           {place.graph ? (
-            <StepGraph key={fitKey} workspace={workspace} view={view} brokers={place.brokers} fitKey={fitKey} selected={step?.n ?? null} onSelect={select} onSettled={setSettled} />
+            <StepGraph key={fitKey} workspace={workspace} view={view} brokers={brokers} fitKey={fitKey} selected={step?.n ?? null} onSelect={select} onSettled={setSettled} />
           ) : (
             <SequenceChart
               key={fitKey}

@@ -36,6 +36,10 @@ A Saved View says which Elements to include, and the level to draw them at. It c
 
 The selectors keep working as the Model changes. A new Service that depends on the mainframe joins the View above without anyone editing it.
 
+### Folders
+
+With many Saved Views, the Views panel gets long. Give a Saved View or a Dynamic View a `folder`, such as `folder: Providers/Sync`, and the viewer lists it inside that folder. `/` nests folders. A View with no `folder` stays at the top level of its group. A folder is only a place in the list: it has no id and is not a View.
+
 ## Lenses
 
 A [Lens](/docs/reference/glossary/#term-lens) highlights part of a View without changing which nodes it shows:
@@ -58,7 +62,7 @@ A [Dynamic View](/docs/reference/glossary/#term-dynamic-view) shows one scenario
 
 Each Step must follow a Relationship that exists in the Model. See [Write a Dynamic View](/docs/guides/model/write-a-dynamic-view/).
 
-In the viewer, a Dynamic View opens with its Steps listed beside it, and follows the scenario one Step at a time. The viewer can also draw the Steps as a numbered graph, and show the broker that each event goes through.
+In the viewer, a Dynamic View opens with its Steps listed beside it, and follows the scenario one Step at a time. The viewer can also draw the Steps as a numbered graph, and show the broker that each event goes through. A Workspace that wants brokers shown from the start sets `viewer: brokers: true` in `workspace.yaml`, and a reader can still switch them off per visit.
 
 ## Layout
 

@@ -52,6 +52,7 @@ describe("Saved Views in the Bundle", () => {
         project: "shop",
         kind: "structural",
         title: "Checkout flow",
+        folder: null,
         description: "How a purchase reaches Payments",
         tags: ["checkout"],
         level: "c2",
@@ -126,7 +127,7 @@ describe("resolving a Saved View", () => {
   it("is listed beside the Generated Views, with its level as its kind", async () => {
     const { bundle } = await loadWorkspace(withViews(`v:\n  title: Front door\n  level: c2\n  include: [web]`));
 
-    expect(listViews(bundle).at(-1)).toEqual({ id: "shop:v", kind: "c2", title: "Front door" });
+    expect(listViews(bundle).at(-1)).toEqual({ id: "shop:v", kind: "c2", title: "Front door", folder: null });
     expect(listViews(bundle, { element: "shop:web" }).map((v) => v.id)).toContain("shop:v");
   });
 });
@@ -367,5 +368,18 @@ describe("the Lens", () => {
       ["shop:checkout", "payments:payments"],
       ["shop:web", "shop:checkout"],
     ]);
+  });
+});
+
+describe("a Saved View's folder", () => {
+  it("is carried into the Bundle, null when absent", async () => {
+    const { bundle, issues } = await loadWorkspace(withViews("a:\n  title: A\n  level: c1\n  folder: Providers/Sync\nb:\n  title: B\n  level: c1"));
+    expect(issues).toEqual([]);
+    expect(bundle.views.map((v) => [v.id, v.folder])).toEqual([["shop:a", "Providers/Sync"], ["shop:b", null]]);
+  });
+
+  it.each(["", "/a", "a/", "a//b", " a", "a /b", "a/b "])("rejects %j", async (folder) => {
+    const { issues } = await loadWorkspace(withViews(`a:\n  title: A\n  level: c1\n  folder: ${JSON.stringify(folder)}`));
+    expect(issues.map((i) => i.rule)).toEqual(["invalid-value"]);
   });
 });
