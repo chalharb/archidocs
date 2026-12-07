@@ -1,11 +1,11 @@
 ---
 title: Install the agent skills
-description: Point coding agents at the four skills whose guides match the installed CLI.
+description: Point coding agents at the Archidocs skills, and add the /archidocs mode and the Copilot agent.
 sidebar:
   order: 2
 ---
 
-Install the four Archidocs skills, so a coding agent loads the right guide for the job. Each skill is a short stub that loads its full guide from the running CLI, so it never goes stale.
+Install the Archidocs skills, so a coding agent loads the right guide for the job. Each skill is a short stub that loads its full guide from the running CLI, so it never goes stale.
 
 | Skill | The agent loads it when |
 | --- | --- |
@@ -13,6 +13,7 @@ Install the four Archidocs skills, so a coding agent loads the right guide for t
 | `archidocs-consult` | It changes code (a public API, a dependency, a Service's name or life, deployment config) or answers who calls, owns or deploys something. It reads the Model and never writes. See [Consult the Model while coding](/docs/guides/agents/consult-while-coding/). |
 | `archidocs-fill-gaps` | You ask what is missing or undocumented, or to audit or complete the Model. See [Fill documentation gaps](/docs/guides/agents/fill-gaps/). |
 | `archidocs-describe` | You explain your architecture in prose and want it turned into a Model, with no code needed. See [Describe an architecture in prose](/docs/guides/agents/describe-in-prose/). |
+| `archidocs` | You run `/archidocs`. It is on demand only: the agent never loads it by itself. See [Stay in the Archidocs session](#stay-in-the-archidocs-session). |
 
 ## Before you start
 
@@ -35,14 +36,18 @@ Wrote .agents/skills/archidocs-authoring/SKILL.md
 Wrote .agents/skills/archidocs-consult/SKILL.md
 Wrote .agents/skills/archidocs-fill-gaps/SKILL.md
 Wrote .agents/skills/archidocs-describe/SKILL.md
+Wrote .agents/skills/archidocs/SKILL.md
 Wrote .claude/skills/archidocs-authoring/SKILL.md
 Wrote .claude/skills/archidocs-consult/SKILL.md
 Wrote .claude/skills/archidocs-fill-gaps/SKILL.md
 Wrote .claude/skills/archidocs-describe/SKILL.md
+Wrote .claude/skills/archidocs/SKILL.md
 Wrote .github/skills/archidocs-authoring/SKILL.md
 Wrote .github/skills/archidocs-consult/SKILL.md
 Wrote .github/skills/archidocs-fill-gaps/SKILL.md
 Wrote .github/skills/archidocs-describe/SKILL.md
+Wrote .github/skills/archidocs/SKILL.md
+Wrote .github/agents/archidocs.agent.md
 Updated AGENTS.md
 Wrote .mcp.json
 
@@ -51,7 +56,7 @@ Check the server your coding agent will start:
   archidocs mcp --workspace archidocs --check
 ```
 
-It writes the four skills into each folder where coding agents look for skills. It adds an "Architecture model" section to `AGENTS.md`, and to `CLAUDE.md` if there is one, with one line per skill. It registers the MCP server in `.mcp.json`, as [Connect an agent over MCP](/docs/guides/agents/connect-mcp/) explains.
+It writes the skills into each folder where coding agents look for skills, and the Copilot agent into `.github/agents/`. It adds an "Architecture model" section to `AGENTS.md`, and to `CLAUDE.md` if there is one, with one line per skill. It registers the MCP server in `.mcp.json`, as [Connect an agent over MCP](/docs/guides/agents/connect-mcp/) explains.
 
 ## 2. Install it in a code repo
 
@@ -76,6 +81,15 @@ Point --workspace at a local checkout of the Workspace repo, relative to where t
 
 `--workspace` is the path to the Workspace checkout, written into the code repo's `.mcp.json`. See [Connect an agent over MCP](/docs/guides/agents/connect-mcp/#in-a-code-repo).
 
+## Stay in the Archidocs session
+
+Without it, you name a skill again on every prompt. Run `/archidocs` once and the session stays on the Model: the agent uses the `archidocs` MCP tools, reads the Model before it answers, and loads the right skill for each request (`describe`, `consult`, `authoring` or `fill-gaps`) without you naming it. It first confirms the server is connected and tells you what you can ask.
+
+- **Claude Code**: `/archidocs` runs the skill.
+- **GitHub Copilot in VS Code**: pick **Archidocs** in the Agent dropdown. The agent, from `.github/agents/archidocs.agent.md`, stays selected until you switch agents. It can read, search, edit, run commands and use every tool of the `archidocs` MCP server. `/archidocs` also works as a slash command.
+
+`init --skill` writes both in a code repo too, because `consult` runs there. The skill and the agent carry the same instructions.
+
 ## 3. Skip the Claude Code folder
 
 If your team installs the Claude Code plugin instead, add `--no-claude-skills`:
@@ -84,11 +98,11 @@ If your team installs the Claude Code plugin instead, add `--no-claude-skills`:
 archidocs init --no-claude-skills
 ```
 
-It writes no `.claude/skills/` folder. It still writes `.agents/skills/` and `.github/skills/`, the pointers, and the `.mcp.json` entry, because other agents read those.
+It writes no `.claude/skills/` folder. It still writes `.agents/skills/` and `.github/skills/`, the Copilot agent, the pointers, and the `.mcp.json` entry, because other agents read those.
 
 ## 4. Keep them current
 
-Run `archidocs init` again after upgrading the CLI. It rewrites the skill files if they changed and leaves everything else alone. In a repo that has only the old `archidocs-authoring` skill, it adds the other three and replaces the "Architecture model" section with one line per skill, in place. A section of your own with that heading is kept; see [`archidocs init`](/docs/reference/cli/init/).
+Run `archidocs init` again after upgrading the CLI. It rewrites the skill files if they changed and leaves everything else alone. In a repo that has only the old `archidocs-authoring` skill, it adds the other skills and the Copilot agent, and replaces the "Architecture model" section with one line per skill, in place. A section of your own with that heading is kept; see [`archidocs init`](/docs/reference/cli/init/).
 
 ## Check it worked
 

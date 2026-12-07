@@ -154,9 +154,23 @@ describe("get_guide(\"describe\")", () => {
   });
 });
 
+describe("get_guide(\"session\")", () => {
+  it("serves the session skill, whose stub is on demand only and carries the same instructions", async () => {
+    const { call, text } = await connect(validWorkspace);
+    const result = await call("get_guide", { skill: "session" });
+    expect(result.isError).toBeFalsy();
+    expect(text(result)).toMatch(/^---\nname: archidocs\n/);
+    for (const id of ["describe", "consult", "authoring", "fill-gaps"]) expect(text(result)).toContain(`\`${id}\``);
+    const stub = skillStub("session", "archidocs");
+    expect(stub).toMatch(/^---\nname: archidocs\ndescription: .+\ndisable-model-invocation: true\n---\n/);
+    expect(stub).toContain("get_workspace_info");
+    expect(skillStub("consult", "archidocs")).not.toContain("disable-model-invocation");
+  });
+});
+
 describe("the skill registry", () => {
-  it("names each skill archidocs-<id>", () => {
-    for (const s of skills) expect(s.name).toBe(`archidocs-${s.id}`);
+  it("names each skill archidocs-<id>, except the session skill, which is /archidocs", () => {
+    for (const s of skills) expect(s.name).toBe(s.id === "session" ? "archidocs" : `archidocs-${s.id}`);
   });
 
   it("refuses a topic on a skill with no topics, naming the skill", async () => {
@@ -182,7 +196,7 @@ describe("skillStub", () => {
 
   it("takes its name and description from the registry", () => {
     for (const s of skills) {
-      expect(skillStub(s.id, "archidocs")).toMatch(new RegExp(`^---\\nname: ${s.name}\\ndescription: ${s.description.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n---\\n`));
+      expect(skillStub(s.id, "archidocs")).toMatch(new RegExp(`^---\\nname: ${s.name}\\ndescription: ${s.description.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\ndisable-model-invocation: true)?\\n---\\n`));
     }
   });
 });

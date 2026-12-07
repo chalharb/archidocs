@@ -143,6 +143,46 @@ describe("archidocs init from a global bin", () => {
   });
 });
 
+describe("archidocs init writes the /archidocs session mode", () => {
+  const agentPath = ".github/agents/archidocs.agent.md";
+
+  it("writes the on-demand skill into every folder and a Copilot agent with the same instructions, for init and init --skill", async () => {
+    for (const args of [["init"], ["init", "--skill"]]) {
+      const repo = await emptyRepo();
+      expect((await archidocs(repo, globalBin, ...args)).code).toBe(0);
+      const agent = await read(repo, agentPath);
+      expect(agent).toMatch(/^---\nname: Archidocs\ndescription: ".+"\ntools: \['read', 'search', 'edit', 'execute', 'todo', 'archidocs\/\*'\]\nskills: \["archidocs-authoring".*"archidocs-describe"\]\n---\n/);
+      const body = agent.replace(/^---\n[\s\S]*?\n---\n\n/, "");
+      for (const dir of skillDirs) {
+        const stub = await read(repo, `${dir}/archidocs/SKILL.md`);
+        expect(stub).toMatch(/^---\nname: archidocs\ndescription: .+\ndisable-model-invocation: true\n---\n/);
+        expect(stub.endsWith(body)).toBe(true);
+      }
+      expect(await read(repo, "AGENTS.md")).toContain("Run `/archidocs` once");
+    }
+  });
+
+  it("--no-claude-skills still writes the agent, and a re-run is quiet", async () => {
+    const repo = await emptyRepo();
+    await archidocs(repo, globalBin, "init", "--no-claude-skills");
+    expect(existsSync(join(repo, agentPath))).toBe(true);
+    expect(existsSync(join(repo, ".claude"))).toBe(false);
+    const before = await read(repo, agentPath);
+    const again = await archidocs(repo, globalBin, "init", "--no-claude-skills");
+    expect(again.stdout).not.toMatch(/(Wrote|Updated) /);
+    expect(await read(repo, agentPath)).toBe(before);
+  });
+
+  it("updates a stale agent file and names the runner in it", async () => {
+    const repo = await emptyRepo();
+    await mkdir(join(repo, ".github/agents"), { recursive: true });
+    await writeFile(join(repo, agentPath), "old\n");
+    const { stdout } = await archidocs(repo, viaNpx, "init");
+    expect(stdout).toContain(`Updated ${agentPath}`);
+    expect(await read(repo, agentPath)).toContain(`\`npx -y archidocs@${version}\``);
+  });
+});
+
 describe("archidocs init writes a stub for every skill", () => {
   const stubPaths = (dirs: string[]) => dirs.flatMap((dir) => skillIds.map((id) => `${dir}/archidocs-${id}/SKILL.md`));
 

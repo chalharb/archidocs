@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findWorkspaceRoot, nodeFileSystem, type FileSystem } from "../core/index.ts";
-import { SKILL_NAME, skills, skillStub } from "../guide/index.ts";
+import { AGENT_PATH, agentFile, SKILL_NAME, skills, skillStub } from "../guide/index.ts";
 
 /** Where coding agents look for skills; the stub goes into each. */
 export const SKILL_DIRS = [".agents/skills", ".claude/skills", ".github/skills"] as const;
@@ -127,6 +127,15 @@ export async function init({ example, repoRoot, cwd, skillOnly, noClaudeSkills, 
     }
   }
 
+  const agentPath = join(repoRoot, AGENT_PATH);
+  const agent = agentFile(runner);
+  const agentBefore = existsSync(agentPath) ? await readFile(agentPath, "utf8") : undefined;
+  if (agentBefore !== agent) {
+    await mkdir(dirname(agentPath), { recursive: true });
+    await writeFile(agentPath, agent);
+    wrote(agentPath, agentBefore === undefined ? "Wrote" : "Updated");
+  }
+
   const where = workspaceDir === undefined ? undefined : posix(relative(repoRoot, workspaceDir)) || ".";
   const pointer = [
     POINTER_HEADING,
@@ -134,6 +143,8 @@ export async function init({ example, repoRoot, cwd, skillOnly, noClaudeSkills, 
     where === undefined
       ? "This code's architecture is declared in an Archidocs Workspace kept in another repo."
       : `This repo's architecture is declared in the Archidocs Workspace in \`${where}/\`.`,
+    "Run `/archidocs` once to keep a session on this Model: it picks the right skill for each request. In Copilot, choose the Archidocs agent in the Agent dropdown.",
+    "",
     ...skills.map((skill) => `- \`${skill.name}\`: ${skill.description.split(". ")[0]}. Call \`get_guide("${skill.id}")\`, or run \`${runner} guide --skill ${skill.id}\` without MCP.`),
     "",
   ].join("\n");

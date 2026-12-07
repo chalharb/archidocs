@@ -88,10 +88,10 @@ export const commands = {
   init: {
     name: "init",
     synopsis: ["init [--example <name>] [--skill [--workspace <dir>]] [--no-claude-skills]"],
-    description: "Set up a Workspace in this repo and install the four agent skills, or with `--skill` install only the skills in a code repo. Safe to re-run.",
+    description: "Set up a Workspace in this repo and install the agent skills and the Copilot `Archidocs` agent, or with `--skill` install only those in a code repo. Safe to re-run.",
     arguments: [],
     flags: {
-      skill: { type: "boolean", default: false, description: "Install only the agent skills and their pointers, for a code repo that has no Workspace of its own." },
+      skill: { type: "boolean", default: false, description: "Install only the agent skills, the Copilot agent and the pointers, for a code repo that has no Workspace of its own." },
       "no-claude-skills": { type: "boolean", default: false, description: "Skip `.claude/skills/`, for teams that use the Claude Code plugin. The MCP server is still registered in `.mcp.json`, which other agents read." },
       example: { type: "string", value: "<name>", description: "Start from an example instead of an empty Workspace: `quick-start`, `big-bank` or `kitchen-sink`. Copies its current Workspace into `archidocs/`. Refuses if the repo already has a Workspace or Project. Not with `--skill`." },
       workspace: { type: "string", value: "<dir>", description: "With `--skill`: the Workspace checkout that the printed MCP command points at." },
@@ -105,7 +105,7 @@ export const commands = {
       },
     ],
     exitCodes: [
-      { code: EXIT.ok, meaning: "The Workspace and the agent skills are set up, or already were. Each file written or updated is printed. In `AGENTS.md` and `CLAUDE.md`, `init` replaces in place an `## Architecture model` section that names the `archidocs-authoring` skill. Otherwise `init` appends the pointer after any section of your own with that heading. `init` appends nothing to a file that already names that skill." },
+      { code: EXIT.ok, meaning: "The Workspace, the agent skills and `.github/agents/archidocs.agent.md` are set up, or already were. Each file written or updated is printed. In `AGENTS.md` and `CLAUDE.md`, `init` replaces in place an `## Architecture model` section that names the `archidocs-authoring` skill. Otherwise `init` appends the pointer after any section of your own with that heading. `init` appends nothing to a file that already names that skill." },
       { code: EXIT.couldNotRun, meaning: `It could not run: ${USAGE_ERROR}, \`--workspace\` without \`--skill\`, or a file it could not write.` },
     ],
   },
