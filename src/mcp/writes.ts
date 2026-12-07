@@ -192,7 +192,7 @@ export function registerWriteTools(host: ToolHost): void {
     "upsert-team",
     {
       title: "Add or update a Team",
-      description: "Adds a Team to workspace.yaml, or updates the fields (name, description, links) of an existing one; comments and formatting are kept.",
+      description: "Adds a Team to workspace.yaml, or updates the fields (name, code, description, links) of an existing one; comments and formatting are kept.",
       input: z.object({ id: Bare.describe("The Team's bare id"), fields: Fields, dry_run: DryRun }),
     },
   );

@@ -23,6 +23,7 @@ import { NODE_SIZES } from "../../src/render/layout.ts";
 import { targetStep } from "../../src/render/tokens.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { useReducedMotion } from "./motion.ts";
+import { usePanelWidth } from "./panel-width.tsx";
 import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "./place.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
@@ -69,8 +70,6 @@ function countInside(workspace: Workspace, id: string | undefined): string | und
 /** Animated transitions run up to this many nodes, and never with `prefers-reduced-motion`. */
 export const ANIMATE_MAX_NODES = 100;
 const DURATION = 300;
-/** The Element panel's width; it overlays the canvas's right edge, so the drawing is fitted to the space beside it. */
-export const PANEL_WIDTH = 340;
 /** Below this zoom, sub-labels and Team codes hide. */
 export const DETAIL_ZOOM = 0.45;
 /** A fit never shrinks the drawing below this; a bigger View opens at its start, readable, and pans for the rest. */
@@ -450,8 +449,8 @@ function writeKeyOpen(open: boolean) {
 }
 
 /** The canvas width the Element panel leaves free, or the whole width on a canvas too narrow to spare it. */
-function besidePanel(width: number): number {
-  return width - PANEL_WIDTH >= width / 2 ? width - PANEL_WIDTH : width;
+function besidePanel(width: number, panel: number): number {
+  return width - panel >= width / 2 ? width - panel : width;
 }
 
 /**
@@ -465,6 +464,7 @@ function besidePanel(width: number): number {
 function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: LaidOut; fitKey: string; selected: string | null; animate: boolean; onSettled: (laidOut: LaidOut) => void }) {
   const { setViewport } = useReactFlow();
   const width = useViewportStore((s) => s.width);
+  const panel = usePanelWidth();
   const height = useViewportStore((s) => s.height);
   const first = useRef(true);
   const fitted = useRef<string>(undefined);
@@ -479,7 +479,7 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
     fitted.current = fitKey;
     let duration = 0;
     if (refit) {
-      const room = selected === null ? width : besidePanel(width);
+      const room = selected === null ? width : besidePanel(width, panel);
       const fit = Math.min(1, (room - 2 * FIT_PAD) / Math.max(layout.width, 1), (height - 2 * FIT_PAD) / Math.max(layout.height, 1));
       const zoom = Math.max(MIN_FIT_ZOOM, fit);
       // Centred when the whole drawing fits; otherwise on the selected box, or else from the drawing's top-left corner,
@@ -521,6 +521,7 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
 function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string | null; animate: boolean; drawingWidth: number }) {
   const { getInternalNode, getViewport, setViewport } = useReactFlow();
   const width = useViewportStore((s) => s.width);
+  const panel = usePanelWidth();
   // Only a new selection pans; the canvas size is read, not watched.
   const pan = useEffectEvent(() => {
     if (selected === null || width === 0) return;
@@ -531,7 +532,7 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
       const { x, y, zoom } = getViewport();
       const left = node.internals.positionAbsolute.x * zoom + x;
       const right = left + (node.measured.width ?? node.width ?? 0) * zoom;
-      const edge = besidePanel(width) - FIT_PAD;
+      const edge = besidePanel(width, panel) - FIT_PAD;
       // The whole drawing, when moving it clear of the panel keeps its own left edge on the canvas.
       const over = x + drawingWidth * zoom - edge;
       if (over > 0 && x - over >= FIT_PAD / 2) return void setViewport({ x: x - over, y, zoom }, { duration: animate ? DURATION : 0 });

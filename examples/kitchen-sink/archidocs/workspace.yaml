@@ -4,6 +4,7 @@ teams:
     name: Core
   edge:
     name: Edge
+    code: EDG
   data:
     name: Data
 environments:

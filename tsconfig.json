@@ -11,6 +11,7 @@
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
     "skipLibCheck": true,
+    "jsx": "react-jsx",
     "types": ["node"],
     "noEmit": true
   },

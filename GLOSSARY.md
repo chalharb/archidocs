@@ -89,7 +89,7 @@ _Avoid_: Instance, release, rollout
 ### Ownership
 
 **Team**:
-A group defined once per Workspace that can own Elements.
+A group defined once per Workspace that can own Elements. Its code is the up-to-3-character tag shown beside its Elements; the author may set it, else it is made from the Team's name.
 _Avoid_: Squad, group, org unit
 
 **Owner**:

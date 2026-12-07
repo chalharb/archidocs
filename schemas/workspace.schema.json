@@ -17,6 +17,11 @@
             "type": "string",
             "description": "The Team's display name."
           },
+          "code": {
+            "description": "The short tag shown beside the Team's Elements on diagrams: 1 to 3 uppercase letters or digits, such as `PAY`. Default: the initials of a name of two or more words, else its first three letters, uppercased.",
+            "type": "string",
+            "pattern": "^[A-Z0-9]{1,3}$"
+          },
           "description": {
             "description": "A short description of the Team.",
             "type": "string"

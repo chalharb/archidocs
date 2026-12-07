@@ -23,6 +23,11 @@ export const Link = z
 export const Team = z
   .strictObject({
     name: z.string().describe("The Team's display name."),
+    code: z
+      .string()
+      .regex(/^[A-Z0-9]{1,3}$/, "must be 1 to 3 uppercase letters or digits")
+      .optional()
+      .describe("The short tag shown beside the Team's Elements on diagrams: 1 to 3 uppercase letters or digits, such as `PAY`. Default: the initials of a name of two or more words, else its first three letters, uppercased."),
     description: z.string().optional().describe("A short description of the Team."),
     links: z.array(Link).optional().describe("Links to pages about the Team."),
   })
@@ -100,7 +105,7 @@ const Repository = httpUrl().describe("The full web URL of the source code repos
 /** The fields every kind of Element takes. */
 const elementFields = {
   name: z.string().describe("The Element's display name."),
-  description: z.string().optional().describe("What the Element is or does, in a sentence or two."),
+  description: z.string().optional().describe("What the Element is or does, in a sentence or two. Markdown, as GitHub renders it: tables, task lists, strikethrough and nested lists work; raw HTML does not, and an image shows as a link."),
   owner: Id.optional().describe(
     "The Team that owns the Element: the id of a Team in `workspace.yaml`. Set it only when it differs from the Project's; nothing is inherited from the parent Element. Default: the Project's `owner`.",
   ),

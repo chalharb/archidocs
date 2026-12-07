@@ -69,8 +69,8 @@
 }
 
 .arc-reader-beside {
-  right: 340px;
-  width: min(520px, calc(100% - 340px));
+  right: var(--arc-panel-w, 340px);
+  width: min(520px, calc(100% - var(--arc-panel-w, 340px)));
 }
 
 .arc-reader-head {

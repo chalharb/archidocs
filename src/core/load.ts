@@ -499,7 +499,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     commit: options.commit ?? null,
     builtAt: options.builtAt ?? null,
     teams: ws.teams
-      .map((t) => ({ id: t.id, name: str(t.data.name) ?? t.id, description: str(t.data.description), links: links(t.data.links), source: source(t) }))
+      .map((t) => ({ id: t.id, name: str(t.data.name) ?? t.id, code: str(t.data.code), description: str(t.data.description), links: links(t.data.links), source: source(t) }))
       .sort(byId),
     environments: ws.environments
       .map((e) => ({ id: e.id, name: str(e.data.name) ?? e.id, description: str(e.data.description), source: source(e) }))
