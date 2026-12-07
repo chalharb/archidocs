@@ -399,9 +399,12 @@
   border: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
+  min-width: 10ch;
+  max-width: 36ch;
 }
 
 .arc-table-scroll th {
+  white-space: nowrap;
   background: var(--tint);
   color: var(--ink);
   font-weight: 700;
