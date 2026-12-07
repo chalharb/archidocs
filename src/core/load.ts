@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
-import { DynamicView, Instances, Step, fragmentOperatorOf, fragmentOperators, operandsOf, shallowFragment, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
+import { DynamicView, Instances, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
@@ -247,26 +247,9 @@ function readViews(file: SourceFile, ws: LoadedWorkspace, data: Record<string, u
   for (const [id, value] of Object.entries(asRecord(asRecord(data.views).dynamic))) {
     const path = ["views", "dynamic", id];
     file.findings.push(...checkSchema(shallow.dynamicView, value, file.parsed, path));
-    checkSteps(file, asRecord(value).steps, [...path, "steps"]);
+    for (const { value: entry, at, schema } of stepEntryChecks(asRecord(value).steps, ["steps"])) file.findings.push(...checkSchema(schema, entry, file.parsed, [...path, ...at], at));
     ws.views.push({ kind: "dynamic", id, project: file.project!, file, path, data: asRecord(value), ...file.parsed.positionOf(path, { key: true }) });
   }
-}
-
-/** Checks each entry of a `steps` list against the form it is written in, a Step or a fragment, then the entries inside each fragment's operands. */
-function checkSteps(file: SourceFile, steps: unknown, path: (string | number)[]) {
-  if (!Array.isArray(steps)) return;
-  steps.forEach((entry: unknown, i) => {
-    const at = [...path, i];
-    const operator = fragmentOperatorOf(entry);
-    if (operator === undefined) {
-      const isMap = entry !== null && typeof entry === "object" && !Array.isArray(entry);
-      if (isMap && ("from" in entry || "to" in entry)) file.findings.push(...checkSchema(Step, entry, file.parsed, at));
-      else file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf(at), message: `Invalid value for "${at.slice(path.length - 1).join(".")}": a Step has \`from\` and \`to\`; a fragment is a map with one operator (${fragmentOperators.join(", ")}) as its key` });
-      return;
-    }
-    file.findings.push(...checkSchema(shallowFragment(operator), entry, file.parsed, at));
-    for (const { at: rel, operand } of operandsOf(entry as Record<string, unknown>, operator)) checkSteps(file, asRecord(operand).steps, [...at, ...rel, "steps"]);
-  });
 }
 
 /** Registers every Deployment Target declared under `container`, recursing into nested `targets`. */

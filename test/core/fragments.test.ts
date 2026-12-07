@@ -90,4 +90,9 @@ describe("fragments in a Dynamic View", () => {
     const neither = await load("- { to: api }\n- nothing: 1");
     expect(neither.issues.map((i) => i.rule)).toEqual(["missing-field", "invalid-value"]);
   });
+
+  it("names a nested entry that is neither a Step nor a fragment by its path in the View", async () => {
+    const { issues } = await load("- { from: web, to: api }\n- alt:\n    - when: x\n      steps:\n        - nothing: 1");
+    expect(issues).toMatchObject([{ rule: "invalid-value", line: 10, message: expect.stringMatching(/^Invalid value for "steps\.1\.alt\.0\.steps\.0": a Step has/) }]);
+  });
 });

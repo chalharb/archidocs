@@ -175,6 +175,14 @@ describe("upsert_view for a Dynamic View", () => {
     expect(result.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "missing-step" }] });
   });
 
+  it("says which field of which Step is wrong, at the top level and inside a fragment", async () => {
+    const { call } = await setup();
+    const top = await call("upsert_view", { project: "shop", id: "m", definition: { title: "M", steps: [{ from: "web" }] } });
+    expect(top.structuredContent).toMatchObject({ code: "invalid_input", message: expect.stringContaining("expected string, received undefined\n  → at steps[0].to") });
+    const nested = await call("upsert_view", { project: "shop", id: "m", definition: { title: "M", steps: [{ loop: { when: "x", steps: [{ from: "web" }] } }] } });
+    expect(nested.structuredContent).toMatchObject({ code: "invalid_input", message: expect.stringContaining("expected string, received undefined\n  → at steps[0].loop.steps[0].to") });
+  });
+
   it("updates a Dynamic View in place, keeping comments", async () => {
     const { call, read } = await setup();
     const result = await call("upsert_view", {

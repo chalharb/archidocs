@@ -482,7 +482,40 @@ export const Fragment = z
 export const StepEntry: z.ZodType<StepEntryInput> = z.union([Step, Fragment]).meta({ id: "StepEntry", title: "Step or fragment", description: "A Step, or a Fragment holding Steps of its own." });
 
 /** The shallow schema for a fragment entry: operands are checked, their `steps` left to be checked one by one. */
-export const shallowFragment = (operator: FragmentOperator): z.ZodType => fragmentSchema(operator, operandSchemas(z.array(z.unknown()), false));
+const shallowFragment = (operator: FragmentOperator): z.ZodType => fragmentSchema(operator, operandSchemas(z.array(z.unknown()), false));
+
+const notAStepEntry = z.custom(() => false, { message: `a Step has \`from\` and \`to\`; a fragment is a map with one operator (${fragmentOperators.join(", ")}) as its key` });
+
+/**
+ * One check per entry of a `steps` list, through every fragment: the entry, its
+ * path from `path`, and the schema of the form it is written in (a fragment's
+ * shallow form by its operator, a Step for a map with `from` or `to`).
+ * Checked one by one, a bad entry is reported at its own path, not as a failed union.
+ */
+export function stepEntryChecks(steps: unknown, path: (string | number)[]): { value: unknown; at: (string | number)[]; schema: z.ZodType }[] {
+  if (!Array.isArray(steps)) return [];
+  return steps.flatMap((value: unknown, i) => {
+    const at = [...path, i];
+    const operator = fragmentOperatorOf(value);
+    if (operator === undefined) {
+      const isStep = value !== null && typeof value === "object" && ("from" in value || "to" in value);
+      return [{ value, at, schema: isStep ? Step : notAStepEntry }];
+    }
+    const operands = operandsOf(value as Record<string, unknown>, operator).flatMap(({ at: rel, operand }) =>
+      stepEntryChecks(operand !== null && typeof operand === "object" ? (operand as { steps?: unknown }).steps : undefined, [...at, ...rel, "steps"]),
+    );
+    return [{ value, at, schema: shallowFragment(operator) }, ...operands];
+  });
+}
+
+/** The issues of a Dynamic View definition, each `steps` entry checked against the form it is written in. */
+export function dynamicViewIssues(definition: unknown): z.core.$ZodIssue[] {
+  const steps = definition !== null && typeof definition === "object" ? (definition as { steps?: unknown }).steps : undefined;
+  return [
+    ...(shallowDynamicView.safeParse(definition).error?.issues ?? []),
+    ...stepEntryChecks(steps, ["steps"]).flatMap(({ value, at, schema }) => (schema.safeParse(value).error?.issues ?? []).map((issue) => ({ ...issue, path: [...at, ...issue.path] }))),
+  ];
+}
 
 const dynamicViewFields = {
   title: z.string().describe("The View's display title."),
