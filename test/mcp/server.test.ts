@@ -191,10 +191,11 @@ describe("list_teams", () => {
       total: 2,
       truncated: false,
       teams: [
-        { id: "payments-team", name: "Payments", description: null, links: [], elements: 1 },
+        { id: "payments-team", name: "Payments", code: "PAY", description: null, links: [], elements: 1 },
         {
           id: "storefront-team",
           name: "Storefront",
+          code: "STO",
           description: "Owns the online shop.",
           links: [{ label: "Handbook", url: "https://wiki.example.com/storefront" }],
           elements: 3,
@@ -202,7 +203,7 @@ describe("list_teams", () => {
       ],
     });
     expect(text(result)).toBe(
-      ["2 Teams.", "- payments-team (Payments): owns 1 Element", "- storefront-team (Storefront): owns 3 Elements; Owns the online shop."].join("\n"),
+      ["2 Teams.", "- payments-team (Payments), code PAY: owns 1 Element", "- storefront-team (Storefront), code STO: owns 3 Elements; Owns the online shop."].join("\n"),
     );
   });
 
