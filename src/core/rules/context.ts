@@ -1,4 +1,5 @@
 import type { Bundle, BundleDynamicView, BundleStructuralView } from "../../schema/bundle.ts";
+import { fragmentOperatorOf, operandsOf } from "../../schema/workspace.ts";
 import { adrOwners } from "../adrs.ts";
 import { qualifyAdr } from "../adr.ts";
 import type { AdrDecl, ElementDecl, LoadedWorkspace, Project, RelationshipDecl, SourceFile, ViewDecl } from "../model.ts";
@@ -135,14 +136,23 @@ function viewElementRefs(v: ViewDecl): ViewValue[] {
     });
   }
   for (const key of ["expand", "collapse", "participants"] as const) asList(v.data[key]).forEach((id, i) => out.push({ path: [key, i], value: id }));
-  asList(v.data.steps).forEach((step, i) => {
-    for (const end of ["from", "to"]) if (end in asRecord(step)) out.push({ path: ["steps", i, end], value: asRecord(step)[end] });
-  });
+  stepEnds(v.data.steps, ["steps"], out);
   const lens = asRecord(v.data.lens);
   if ("impact" in lens) out.push({ path: ["lens", "impact"], value: lens.impact });
   const path = asRecord(lens.path);
   for (const field of ["from", "to"]) if (field in path) out.push({ path: ["lens", "path", field], value: path[field] });
   return out;
+}
+
+/** The `from` and `to` of every Step in a `steps` list, at any depth of fragments. */
+function stepEnds(steps: unknown, path: (string | number)[], out: ViewValue[]) {
+  asList(steps).forEach((step, i) => {
+    const record = asRecord(step);
+    const operator = fragmentOperatorOf(record);
+    if (operator === undefined) {
+      for (const end of ["from", "to"]) if (end in record) out.push({ path: [...path, i, end], value: record[end] });
+    } else for (const { at, operand } of operandsOf(record, operator)) stepEnds(asRecord(operand).steps, [...path, i, ...at, "steps"], out);
+  });
 }
 
 /** The Team references a Saved View makes: `{team}` selectors and a Team Lens. */

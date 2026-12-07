@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative, sep } from "node:path";
-import { Bundle, SCHEMA_VERSION, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
-import { DynamicView, Instances, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
+import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
+import { DynamicView, Instances, Step, fragmentOperatorOf, fragmentOperators, operandsOf, shallowFragment, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
@@ -247,8 +247,26 @@ function readViews(file: SourceFile, ws: LoadedWorkspace, data: Record<string, u
   for (const [id, value] of Object.entries(asRecord(asRecord(data.views).dynamic))) {
     const path = ["views", "dynamic", id];
     file.findings.push(...checkSchema(shallow.dynamicView, value, file.parsed, path));
+    checkSteps(file, asRecord(value).steps, [...path, "steps"]);
     ws.views.push({ kind: "dynamic", id, project: file.project!, file, path, data: asRecord(value), ...file.parsed.positionOf(path, { key: true }) });
   }
+}
+
+/** Checks each entry of a `steps` list against the form it is written in, a Step or a fragment, then the entries inside each fragment's operands. */
+function checkSteps(file: SourceFile, steps: unknown, path: (string | number)[]) {
+  if (!Array.isArray(steps)) return;
+  steps.forEach((entry: unknown, i) => {
+    const at = [...path, i];
+    const operator = fragmentOperatorOf(entry);
+    if (operator === undefined) {
+      const isMap = entry !== null && typeof entry === "object" && !Array.isArray(entry);
+      if (isMap && ("from" in entry || "to" in entry)) file.findings.push(...checkSchema(Step, entry, file.parsed, at));
+      else file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf(at), message: `Invalid value for "${at.slice(path.length - 1).join(".")}": a Step has \`from\` and \`to\`; a fragment is a map with one operator (${fragmentOperators.join(", ")}) as its key` });
+      return;
+    }
+    file.findings.push(...checkSchema(shallowFragment(operator), entry, file.parsed, at));
+    for (const { at: rel, operand } of operandsOf(entry as Record<string, unknown>, operator)) checkSteps(file, asRecord(operand).steps, [...at, ...rel, "steps"]);
+  });
 }
 
 /** Registers every Deployment Target declared under `container`, recursing into nested `targets`. */
@@ -442,6 +460,24 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
   const views = ws.views.filter((v) => inBundle(v.project)).flatMap((v): BundleView[] => {
     const ref = (r: string) => qualify(r, v.project) ?? r;
     if (v.kind === "dynamic") {
+      const entry = (e: StepEntryInput): BundleStepEntry => {
+        if (!("from" in e)) {
+          const operator = fragmentOperatorOf(e)!;
+          const raw = (e as Record<string, OperandInput | OperandInput[]>)[operator]!;
+          return {
+            operator,
+            operands: [raw].flat().map((o) => ({ when: o.when ?? null, else: o.else === true, steps: o.steps.map(entry) })),
+          };
+        }
+        return {
+          from: ref(e.from),
+          to: ref(e.to),
+          relationship: e.relationship === undefined ? null : ref(e.relationship),
+          description: e.description ?? null,
+          note: e.note ?? null,
+          return: e.return === true,
+        };
+      };
       const parsed = DynamicView.safeParse(v.data);
       if (!parsed.success) return [];
       const d = parsed.data;
@@ -455,14 +491,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
           description: d.description ?? null,
           tags: d.tags ?? [],
           participants: d.participants ? d.participants.map(ref) : null,
-          steps: d.steps.map((s) => ({
-            from: ref(s.from),
-            to: ref(s.to),
-            relationship: s.relationship === undefined ? null : ref(s.relationship),
-            description: s.description ?? null,
-            note: s.note ?? null,
-            return: s.return === true,
-          })),
+          steps: d.steps.map(entry),
           source: source(v),
         },
       ];

@@ -402,22 +402,103 @@ export const Step = z
   })
   .describe("A Step: one interaction of the scenario, which must follow a Relationship in the Model. It is a call from a consumer to its provider, an event from a Publisher to a Subscriber, or with `return: true` a reply.");
 
-/** A Saved Dynamic View: one scenario as an ordered list of Steps, each resolved to an existing Relationship. */
+/** The UML interaction operators a fragment can have, with the plain meaning shown in the schema and the viewer. */
+export const FRAGMENT_OPERATORS = {
+  alt: { many: true, description: "Alternatives: exactly one operand runs, the first whose guard holds. The last operand may be `else: true` for the case no guard covers." },
+  par: { many: true, description: "Parallel: the operands run at the same time, their Steps interleaving in any order." },
+  strict: { many: true, description: "Strict sequencing: the operands run one after another, in the order written." },
+  seq: { many: true, description: "Weak sequencing: the operands run in the order written, but Steps on different participants may overlap." },
+  opt: { many: false, description: "Optional: the Steps run only if the guard holds." },
+  loop: { many: false, description: "Loop: the Steps repeat; the guard says how long, such as `each page`." },
+  break: { many: false, description: "Break: if the guard holds, the Steps run and the enclosing fragment is abandoned." },
+  critical: { many: false, description: "Critical region: the Steps run without any other interaction interleaving." },
+  neg: { many: false, description: "Negative: the Steps are an interaction that must never happen." },
+  assert: { many: false, description: "Assertion: the Steps are the only valid behaviour; any other is a failure." },
+  ignore: { many: false, description: "Ignore: the messages named in the guard may occur anywhere in the Steps and don't matter." },
+  consider: { many: false, description: "Consider: only the messages named in the guard matter in the Steps; any others are ignored." },
+} as const satisfies Record<string, { many: boolean; description: string }>;
+
+export type FragmentOperator = keyof typeof FRAGMENT_OPERATORS;
+export const fragmentOperators = Object.keys(FRAGMENT_OPERATORS) as FragmentOperator[];
+
+/** The operator a Steps entry is written with, or undefined for a Step (or anything else). */
+export function fragmentOperatorOf(entry: unknown): FragmentOperator | undefined {
+  if (entry === null || typeof entry !== "object" || Array.isArray(entry)) return undefined;
+  return fragmentOperators.find((op) => op in entry);
+}
+
+/** Where operand `index` of a fragment sits, relative to the fragment's entry: `["alt", 0]`, or `["loop"]` for a single-operand operator. */
+export const operandPath = (operator: FragmentOperator, index: number): (string | number)[] => (FRAGMENT_OPERATORS[operator].many ? [operator, index] : [operator]);
+
+/** The operands of a fragment entry as written, each with its path relative to the entry. */
+export function operandsOf(entry: Record<string, unknown>, operator: FragmentOperator): { at: (string | number)[]; operand: unknown }[] {
+  const raw = entry[operator];
+  return (Array.isArray(raw) ? raw : [raw]).map((operand, i) => ({ at: operandPath(operator, i), operand }));
+}
+
+export type StepInput = z.input<typeof Step>;
+/** One operand of a fragment: its guard (or `else: true`) and its own Steps. */
+export type OperandInput = { when?: string; else?: true; steps: StepEntryInput[] };
+export type FragmentInput = { [K in FragmentOperator]: { [P in K]: (typeof FRAGMENT_OPERATORS)[K]["many"] extends true ? OperandInput[] : OperandInput } }[FragmentOperator];
+/** An entry of `steps`: a Step, or a fragment holding Steps of its own. */
+export type StepEntryInput = StepInput | FragmentInput;
+
+const WHEN = "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.";
+const STEPS = "The Steps and fragments inside the operand, in order.";
+
+/** An alt's `else` operand may only be the last one. */
+function elseLast(operands: readonly object[], ctx: z.RefinementCtx) {
+  operands.forEach((o, i) => {
+    if ("else" in o && i < operands.length - 1) ctx.addIssue({ code: "custom", path: [i, "else"], message: "`else` belongs on the last operand of an alt only" });
+  });
+}
+
+/** The schema of one fragment as written with `operator`, its operands holding `steps`. The same for the full and the shallow form. */
+function fragmentSchema(operator: FragmentOperator, steps: z.ZodType): z.ZodType {
+  const { many, description } = FRAGMENT_OPERATORS[operator];
+  const guarded = z.strictObject({ when: z.string().optional().describe(WHEN), steps: steps.describe(STEPS) }).describe("An operand: an optional guard and the Steps it holds.");
+  const otherwise = z.strictObject({ else: z.literal(true).describe("Marks the operand taken when no other guard holds."), steps: steps.describe(STEPS) }).describe("The `else` operand of an alt: the Steps taken when no other operand's guard holds.");
+  const operand = operator === "alt" ? z.union([guarded, otherwise]) : guarded;
+  const value = many ? z.array(operand).min(1).superRefine(elseLast) : operand;
+  return z.strictObject({ [operator]: value.describe(description) }).describe(description);
+}
+
+const stepEntries: z.ZodType<StepEntryInput> = z.lazy(() => StepEntry);
+
+/** A fragment: one UML combined fragment around Steps, written as a map with the operator as its only key. */
+export const Fragment = z
+  .union(fragmentOperators.map((op) => fragmentSchema(op, z.array(stepEntries))) as unknown as [z.ZodType, z.ZodType])
+  .meta({ id: "Fragment", title: "Fragment", description: "A UML combined fragment: a frame around Steps, written as a map with the operator (`alt`, `par`, `loop` …) as its only key." }) as z.ZodType<FragmentInput>;
+
+/** An entry of a Dynamic View's `steps`: a Step, or a Fragment. */
+export const StepEntry: z.ZodType<StepEntryInput> = z.union([Step, Fragment]).meta({ id: "StepEntry", title: "Step or fragment", description: "A Step, or a Fragment holding Steps of its own." });
+
+/** The shallow schema for a fragment entry: operands are checked, their `steps` left to be checked one by one. */
+export const shallowFragment = (operator: FragmentOperator): z.ZodType => fragmentSchema(operator, z.array(z.unknown()));
+
+const dynamicViewFields = {
+  title: z.string().describe("The View's display title."),
+  folder: FolderPath.optional(),
+  description: z.string().optional().describe("What the scenario is."),
+  tags: z.array(z.string()).optional().describe("Free-form labels for the View."),
+  participants: z
+    .array(Ref)
+    .optional()
+    .describe(
+      "Elements that take part, in the order to draw them, each as an id in this Project or `project:id`. Participants not listed follow, in the order the Steps first use them. An Element and its own ancestor can't both take part. Default: the order the Steps first use them.",
+    ),
+};
+
+/** A Saved Dynamic View: one scenario as an ordered list of Steps and fragments, each Step resolved to an existing Relationship. */
 export const DynamicView = z
   .strictObject({
-    title: z.string().describe("The View's display title."),
-    folder: FolderPath.optional(),
-    description: z.string().optional().describe("What the scenario is."),
-    tags: z.array(z.string()).optional().describe("Free-form labels for the View."),
-    participants: z
-      .array(Ref)
-      .optional()
-      .describe(
-        "Elements that take part, in the order to draw them, each as an id in this Project or `project:id`. Participants not listed follow, in the order the Steps first use them. An Element and its own ancestor can't both take part. Default: the order the Steps first use them.",
-      ),
-    steps: z.array(Step).describe("The Steps of the scenario, in order."),
+    ...dynamicViewFields,
+    steps: z.array(StepEntry).describe("The Steps of the scenario, in order. A fragment (`alt`, `par`, `loop` …) holds Steps of its own, and they count in the order they are written."),
   })
   .describe("A Dynamic View: one scenario as an ordered list of Steps, shown as a sequence chart. Its key is the View's id, unique among the Project's Saved Views.");
+
+/** Shallow form used by Load: each `steps` entry is checked on its own, against the Step or the fragment it is written as. */
+export const shallowDynamicView = z.strictObject({ ...dynamicViewFields, steps: z.array(z.unknown()) });
 
 export const Views = z
   .strictObject({
@@ -486,7 +567,7 @@ export const shallow = {
     views: z.strictObject({ structural: children, dynamic: children }).optional(),
   }),
   view: shallowView,
-  dynamicView: DynamicView,
+  dynamicView: shallowDynamicView,
   target: z.strictObject({ ...targetFields, targets: children }),
   deployment: Deployment,
   person: Person,

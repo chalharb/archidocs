@@ -1,4 +1,5 @@
-import type { Bundle, BundleDynamicView, BundleElement, BundleRelationship, BundleStep } from "../../schema/bundle.ts";
+import type { Bundle, BundleDynamicView, BundleElement, BundleRelationship, BundleStep, BundleStepEntry } from "../../schema/bundle.ts";
+import { operandPath, type FragmentOperator } from "../../schema/workspace.ts";
 import { within } from "../query.ts";
 import { ModelIndex } from "../model-index.ts";
 import { formatViewId } from "./ids.ts";
@@ -25,6 +26,30 @@ export interface ResolvedStep {
   /** The author's description, else the channel for an event, else the Relationship's description. */
   description: string;
   note?: string;
+  /** The fragments and operands the Step sits in, outermost first; empty at the top level. */
+  path: FragmentPathEntry[];
+}
+
+/** One fragment a Step sits in: its index in the View's `fragments`, and which of its operands. */
+export interface FragmentPathEntry {
+  fragment: number;
+  operand: number;
+}
+
+/** One operand of a resolved fragment: its guard, and the Steps it holds as the range `first`..`last` of Step numbers (inclusive), nested fragments' Steps included. */
+export interface ResolvedOperand {
+  when?: string;
+  else?: true;
+  first: number;
+  last: number;
+}
+
+/** A fragment resolved, with only the operands that hold a resolved Step. Listed in document order, so a fragment comes before the ones inside it. */
+export interface ResolvedFragment {
+  operator: FragmentOperator;
+  /** The index in `fragments` of the fragment this one sits in, if any. */
+  parent?: number;
+  operands: ResolvedOperand[];
 }
 
 /** A Dynamic View resolved: its participants in drawing order and the Steps that resolve, numbered by position. */
@@ -33,7 +58,9 @@ export interface ResolvedDynamicView {
   kind: "dynamic";
   title: string;
   participants: string[];
+  /** The Steps in document order, through every fragment, numbered from 1. */
   steps: ResolvedStep[];
+  fragments: ResolvedFragment[];
 }
 
 /** A problem `check` reports about a Dynamic View, at a path relative to the View. */
@@ -71,18 +98,46 @@ export function resolveDynamic(bundle: Bundle, def: BundleDynamicView): DynamicR
   const under = within(bundle);
   const problems: DynamicProblem[] = [];
   const steps: ResolvedStep[] = [];
+  const fragments: ResolvedFragment[] = [];
+  const written: { step: BundleStep; at: (string | number)[] }[] = [];
 
-  def.steps.forEach((s, index) => {
-    const result = resolveStep(bundle, s, under, byId);
-    if (result === undefined) return;
-    if ("rule" in result) problems.push({ rule: result.rule, at: ["steps", index], message: result.message });
-    else steps.push(toStep(index + 1, s, result.kind, result.relationship));
-  });
+  /** Resolves the entries of one list into `steps` and `fragments`, depth first so numbering follows the document. Returns whether any Step resolved. */
+  const walk = (entries: BundleStepEntry[], base: (string | number)[], path: FragmentPathEntry[], parent: number | undefined): boolean => {
+    let any = false;
+    entries.forEach((entry, index) => {
+      const at = [...base, index];
+      if ("from" in entry) {
+        written.push({ step: entry, at });
+        const result = resolveStep(bundle, entry, under, byId);
+        if (result === undefined) return;
+        if ("rule" in result) problems.push({ rule: result.rule, at, message: result.message });
+        else {
+          steps.push(toStep(steps.length + 1, entry, result.kind, result.relationship, path));
+          any = true;
+        }
+        return;
+      }
+      // The fragment takes its place now; it is taken out again if nothing inside it resolves.
+      const id = fragments.length;
+      const fragment: ResolvedFragment = { operator: entry.operator, ...(parent === undefined ? {} : { parent }), operands: [] };
+      fragments.push(fragment);
+      const firstStep = steps.length;
+      entry.operands.forEach((operand, j) => {
+        const before = steps.length;
+        const holds = walk(operand.steps, [...at, ...operandPath(entry.operator, j), "steps"], [...path, { fragment: id, operand: fragment.operands.length }], id);
+        if (holds) fragment.operands.push({ ...(operand.when === null ? {} : { when: operand.when }), ...(operand.else ? { else: true as const } : {}), first: before + 1, last: steps.length });
+      });
+      if (steps.length === firstStep) fragments.splice(id);
+      else any = true;
+    });
+    return any;
+  };
+  walk(def.steps, ["steps"], [], undefined);
 
   // Participants in the order they first appear: the fixed list first, then each Step's ends.
   const appearances: { id: string; at: (string | number)[] }[] = [
     ...(def.participants ?? []).map((id, i) => ({ id, at: ["participants", i] })),
-    ...def.steps.flatMap((s, i) => (["from", "to"] as const).map((end) => ({ id: s[end], at: ["steps", i, end] }))),
+    ...written.flatMap(({ step, at }) => (["from", "to"] as const).map((end) => ({ id: step[end], at: [...at, end] }))),
   ].filter((a) => byId.has(a.id));
   const first = new Map<string, (string | number)[]>();
   for (const a of appearances) if (!first.has(a.id)) first.set(a.id, a.at);
@@ -101,7 +156,7 @@ export function resolveDynamic(bundle: Bundle, def: BundleDynamicView): DynamicR
     }
   });
 
-  return { view: { id: def.id, kind: "dynamic", title: def.title, participants, steps }, problems };
+  return { view: { id: def.id, kind: "dynamic", title: def.title, participants, steps, fragments }, problems };
 }
 
 /** Whether an Element takes part in a Dynamic View: as a participant, or as the broker an event Step runs via. */
@@ -157,7 +212,7 @@ function pickOne(
   return { relationship: candidates[0]! };
 }
 
-function toStep(n: number, s: BundleStep, kind: StepKind, r: BundleRelationship): ResolvedStep {
+function toStep(n: number, s: BundleStep, kind: StepKind, r: BundleRelationship, path: FragmentPathEntry[]): ResolvedStep {
   const label = kind === "event" ? (r.channel ?? r.description) : r.description;
   return {
     n,
@@ -170,6 +225,7 @@ function toStep(n: number, s: BundleStep, kind: StepKind, r: BundleRelationship)
     ...(r.channel === null ? {} : { channel: r.channel }),
     description: s.description ?? label ?? "",
     ...(s.note === null ? {} : { note: s.note }),
+    path,
   };
 }
 

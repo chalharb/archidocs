@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AdrStatus } from "./adr.ts";
+import { fragmentOperators, type FragmentOperator } from "./workspace.ts";
 
 export const SCHEMA_VERSION = 1;
 
@@ -132,6 +133,20 @@ export const BundleStep = z.object({
   return: z.boolean(),
 });
 
+/** One operand of a fragment as written: its guard (`when`, null if none), whether it is the `else` one, and the entries inside it. */
+export type BundleOperand = { when: string | null; else: boolean; steps: BundleStepEntry[] };
+/** One fragment as written: its operator and its operands (one for a single-operand operator). */
+export type BundleFragment = { operator: FragmentOperator; operands: BundleOperand[] };
+/** An entry of a Dynamic View's steps: a Step, or a fragment holding entries of its own. */
+export type BundleStepEntry = BundleStep | BundleFragment;
+
+const bundleEntries: z.ZodType<BundleStepEntry> = z.lazy(() => BundleStepEntry);
+export const BundleFragment: z.ZodType<BundleFragment> = z.object({
+  operator: z.enum(fragmentOperators as [FragmentOperator, ...FragmentOperator[]]),
+  operands: z.array(z.object({ when: z.string().nullable(), else: z.boolean(), steps: z.array(bundleEntries) })),
+});
+export const BundleStepEntry = z.union([BundleStep, BundleFragment]);
+
 /** A Saved Dynamic View's definition, every id qualified; not its resolved Steps. `participants` is null when absent. */
 export const BundleDynamicView = z.object({
   id: z.string(),
@@ -142,7 +157,7 @@ export const BundleDynamicView = z.object({
   description: z.string().nullable(),
   tags: z.array(z.string()),
   participants: z.array(z.string()).nullable(),
-  steps: z.array(BundleStep),
+  steps: z.array(BundleStepEntry),
   source: Source,
 });
 
