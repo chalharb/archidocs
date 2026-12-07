@@ -1,6 +1,6 @@
 import type { ResolvedDynamicView } from "../core/views/index.ts";
 import type { Bundle, BundleElement } from "../schema/bundle.ts";
-import { layoutSequence, SEQUENCE, viaLine, type MessageStyle, type SequenceLayout, type SequenceRow } from "./sequence.ts";
+import { layoutSequence, SEQUENCE, viaLine, type MessageStyle, type SequenceFrame, type SequenceLayout, type SequenceRow } from "./sequence.ts";
 import { codeTile, opening, sourceLine, type RenderSource } from "./svg.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth } from "./text.ts";
@@ -60,6 +60,7 @@ export function renderSequenceSvg({ bundle, view, source, brokers = false, theme
       const x = layout.columns.find((col) => col.id === a.participant)!.x - SEQUENCE.bar / 2 + (a.depth * SEQUENCE.bar) / 2;
       return `<rect x="${fmt(x)}" y="${fmt(a.top - 6)}" width="${SEQUENCE.bar}" height="${fmt(a.bottom - a.top + 12)}" fill="${c.tint}" stroke="${c.faint}"/>`;
     }),
+    ...layout.frames.map((f) => frame(c, f)),
     ...layout.columns.map((col) => header(c, col.id, col.x, col.width, elements.get(col.id), teams.get(elements.get(col.id)?.owner ?? ""))),
     ...layout.rows.map((r) => arrow(c, r, name)),
     `</g>`,
@@ -90,6 +91,32 @@ function header(c: Palette, id: string, x: number, w: number, element: BundleEle
     `<rect x="${fmt(left)}" y="0" width="${fmt(w)}" height="${HEADER_BOX}" fill="${external ? c.ground : c.paper}" stroke="${c.ink}" stroke-width="1.5"${external ? ` stroke-dasharray="6 4"` : ""}/>`,
     text(left + 14, 27, cut(name, SEQUENCE.nameSize, w - 20 - tileWidth, 700), { size: SEQUENCE.nameSize, fill: c.ink, weight: 700 }),
     ...(team ? [codeTile(c, team, left + w - 6, HEADER_BOX / 2 - 8)] : []),
+    `</g>`,
+  ].join("");
+}
+
+/** A guard on a ground-coloured plate, so a lifeline or bar behind it doesn't cut through the text. */
+const guard = (c: Palette, x: number, baseline: number, s: string): string[] => [
+  `<rect x="${fmt(x - 3)}" y="${fmt(baseline - 11)}" width="${fmt(textWidth(s, SEQUENCE.subSize) + 6)}" height="15" fill="${c.ground}"/>`,
+  text(x, baseline, s, { size: SEQUENCE.subSize, fill: c.ink }),
+];
+
+/** A fragment's frame: the rectangle, the operator tag in its top-left corner with a cut lower right, the first guard beside it, and each later operand's guard under a dashed separator. */
+function frame(c: Palette, f: SequenceFrame): string {
+  const S = SEQUENCE;
+  const { x, y, width, height, tagWidth, operands } = f;
+  const [first, ...rest] = operands;
+  const cut = 6;
+  return [
+    `<g data-fragment="${f.fragment}" data-operator="${f.operator}">`,
+    `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(width)}" height="${fmt(height)}" fill="none" stroke="${c.muted}" stroke-width="1.5"/>`,
+    `<path d="M${fmt(x)},${fmt(y)} H${fmt(x + tagWidth)} V${fmt(y + S.tagHeight - cut)} L${fmt(x + tagWidth - cut)},${fmt(y + S.tagHeight)} H${fmt(x)} Z" fill="${c.tint}" stroke="${c.muted}" stroke-width="1.5"/>`,
+    text(x + S.tagPad, y + 13, f.operator, { size: S.subSize, fill: c.ink, weight: 700 }),
+    ...(first?.guard === undefined ? [] : guard(c, x + tagWidth + S.tagPad, y + 14, first.guard)),
+    ...rest.flatMap((o) => [
+      `<path d="M${fmt(x)},${fmt(o.top)} H${fmt(x + width)}" fill="none" stroke="${c.muted}" stroke-width="1.5" stroke-dasharray="6 4"/>`,
+      ...(o.guard === undefined ? [] : guard(c, x + S.tagPad, o.top + 15, o.guard)),
+    ]),
     `</g>`,
   ].join("");
 }

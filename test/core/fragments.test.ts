@@ -1,48 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DynamicView, FRAGMENT_OPERATORS } from "../../src/schema/workspace.ts";
 import { dynamicView } from "../support/views.ts";
-import { loadWorkspace, type Files } from "../support/workspace.ts";
-
-const base: Files = {
-  "workspace.yaml": "teams:\n  core:\n    name: Core\n",
-  "shop/project.yaml": "id: shop\nname: Shop\nowner: core\n",
-  "shop/model.yaml": `services:
-  web:
-    name: Web
-    relationships:
-      - to: api
-  api:
-    name: API
-    relationships:
-      - to: cache
-      - to: db
-  cache:
-    name: Cache
-  db:
-    name: DB
-`,
-};
-
-const load = (steps: string) => loadWorkspace({ ...base, "shop/views.yaml": `views:\n  dynamic:\n    flow:\n      title: Flow\n      steps:\n${steps.replace(/^/gm, "        ")}\n` });
-
-const nested = `- { from: web, to: api }
-- alt:
-    - when: cache hit
-      steps:
-        - { from: api, to: cache }
-    - else: true
-      steps:
-        - { from: api, to: db }
-- loop:
-    when: each page
-    steps:
-      - par:
-          - steps:
-              - { from: api, to: cache }
-          - steps:
-              - { from: api, to: db }
-      - { from: web, to: api }
-- { from: web, to: api, description: last }`;
+import { load, nested } from "../support/fragments.ts";
 
 describe("fragment schema", () => {
   it("has the full UML operator set, one description each", () => {
