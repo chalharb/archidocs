@@ -1,11 +1,11 @@
 ---
 title: Publish to another host
-description: Publish the viewer to an S3-style bucket, Netlify, Cloudflare Pages or any static host.
+description: Publish the viewer to an S3-style bucket, Netlify, Cloudflare Pages, Cloudflare Workers or any static host.
 sidebar:
   order: 5
 ---
 
-Publish the viewer from any CI to any static host, such as an S3-style bucket, Netlify or Cloudflare Pages.
+Publish the viewer from any CI to any static host, such as an S3-style bucket, Netlify, Cloudflare Pages or Cloudflare Workers.
 
 ## Before you start
 
@@ -111,6 +111,28 @@ EOF
 wrangler pages deploy site --project-name <project>
 ```
 
+### Cloudflare Workers static assets
+
+Cloudflare Workers can serve the viewer from `site/` as static assets, and unlike Pages it can also answer `/mcp`. With only the `assets` block, it serves the viewer and no endpoint:
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "architecture",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./site" }
+}
+```
+
+```sh
+wrangler deploy
+```
+
+Workers uses the `_headers` file as Cloudflare Pages does, so write the same one as above into `site/` first. To serve the Hosted MCP Endpoint from the same Worker, see [Serve a Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/).
+
+### Which hosts can serve `/mcp`
+
+A bucket, Netlify and Cloudflare Pages serve static files only, so the Hosted MCP Endpoint needs a Worker or function beside them. Cloudflare Workers, Vercel functions, Deno, Bun or a machine you run can serve it.
+
 ## Check it worked
 
 Open the site's URL: the viewer starts on the C1 Landscape. In the browser's developer tools, the response for `bundles/index.json` has `Cache-Control: no-cache`.
@@ -124,5 +146,6 @@ If a new deploy doesn't show until a hard reload, `index.html`, `workspace.bundl
 ## Related
 
 - [Revisions and history](/docs/concepts/revisions-and-history/)
+- [Serve a Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/)
 - [`archidocs build` reference](/docs/reference/cli/build/)
 - [Publish to GitHub Pages](/docs/guides/publish/github-pages/), which the Action does for you

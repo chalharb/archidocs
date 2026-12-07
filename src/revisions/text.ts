@@ -11,9 +11,20 @@ export function serializeBundle(bundle: Bundle): string {
   return JSON.stringify(Bundle.parse(bundle), null, 2) + "\n";
 }
 
-/** `site.json`: the Workspace's name, for the viewer's exports. */
-export function serializeSiteFile(workspace: string): string {
-  return JSON.stringify({ workspace }) + "\n";
+/** `site.json`: the Workspace's name, for the viewer's exports, and the Hosted MCP Endpoint when the site has one. */
+export interface SiteFile {
+  workspace: string;
+  mcp?: string;
+}
+
+export function serializeSiteFile({ workspace, mcp }: SiteFile): string {
+  return JSON.stringify(mcp === undefined ? { workspace } : { workspace, mcp }) + "\n";
+}
+
+/** Whether a Hosted MCP Endpoint is a site-relative path or an absolute `https:` URL; the build refuses anything else. */
+export function isMcpEndpoint(value: string): boolean {
+  if (/^https:\/\/[^\s\\]+$/.test(value)) return URL.canParse(value);
+  return /^[^\s\\]+$/.test(value) && !value.startsWith("//") && !/^[a-z][a-z0-9+.-]*:/i.test(value);
 }
 
 /** `bundles/index.json`: `schemaVersion`, then `preview` when set, then the Revisions; two-space indent. */

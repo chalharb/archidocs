@@ -162,7 +162,7 @@ describe("archidocs mcp", () => {
     const client = await serve(tmpdir(), "--bundle", out);
     const info = await client.callTool({ name: "get_workspace_info", arguments: {} });
     expect(info.structuredContent).toMatchObject({ source: { kind: "bundle", location: join(out, "workspace.bundle.json") }, writesAllowed: false });
-    expect((await client.callTool({ name: "check", arguments: {} })).structuredContent).toMatchObject({ code: "read_only" });
+    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("check");
   });
 
   it("serves Streamable HTTP on localhost with --http, writes off unless --allow-writes", async () => {
@@ -185,6 +185,11 @@ describe("archidocs mcp", () => {
     [["--allow-writes"], "--allow-writes only applies with --http"],
     [["--host", "localhost"], "--host and --port only apply with --http"],
     [["--http", "--port", "http"], "is not a port"],
+    [["--public"], "--public only applies with --http"],
+    [["--http", "--public"], "--public needs a URL --bundle"],
+    [["--http", "--public", "--bundle", "x.json"], "file-path Bundle"],
+    [["--http", "--public", "--allow-writes", "--bundle", "https://example.com/"], "--allow-writes doesn't apply to --public"],
+    [["--http", "--host", "0.0.0.0", "--bundle", "https://example.com/"], "Add --public"],
   ])("exits with 2 for %j", async (args, message) => {
     const { repoRoot } = await writeWorkspace(validWorkspace);
     await expect(run(repoRoot, ...args)).rejects.toMatchObject({ code: 2, stderr: expect.stringContaining(message) });

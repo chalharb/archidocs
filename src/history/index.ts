@@ -169,7 +169,7 @@ async function sinceTime(h: History, since: string): Promise<number> {
 export const DEFAULT_KEEP = 200;
 
 /** The latest Bundle and the Workspace's name, which a site holds beside its history. */
-export type Latest = Pick<SiteContent, "bundle" | "workspace">;
+export type Latest = Pick<SiteContent, "bundle" | "workspace" | "mcp">;
 
 export interface PublishResult {
   revisions: number;
@@ -239,7 +239,8 @@ export async function previewSides(h: History, base: string): Promise<PreviewSid
  * checkout as built) and an index of the two, newest first, marked with
  * `preview`. The head's counts are against the base.
  */
-export async function publishPreview(h: History, out: string, sides: PreviewSides, head: Bundle, workspace?: string): Promise<PreviewMark> {
+export async function publishPreview(h: History, out: string, sides: PreviewSides, latest: Latest): Promise<PreviewMark> {
+  const head = latest.bundle;
   const tags = await tagsByCommit(h.repoRoot);
   const entry = (rev: CommitInfo, before: Bundle, after: Bundle): RevisionEntry => {
     const changes = diff(before, after);
@@ -251,8 +252,7 @@ export async function publishPreview(h: History, out: string, sides: PreviewSide
   if (sides.head.sha !== baseRevision.sha) revisionsOut.push(entry(baseRevision, sides.beforeBase, baseBundle));
   const preview = { base: sides.base, baseSha: baseRevision.sha, headSha: sides.head.sha };
   await writeSite(out, {
-    bundle: head,
-    ...(workspace === undefined ? {} : { workspace }),
+    ...latest,
     index: { schemaVersion: INDEX_VERSION, preview, revisions: revisionsOut },
     past: [
       { sha: baseRevision.sha, bundle: baseBundle },

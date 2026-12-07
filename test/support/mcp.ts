@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { Client } from "@modelcontextprotocol/client";
-import { InMemoryTransport } from "@modelcontextprotocol/server";
+import { InMemoryTransport, type McpServer } from "@modelcontextprotocol/server";
 import { onTestFinished } from "vitest";
 import { checkoutSource, createServer, type ServerOptions, type Source } from "../../src/mcp/index.ts";
 import { writeWorkspace, type Files } from "./workspace.ts";
@@ -18,8 +18,9 @@ export function tools(client: Client) {
 }
 
 /** Starts the MCP server over `source` and connects an in-memory client to it. */
-export async function connectTo(source: Source, options: Omit<ServerOptions, "source"> = {}) {
-  const server = createServer({ ...options, source });
+export const connectTo = (source: Source, options: Omit<ServerOptions, "source"> = {}) => connectServer(createServer({ ...options, source }));
+
+export async function connectServer(server: McpServer) {
   const client = new Client({ name: "archidocs-test", version: "0.0.0" });
   const [serverSide, clientSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);

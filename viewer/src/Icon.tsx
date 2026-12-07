@@ -19,6 +19,12 @@ const PATHS = {
       <path d="M1.5 13.5v-1a3.5 3.5 0 0 1 7 0v1M7.5 13.5v-1a3.5 3.5 0 0 1 7 0v1" />
     </>
   ),
+  agent: (
+    <>
+      <rect x="2.5" y="5" width="11" height="8" rx="2" />
+      <path d="M8 5V2.5M5.5 8.5v1M10.5 8.5v1" />
+    </>
+  ),
   views: <path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" />,
   back: <path d="M10 2.5 4.5 8l5.5 5.5" />,
   forward: <path d="M6 2.5 11.5 8 6 13.5" />,

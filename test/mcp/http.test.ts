@@ -51,9 +51,9 @@ describe("archidocs mcp over Streamable HTTP", () => {
 
   it("keeps a Bundle source read-only even with writes allowed", async () => {
     const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)));
-    const { call } = await connectHttp({ source: bundleSource({ location: site.url }), allowWrites: true });
+    const { call, client } = await connectHttp({ source: bundleSource({ location: site.url }), allowWrites: true });
     expect((await call("get_workspace_info")).structuredContent).toMatchObject({ source: { kind: "bundle" }, writesAllowed: false });
-    expect((await call("check")).structuredContent).toMatchObject({ code: "read_only" });
+    expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("check");
   });
 
   it("logs a failure the transport catches", async () => {
@@ -96,5 +96,48 @@ describe("archidocs mcp over Streamable HTTP", () => {
     expect(await raw(http.url, { origin: "https://attacker.example.com" })).toBe(403);
     expect(await raw(http.url, { origin: "http://localhost:5173" })).toBe(200);
     expect(await raw(http.url.replace(/\/mcp$/, "/other"), {})).toBe(404);
+  });
+
+  describe("with public", () => {
+    it("serves a URL Bundle as the Hosted MCP Endpoint, with no Host or Origin checks", async () => {
+      const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)));
+      const { http, call, client } = await connectHttp({ source: bundleSource({ location: site.url }), public: true });
+      expect(await raw(http.url, { host: "attacker.example.com", origin: "https://attacker.example.com" })).toBe(200);
+      expect((await call("get_element", { id: "shop:web" })).structuredContent).toMatchObject({ element: { name: "Web" } });
+      expect((await client.listTools()).tools.map((t) => t.name)).not.toContain("check");
+    });
+
+    it("binds beyond loopback", async () => {
+      const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)));
+      const http = await serveHttp({ source: bundleSource({ location: `${site.url}workspace.bundle.json` }), public: true, host: "0.0.0.0", port: 0 });
+      onTestFinished(() => http.close());
+      expect(http.url).toMatch(/^http:\/\/0\.0\.0\.0:\d+\/mcp$/);
+    });
+
+    it("serves the Bundle file --bundle names, and links to the viewer", async () => {
+      const custom = await bundleText({ ...validWorkspace, "shop/services.yaml": validWorkspace["shop/services.yaml"]!.replace("name: Web", "name: Custom") }, "b".repeat(40));
+      const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)), { files: { "custom.json": custom } });
+      const { call } = await connectHttp({ source: bundleSource({ location: `${site.url}custom.json` }), public: true, viewerUrl: "https://arch.example.com/" });
+      expect((await call("get_element", { id: "shop:web" })).structuredContent).toMatchObject({ element: { name: "Custom" }, viewerUrl: "https://arch.example.com/#/element/shop:web" });
+    });
+
+    it("refuses writes", async () => {
+      const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)));
+      await expect(serveHttp({ source: bundleSource({ location: site.url }), public: true, allowWrites: true, port: 0 })).rejects.toThrow(/--allow-writes doesn't apply to --public/);
+    });
+
+    it("refuses a file-path Bundle", async () => {
+      await expect(serveHttp({ source: bundleSource({ location: "/some/site" }), public: true, port: 0 })).rejects.toThrow(/--public needs a URL --bundle.*file-path Bundle/);
+    });
+
+    it("refuses a checkout", async () => {
+      const { root } = await writeWorkspace(validWorkspace);
+      await expect(serveHttp({ source: checkoutSource({ root }), public: true, port: 0 })).rejects.toThrow(/--public needs a URL --bundle.*checkout/);
+    });
+  });
+
+  it("refuses a non-loopback host without public, naming --public for a URL Bundle", async () => {
+    const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)));
+    await expect(serveHttp({ source: bundleSource({ location: site.url }), host: "0.0.0.0", port: 0 })).rejects.toThrow(/Add --public/);
   });
 });

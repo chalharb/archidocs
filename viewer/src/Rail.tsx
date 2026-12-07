@@ -3,9 +3,12 @@ import { parseViewId } from "../../src/core/views/index.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
 
-type Panel = "Model" | "Views" | "Teams";
+type Panel = "Model" | "Views" | "Teams" | "Agent";
 
-const ICONS: Record<Panel, IconName> = { Model: "model", Teams: "teams", Views: "views" };
+const ICONS: Record<Panel, IconName> = { Model: "model", Teams: "teams", Views: "views", Agent: "agent" };
+const LABELS: Record<Panel, string> = { Model: "Model", Teams: "Teams", Views: "Views", Agent: "Connect an agent" };
+
+const GUIDE_URL = "https://archidocs.dev/docs/guides/agents/connect-mcp/";
 type Grouping = "kind" | "team";
 
 export interface RailProps {
@@ -14,6 +17,8 @@ export interface RailProps {
   selected: string | null;
   /** Where the logo leads: the C1 Landscape, keeping the Revision and any Compare being looked at. */
   home: string;
+  /** The Hosted MCP Endpoint `site.json` names: a site-relative path or an https URL; none when the site has none. */
+  mcp?: string | undefined;
   onPickElement: (id: string) => void;
   onPickView: (id: string) => void;
   onPickTeam: (id: string) => void;
@@ -25,7 +30,7 @@ export interface RailProps {
 }
 
 /** The rail: Find, then Model, Views and Teams open as a flyout over the canvas, and close on a pick or Escape. */
-export function Rail({ workspace, view, selected, home, onPickElement, onPickView, onPickTeam, finding, onFind, onOpenPanel }: RailProps) {
+export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPickView, onPickTeam, finding, onFind, onOpenPanel }: RailProps) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [grouping, setGrouping] = useState<Record<"Model" | "Views", Grouping>>({ Model: "kind", Views: "kind" });
 
@@ -51,46 +56,10 @@ export function Rail({ workspace, view, selected, home, onPickElement, onPickVie
 
   const current = (row: TreeRow) => (panel === "Views" ? row.view === view : row.element !== undefined && row.element === (selected ?? focusOf(view)));
 
-  return (
-    <>
-      <nav className="arc-rail" aria-label="Rail">
-        {/* The Archidocs mark, "Doorway tile": the tile takes the rail's ink, so it follows light and dark mode. */}
-        {/* It goes home: the C1 Landscape with nothing selected, opened or filtered, as an ordinary link. */}
-        <a className="arc-logo-link" href={home} aria-label="Archidocs home" title="Archidocs home">
-          <svg className="arc-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-            <path className="arc-logo-tile" d="M17 4H47A13 13 0 0 1 60 17V47A13 13 0 0 1 47 60H42V38A10 10 0 0 0 22 38V60H17A13 13 0 0 1 4 47V17A13 13 0 0 1 17 4Z" />
-            <path className="arc-logo-key" d="M26.5 12.5H37.5L35.5 21H28.5Z" />
-          </svg>
-        </a>
-        <button type="button" className="arc-rail-button" title="Find ( / )" aria-label="Find" aria-keyshortcuts="/" aria-pressed={finding} onClick={() => (setPanel(null), onFind())}>
-          <Icon name="find" />
-          <span className="arc-rail-label" aria-hidden="true">
-            Find
-          </span>
-        </button>
-        {(["Model", "Teams", "Views"] as const).map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="arc-rail-button"
-            title={name}
-            aria-label={name}
-            aria-expanded={panel === name}
-            onClick={() => {
-              if (panel !== name) onOpenPanel();
-              setPanel(panel === name ? null : name);
-            }}
-          >
-            <Icon name={ICONS[name]} />
-            <span className="arc-rail-label" aria-hidden="true">
-              {name}
-            </span>
-          </button>
-        ))}
-      </nav>
-      {panel === "Teams" && (
-        <>
-          <div className="arc-scrim" onClick={() => setPanel(null)} />
+  const flyout = (open: Panel) => {
+    switch (open) {
+      case "Teams":
+        return (
           <section className="arc-flyout" role="dialog" aria-label="Teams">
             <header className="arc-flyout-head">
               <h2>Teams</h2>
@@ -121,29 +90,30 @@ export function Rail({ workspace, view, selected, home, onPickElement, onPickVie
                 })}
             </ul>
           </section>
-        </>
-      )}
-      {panel && panel !== "Teams" && (
-        <>
-          <div className="arc-scrim" onClick={() => setPanel(null)} />
-          <section className="arc-flyout" role="dialog" aria-label={panel}>
+        );
+      case "Agent":
+        return <ConnectAnAgent mcp={mcp} onClose={() => setPanel(null)} />;
+      case "Model":
+      case "Views":
+        return (
+          <section className="arc-flyout" role="dialog" aria-label={open}>
             <header className="arc-flyout-head">
-              <h2>{panel}</h2>
+              <h2>{open}</h2>
               <Close onClose={() => setPanel(null)} />
             </header>
             <div className="arc-flyout-by">
               <div className="arc-segmented" role="radiogroup" aria-label="Group">
                 {(["kind", "team"] as const).map((g) => (
                   <label key={g}>
-                    <input type="radio" name={`group-${panel}`} checked={grouping[panel] === g} onChange={() => setGrouping({ ...grouping, [panel]: g })} />
+                    <input type="radio" name={`group-${open}`} checked={grouping[open] === g} onChange={() => setGrouping({ ...grouping, [open]: g })} />
                     <span>{g === "kind" ? "By kind" : "By Team"}</span>
                   </label>
                 ))}
               </div>
             </div>
             <Tree
-              key={`${panel}:${grouping[panel]}`}
-              label={panel}
+              key={`${open}:${grouping[open]}`}
+              label={open}
               rows={rows}
               isCurrent={current}
               onPick={(row) => {
@@ -153,9 +123,109 @@ export function Rail({ workspace, view, selected, home, onPickElement, onPickVie
               }}
             />
           </section>
+        );
+    }
+  };
+
+  return (
+    <>
+      <nav className="arc-rail" aria-label="Rail">
+        {/* The Archidocs mark, "Doorway tile": the tile takes the rail's ink, so it follows light and dark mode. */}
+        {/* It goes home: the C1 Landscape with nothing selected, opened or filtered, as an ordinary link. */}
+        <a className="arc-logo-link" href={home} aria-label="Archidocs home" title="Archidocs home">
+          <svg className="arc-logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+            <path className="arc-logo-tile" d="M17 4H47A13 13 0 0 1 60 17V47A13 13 0 0 1 47 60H42V38A10 10 0 0 0 22 38V60H17A13 13 0 0 1 4 47V17A13 13 0 0 1 17 4Z" />
+            <path className="arc-logo-key" d="M26.5 12.5H37.5L35.5 21H28.5Z" />
+          </svg>
+        </a>
+        <button type="button" className="arc-rail-button" title="Find ( / )" aria-label="Find" aria-keyshortcuts="/" aria-pressed={finding} onClick={() => (setPanel(null), onFind())}>
+          <Icon name="find" />
+          <span className="arc-rail-label" aria-hidden="true">
+            Find
+          </span>
+        </button>
+        {(["Model", "Teams", "Views", "Agent"] as const).map((name) => (
+          <button
+            key={name}
+            type="button"
+            className="arc-rail-button"
+            title={LABELS[name]}
+            aria-label={LABELS[name]}
+            aria-expanded={panel === name}
+            onClick={() => {
+              if (panel !== name) onOpenPanel();
+              setPanel(panel === name ? null : name);
+            }}
+          >
+            <Icon name={ICONS[name]} />
+            <span className="arc-rail-label" aria-hidden="true">
+              {name}
+            </span>
+          </button>
+        ))}
+      </nav>
+      {panel && (
+        <>
+          <div className="arc-scrim" onClick={() => setPanel(null)} />
+          {flyout(panel)}
         </>
       )}
     </>
+  );
+}
+
+/** The "Connect an agent" flyout: the command to run the MCP server, and the Hosted MCP Endpoint when the site has one. */
+function ConnectAnAgent({ mcp, onClose }: { mcp: string | undefined; onClose: () => void }) {
+  const site = new URL("./", window.location.href).href;
+  const endpoint = mcp !== undefined && URL.canParse(mcp, site) ? new URL(mcp, site).href : undefined;
+  return (
+    <section className="arc-flyout" role="dialog" aria-label="Connect an agent">
+      <header className="arc-flyout-head">
+        <h2>Connect an agent</h2>
+        <Close onClose={onClose} />
+      </header>
+      <div className="arc-agent">
+        {window.__archidocsDev ? (
+          <>
+            <p>Run this in the repo, so your agent reads and edits this Workspace.</p>
+            <Copyable label="command" text="npx archidocs mcp" />
+          </>
+        ) : (
+          <>
+            <p>Run this to query this site from your agent.</p>
+            <Copyable label="command" text={`npx archidocs mcp --bundle ${site}`} />
+            {endpoint !== undefined && (
+              <>
+                <p>Or point an agent that speaks MCP over HTTP at this site's endpoint.</p>
+                <Copyable label="endpoint" text={endpoint} />
+              </>
+            )}
+          </>
+        )}
+        <p>
+          <a href={GUIDE_URL} target="_blank" rel="noreferrer">
+            How to connect an agent
+          </a>
+        </p>
+      </div>
+    </section>
+  );
+}
+
+function Copyable({ label, text }: { label: string; text: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1500);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  return (
+    <div className="arc-url">
+      <code>{text}</code>
+      <button type="button" className="arc-copy" aria-label={`Copy ${label}`} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </div>
   );
 }
 

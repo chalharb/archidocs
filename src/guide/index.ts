@@ -1,13 +1,6 @@
-import { readFile } from "node:fs/promises";
 import { ruleCatalogue } from "../core/catalogue.ts";
 import { suggest } from "../core/suggest.ts";
-
-/**
- * The skills' guides, as Markdown shipped beside the code in `guide/`. The
- * module runs from dist/guide/ when installed and from src/guide/ in this
- * repo; both sit two levels below the package root.
- */
-const GUIDE_DIR = new URL("../../guide/", import.meta.url);
+import { GUIDE_FILES } from "./text.ts";
 
 /** The authoring guide's topics, in the order they are listed. `rules` is generated from the rule registry. */
 export const topics = [
@@ -113,7 +106,7 @@ export async function guide(skill: string, topic?: string): Promise<GuideResult>
 export async function skillGuide(skill: Skill, topic?: string): Promise<GuideResult> {
   const own = skill.topics ?? [];
   if (topic === undefined) {
-    const text = (await readFile(new URL(`${skill.dir}SKILL.md`, GUIDE_DIR), "utf8")).trimEnd();
+    const text = GUIDE_FILES[`${skill.dir}SKILL.md`]!.trimEnd();
     const list = own.length ? ["", "", "## Topics", "", ...own.map((t) => `- \`${t.id}\`: ${t.summary}`)].join("\n") : "";
     return { ok: true, skill: skill.id, topic: null, text: `${text}${list}\n` };
   }
@@ -126,7 +119,7 @@ export async function skillGuide(skill: Skill, topic?: string): Promise<GuideRes
     return { ok: false, message: `Unknown topic "${topic}"${suggestion ? `; did you mean "${suggestion}"?` : ""} Topics: ${own.map((t) => t.id).join(", ")}.`, ...(suggestion ? { suggestion } : {}) };
   }
   if (skill.id === "authoring" && found.id === "rules") return { ok: true, skill: skill.id, topic: found.id, text: ruleCatalogue() };
-  return { ok: true, skill: skill.id, topic: found.id, text: await readFile(new URL(`${skill.dir}topics/${found.id}.md`, GUIDE_DIR), "utf8") };
+  return { ok: true, skill: skill.id, topic: found.id, text: GUIDE_FILES[`${skill.dir}topics/${found.id}.md`]! };
 }
 
 /** The authoring guide, as `get_authoring_guide` and `archidocs guide` without `--skill` serve it. */

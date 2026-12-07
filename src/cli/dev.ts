@@ -67,6 +67,7 @@ const TYPES: Record<string, string> = {
  */
 const CLIENT = `<script>
 (() => {
+  window.__archidocsDev = true;
   let banner;
   const events = new EventSource(".${EVENTS}");
   events.addEventListener("reload", async () => {
@@ -149,7 +150,7 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
   try {
     await (running = rebuild());
     index = (await readFile(join(viewerDir, "index.html"), "utf8")).replace("</body>", `${CLIENT}</body>`);
-    site = serializeSiteFile(await checkout.name());
+    site = serializeSiteFile({ workspace: await checkout.name() });
   } catch (e) {
     stopWatching();
     throw e;

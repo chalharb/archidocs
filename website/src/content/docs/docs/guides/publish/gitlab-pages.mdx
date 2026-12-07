@@ -39,6 +39,10 @@ If `archidocs check` fails, the `pages` job stops and publishes nothing, so the 
 
 If the viewer shows only the latest Revision, the job's clone is shallow. The template sets `GIT_DEPTH: 0`; check that your `.gitlab-ci.yml` doesn't override it.
 
+## Hosted MCP Endpoint
+
+GitLab Pages serves static files only, so it can't run the Hosted MCP Endpoint at `/mcp`. To offer one, deploy the site to a host that runs code, such as Cloudflare Workers, Vercel or a machine you run. See [Serve a Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/).
+
 ## Related
 
 - [Revisions and history](/docs/concepts/revisions-and-history/), including the history cache the template keeps

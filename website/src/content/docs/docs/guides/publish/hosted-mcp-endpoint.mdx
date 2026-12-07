@@ -1,0 +1,181 @@
+---
+title: Serve a Hosted MCP Endpoint
+description: Answer agents from beside a Published Site with a read-only MCP server at /mcp, on Cloudflare Workers, Vercel, any web-standard host or a machine you run.
+sidebar:
+  order: 6
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+
+Serve a read-only MCP server at `/mcp` beside a Published Site, so teams register one URL and agents answer from the Workspace without a checkout.
+
+The Hosted MCP Endpoint needs code that runs on each request, so it needs a host that runs code. Static-only hosts, such as GitHub Pages and GitLab Pages, can't serve it. Cloudflare Workers and Vercel are the examples here, and any host that runs web-standard `Request` and `Response` handlers works the same way.
+
+## Before you start
+
+- A [Published Site](/docs/reference/glossary/#term-published-site) built with `archidocs build`. See [Publish to another host](/docs/guides/publish/other-hosts/).
+- A host that can run a request handler, or a machine you run.
+- Node.js 22.18 or later.
+
+## 1. Decide who can reach it
+
+The endpoint is as reachable as the site. It has no sign-in of its own, because the site already serves each Bundle as a static file, so a token on `/mcp` would protect nothing. To keep the Model private, gate the whole site at its host (Cloudflare Access, Vercel deployment protection, a proxy). That one gate covers the viewer, the Bundles and `/mcp`. Rate limits are the host's job too.
+
+## 2. Mount the endpoint
+
+Archidocs ships the endpoint as a web-standard handler, `(request: Request) => Promise<Response>`, and your host's wrapper mounts it. Build it once from the site's public URL and reuse it, so the site's Bundles stay cached across requests. It answers any path, makes no Host or Origin checks and sends no CORS headers, so the wrapper adds whatever auth, CORS or limits you want.
+
+<Tabs syncKey="mcp-host">
+<TabItem label="Cloudflare Workers">
+
+The demo sites are a Worker that serves the site's static assets and answers `/mcp` itself. Its assets binding reads from inside the gate, so this also works behind Cloudflare Access. The request's own origin names the site, so a Preview or staging deploy describes itself.
+
+```ts title="worker.ts"
+import { createMcpEndpoint } from "archidocs/mcp";
+
+interface Env {
+  ASSETS: { fetch: typeof fetch };
+}
+
+let endpoint: ReturnType<typeof createMcpEndpoint> | undefined;
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname !== "/mcp") return env.ASSETS.fetch(request);
+    endpoint ??= createMcpEndpoint({
+      url: new URL("/", request.url).href,
+      fetch: (input, init) => env.ASSETS.fetch(new Request(input, init)),
+    });
+    return endpoint(request);
+  },
+};
+```
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "architecture",
+  "main": "worker.ts",
+  "compatibility_date": "2026-11-01",
+  // run_worker_first sends only /mcp to the Worker; the assets serve everything else directly.
+  "assets": { "directory": "./site", "binding": "ASSETS", "run_worker_first": ["/mcp"] }
+}
+```
+
+Run `archidocs build --out site`, then `wrangler deploy`. See Cloudflare's [static assets](https://developers.cloudflare.com/workers/static-assets/) docs for the `assets` options.
+
+</TabItem>
+<TabItem label="Vercel">
+
+Any host that runs web-standard `Request` and `Response` handlers can mount the endpoint. This is a Vercel function, at `api/mcp.ts` and rewritten from `/mcp`:
+
+```ts title="api/mcp.ts"
+import { createMcpEndpoint } from "archidocs/mcp";
+
+const endpoint = createMcpEndpoint({ url: "https://architecture.example.com/" });
+
+export default { fetch: (request: Request) => endpoint(request) };
+```
+
+```json title="vercel.json"
+{
+  "rewrites": [{ "source": "/mcp", "destination": "/api/mcp" }]
+}
+```
+
+Build the endpoint at module scope, so a warm function reuses it. On a gated site, pass a `fetch` that sends the gate's bypass credentials (see [A gated site](#a-gated-site)).
+
+</TabItem>
+<TabItem label="Deno or Bun">
+
+Both serve a web-standard handler directly. The site's public URL names it, and the handler answers any path, so route `/mcp` to it yourself:
+
+```ts title="server.ts"
+import { createMcpEndpoint } from "archidocs/mcp";
+
+const endpoint = createMcpEndpoint({ url: "https://architecture.example.com/" });
+
+Bun.serve({
+  fetch: (request) => (new URL(request.url).pathname === "/mcp" ? endpoint(request) : new Response("Not found", { status: 404 })),
+});
+```
+
+On Deno, pass the same function to `Deno.serve`.
+
+</TabItem>
+<TabItem label="A machine you run">
+
+For a site anyone can reach, `archidocs mcp --http --public` serves it as a Hosted MCP Endpoint from a machine you run. It needs a URL `--bundle`, offers the read tools only (it refuses `--allow-writes`), and makes no Host or Origin checks. `--viewer-url` works as it does locally. `--host` may then be beyond loopback.
+
+```bash
+archidocs mcp --http --public --host 0.0.0.0 --bundle https://architecture.example.com/
+```
+
+It reads the site with the global `fetch`, so it can't serve a gated site, and it has no auth of its own. Put a proxy in front of it for auth, CORS or limits, or wrap `createMcpEndpoint` yourself as above.
+
+</TabItem>
+</Tabs>
+
+### A gated site
+
+The endpoint reads the site's files itself, and it can't forward a caller's credentials. With the global `fetch`, a gate in front of the site refuses those reads. So a gated site's wrapper passes a `fetch` that reads from inside the gate, such as a Worker's assets binding (as above), a bypass token or a file read. Responses still name only the site's public `url`.
+
+To add your own auth, check it in the wrapper before calling the endpoint:
+
+```ts
+export default async function handler(request: Request): Promise<Response> {
+  if (request.headers.get("authorization") !== `Bearer ${process.env.MCP_TOKEN}`) return new Response("Unauthorized", { status: 401 });
+  return endpoint(request);
+}
+```
+
+Agents send the gate's credentials with every request. See [A gated site](/docs/guides/agents/connect-mcp/#a-gated-site) for the agent's side.
+
+## 3. Show it in the viewer
+
+Build the site with the endpoint's address, so the viewer's "Connect an agent" flyout shows the URL beside the command to run the server yourself:
+
+```bash
+archidocs build --out site --mcp-endpoint /mcp
+```
+
+The value is a site-relative path, or an absolute `https:` URL when the endpoint lives elsewhere. Without the flag, the flyout shows only the command.
+
+## 4. Log tool calls
+
+The endpoint logs nothing itself, so log in the wrapper. On Workers, set `observability.enabled` in `wrangler.jsonc` to keep Workers Logs. They hold only the request line, so the demo Worker logs each MCP message from the body before it calls the endpoint:
+
+```ts
+const body: unknown = await request.clone().json().catch(() => null);
+for (const msg of [body].flat() as { method?: string; params?: { name?: string; arguments?: unknown } }[]) {
+  if (msg?.method) console.log({ mcp: msg.method, tool: msg.params?.name, args: msg.params?.arguments });
+}
+return endpoint(request);
+```
+
+Clone the request first, so the endpoint can still read the body. The arguments can name Elements in your Model, so log them only where that is acceptable.
+
+## Check it worked
+
+Run the server's check against the URL. It connects as an agent would and exits:
+
+```bash
+archidocs mcp --bundle https://architecture.example.com/ --check
+```
+
+Then register the URL in an agent and ask what breaks if one of your databases goes down. See [Connect an agent over MCP](/docs/guides/agents/connect-mcp/). With `--mcp-endpoint`, open the site's "Connect an agent" flyout: it shows the URL.
+
+## If it didn't
+
+If `/mcp` returns the viewer's page or a 404, the request never reached the handler. On Workers, check that `run_worker_first` lists `/mcp`; on Vercel, that the rewrite is in `vercel.json`.
+
+If a gated site's endpoint fails to load Bundles, its `fetch` is the global one and the gate is refusing it. Pass a `fetch` that reads from inside the gate, as in [A gated site](#a-gated-site).
+
+If agents get answers naming the wrong site, the `url` you passed isn't the site's public address.
+
+## Related
+
+- [Connect an agent over MCP](/docs/guides/agents/connect-mcp/)
+- [Publish to another host](/docs/guides/publish/other-hosts/)
+- [`archidocs build` reference](/docs/reference/cli/build/)
+- [`archidocs mcp` reference](/docs/reference/cli/mcp/)
+- [Agents and MCP](/docs/concepts/agents-and-mcp/)

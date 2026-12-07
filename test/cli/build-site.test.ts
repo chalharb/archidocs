@@ -28,6 +28,36 @@ describe("archidocs build --out", () => {
     expect(JSON.parse(await readFile(join(repoRoot, "site", "site.json"), "utf8"))).toEqual({ workspace: basename(repoRoot) });
   });
 
+  it("writes --mcp-endpoint into site.json, a site-relative path or an https URL, and writes none without it", async () => {
+    const { repoRoot } = await writeWorkspace(landscapeWorkspace);
+    const name = basename(repoRoot);
+    const siteJson = async () => JSON.parse(await readFile(join(repoRoot, "site", "site.json"), "utf8"));
+
+    await archidocs(repoRoot, "build", "--out", "site");
+    expect(await siteJson()).toEqual({ workspace: name });
+    await archidocs(repoRoot, "build", "--out", "site", "--mcp-endpoint", "mcp");
+    expect(await siteJson()).toEqual({ workspace: name, mcp: "mcp" });
+    await archidocs(repoRoot, "build", "--out", "site", "--mcp-endpoint", "https://mcp.example.com/mcp");
+    expect(await siteJson()).toEqual({ workspace: name, mcp: "https://mcp.example.com/mcp" });
+  });
+
+  it.each(["http://mcp.example.com/mcp", "javascript:alert(1)", "//evil.example/mcp", "has space", "https://", ""])("refuses --mcp-endpoint %j and writes nothing", async (value) => {
+    const { repoRoot } = await writeWorkspace(landscapeWorkspace);
+    const { code, stderr } = await archidocs(repoRoot, "build", "--out", "site", "--mcp-endpoint", value);
+
+    expect(code).toBe(2);
+    expect(stderr).toContain("--mcp-endpoint");
+    expect(existsSync(join(repoRoot, "site"))).toBe(false);
+  });
+
+  it("refuses --mcp-endpoint with --bundle-only, which writes no site.json", async () => {
+    const { repoRoot } = await writeWorkspace(landscapeWorkspace);
+    const { code, stderr } = await archidocs(repoRoot, "build", "--bundle-only", "--out", "public", "--mcp-endpoint", "mcp");
+
+    expect(code).toBe(2);
+    expect(stderr).toContain("--mcp-endpoint");
+  });
+
   it("refers to every asset by a relative URL, so the site works under any base path", async () => {
     const { repoRoot } = await writeWorkspace(landscapeWorkspace);
     await archidocs(repoRoot, "build", "--out", "site");

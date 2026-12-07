@@ -11,8 +11,14 @@ import {
 import { createServer, type ServerOptions } from "./server.ts";
 
 export interface ServeHttpOptions extends ServerOptions {
-  /** A loopback name: `127.0.0.1` (the default), `localhost` or `::1`. Anything else is refused. */
+  /** A loopback name: `127.0.0.1` (the default), `localhost` or `::1`. Anything else is refused unless `public` is set. */
   host?: string;
+  /**
+   * Serve a URL Bundle's site as the Hosted MCP Endpoint: read tools only, no Host
+   * or Origin checks, and any `host`. It has no auth, so the site must be reachable
+   * by everyone who can reach this server (ADR 0008). Refused for a file-path Bundle or a checkout.
+   */
+  public?: boolean;
   /** The port to listen on; 0 picks a free one. */
   port?: number;
   /** Write tools are off over HTTP unless this is true. */
@@ -33,28 +39,41 @@ export const DEFAULT_PORT = 3737;
 /**
  * Serves the MCP server over Streamable HTTP at `/mcp`, bound to localhost.
  * Each request gets a fresh, stateless server instance over the one shared
- * Source. Requests whose Host or Origin header isn't localhost are refused,
- * so a web page can't reach the server through DNS rebinding. Write tools
- * are off unless `allowWrites` is set.
+ * Source. Unless `public` is set, requests whose Host or Origin header isn't
+ * localhost are refused, so a web page can't reach the server through DNS
+ * rebinding. Write tools are off unless `allowWrites` is set.
  */
-export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allowWrites = false, ...options }: ServeHttpOptions): Promise<HttpServer> {
-  if (!LOOPBACK.has(host)) {
-    throw new Error(`The HTTP server only binds to localhost (127.0.0.1, localhost or ::1), not "${host}": it has no authentication.`);
+export async function serveHttp({ host = "127.0.0.1", port = DEFAULT_PORT, allowWrites = false, public: hosted = false, ...options }: ServeHttpOptions): Promise<HttpServer> {
+  const { source } = options;
+  const siteUrl = source.kind === "bundle" && /^https?:\/\//i.test(source.location) ? source.location : undefined;
+  if (hosted && siteUrl === undefined) {
+    const what = source.kind === "checkout" ? "a checkout" : "a file-path Bundle";
+    throw new Error(`--public needs a URL --bundle: ${what} is only served on this machine, and a public server would show it to everyone who can reach it.`);
+  }
+  if (hosted && allowWrites) throw new Error("--allow-writes doesn't apply to --public, which serves the read tools only.");
+  if (!hosted && !LOOPBACK.has(host)) {
+    const hint = siteUrl === undefined ? "" : " Add --public if the site is reachable by everyone who can reach this server.";
+    throw new Error(`The HTTP server only binds to localhost (127.0.0.1, localhost or ::1), not "${host}": it has no authentication.${hint}`);
   }
   const handler = createMcpHandler(() => createServer({ ...options, allowWrites }));
   const allowedHosts = localhostAllowedHostnames();
   const allowedOrigins = localhostAllowedOrigins();
+
+  const respond = async (request: Request): Promise<Response> => {
+    if (!hosted) {
+      const refused = hostHeaderValidationResponse(request, allowedHosts) ?? originValidationResponse(request, allowedOrigins);
+      if (refused) return refused;
+    }
+    if (new URL(request.url).pathname !== "/mcp") return new Response("Not found", { status: 404 });
+    return handler.fetch(request);
+  };
 
   const server = createHttpServer((req, res) => {
     void (async () => {
       const abort = new AbortController();
       res.on("close", () => abort.abort());
       const request = toRequest(req, boundOrigin, abort.signal);
-      const response =
-        hostHeaderValidationResponse(request, allowedHosts) ??
-        originValidationResponse(request, allowedOrigins) ??
-        (new URL(request.url).pathname === "/mcp" ? await handler.fetch(request) : new Response("Not found", { status: 404 }));
-      await send(response, res);
+      await send(await respond(request), res);
     })().catch((error: unknown) => {
       options.log?.(`mcp http error: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
       if (!res.headersSent) res.writeHead(500);

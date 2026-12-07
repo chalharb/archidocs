@@ -15,6 +15,8 @@ export interface SiteOptions {
   validators?: "etag" | "last-modified" | "none";
   /** Other files the site serves, by path below the site root, such as `bundles/index.json`. */
   files?: Record<string, string>;
+  /** Behind a login, as Access or deployment protection put a site: every file redirects to an HTML sign-in page. */
+  gated?: boolean;
 }
 
 /**
@@ -23,7 +25,7 @@ export interface SiteOptions {
  * 304 when nothing changed. `publish` swaps in a new Bundle; `requests`
  * records every request's headers.
  */
-export async function serveBundleSite(initial: string, { validators = "etag", files = {} }: SiteOptions = {}) {
+export async function serveBundleSite(initial: string, { validators = "etag", files = {}, gated = false }: SiteOptions = {}) {
   const served = new Map<string, { body: string; version: number }>(Object.entries(files).map(([path, body]) => [path, { body, version: 1 }]));
   served.set(LATEST_BUNDLE_PATH, { body: initial, version: 1 });
   let up = true;
@@ -36,6 +38,12 @@ export async function serveBundleSite(initial: string, { validators = "etag", fi
     if (!up) {
       record(503);
       res.writeHead(503).end();
+      return;
+    }
+    if (gated) {
+      record(req.url === "/login" ? 200 : 302);
+      if (req.url === "/login") res.writeHead(200, { "content-type": "text/html" }).end("<html>Sign in</html>");
+      else res.writeHead(302, { location: "/login" }).end();
       return;
     }
     const file = req.url?.startsWith("/site/") ? served.get(req.url.slice("/site/".length)) : undefined;

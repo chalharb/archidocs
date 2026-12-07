@@ -100,7 +100,7 @@ export async function buildExampleSite(example: Shot["example"], { without = [] 
   }
   // site.json names the Workspace for the viewer's downloads. The demo build names it after its temp folder,
   // so it is named here instead: the site, and so its hash, is then the same on every build.
-  await writeFile(join(site, SITE_FILE_PATH), serializeSiteFile(example));
+  await writeFile(join(site, SITE_FILE_PATH), serializeSiteFile({ workspace: example }));
   return site;
 }
 

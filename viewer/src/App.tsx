@@ -18,7 +18,7 @@ import { HOME, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, ChangesList, Unavailable, useTimes } from "./History.tsx";
-import { SITE_FILE_PATH, type RevisionEntry } from "../../src/revisions/index.ts";
+import { SITE_FILE_PATH, type RevisionEntry, type SiteFile } from "../../src/revisions/index.ts";
 import { loadTimeline, pointLabel, site, type Timeline } from "./revisions.ts";
 import { remember } from "./recent.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
@@ -29,18 +29,17 @@ import { structuralView, Workspace } from "./workspace.ts";
  * "Couldn't load the Workspace") and the Revision index through the site's
  * reader, and `site.json` beside them.
  */
-function useSite(): { latest?: Bundle; timeline?: Timeline; name?: string; error?: string } {
-  const [state, setState] = useState<{ latest?: Bundle; timeline?: Timeline; name?: string; error?: string }>({});
+function useSite(): { latest?: Bundle; timeline?: Timeline; name?: string; mcp?: string; error?: string } {
+  const [state, setState] = useState<{ latest?: Bundle; timeline?: Timeline; name?: string; mcp?: string; error?: string }>({});
   useEffect(() => {
-    // site.json names the Workspace for exports; a site without it still opens.
-    const name = fetch(`./${SITE_FILE_PATH}`)
-      .then((r): Promise<{ workspace?: string }> | { workspace?: string } => (r.ok ? r.json() : {}))
-      .then((site) => site.workspace)
-      .catch(() => undefined);
-    Promise.all([site.latest(), loadTimeline(), name])
-      .then(([bundle, timeline, workspaceName]) => {
+    // site.json names the Workspace for exports and may name its Hosted MCP Endpoint; a site without it still opens.
+    const siteFile = fetch(`./${SITE_FILE_PATH}`)
+      .then((r): Promise<Partial<SiteFile>> | Partial<SiteFile> => (r.ok ? r.json() : {}))
+      .catch((): Partial<SiteFile> => ({}));
+    Promise.all([site.latest(), loadTimeline(), siteFile])
+      .then(([bundle, timeline, file]) => {
         openPreview(timeline);
-        setState({ latest: bundle, timeline, name: workspaceName });
+        setState({ latest: bundle, timeline, name: file.workspace, mcp: typeof file.mcp === "string" ? file.mcp : undefined });
       })
       .catch((e: unknown) => setState({ error: e instanceof Error ? e.message : String(e) }));
   }, []);
@@ -60,10 +59,10 @@ function openPreview(timeline: Timeline) {
 }
 
 export function App() {
-  const { latest, timeline, name, error } = useSite();
+  const { latest, timeline, name, mcp, error } = useSite();
   if (error) return <Message title="Couldn't load the Workspace">{error}</Message>;
   if (!latest || !timeline) return <Message title="Loading the Workspace…" />;
-  return <AtTime latest={latest} timeline={timeline} name={name} />;
+  return <AtTime latest={latest} timeline={timeline} name={name} mcp={mcp} />;
 }
 
 /** What Compare shows: both sides, their Changes, and how the chip and list name them. */
@@ -76,7 +75,7 @@ export interface Comparison {
 }
 
 /** Loads the Bundles the URL's `at` and `vs` name, then shows the screen at that time, or why it can't. */
-function AtTime({ latest, timeline, name }: { latest: Bundle; timeline: Timeline; name: string | undefined }) {
+function AtTime({ latest, timeline, name, mcp }: { latest: Bundle; timeline: Timeline; name: string | undefined; mcp: string | undefined }) {
   const place = usePlace();
   const { state, loading } = useTimes(latest, timeline, place.at, place.vs);
   const times = state?.kind === "ready" ? state.times : undefined;
@@ -90,7 +89,7 @@ function AtTime({ latest, timeline, name }: { latest: Bundle; timeline: Timeline
   const workspace = useMemo(() => (comparison ? new Workspace(unionBundle(comparison.before, comparison.after), name) : plain), [comparison, plain, name]);
   if (state?.kind === "problem") return <Unavailable problem={state.problem} place={place} />;
   if (!workspace || !plain) return <Message title="Loading the Revision…" />;
-  return <Screen workspace={workspace} plain={plain} comparison={comparison} timeline={timeline} at={times?.at} loading={loading} />;
+  return <Screen workspace={workspace} plain={plain} comparison={comparison} timeline={timeline} at={times?.at} loading={loading} mcp={mcp} />;
 }
 
 interface ScreenProps {
@@ -103,6 +102,8 @@ interface ScreenProps {
   at: RevisionEntry | undefined;
   /** New `at` or `vs` Bundles are loading; the screen shows the last ones meanwhile. */
   loading: boolean;
+  /** The Hosted MCP Endpoint `site.json` names, for the Connect an agent flyout. */
+  mcp: string | undefined;
 }
 
 /**
@@ -111,7 +112,7 @@ interface ScreenProps {
  */
 const resolvedFor = new WeakMap<object, string>();
 
-function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenProps) {
+function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: ScreenProps) {
   const place = usePlace();
   const openKey = `${place.open.join(",")}|${place.closed.join(",")}`;
   const boxes = { expand: place.open, collapse: place.closed };
@@ -253,6 +254,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading }: ScreenP
       view={place.view}
       selected={place.selected}
       home={formatPlace({ ...HOME, at: place.at, vs: place.vs })}
+      mcp={mcp}
       onPickElement={focus}
       onPickView={pickView}
       onPickTeam={(team) => setLens({ team })}

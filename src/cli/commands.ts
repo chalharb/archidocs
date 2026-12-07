@@ -172,7 +172,7 @@ export const commands = {
   },
   build: {
     name: "build",
-    synopsis: ["build [--out <dir>] [--bundle-only] [--keep <n|all>]", "build --preview [--base <branch>] [--out <dir>]"],
+    synopsis: ["build [--out <dir>] [--bundle-only] [--keep <n|all>] [--mcp-endpoint <path-or-url>]", "build --preview [--base <branch>] [--out <dir>] [--mcp-endpoint <path-or-url>]"],
     description: "Write the static viewer site with the Workspace's Bundle and past Revisions, or a PR preview site.",
     arguments: [],
     flags: {
@@ -181,10 +181,16 @@ export const commands = {
       keep: { type: "string", value: "<n|all>", defaultText: "200", description: "How many of the latest past Revisions the site keeps Bundles for, or `all`; tagged Revisions are always kept." },
       preview: { type: "boolean", default: false, description: "Build a PR preview site holding just the PR head and the base branch's latest Revision, for Compare." },
       base: { type: "string", value: "<branch>", defaultText: "the branch origin/HEAD points at", description: "With `--preview`: the base branch, read from `origin/<branch>` without fetching." },
+      "mcp-endpoint": {
+        type: "string",
+        value: "<path-or-url>",
+        description: "The Hosted MCP Endpoint the site's \"Connect an agent\" flyout shows, written to `site.json`: a site-relative path or an absolute `https:` URL. The flyout shows the command to run the server without it.",
+      },
     },
     examples: [
       { command: "archidocs build --out site", description: "Write the viewer, the latest Bundle and the past Revisions' Bundles into `site/`, ready for any static host." },
       { command: "archidocs build --out site --keep 50", description: "Keep Bundles for the latest 50 past Revisions only, and for every tagged one." },
+      { command: "archidocs build --out site --mcp-endpoint https://mcp.example.com/mcp", description: "Show that Hosted MCP Endpoint in the viewer's \"Connect an agent\" flyout." },
       { command: "archidocs build --bundle-only --out public", description: "Write only `public/workspace.bundle.json`, for `mcp --bundle` or a script to read." },
       { command: "archidocs build --preview --base main --out preview", description: "Write a PR preview site that opens on Compare, from `origin/main` to the pull request checked out." },
     ],
@@ -193,7 +199,7 @@ export const commands = {
       { code: EXIT.foundErrors, meaning: "The Workspace has errors. They are printed as `check` prints them, and nothing is written." },
       {
         code: EXIT.couldNotRun,
-        meaning: `It could not run: ${USAGE_ERROR}, flags that don't go together, a \`--keep\` that is not a count or \`all\`, no Workspace found, or with \`--preview\` a Workspace outside git or a base branch that is not in the checkout.`,
+        meaning: `It could not run: ${USAGE_ERROR}, flags that don't go together, a \`--keep\` that is not a count or \`all\`, a \`--mcp-endpoint\` that is not a site-relative path or an \`https:\` URL, \`--mcp-endpoint\` with \`--bundle-only\`, no Workspace found, or with \`--preview\` a Workspace outside git or a base branch that is not in the checkout.`,
       },
     ],
   },
@@ -295,7 +301,7 @@ export const commands = {
   },
   mcp: {
     name: "mcp",
-    synopsis: ["mcp [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>] [--check]", "mcp --http [--host <loopback>] [--port <n>] [--allow-writes] [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>]"],
+    synopsis: ["mcp [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>] [--check]", "mcp --http [--host <loopback>] [--port <n>] [--allow-writes] [--public] [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>]"],
     description: "Serve the Model to AI agents over MCP, from a Workspace checkout or a published Bundle, on stdio or local HTTP.",
     arguments: [],
     flags: {
@@ -303,9 +309,10 @@ export const commands = {
       bundle: { type: "string", value: "<url|path>", description: "Serve a published Bundle, read-only, instead of a checkout." },
       "viewer-url": { type: "string", value: "<url>", description: "The published viewer's base URL; tool results then link to it." },
       http: { type: "boolean", default: false, description: "Serve Streamable HTTP at `/mcp` instead of stdio." },
-      host: { type: "string", value: "<loopback>", defaultText: "127.0.0.1", description: "With `--http`: the loopback address to listen on, `127.0.0.1`, `localhost` or `::1`." },
+      host: { type: "string", value: "<loopback>", defaultText: "127.0.0.1", description: "With `--http`: the loopback address to listen on, `127.0.0.1`, `localhost` or `::1`. Beyond loopback needs `--public`." },
       port: { type: "string", value: "<n>", defaultText: "3737", description: "With `--http`: the port to serve on." },
       "allow-writes": { type: "boolean", default: false, description: "With `--http`: allow the write tools, which are off over HTTP by default." },
+      public: { type: "boolean", default: false, description: "With `--http` and a URL `--bundle`: serve the site as the Hosted MCP Endpoint, read tools only (`--allow-writes` is refused), with no Host or Origin checks, and allow `--host` beyond loopback. It has no auth: use it only when everyone who can reach the server may read the site. A file-path Bundle or a checkout is refused." },
       check: { type: "boolean", default: false, description: "Check the server instead of serving: run it behind an in-process client, print what it serves, and exit 0, or 2 with the reason." },
     },
     examples: [
@@ -320,6 +327,7 @@ export const commands = {
         description: "Serve your own published Bundle, with links to its viewer in the tool results.",
       },
       { command: "archidocs mcp --http --port 3737 --workspace archidocs", description: "Serve Streamable HTTP at `/mcp` on a loopback address, with the write tools off." },
+      { command: "archidocs mcp --http --public --host 0.0.0.0 --bundle https://architecture.example.com/", description: "Serve a published site as a Hosted MCP Endpoint on every interface." },
       { command: "archidocs mcp --http --allow-writes --workspace archidocs", description: "Serve over HTTP with the write tools on." },
     ],
     exitCodes: [

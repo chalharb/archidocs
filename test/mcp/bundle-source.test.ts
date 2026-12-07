@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { bundleSource } from "../../src/mcp/index.ts";
 import { bundleText, serveBundleSite } from "../support/bundle-site.ts";
 import { validWorkspace } from "../support/fixtures.ts";
-import { connectTo } from "../support/mcp.ts";
+import { connect, connectTo } from "../support/mcp.ts";
 
 const SHA_A = "a".repeat(40);
 const SHA_B = "b".repeat(40);
@@ -22,6 +22,20 @@ function fakeClock() {
 
 const commitOf = async (call: (name: string) => Promise<{ structuredContent?: Record<string, unknown> }>) =>
   (await call("get_workspace_info")).structuredContent!.commit;
+
+describe("a Bundle source's tool list", () => {
+  it("is the checkout's read tools, with no write tools and no check", async () => {
+    const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A));
+    const { client } = await connectTo(bundleSource({ location: site.url }));
+    const names = (await client.listTools()).tools.map((t) => t.name).sort();
+    const checkout = (await (await connect(validWorkspace)).client.listTools()).tools;
+    expect(names).toEqual(checkout.filter((t) => t.annotations?.readOnlyHint).map((t) => t.name).sort());
+    expect(names).toEqual(expect.arrayContaining(["get_element", "find_paths", "get_impact", "get_guide"]));
+    expect(names).not.toContain("check");
+    expect(names).not.toContain("upsert_element");
+    expect(checkout.map((t) => t.name)).toContain("check");
+  });
+});
 
 describe("a Bundle source", () => {
   it("answers from a published Bundle and reports itself as read-only", async () => {
@@ -103,6 +117,16 @@ describe("a Bundle source", () => {
     const site = await serveBundleSite("{\"not\": \"a bundle\"}");
     const { call } = await connectTo(bundleSource({ location: `${site.url}workspace.bundle.json` }));
     expect((await call("list_teams")).structuredContent).toMatchObject({ code: "source_unavailable", message: expect.stringContaining("not a Workspace Bundle") });
+  });
+
+  it("returns source_unavailable naming a gate when the site redirects to a login page", async () => {
+    const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A), { gated: true });
+    const { call } = await connectTo(bundleSource({ location: site.url }));
+    expect((await call("get_workspace_info")).structuredContent).toMatchObject({
+      code: "source_unavailable",
+      message: expect.stringContaining(`${site.url}workspace.bundle.json answered with an HTML page, not JSON: the site may be gated or redirected.`),
+    });
+    expect(JSON.stringify((await call("get_workspace_info")).structuredContent)).not.toContain("/login");
   });
 
   it("reads a Bundle file by path, or the folder it was built into", async () => {

@@ -51,6 +51,7 @@ Some files are generated from the source. Run these after you change it, and com
 | Command | When to run it |
 | --- | --- |
 | `pnpm schemas` | After you change the Model's schema in `src/schema/`. It writes `schemas/`. |
+| `pnpm guide` | After you change a file under `guide/`. It writes `src/guide/text.ts`, which the MCP guide tools read. |
 
 ## Work on the docs site
 

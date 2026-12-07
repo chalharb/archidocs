@@ -47,10 +47,12 @@ export interface SiteReader {
 
 /**
  * A browser-safe {@link SiteReader} over `fetch`, rooted at `base` (a URL
- * or a relative path such as `"./"`). It never uses the HTTP cache: the
- * validators it is given go out as `If-None-Match` and `If-Modified-Since`.
+ * or a relative path such as `"./"`), reading with `fetch` (the global one
+ * unless given). It never uses the HTTP cache: the validators it is given go
+ * out as `If-None-Match` and `If-Modified-Since`. Its messages name only
+ * `base`: a given `fetch` may read from an internal origin.
  */
-export function fetchReader(base: string): SiteReader {
+export function fetchReader(base: string, fetch: typeof globalThis.fetch = (...args) => globalThis.fetch(...args)): SiteReader {
   const root = base.endsWith("/") ? base : `${base}/`;
   const location = (path: string) => `${root}${path}`;
   return {
@@ -60,10 +62,17 @@ export function fetchReader(base: string): SiteReader {
       const headers: Record<string, string> = { accept: "application/json" };
       if (validators?.etag) headers["if-none-match"] = validators.etag;
       if (validators?.lastModified) headers["if-modified-since"] = validators.lastModified;
-      const response = await fetch(where, { headers, cache: "no-store" });
+      let response: Response;
+      try {
+        response = await fetch(where, { headers, cache: "no-store" });
+      } catch (error) {
+        throw new Error(`${where} could not be read.`, { cause: error });
+      }
       if (response.status === 304) return { kind: "not_modified" };
       if (response.status === 404) return { kind: "missing" };
       if (!response.ok) throw new Error(`${where} answered ${response.status} ${response.statusText}`.trim());
+      // A gate's login page, reached directly or by a redirect, would otherwise read as a Bundle that "is not JSON".
+      if (response.headers.get("content-type")?.includes("text/html")) throw new Error(`${where} answered with an HTML page, not JSON: the site may be gated or redirected.`);
       const etag = response.headers.get("etag");
       const lastModified = response.headers.get("last-modified");
       return { kind: "text", text: await response.text(), validators: { ...(etag ? { etag } : {}), ...(lastModified ? { lastModified } : {}) } };
@@ -87,6 +96,8 @@ export interface SiteOptions {
   recheckMs: number;
   /** The latest Bundle's path below the root. */
   bundle?: string;
+  /** How many past Bundles are held at once, the most recently used; every one unless given. */
+  pastBundlesHeld?: number;
   /** The migration chain; tests only, to migrate Bundles at a made-up older schema. */
   migrations?: Readonly<Record<number, Migration>>;
 }
@@ -99,7 +110,7 @@ export interface Site {
   latest(): Promise<Bundle>;
   /** The Revision index; `index: undefined` when the site has none, which is no history. */
   index(): Promise<{ ok: true; index: RevisionIndex | undefined } | HistoryUnavailable>;
-  /** A past Revision's Bundle, fetched once; a failure is dropped so the next call asks again. */
+  /** A past Revision's Bundle, held while recently used; a failure isn't held, so the next call asks again. */
   bundle(revision: RevisionEntry): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>;
 }
 
@@ -139,9 +150,10 @@ const parseJson = (text: string): { ok: true; value: unknown } | { ok: false } =
 /**
  * Opens a published site through `reader`. The latest Bundle and the index
  * are re-checked at most every `recheckMs`, with conditional requests when
- * the host gave validators; past Bundles never change, so each is read once.
+ * the host gave validators. Past Bundles never change, so the
+ * `pastBundlesHeld` most recently used are held and the rest read again.
  */
-export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = LATEST_BUNDLE_PATH, migrations: chain = migrations }: SiteOptions): Site {
+export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = LATEST_BUNDLE_PATH, pastBundlesHeld = Infinity, migrations: chain = migrations }: SiteOptions): Site {
   const location = reader.location(latestPath);
 
   const latest = rechecked(reader, latestPath, recheckMs, (text) => {
@@ -167,7 +179,7 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
     (value) => value.ok,
   );
 
-  const pending = new Map<string, Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable>>();
+  const held = new Map<string, { ok: true; bundle: Bundle }>();
   const past = async (sha: string): Promise<{ ok: true; bundle: Bundle } | HistoryUnavailable> => {
     const short = sha.slice(0, 7);
     let read: SiteRead;
@@ -193,15 +205,20 @@ export function openSite(reader: SiteReader, { recheckMs, bundle: latestPath = L
         return unavailable("index", `The site has no readable Revision index (${INDEX_PATH}): ${errorText(error)}`);
       }
     },
-    bundle(revision) {
-      if (revision.bundle === false) return Promise.resolve(unavailable("dropped", `The Bundle at ${revision.sha.slice(0, 7)} (${revision.date}) was not kept on this site.`));
-      let read = pending.get(revision.sha);
-      if (!read) {
-        read = past(revision.sha);
-        pending.set(revision.sha, read);
-        // A failure may be a host's hiccup; ask again next time.
-        void read.then((r) => !r.ok && pending.delete(revision.sha));
+    async bundle(revision) {
+      if (revision.bundle === false) return unavailable("dropped", `The Bundle at ${revision.sha.slice(0, 7)} (${revision.date}) was not kept on this site.`);
+      const kept = held.get(revision.sha);
+      if (kept) {
+        // Re-inserting marks it most recently used: a Map iterates in insertion order.
+        held.delete(revision.sha);
+        held.set(revision.sha, kept);
+        return kept;
       }
+      // Only a settled success is held: a long-lived host shares this cache across requests, and one request's read must not stall another's.
+      const read = await past(revision.sha);
+      if (!read.ok) return read;
+      held.set(revision.sha, read);
+      if (held.size > pastBundlesHeld) held.delete(held.keys().next().value!);
       return read;
     },
   };

@@ -40,10 +40,11 @@ Over a checkout of the Workspace, the [write tools](/docs/reference/mcp/write-to
 
 The agent edits files in your checkout, as a person would. Committing, opening the pull request and reviewing it stay with you.
 
-## Two places to serve from
+## Three places to serve from
 
 - **A checkout**, `archidocs mcp --workspace ./archidocs`: read and write tools, for an agent working in the Workspace repo.
 - **A published Bundle**, `archidocs mcp --bundle https://architecture.example.com/workspace.bundle.json`: read tools only, from a site that `archidocs build` published. Any agent can answer architecture questions without a checkout, from the latest published Revision.
+- **A Hosted MCP Endpoint**, at `/mcp` beside a Published Site: one shared URL, read tools only, over every Revision the site holds. It has no sign-in of its own, so it is as reachable as the site, and a site gated at its host gates the endpoint too. See [From a Published Site](/docs/guides/publish/hosted-mcp-endpoint/).
 
 The server talks over stdio by default, which is how coding agents start MCP servers. `--http` serves Streamable HTTP on a loopback address instead, with the write tools off unless `--allow-writes` turns them on.
 
@@ -72,6 +73,7 @@ An agent doesn't need code to build a Model. The `describe` skill, served by `ge
 - **No cascading removals.** Removing a Service that others depend on would silently change their files. Refusing, with the list of references, leaves that choice to whoever asked.
 - **Edits stay in your checkout.** A change to the architecture is accepted in review, like a change to code. So the agent writes files, and the pull request stays with you.
 - **Read-only from a Bundle, and over HTTP by default.** A published site has no files to write. The HTTP server has no sign-in, so writing over it has to be turned on.
+- **The endpoint follows the site's access.** The site already serves every Bundle as a static file, so a token on `/mcp` alone would protect nothing. Gate the site and you gate the endpoint.
 - **The guide ships with the CLI.** An agent that reads it from the installed version can't follow rules from a newer or older release.
 
 ## Related

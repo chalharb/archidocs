@@ -39,7 +39,7 @@ Teams usually reach for one of three kinds of tool. Each solves part of the prob
 - **Finding out what is running.** Archidocs shows what Teams declare. It doesn't read your clusters, cloud accounts or traces, and it doesn't detect drift from them.
 - **Architecture spread over many repos.** A Workspace is one git repo. Each Team gets a folder in it, not a repo of its own.
 - **A catalog of everything.** A Workspace holds architecture: Elements, Relationships, Deployments, Views and ADRs. It has no place for on-call rotations, scorecards or package versions.
-- **A hosted service with sign-in.** The viewer is a static site you host, and the MCP server runs on your machine or in your CI. There is no shared server to sign in to.
+- **A hosted service with sign-in.** The viewer is a static site you host, and the MCP server runs on your machine or in your CI, or beside the site as a [Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/). Archidocs has no sign-in of its own: the site's host decides who gets in.
 
 ## Next
 

@@ -28,15 +28,15 @@ describe("CLI command definitions", () => {
         archidocs guide [topic] [--skill <id>]
         archidocs check [--format text|json|github] [--strict]
         archidocs gaps [--project <id>] [--owner <team>] [--json]
-        archidocs build [--out <dir>] [--bundle-only] [--keep <n|all>]
-        archidocs build --preview [--base <branch>] [--out <dir>]
+        archidocs build [--out <dir>] [--bundle-only] [--keep <n|all>] [--mcp-endpoint <path-or-url>]
+        archidocs build --preview [--base <branch>] [--out <dir>] [--mcp-endpoint <path-or-url>]
         archidocs dev [--workspace <dir>] [--port <n>] [--host <host>]
         archidocs export <view-id> [--format svg|png] [--out <file>] [--direction TB|BT|LR|RL] [--theme light|dark] [--label <text>]
         archidocs export --all-saved --out <dir> [--format svg|png] [--direction TB|BT|LR|RL] [--theme light|dark] [--label <text>]
         archidocs diff <from> [<to>] [--format text|json|markdown]
         archidocs history build [--since <ref|date|time>]
         archidocs mcp [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>] [--check]
-        archidocs mcp --http [--host <loopback>] [--port <n>] [--allow-writes] [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>]
+        archidocs mcp --http [--host <loopback>] [--port <n>] [--allow-writes] [--public] [--workspace <dir> | --bundle <url|path>] [--viewer-url <url>]
       "
     `);
   });

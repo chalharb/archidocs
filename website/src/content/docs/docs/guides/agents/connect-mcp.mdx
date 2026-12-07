@@ -87,7 +87,7 @@ Create `.mcp.json` at the repo root:
 }
 ```
 
-Claude Code reads the same file. Run **MCP: List Servers** from the Command Palette to start the server and see its state.
+Claude Code reads the same file. Run **MCP: List Servers** from the Command Palette to start the server and see its state. VS Code also reads `.vscode/mcp.json`, whose top-level key is `servers`, not `mcpServers`, and which reads environment variables as `${env:NAME}`; new setups use `.mcp.json`.
 
 </TabItem>
 <TabItem label="Codex">
@@ -164,6 +164,77 @@ archidocs mcp --bundle https://architecture.example.com/workspace.bundle.json --
 
 Only the read tools are offered. The server re-reads the site's [Revision index](/docs/reference/glossary/#term-revision-index) and the Bundle at most once a minute, so it follows new deploys. With `--viewer-url`, results link to the same View in the published viewer.
 
+## From a Published Site, as a Hosted MCP Endpoint
+
+A Published Site can answer agents itself. The Hosted MCP Endpoint is the read-only server at `/mcp` beside the site, over every Revision the site holds. Teams register one URL, and there is nothing to clone or install. The live demos serve one each:
+
+- `https://big-bank.archidocs.dev/mcp`
+- `https://kitchen-sink.archidocs.dev/mcp`
+
+Register one as you would any URL (see [Over HTTP](#over-http)), for example `claude mcp add --transport http big-bank https://big-bank.archidocs.dev/mcp`. To serve one for your own site, see [Serve a Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/).
+
+### A gated site
+
+The endpoint is as reachable as the site, so a site gated at its host is gated at `/mcp` too. Agents then send the gate's credentials with every request. Put them in the agent's MCP config, here as Cloudflare Access service-token headers:
+
+<Tabs syncKey="mcp-client">
+<TabItem label="Claude Code">
+
+```bash
+claude mcp add --scope user --transport http archidocs https://architecture.example.com/mcp \
+  --header "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" \
+  --header "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET"
+```
+
+</TabItem>
+<TabItem label="Cursor">
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "archidocs": {
+      "url": "https://architecture.example.com/mcp",
+      "headers": {
+        "CF-Access-Client-Id": "${env:CF_ACCESS_CLIENT_ID}",
+        "CF-Access-Client-Secret": "${env:CF_ACCESS_CLIENT_SECRET}"
+      }
+    }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="VS Code / Copilot">
+
+```json title=".mcp.json"
+{
+  "mcpServers": {
+    "archidocs": {
+      "type": "http",
+      "url": "https://architecture.example.com/mcp",
+      "headers": {
+        "CF-Access-Client-Id": "${CF_ACCESS_CLIENT_ID}",
+        "CF-Access-Client-Secret": "${CF_ACCESS_CLIENT_SECRET}"
+      }
+    }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="Codex">
+
+```toml title=".codex/config.toml"
+[mcp_servers.archidocs]
+url = "https://architecture.example.com/mcp"
+env_http_headers = { "CF-Access-Client-Id" = "CF_ACCESS_CLIENT_ID", "CF-Access-Client-Secret" = "CF_ACCESS_CLIENT_SECRET" }
+```
+
+</TabItem>
+</Tabs>
+
+Keep the secrets in environment variables, not in a committed file.
+
 ## Over HTTP
 
 For a coding agent that connects to a URL instead of starting a process, start the server yourself:
@@ -222,6 +293,7 @@ url = "http://127.0.0.1:3737/mcp"
 ## Related
 
 - [Agents and MCP](/docs/concepts/agents-and-mcp/)
+- [Serve a Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/)
 - [`archidocs mcp` reference](/docs/reference/cli/mcp/)
 - [`get_impact`](/docs/reference/mcp/get_impact/) and the other [read tools](/docs/reference/mcp/read-tools/)
 - [Install the agent skill](/docs/guides/agents/install-skill/)

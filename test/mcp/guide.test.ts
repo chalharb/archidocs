@@ -188,6 +188,16 @@ describe("skillStub", () => {
 });
 
 describe("the guides", () => {
+  it("serve each skill's SKILL.md and topic files exactly as they are in guide/", async () => {
+    for (const s of skills) {
+      const index = await skillGuide(s);
+      expect(index.ok && index.text.startsWith(`${(await readFile(`guide/${s.dir}SKILL.md`, "utf8")).trimEnd()}\n`), s.id).toBe(true);
+      for (const t of ("topics" in s ? s.topics : []).filter((t) => t.id !== "rules")) {
+        expect(await skillGuide(s, t.id), `${s.id}/${t.id}`).toMatchObject({ ok: true, text: await readFile(`guide/${s.dir}topics/${t.id}.md`, "utf8") });
+      }
+    }
+  });
+
   it("name only tools the MCP server registers", async () => {
     const { client } = await connect(validWorkspace);
     const registered = new Set((await client.listTools()).tools.map((t) => t.name));

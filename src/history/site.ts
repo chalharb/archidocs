@@ -24,6 +24,8 @@ export interface SiteContent {
   bundle: Bundle;
   /** The Workspace's name for `site.json`; none for `--bundle-only`. */
   workspace?: string;
+  /** The Hosted MCP Endpoint for `site.json`: a site-relative path or an https URL. */
+  mcp?: string;
   /** The Revision index, `bundles/index.json`; none for `--bundle-only`. */
   index?: RevisionIndex;
   /** The past Bundles the index keeps. */
@@ -38,9 +40,9 @@ export interface SiteContent {
  * leaves one torn. The only code that writes a site's files; the viewer's
  * own files are copied in by `build`.
  */
-export async function writeSite(out: string, { bundle, workspace, index, past = [] }: SiteContent): Promise<void> {
+export async function writeSite(out: string, { bundle, workspace, mcp, index, past = [] }: SiteContent): Promise<void> {
   const { writeFile } = nodeFileSystem();
-  if (workspace !== undefined) await writeFile(join(out, SITE_FILE_PATH), serializeSiteFile(workspace));
+  if (workspace !== undefined) await writeFile(join(out, SITE_FILE_PATH), serializeSiteFile({ workspace, mcp }));
   await writeFile(join(out, LATEST_BUNDLE_PATH), serializeBundle(bundle));
   if (!index) return;
   const dir = join(out, BUNDLES_DIR);
