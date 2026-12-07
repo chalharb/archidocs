@@ -429,19 +429,26 @@
   margin-left: -20px;
 }
 
-/* Drag handle on the panel's left edge. */
-.arc-panel-resizer {
+/* Drag handle on a side panel's edge: the left edge of the right panel, the right edge of the left sidebar. */
+.arc-resizer {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 0;
   z-index: 1;
   width: 6px;
   cursor: col-resize;
   touch-action: none;
 }
 
-.arc-panel-resizer:hover,
-.arc-panel-resizer:active {
+.arc-resizer-left {
+  left: 0;
+}
+
+.arc-resizer-right {
+  right: 0;
+}
+
+.arc-resizer:hover,
+.arc-resizer:active {
   background: var(--tint);
 }
