@@ -162,6 +162,14 @@ _Avoid_: Flow, sequence diagram (as the stored thing), runtime view
 One interaction in a Dynamic View: a consumer reaching a provider over a Relationship, the provider's reply to it, or an event a publisher sends to one subscriber, drawn the way the event travels even though the subscription points the other way.
 _Avoid_: Message, call, hop
 
+**Fragment**:
+A UML combined fragment in a Dynamic View: a frame around Steps, with an operator (`alt`, `par`, `loop` …) that says how they run, written as a block inside `steps` and holding one or more Operands. It groups Steps and has no Relationship of its own; Steps are still numbered in document order through every Fragment.
+_Avoid_: Block, group, branch
+
+**Operand**:
+One branch of a Fragment: an optional guard (`when`, or `else` for the last branch of an `alt`) and its own list of Steps and Fragments. A single-operand operator (`opt`, `loop` …) has one; `alt`, `par`, `strict` and `seq` have a list.
+_Avoid_: Branch, section, case
+
 **Lens**:
 A highlighting over a View, such as impact around an Element, a Team's ownership or the paths between two Elements, that marks nodes without changing which ones the View contains.
 _Avoid_: Filter, overlay, mode

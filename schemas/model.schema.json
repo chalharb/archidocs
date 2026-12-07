@@ -1012,48 +1012,10 @@
               "items": {
                 "anyOf": [
                   {
-                    "type": "object",
-                    "properties": {
-                      "when": {
-                        "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                        "type": "string"
-                      },
-                      "steps": {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/$defs/StepEntry"
-                        },
-                        "description": "The Steps and fragments inside the operand, in order."
-                      }
-                    },
-                    "required": [
-                      "steps"
-                    ],
-                    "additionalProperties": false,
-                    "description": "An operand: an optional guard and the Steps it holds."
+                    "$ref": "#/$defs/Operand"
                   },
                   {
-                    "type": "object",
-                    "properties": {
-                      "else": {
-                        "type": "boolean",
-                        "const": true,
-                        "description": "Marks the operand taken when no other guard holds."
-                      },
-                      "steps": {
-                        "type": "array",
-                        "items": {
-                          "$ref": "#/$defs/StepEntry"
-                        },
-                        "description": "The Steps and fragments inside the operand, in order."
-                      }
-                    },
-                    "required": [
-                      "else",
-                      "steps"
-                    ],
-                    "additionalProperties": false,
-                    "description": "The `else` operand of an alt: the Steps taken when no other operand's guard holds."
+                    "$ref": "#/$defs/ElseOperand"
                   }
                 ]
               },
@@ -1073,25 +1035,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "when": {
-                    "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                    "type": "string"
-                  },
-                  "steps": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/StepEntry"
-                    },
-                    "description": "The Steps and fragments inside the operand, in order."
-                  }
-                },
-                "required": [
-                  "steps"
-                ],
-                "additionalProperties": false,
-                "description": "An operand: an optional guard and the Steps it holds."
+                "$ref": "#/$defs/Operand"
               },
               "description": "Parallel: the operands run at the same time, their Steps interleaving in any order."
             }
@@ -1109,25 +1053,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "when": {
-                    "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                    "type": "string"
-                  },
-                  "steps": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/StepEntry"
-                    },
-                    "description": "The Steps and fragments inside the operand, in order."
-                  }
-                },
-                "required": [
-                  "steps"
-                ],
-                "additionalProperties": false,
-                "description": "An operand: an optional guard and the Steps it holds."
+                "$ref": "#/$defs/Operand"
               },
               "description": "Strict sequencing: the operands run one after another, in the order written."
             }
@@ -1145,25 +1071,7 @@
               "minItems": 1,
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "when": {
-                    "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                    "type": "string"
-                  },
-                  "steps": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/$defs/StepEntry"
-                    },
-                    "description": "The Steps and fragments inside the operand, in order."
-                  }
-                },
-                "required": [
-                  "steps"
-                ],
-                "additionalProperties": false,
-                "description": "An operand: an optional guard and the Steps it holds."
+                "$ref": "#/$defs/Operand"
               },
               "description": "Weak sequencing: the operands run in the order written, but Steps on different participants may overlap."
             }
@@ -1178,25 +1086,8 @@
           "type": "object",
           "properties": {
             "opt": {
-              "type": "object",
-              "properties": {
-                "when": {
-                  "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                  "type": "string"
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/StepEntry"
-                  },
-                  "description": "The Steps and fragments inside the operand, in order."
-                }
-              },
-              "required": [
-                "steps"
-              ],
-              "additionalProperties": false,
-              "description": "Optional: the Steps run only if the guard holds."
+              "description": "Optional: the Steps run only if the guard holds.",
+              "$ref": "#/$defs/Operand"
             }
           },
           "required": [
@@ -1209,25 +1100,8 @@
           "type": "object",
           "properties": {
             "loop": {
-              "type": "object",
-              "properties": {
-                "when": {
-                  "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                  "type": "string"
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/StepEntry"
-                  },
-                  "description": "The Steps and fragments inside the operand, in order."
-                }
-              },
-              "required": [
-                "steps"
-              ],
-              "additionalProperties": false,
-              "description": "Loop: the Steps repeat; the guard says how long, such as `each page`."
+              "description": "Loop: the Steps repeat; the guard says how long, such as `each page`.",
+              "$ref": "#/$defs/Operand"
             }
           },
           "required": [
@@ -1240,25 +1114,8 @@
           "type": "object",
           "properties": {
             "break": {
-              "type": "object",
-              "properties": {
-                "when": {
-                  "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                  "type": "string"
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/StepEntry"
-                  },
-                  "description": "The Steps and fragments inside the operand, in order."
-                }
-              },
-              "required": [
-                "steps"
-              ],
-              "additionalProperties": false,
-              "description": "Break: if the guard holds, the Steps run and the enclosing fragment is abandoned."
+              "description": "Break: if the guard holds, the Steps run and the enclosing fragment is abandoned.",
+              "$ref": "#/$defs/Operand"
             }
           },
           "required": [
@@ -1271,25 +1128,8 @@
           "type": "object",
           "properties": {
             "critical": {
-              "type": "object",
-              "properties": {
-                "when": {
-                  "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                  "type": "string"
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/StepEntry"
-                  },
-                  "description": "The Steps and fragments inside the operand, in order."
-                }
-              },
-              "required": [
-                "steps"
-              ],
-              "additionalProperties": false,
-              "description": "Critical region: the Steps run without any other interaction interleaving."
+              "description": "Critical region: the Steps run without any other interaction interleaving.",
+              "$ref": "#/$defs/Operand"
             }
           },
           "required": [
@@ -1302,25 +1142,8 @@
           "type": "object",
           "properties": {
             "neg": {
-              "type": "object",
-              "properties": {
-                "when": {
-                  "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                  "type": "string"
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/StepEntry"
-                  },
-                  "description": "The Steps and fragments inside the operand, in order."
-                }
-              },
-              "required": [
-                "steps"
-              ],
-              "additionalProperties": false,
-              "description": "Negative: the Steps are an interaction that must never happen."
+              "description": "Negative: the Steps are an interaction that must never happen.",
+              "$ref": "#/$defs/Operand"
             }
           },
           "required": [
@@ -1333,25 +1156,8 @@
           "type": "object",
           "properties": {
             "assert": {
-              "type": "object",
-              "properties": {
-                "when": {
-                  "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                  "type": "string"
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/StepEntry"
-                  },
-                  "description": "The Steps and fragments inside the operand, in order."
-                }
-              },
-              "required": [
-                "steps"
-              ],
-              "additionalProperties": false,
-              "description": "Assertion: the Steps are the only valid behaviour; any other is a failure."
+              "description": "Assertion: the Steps are the only valid behaviour; any other is a failure.",
+              "$ref": "#/$defs/Operand"
             }
           },
           "required": [
@@ -1364,25 +1170,8 @@
           "type": "object",
           "properties": {
             "ignore": {
-              "type": "object",
-              "properties": {
-                "when": {
-                  "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                  "type": "string"
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/StepEntry"
-                  },
-                  "description": "The Steps and fragments inside the operand, in order."
-                }
-              },
-              "required": [
-                "steps"
-              ],
-              "additionalProperties": false,
-              "description": "Ignore: the messages named in the guard may occur anywhere in the Steps and don't matter."
+              "description": "Ignore: the messages named in the guard may occur anywhere in the Steps and don't matter.",
+              "$ref": "#/$defs/Operand"
             }
           },
           "required": [
@@ -1395,25 +1184,8 @@
           "type": "object",
           "properties": {
             "consider": {
-              "type": "object",
-              "properties": {
-                "when": {
-                  "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
-                  "type": "string"
-                },
-                "steps": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/$defs/StepEntry"
-                  },
-                  "description": "The Steps and fragments inside the operand, in order."
-                }
-              },
-              "required": [
-                "steps"
-              ],
-              "additionalProperties": false,
-              "description": "Consider: only the messages named in the guard matter in the Steps; any others are ignored."
+              "description": "Consider: only the messages named in the guard matter in the Steps; any others are ignored.",
+              "$ref": "#/$defs/Operand"
             }
           },
           "required": [
@@ -1425,6 +1197,52 @@
       ],
       "title": "Fragment",
       "description": "A UML combined fragment: a frame around Steps, written as a map with the operator (`alt`, `par`, `loop` …) as its only key."
+    },
+    "Operand": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepEntry"
+          },
+          "description": "The Steps and fragments inside the operand, in order."
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "An operand: an optional guard and the Steps it holds.",
+      "title": "Operand"
+    },
+    "ElseOperand": {
+      "type": "object",
+      "properties": {
+        "else": {
+          "type": "boolean",
+          "const": true,
+          "description": "Marks the operand taken when no other guard holds."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepEntry"
+          },
+          "description": "The Steps and fragments inside the operand, in order."
+        }
+      },
+      "required": [
+        "else",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "The `else` operand of an alt: the Steps taken when no other operand's guard holds.",
+      "title": "Else operand"
     }
   }
 }

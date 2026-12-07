@@ -453,28 +453,36 @@ function elseLast(operands: readonly object[], ctx: z.RefinementCtx) {
   });
 }
 
-/** The schema of one fragment as written with `operator`, its operands holding `steps`. The same for the full and the shallow form. */
-function fragmentSchema(operator: FragmentOperator, steps: z.ZodType): z.ZodType {
-  const { many, description } = FRAGMENT_OPERATORS[operator];
+/** The operand schemas around `steps`: a guarded operand, and for an alt's last the `else` one. The full form names them, so the JSON Schema and the reference list each once. */
+function operandSchemas(steps: z.ZodType, named: boolean) {
   const guarded = z.strictObject({ when: z.string().optional().describe(WHEN), steps: steps.describe(STEPS) }).describe("An operand: an optional guard and the Steps it holds.");
   const otherwise = z.strictObject({ else: z.literal(true).describe("Marks the operand taken when no other guard holds."), steps: steps.describe(STEPS) }).describe("The `else` operand of an alt: the Steps taken when no other operand's guard holds.");
+  return named
+    ? { guarded: guarded.meta({ id: "Operand", title: "Operand" }), otherwise: otherwise.meta({ id: "ElseOperand", title: "Else operand" }) }
+    : { guarded, otherwise };
+}
+
+/** The schema of one fragment as written with `operator`, its operands from `operands`. The same for the full and the shallow form. */
+function fragmentSchema(operator: FragmentOperator, { guarded, otherwise }: ReturnType<typeof operandSchemas>): z.ZodType {
+  const { many, description } = FRAGMENT_OPERATORS[operator];
   const operand = operator === "alt" ? z.union([guarded, otherwise]) : guarded;
   const value = many ? z.array(operand).min(1).superRefine(elseLast) : operand;
   return z.strictObject({ [operator]: value.describe(description) }).describe(description);
 }
 
 const stepEntries: z.ZodType<StepEntryInput> = z.lazy(() => StepEntry);
+const fullOperands = operandSchemas(z.array(stepEntries), true);
 
 /** A fragment: one UML combined fragment around Steps, written as a map with the operator as its only key. */
 export const Fragment = z
-  .union(fragmentOperators.map((op) => fragmentSchema(op, z.array(stepEntries))) as unknown as [z.ZodType, z.ZodType])
+  .union(fragmentOperators.map((op) => fragmentSchema(op, fullOperands)) as unknown as [z.ZodType, z.ZodType])
   .meta({ id: "Fragment", title: "Fragment", description: "A UML combined fragment: a frame around Steps, written as a map with the operator (`alt`, `par`, `loop` …) as its only key." }) as z.ZodType<FragmentInput>;
 
 /** An entry of a Dynamic View's `steps`: a Step, or a Fragment. */
 export const StepEntry: z.ZodType<StepEntryInput> = z.union([Step, Fragment]).meta({ id: "StepEntry", title: "Step or fragment", description: "A Step, or a Fragment holding Steps of its own." });
 
 /** The shallow schema for a fragment entry: operands are checked, their `steps` left to be checked one by one. */
-export const shallowFragment = (operator: FragmentOperator): z.ZodType => fragmentSchema(operator, z.array(z.unknown()));
+export const shallowFragment = (operator: FragmentOperator): z.ZodType => fragmentSchema(operator, operandSchemas(z.array(z.unknown()), false));
 
 const dynamicViewFields = {
   title: z.string().describe("The View's display title."),

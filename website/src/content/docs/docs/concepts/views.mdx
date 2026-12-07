@@ -60,6 +60,8 @@ A [Dynamic View](/docs/reference/glossary/#term-dynamic-view) shows one scenario
 
 <Diagram view="big-bank/payments:make-a-payment" alt="A Big Bank customer makes a payment: numbered Steps from the customer through the app and the Payments Service to the mainframe, with the payment events and the reply." />
 
+A scenario that branches, repeats or runs in parallel groups its Steps in [Fragments](/docs/reference/glossary/#term-fragment), UML's `alt`, `par`, `loop` and the rest, which nest. The Steps are still numbered in the order they are written.
+
 Each Step must follow a Relationship that exists in the Model. See [Write a Dynamic View](/docs/guides/model/write-a-dynamic-view/).
 
 In the viewer, a Dynamic View opens with its Steps listed beside it, and follows the scenario one Step at a time. The viewer can also draw the Steps as a numbered graph, and show the broker that each event goes through. A Workspace that wants brokers shown from the start sets `viewer: brokers: true` in `workspace.yaml`, and a reader can still switch them off per visit.
