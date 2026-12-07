@@ -165,17 +165,7 @@
   box-shadow: 0 0 0 4px var(--here);
 }
 
-.arc-holds {
-  position: absolute;
-  bottom: 8px;
-  right: 32px;
-  width: 10px;
-  height: 10px;
-  background: var(--ink);
-  outline: 2px solid var(--paper);
-}
-
-.arc-hovering :is(.arc-badge, .arc-holds) {
+.arc-hovering .arc-badge {
   display: none;
 }
 

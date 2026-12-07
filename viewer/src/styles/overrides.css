@@ -592,11 +592,6 @@
   }
 }
 
-/* The something-inside-is-hit mark steps aside for the way in. */
-.arc-box:has(.arc-box-foot .arc-way-in) .arc-holds {
-  right: 46px;
-}
-
 /* The direction dropdown wears the same chevron as the menu buttons beside it, in place of the browser's own. */
 .arc-plate .arc-direction-label {
   position: relative;

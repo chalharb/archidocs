@@ -424,12 +424,6 @@ function Key({ lens, icons, scaled }: { lens: boolean; icons: { icon: IconName; 
               <span className="arc-key-swatch arc-key-down" aria-hidden="true" />
               Downstream
             </li>
-            <li>
-              <span className="arc-key-swatch arc-key-holds" aria-hidden="true">
-                <span />
-              </span>
-              Something inside is hit
-            </li>
           </>
         )}
       </ul>
@@ -600,7 +594,6 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
     mark ? (mark.hit ? "arc-hit" : "arc-dim") : "",
     mark?.hit && ring ? "arc-ringed" : "",
     mark?.hit && mark.side && !(container && !node.collapsed) ? `arc-side-${mark.side}` : "",
-    mark?.hit && node.collapsed ? "arc-holds-hit" : "",
     picked ? "arc-picked" : "",
     change ? `arc-${change}` : "",
     hover ? "arc-hover-end" : "",
@@ -669,7 +662,6 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
             </span>
           </span>
         )}
-        {mark?.hit && node.collapsed && <span className="arc-holds" aria-hidden="true" />}
         {change === "added" && (
           <span className="arc-added-mark" data-testid="added" aria-label="added">
             +
