@@ -9,6 +9,7 @@
 import "../styles/landing.css";
 import favicon from "../../../viewer/public/favicon.svg?url";
 import mark from "../../../assets/brand/archidocs-mark-light.svg?url";
+import FontPreload from "../components/FontPreload.astro";
 import { isBeta } from "../lib/channel.ts";
 import { findExample, liveViewerUrl } from "../lib/examples.ts";
 import { captureLanding, countWord, LANDING_MAP_URL, landingDiagram, QUESTION } from "../lib/landing.ts";
@@ -80,6 +81,7 @@ const description = "Archidocs turns each Team's architecture YAML into one chec
     <title>Archidocs: one architecture, the same answer for people and agents</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={new URL("/", Astro.site)} />
+    <FontPreload />
     <link rel="icon" href={favicon} type="image/svg+xml" />
     <meta name="theme-color" content="#1c2633" />
     <meta property="og:title" content="Archidocs" />

@@ -1,0 +1,12 @@
+---
+/**
+ * Preloads the two Latin font files the pages set text in. `?url` resolves to the same hashed
+ * build files the `@font-face` rules in styles/brand.css and styles/landing.css point at,
+ * so the browser fetches each once.
+ */
+import overpass from "../../../viewer/src/fonts/overpass-latin.woff2?url";
+import overpassMono from "../../../viewer/src/fonts/overpass-mono-latin.woff2?url";
+---
+
+<link rel="preload" as="font" type="font/woff2" href={overpass} crossorigin />
+<link rel="preload" as="font" type="font/woff2" href={overpassMono} crossorigin />
