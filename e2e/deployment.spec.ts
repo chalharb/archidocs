@@ -20,7 +20,7 @@ test.describe("Solutions Architect: where is a Service deployed?", () => {
     await expect(page.getByRole("navigation", { name: "Breadcrumbs" })).toContainText("Production (Deployment)");
     expect(await picked(page)).toEqual(["shop:cart@platform:eks-prod"]);
     await expect(node(page, "payments:payments-api@platform:eks-prod")).not.toHaveAttribute("data-picked", "true");
-    await expect(page.getByLabel("Direction")).toHaveValue("TB");
+    await expect(page.getByRole("button", { name: /^Layout direction/ })).toHaveAccessibleName("Layout direction: Top → bottom");
 
     // The Deployment sits in its System's box, inside the cluster, inside the region.
     const boxes = new Map((await renderedGeometry(page)).nodes.map((n) => [n.id, n]));
@@ -86,7 +86,7 @@ test.describe("Solutions Architect: where is a Service deployed?", () => {
 
   test("a Saved Deployment View with no direction of its own lays out top to bottom, as `archidocs export` draws it", async ({ page }) => {
     await open(page, "#/view/shop:staging-deployment");
-    await expect(page.getByLabel("Direction")).toHaveValue("TB");
+    await expect(page.getByRole("button", { name: /^Layout direction/ })).toHaveAccessibleName("Layout direction: Top → bottom");
     // Web calls Cart: top to bottom puts the caller above the Deployment it calls.
     const boxes = new Map((await renderedGeometry(page)).nodes.map((n) => [n.id, n]));
     const [web, cart] = [boxes.get("shop:web")!, boxes.get("shop:cart@platform:eks-staging")!];

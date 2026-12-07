@@ -363,12 +363,6 @@
   margin-left: 8px;
 }
 
-.arc-key-holds span {
-  width: 8px;
-  height: 8px;
-  background: var(--ink);
-}
-
 .arc-key-gestures {
   margin: 0;
   padding: 4px 12px 8px;

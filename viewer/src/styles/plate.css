@@ -165,16 +165,6 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-select.arc-tool {
-  padding: 0 8px;
-}
-
-select.arc-tool option {
-  background: var(--paper);
-  color: var(--ink);
-  text-transform: none;
-}
-
 .arc-primary,
 .arc-location .arc-primary {
   background: var(--on-plate);
@@ -279,6 +269,10 @@ select.arc-tool option {
 .arc-menu a:hover,
 .arc-menu a:focus-visible {
   background: var(--tint);
+}
+
+.arc-menu [aria-checked="true"] {
+  font-weight: 700;
 }
 
 .arc-menu-empty {

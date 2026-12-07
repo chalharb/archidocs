@@ -241,13 +241,14 @@ test.describe("edge hover", () => {
 test.describe("direction", () => {
   test("defaults to LR and redraws the View in the direction picked", async ({ page }) => {
     await open(page, "#/view/c1");
-    const direction = page.getByLabel("Direction");
-    await expect(direction).toHaveValue("LR");
+    const direction = page.getByRole("button", { name: /^Layout direction/ });
+    await expect(direction).toHaveAccessibleName("Layout direction: Left → right");
     const lr = await node(page, "shop:shopper").boundingBox();
     const lrWeb = await node(page, "shop:web").boundingBox();
     expect(lrWeb!.x).toBeGreaterThan(lr!.x + lr!.width);
 
-    await direction.selectOption("TB");
+    await direction.click();
+    await page.getByRole("menuitemradio", { name: "Top → bottom" }).click();
     await settled(page);
     expect(hash(page)).toBe("#/view/c1?dir=TB");
     const tb = await node(page, "shop:shopper").boundingBox();
