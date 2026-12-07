@@ -115,7 +115,7 @@ export function resolveDynamic(bundle: Bundle, def: BundleDynamicView): DynamicR
   const fragments: ResolvedFragment[] = [];
   const written: { step: BundleStep; at: (string | number)[] }[] = [];
 
-  /** Resolves the entries of one list into `steps` and `fragments`, depth first so numbering follows the document. Returns whether any Step resolved. */
+  /** Resolves the entries of one list into `steps` and `fragments`, depth first so each Step's number is its written position. Returns whether any Step resolved. */
   const walk = (entries: BundleStepEntry[], base: (string | number)[], path: FragmentPathEntry[], parent: number | undefined): boolean => {
     let any = false;
     entries.forEach((entry, index) => {
@@ -126,7 +126,7 @@ export function resolveDynamic(bundle: Bundle, def: BundleDynamicView): DynamicR
         if (result === undefined) return;
         if ("rule" in result) problems.push({ rule: result.rule, at, message: result.message });
         else {
-          steps.push(toStep(steps.length + 1, entry, result.kind, result.relationship, path));
+          steps.push(toStep(written.length, entry, result.kind, result.relationship, path));
           any = true;
         }
         return;
@@ -139,7 +139,7 @@ export function resolveDynamic(bundle: Bundle, def: BundleDynamicView): DynamicR
       entry.operands.forEach((operand, j) => {
         const before = steps.length;
         const holds = walk(operand.steps, [...at, ...operandPath(entry.operator, j), "steps"], [...path, { fragment: id, operand: fragment.operands.length }], id);
-        if (holds) fragment.operands.push({ ...(operand.when === null ? {} : { when: operand.when }), ...(operand.else ? { else: true as const } : {}), first: before + 1, last: steps.length });
+        if (holds) fragment.operands.push({ ...(operand.when === null ? {} : { when: operand.when }), ...(operand.else ? { else: true as const } : {}), first: steps[before]!.n, last: steps.at(-1)!.n });
       });
       if (steps.length === firstStep) fragments.splice(id);
       else any = true;

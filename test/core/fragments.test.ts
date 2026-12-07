@@ -62,12 +62,17 @@ describe("fragments in a Dynamic View", () => {
     expect(view.participants).toEqual(["shop:web", "shop:api", "shop:cache", "shop:db"]);
   });
 
-  it("drops a fragment with no resolved Step, and numbers on without it", async () => {
+  it("drops a fragment with no resolved Step, keeping each later Step's position", async () => {
     const { bundle, issues } = await load("- opt:\n    steps:\n      - { from: cache, to: web }\n- { from: web, to: api }");
     expect(issues.map((i) => i.rule)).toEqual(["missing-step"]);
     const view = dynamicView(bundle, "shop:flow")!;
     expect(view.fragments).toEqual([]);
-    expect(view.steps.map((x) => x.n)).toEqual([1]);
+    expect(view.steps.map((x) => x.n)).toEqual([2]);
+  });
+
+  it("numbers a Step by its written position, even after a Step that doesn't resolve", async () => {
+    const { bundle } = await load("- { from: cache, to: web }\n- { from: web, to: api }\n- { from: api, to: db }");
+    expect(dynamicView(bundle, "shop:flow")!.steps.map((x) => x.n)).toEqual([2, 3]);
   });
 
   it("reports a Step problem at its nested position", async () => {
