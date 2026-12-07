@@ -1,3 +1,4 @@
+import { teamCode } from "../core/team-code.ts";
 import type { Bundle } from "../schema/bundle.ts";
 
 /** A Team's stripe colour, always shown with its code. */
@@ -8,15 +9,13 @@ export interface TeamStyle {
 
 /**
  * Each Team's stripe colour and code. Colours are spaced by the golden angle
- * in OKLCH hue, in the Bundle's Team order; a code is the initials of a
- * Team's name of two words or more, else its first three letters.
+ * in OKLCH hue, in the Bundle's Team order; a code is the Team's own `code`, else one made
+ * from its name.
  */
 export function teamStyles(bundle: Pick<Bundle, "teams">): Map<string, TeamStyle> {
   return new Map(
     bundle.teams.map((t, i) => {
-      const words = t.name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-      const code = (words.length > 1 ? words.map((w) => w[0]).join("").slice(0, 3) : (words[0] ?? t.id).slice(0, 3)).toUpperCase();
-      return [t.id, { code, color: oklchToHex(0.62, 0.13, (30 + i * 137.508) % 360) }];
+      return [t.id, { code: teamCode(t), color: oklchToHex(0.62, 0.13, (30 + i * 137.508) % 360) }];
     }),
   );
 }

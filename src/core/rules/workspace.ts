@@ -1,5 +1,6 @@
 import type { IssueDraft } from "../model.ts";
 import { qualified } from "../refs.ts";
+import { teamCode } from "../team-code.ts";
 import { didYouMean } from "../suggest.ts";
 import { viewTeamRefs } from "./context.ts";
 import { base, cart, payments, relating, withServices } from "./examples.ts";
@@ -174,6 +175,40 @@ export const workspaceRules: RuleDefinition[] = [
         for (const { path, value } of viewTeamRefs(v)) if (unknown(value)) issues.push(at(v.file, [...v.path, ...path], message(value)));
       }
       return issues;
+    },
+  },
+  {
+    id: "duplicate-team-code",
+    severity: "warning",
+    area: "workspace",
+    since: "1.7.0",
+    summary: "Two Teams show the same code. Reported at the later Team.",
+    why: "A Team's code is the tag shown beside its Elements on diagrams. When two Teams share one, a reader can't tell whose Element they are looking at.",
+    fix: "Set a distinct `code` on one of the Teams in `workspace.yaml`.",
+    related: ["unknown-team"],
+    example: {
+      failing: {
+        ...base,
+        "workspace.yaml": "teams:\n  core:\n    name: Core\n  payments:\n    name: Payments\n  payroll:\n    name: Payroll\nenvironments:\n  prod:\n    name: Production\n",
+      },
+      passing: {
+        ...base,
+        "workspace.yaml": "teams:\n  core:\n    name: Core\n  payments:\n    name: Payments\n  payroll:\n    name: Payroll\n    code: PYR\nenvironments:\n  prod:\n    name: Production\n",
+      },
+    },
+    check: ({ ws, bundle }) => {
+      const byId = new Map(bundle.teams.map((t) => [t.id, t]));
+      const seen = new Map<string, string>();
+      return [...ws.teams]
+        .sort((a, b) => a.line - b.line)
+        .flatMap((t) => {
+          const team = byId.get(t.id);
+          if (!team) return [];
+          const code = teamCode(team);
+          const first = seen.get(code);
+          seen.set(code, first ?? t.id);
+          return first ? [at(t.file, ["teams", t.id, team.code ? "code" : "name"], `Team "${t.id}" has the same code "${code}" as Team "${first}"`)] : [];
+        });
     },
   },
   {

@@ -23,6 +23,11 @@ export const Link = z
 export const Team = z
   .strictObject({
     name: z.string().describe("The Team's display name."),
+    code: z
+      .string()
+      .regex(/^[A-Z0-9]{1,3}$/, "must be 1 to 3 uppercase letters or digits")
+      .optional()
+      .describe("The short tag shown beside the Team's Elements on diagrams: 1 to 3 uppercase letters or digits, such as `PAY`. Default: the initials of a name of two or more words, else its first three letters, uppercased."),
     description: z.string().optional().describe("A short description of the Team."),
     links: z.array(Link).optional().describe("Links to pages about the Team."),
   })
