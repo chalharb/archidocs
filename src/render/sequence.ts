@@ -210,10 +210,12 @@ export function layoutSequence(view: ResolvedDynamicView, options: SequenceOptio
   const columns = ids.map((id, i) => ({ id, x: xs[i]!, width: widths[i]! }));
 
   // y: one band per message, taller for each line under the arrow, with room where a frame opens, a later operand starts, or a frame closes.
+  // Only operands holding a resolved Step are drawn.
   const spans = view.fragments.map((fragment) =>
-    fragment.operands.map((o) => {
+    fragment.operands.flatMap((o) => {
+      if (o.first === undefined) return [];
       const guard = o.else ? "[else]" : o.when === undefined ? undefined : `[${o.when}]`;
-      return { guard, first: messages.findIndex((m) => m.n === o.first), last: messages.findLastIndex((m) => m.n === o.last) };
+      return [{ guard, first: messages.findIndex((m) => m.n === o.first), last: messages.findLastIndex((m) => m.n === o.last) }];
     }),
   );
   const frameTop: number[] = [];

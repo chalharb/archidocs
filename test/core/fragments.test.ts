@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fragmentTrail } from "../../src/core/views/index.ts";
 import { DynamicView, FRAGMENT_OPERATORS } from "../../src/schema/workspace.ts";
 import { dynamicView } from "../support/views.ts";
 import { load, nested } from "../support/fragments.ts";
@@ -73,6 +74,17 @@ describe("fragments in a Dynamic View", () => {
   it("numbers a Step by its written position, even after a Step that doesn't resolve", async () => {
     const { bundle } = await load("- { from: cache, to: web }\n- { from: web, to: api }\n- { from: api, to: db }");
     expect(dynamicView(bundle, "shop:flow")!.steps.map((x) => x.n)).toEqual([2, 3]);
+  });
+
+  it("keeps every written operand, an operand with no resolved Step without a range", async () => {
+    const { bundle } = await load("- alt:\n    - when: a\n      steps:\n        - { from: cache, to: web }\n    - else: true\n      steps:\n        - { from: web, to: api }");
+    expect(dynamicView(bundle, "shop:flow")!.fragments).toEqual([{ operator: "alt", operands: [{ when: "a" }, { else: true, first: 2, last: 2 }] }]);
+  });
+
+  it("counts every written operand in a Step's trail", async () => {
+    const { bundle } = await load("- par:\n    - steps:\n        - { from: web, to: api }\n    - steps:\n        - { from: cache, to: web }");
+    const view = dynamicView(bundle, "shop:flow")!;
+    expect(fragmentTrail(view, view.steps[0]!)).toEqual(["par (branch 1 of 2)"]);
   });
 
   it("reports a Step problem at its nested position", async () => {

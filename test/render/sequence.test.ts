@@ -196,6 +196,15 @@ describe("sequence frames", () => {
     expect(alt.operands[1]!.top).toBeLessThan(rowOf(layout, "3").y);
   });
 
+  it("draws only the operands that hold a row, the first of them at the frame's top", async () => {
+    const { bundle: b } = await load("- alt:\n    - when: a\n      steps:\n        - { from: cache, to: web }\n    - else: true\n      steps:\n        - { from: web, to: api }");
+    const layout = layoutSequence(dynamicView(b, "shop:flow")!, { name: (id) => id });
+    const [f] = layout.frames;
+    expect(f!.operands).toEqual([expect.objectContaining({ top: f!.y, guard: "[else]" })]);
+    expect(rowOf(layout, "2").y).toBeGreaterThan(f!.y);
+    expect(rowOf(layout, "2").y).toBeLessThan(f!.y + f!.height);
+  });
+
   it("makes a frame wide enough for its tag and guard", async () => {
     const { bundle: b } = await load("- loop:\n    when: a very long guard that no two columns could ever hold between them\n    steps:\n      - { from: web, to: api }");
     const layout = layoutSequence(dynamicView(b, "shop:flow")!, { name: (id) => id });

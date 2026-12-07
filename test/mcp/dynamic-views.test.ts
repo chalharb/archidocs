@@ -120,6 +120,14 @@ describe("fragments in a Dynamic View", () => {
     ]);
   });
 
+  it("returns every written operand, one whose Steps don't resolve without a range, numbering Steps by position", async () => {
+    const views = "views:\n  dynamic:\n    odd:\n      title: Odd\n      steps:\n        - alt:\n            - when: stock\n              steps:\n                - { from: mailer, to: web }\n            - else: true\n              steps:\n                - { from: web, to: api }\n";
+    const { call } = await setup({ ...workspace, "shop/views.yaml": views });
+    const view = await call("get_view", { id: "shop:odd" });
+    expect(view.isError).toBeFalsy();
+    expect(view.structuredContent).toMatchObject({ fragments: [{ operator: "alt", operands: [{ when: "stock" }, { else: true, first: 2, last: 2 }] }], steps: [{ n: 2, path: [{ fragment: 0, operand: 1 }] }] });
+  });
+
   it("refuses an else that isn't on the last alt operand, and a Step problem inside a fragment, with the issue", async () => {
     const { call } = await setup();
     const early = await call("upsert_view", { project: "shop", id: "maybe", definition: { title: "M", steps: [{ alt: [{ else: true, steps: [] }, { steps: [] }] }] } });

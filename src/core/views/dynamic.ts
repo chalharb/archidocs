@@ -36,15 +36,19 @@ export interface FragmentPathEntry {
   operand: number;
 }
 
-/** One operand of a resolved fragment: its guard, and the Steps it holds as the range `first`..`last` of Step numbers (inclusive), nested fragments' Steps included. */
+/**
+ * One operand of a resolved fragment: its guard, and the resolved Steps it
+ * holds as the range `first`..`last` of Step numbers (inclusive), nested
+ * fragments' Steps included. An operand holding no resolved Step has no range.
+ */
 export interface ResolvedOperand {
   when?: string;
   else?: true;
-  first: number;
-  last: number;
+  first?: number;
+  last?: number;
 }
 
-/** A fragment resolved, with only the operands that hold a resolved Step. Listed in document order, so a fragment comes before the ones inside it. */
+/** A fragment resolved, with every operand as written. Listed in document order, so a fragment comes before the ones inside it; one holding no resolved Step is left out. */
 export interface ResolvedFragment {
   operator: FragmentOperator;
   /** The index in `fragments` of the fragment this one sits in, if any. */
@@ -115,9 +119,8 @@ export function resolveDynamic(bundle: Bundle, def: BundleDynamicView): DynamicR
   const fragments: ResolvedFragment[] = [];
   const written: { step: BundleStep; at: (string | number)[] }[] = [];
 
-  /** Resolves the entries of one list into `steps` and `fragments`, depth first so each Step's number is its written position. Returns whether any Step resolved. */
-  const walk = (entries: BundleStepEntry[], base: (string | number)[], path: FragmentPathEntry[], parent: number | undefined): boolean => {
-    let any = false;
+  /** Resolves the entries of one list into `steps` and `fragments`, depth first so each Step's number is its written position. */
+  const walk = (entries: BundleStepEntry[], base: (string | number)[], path: FragmentPathEntry[], parent: number | undefined) => {
     entries.forEach((entry, index) => {
       const at = [...base, index];
       if ("from" in entry) {
@@ -125,10 +128,7 @@ export function resolveDynamic(bundle: Bundle, def: BundleDynamicView): DynamicR
         const result = resolveStep(bundle, entry, under, byId);
         if (result === undefined) return;
         if ("rule" in result) problems.push({ rule: result.rule, at, message: result.message });
-        else {
-          steps.push(toStep(written.length, entry, result.kind, result.relationship, path));
-          any = true;
-        }
+        else steps.push(toStep(written.length, entry, result.kind, result.relationship, path));
         return;
       }
       // The fragment takes its place now; it is taken out again if nothing inside it resolves.
@@ -138,13 +138,15 @@ export function resolveDynamic(bundle: Bundle, def: BundleDynamicView): DynamicR
       const firstStep = steps.length;
       entry.operands.forEach((operand, j) => {
         const before = steps.length;
-        const holds = walk(operand.steps, [...at, ...operandPath(entry.operator, j), "steps"], [...path, { fragment: id, operand: fragment.operands.length }], id);
-        if (holds) fragment.operands.push({ ...(operand.when === null ? {} : { when: operand.when }), ...(operand.else ? { else: true as const } : {}), first: steps[before]!.n, last: steps.at(-1)!.n });
+        walk(operand.steps, [...at, ...operandPath(entry.operator, j), "steps"], [...path, { fragment: id, operand: j }], id);
+        fragment.operands.push({
+          ...(operand.when === null ? {} : { when: operand.when }),
+          ...(operand.else ? { else: true as const } : {}),
+          ...(steps.length === before ? {} : { first: steps[before]!.n, last: steps.at(-1)!.n }),
+        });
       });
       if (steps.length === firstStep) fragments.splice(id);
-      else any = true;
     });
-    return any;
   };
   walk(def.steps, ["steps"], [], undefined);
 
