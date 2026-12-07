@@ -67,16 +67,7 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
       <div className="arc-tools">
         <RevisionsMenu timeline={timeline} onAt={(r) => onTime({ at: timeline.isLatest(r) ? null : pointLabel(r) })} onVs={(r) => onTime({ vs: pointLabel(r) })} />
         <RecentMenu />
-        <label className="arc-direction-label">
-          <span className="arc-visually-hidden">Layout direction</span>
-          <select className="arc-tool arc-direction" aria-label="Direction" title={`Layout direction: ${DIRECTION_LABEL[direction]}`} value={direction} onChange={(e) => onDirection(e.target.value as Direction)}>
-            {directions.map((d) => (
-              <option key={d} value={d}>
-                {compact ? DIRECTION_SHORT[d] : DIRECTION_LABEL[d]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <DirectionMenu direction={direction} compact={compact} onDirection={onDirection} />
         <CopyLink />
         <ExportMenu picks={place.picks.length} onExport={onExport} />
         <button type="button" className="arc-tool arc-primary" onClick={onSaveAsView}>
@@ -181,6 +172,38 @@ export function ExportMenu({ picks, onExport }: { picks: number; onExport: Locat
               }}
             >
               {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The layout direction: the current one on the button, in words or, where the plate is short of room, as an arrow. */
+function DirectionMenu({ direction, compact, onDirection }: { direction: Direction; compact: boolean; onDirection: (direction: Direction) => void }) {
+  const [open, setOpen] = useState(false);
+  const root = useDismiss(open, () => setOpen(false));
+  const name = `Layout direction: ${DIRECTION_LABEL[direction]}`;
+  return (
+    <div className="arc-menu-root" ref={root}>
+      <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} aria-label={name} title={name} onClick={() => setOpen(!open)}>
+        {compact ? DIRECTION_SHORT[direction] : DIRECTION_LABEL[direction]}
+      </button>
+      {open && (
+        <div className="arc-menu" role="menu" aria-label="Layout direction">
+          {directions.map((d) => (
+            <button
+              key={d}
+              type="button"
+              role="menuitemradio"
+              aria-checked={d === direction}
+              onClick={() => {
+                setOpen(false);
+                onDirection(d);
+              }}
+            >
+              {DIRECTION_LABEL[d]}
             </button>
           ))}
         </div>

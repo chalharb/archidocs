@@ -11,7 +11,8 @@ test.describe("the URL holds the screen", () => {
     await settled(page);
     // Open, Cart holds its Components; its name is clear of them.
     await node(page, "shop:cart").getByTestId("name").click();
-    await page.getByLabel("Direction").selectOption("TB");
+    await page.getByRole("button", { name: /^Layout direction/ }).click();
+    await page.getByRole("menuitemradio", { name: "Top → bottom" }).click();
     await settled(page);
     await page.getByRole("button", { name: "Copy link" }).click();
     const link = await page.evaluate(() => navigator.clipboard.readText());
@@ -26,7 +27,7 @@ test.describe("the URL holds the screen", () => {
     await expect(other.getByRole("region", { name: "Open boxes" }).getByRole("button", { name: "Close Cart" })).toBeVisible();
     await expect(node(other, "payments:payments-api")).toHaveCount(0);
     await expect(node(other, "shop:cart")).toHaveAttribute("aria-selected", "true");
-    await expect(other.getByLabel("Direction")).toHaveValue("TB");
+    await expect(other.getByRole("button", { name: /^Layout direction/ })).toHaveAccessibleName("Layout direction: Top → bottom");
     await other.close();
   });
 

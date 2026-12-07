@@ -192,14 +192,9 @@
     white-space: nowrap;
   }
 
-  .arc-tools .arc-tool:not(.arc-primary):not(select) {
+  .arc-tools .arc-tool:not(.arc-primary) {
     padding: 0 8px;
     gap: 4px;
-  }
-
-  .arc-tools select.arc-direction {
-    padding: 0 4px 0 8px;
-    font-size: 13px;
   }
 }
 
@@ -559,16 +554,14 @@
     height: 40px;
   }
 
-  .arc-plate .arc-tools .arc-tool:not(.arc-primary),
-  .arc-plate .arc-tools select.arc-direction {
+  .arc-plate .arc-tools .arc-tool:not(.arc-primary) {
     width: 100%;
     height: 40px;
     justify-content: center;
   }
 
-  .arc-plate .arc-tools select.arc-direction {
-    text-align: center;
-    text-align-last: center;
+  .arc-plate .arc-tools > .arc-tool:not(.arc-primary) {
+    padding: 0;
   }
 
   .arc-plate .arc-menu-root {
@@ -589,56 +582,6 @@
     display: flex;
     align-items: center;
     white-space: normal;
-  }
-}
-
-/* The direction dropdown wears the same chevron as the menu buttons beside it, in place of the browser's own. */
-.arc-plate .arc-direction-label {
-  position: relative;
-  display: inline-flex;
-}
-
-.arc-plate .arc-tools select.arc-direction {
-  appearance: none;
-  padding: 0 30px 0 12px;
-}
-
-.arc-plate .arc-direction-label::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  right: 12px;
-  width: 10px;
-  height: 10px;
-  margin-top: -5px;
-  background: var(--on-plate);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E") center / contain no-repeat;
-  pointer-events: none;
-}
-
-@media (max-width: 1279px) {
-  .arc-plate .arc-tools select.arc-direction {
-    padding: 0 22px 0 8px;
-  }
-
-  .arc-plate .arc-direction-label::after {
-    right: 8px;
-  }
-}
-
-/* Phones: every key is the same width, and the direction key centres its arrow and chevron as one pair like the rest. */
-@media (max-width: 640px) {
-  .arc-plate .arc-tools > .arc-tool:not(.arc-primary) {
-    padding: 0;
-  }
-
-  .arc-plate .arc-tools select.arc-direction {
-    padding: 0 14px 0 0;
-  }
-
-  .arc-plate .arc-direction-label::after {
-    right: auto;
-    left: calc(50% + 4px);
   }
 }
 
