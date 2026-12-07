@@ -381,3 +381,47 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+/* GFM tables scroll inside their own frame instead of widening the panel. */
+.arc-table-scroll {
+  margin: 8px 0;
+  overflow-x: auto;
+  border: 1.5px solid var(--ink);
+}
+
+.arc-table-scroll table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+
+.arc-table-scroll :is(th, td) {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.arc-table-scroll th {
+  background: var(--tint);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.arc-table-scroll:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.arc-markdown del {
+  color: var(--muted);
+}
+
+.arc-markdown input[type="checkbox"] {
+  margin: 0 6px 0 0;
+}
+
+/* A task item drops its bullet; the checkbox is its marker. */
+.arc-panel-body .arc-description li:has(> input[type="checkbox"]) {
+  list-style: none;
+  margin-left: -20px;
+}

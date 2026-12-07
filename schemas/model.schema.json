@@ -359,7 +359,7 @@
           "description": "The Element's display name."
         },
         "description": {
-          "description": "What the Element is or does, in a sentence or two.",
+          "description": "What the Element is or does, in a sentence or two. Markdown, as GitHub renders it: tables, task lists, strikethrough and nested lists work; raw HTML does not, and an image shows as a link.",
           "type": "string"
         },
         "owner": {
@@ -493,7 +493,7 @@
           "description": "The Element's display name."
         },
         "description": {
-          "description": "What the Element is or does, in a sentence or two.",
+          "description": "What the Element is or does, in a sentence or two. Markdown, as GitHub renders it: tables, task lists, strikethrough and nested lists work; raw HTML does not, and an image shows as a link.",
           "type": "string"
         },
         "owner": {
@@ -573,7 +573,7 @@
           "description": "The Element's display name."
         },
         "description": {
-          "description": "What the Element is or does, in a sentence or two.",
+          "description": "What the Element is or does, in a sentence or two. Markdown, as GitHub renders it: tables, task lists, strikethrough and nested lists work; raw HTML does not, and an image shows as a link.",
           "type": "string"
         },
         "owner": {
@@ -671,7 +671,7 @@
           "description": "The Element's display name."
         },
         "description": {
-          "description": "What the Element is or does, in a sentence or two.",
+          "description": "What the Element is or does, in a sentence or two. Markdown, as GitHub renders it: tables, task lists, strikethrough and nested lists work; raw HTML does not, and an image shows as a link.",
           "type": "string"
         },
         "owner": {
