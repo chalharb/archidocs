@@ -61,7 +61,22 @@
 
 /* The Element panel overlays the canvas's right edge; keep the zoom controls beside it, not under it. */
 .arc-canvas:has(> .arc-panel) .react-flow__panel.react-flow__controls {
-  right: 340px;
+  right: var(--arc-panel-w, 340px);
+}
+
+/* Phones: the panel keeps its fixed width and the handle goes. */
+@media (max-width: 640px) {
+  .arc-panel {
+    width: 340px;
+  }
+
+  .arc-panel-resizer {
+    display: none;
+  }
+
+  .arc-canvas:has(> .arc-panel) .react-flow__panel.react-flow__controls {
+    right: 340px;
+  }
 }
 
 /* Phones: the rail narrows, the key starts folded into its title bar, and the plate wraps. */

@@ -83,7 +83,7 @@
   right: 0;
   bottom: 0;
   z-index: 10;
-  width: 340px;
+  width: var(--arc-panel-w, 340px);
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -380,4 +380,21 @@
   font-family: var(--mono);
   font-size: 12px;
   overflow-wrap: anywhere;
+}
+
+/* Drag handle on the panel's left edge. */
+.arc-panel-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.arc-panel-resizer:hover,
+.arc-panel-resizer:active {
+  background: var(--tint);
 }
