@@ -92,6 +92,19 @@ describe("the built site", () => {
     expect(read("favicon.svg")).toBe(readFileSync(repoPath("viewer/public/favicon.svg"), "utf8"));
   });
 
+  it("preloads the two font files the page's stylesheets use, on the landing page and the docs", () => {
+    for (const page of ["index.html", "docs/start/quick-start/index.html"]) {
+      const html = read(page);
+      const preloads = [...html.matchAll(/<link rel="preload" as="font"[^>]*href="([^"]+)"/g)].map((m) => m[1]!);
+      expect(preloads, page).toHaveLength(2);
+      const css = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map((m) => read(m[1]!)).join("");
+      for (const href of preloads) {
+        expect(existsSync(file(href)), href).toBe(true);
+        expect(css, `${page} ${href}`).toContain(`url(${href})`);
+      }
+    }
+  });
+
   it("serves the Markdown copies and llms files as UTF-8", () => {
     expect(read("_headers")).toContain("Content-Type: text/markdown; charset=utf-8");
   });

@@ -43,7 +43,7 @@
    Numbers: @capsizecss/unpack on the woff2 files and the system fonts (size-adjust from the average glyph widths). */
 @font-face {
   font-family: "Overpass Fallback";
-  src: local("Arial");
+  src: local("Arial"), local("Liberation Sans"), local("Arimo");
   size-adjust: 100.72%;
   ascent-override: 87.67%;
   descent-override: 38.03%;
@@ -52,7 +52,7 @@
 
 @font-face {
   font-family: "Overpass Mono Fallback";
-  src: local("Courier New");
+  src: local("Courier New"), local("Liberation Mono"), local("Cousine");
   size-adjust: 102.65%;
   ascent-override: 86.02%;
   descent-override: 37.31%;
