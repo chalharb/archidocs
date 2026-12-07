@@ -413,7 +413,7 @@ export const FRAGMENT_OPERATORS = {
   break: { many: false, description: "Break: if the guard holds, the Steps run and the enclosing fragment is abandoned." },
   critical: { many: false, description: "Critical region: the Steps run without any other interaction interleaving." },
   neg: { many: false, description: "Negative: the Steps are an interaction that must never happen." },
-  assert: { many: false, description: "Assertion: the Steps are the only valid behaviour; any other is a failure." },
+  assert: { many: false, description: "Assertion: the Steps are the only valid behavior; any other is a failure." },
   ignore: { many: false, description: "Ignore: the messages named in the guard may occur anywhere in the Steps and don't matter." },
   consider: { many: false, description: "Consider: only the messages named in the guard matter in the Steps; any others are ignored." },
 } as const satisfies Record<string, { many: boolean; description: string }>;

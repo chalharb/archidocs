@@ -1156,7 +1156,7 @@
           "type": "object",
           "properties": {
             "assert": {
-              "description": "Assertion: the Steps are the only valid behaviour; any other is a failure.",
+              "description": "Assertion: the Steps are the only valid behavior; any other is a failure.",
               "$ref": "#/$defs/Operand"
             }
           },
@@ -1164,7 +1164,7 @@
             "assert"
           ],
           "additionalProperties": false,
-          "description": "Assertion: the Steps are the only valid behaviour; any other is a failure."
+          "description": "Assertion: the Steps are the only valid behavior; any other is a failure."
         },
         {
           "type": "object",
