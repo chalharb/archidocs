@@ -32,6 +32,30 @@ export function focusOf(view: string): string | undefined {
   return ref?.form === "focused" ? ref.element : undefined;
 }
 
+/** A View row with the folder its definition names, if any. */
+interface FolderedRow {
+  folder: string | null;
+  row: TreeRow;
+}
+
+/**
+ * Nests View rows under folder rows, `/` making a folder inside a folder: folders first, by name, then the
+ * Views with no folder, in the order given. `scope` keeps the folders of one group apart from another's.
+ */
+function inFolders(scope: string, entries: FolderedRow[]): TreeRow[] {
+  const walk = (list: FolderedRow[], path: string[]): TreeRow[] => {
+    const names = [...new Set(list.flatMap((e) => (e.folder === null ? [] : [e.folder.split("/")[path.length]!])))].sort((a, b) => a.localeCompare(b));
+    const folders = names.map((name): TreeRow => {
+      const here = [...path, name];
+      const inside = list.filter((e) => e.folder !== null && e.folder.split("/").slice(0, here.length).join("/") === here.join("/"));
+      const rest = inside.map((e) => (e.folder === here.join("/") ? { ...e, folder: null } : e));
+      return { key: `folder:${scope}:${here.join("/")}`, label: name, children: walk(rest, here) };
+    });
+    return [...folders, ...list.filter((e) => e.folder === null).map((e) => e.row)];
+  };
+  return walk(entries, []);
+}
+
 const byName = (a: { id: string; name: string }, b: { id: string; name: string }) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
 
 export const GLYPHS: Record<BundleElement["kind"], string> = { person: "◉", system: "▣", service: "▭", component: "◇" };
@@ -172,7 +196,7 @@ export class Workspace {
       { key: "views:landscapes", label: "Landscapes", children: this.landscapeRows() },
       ...this.systemViewGroup("Systems", () => true),
       { key: "views:deployment", label: "Deployment", children: this.deploymentRows() },
-      { key: "views:dynamic", label: "Dynamic Views", children: this.dynamicRows(() => true) },
+      { key: "views:dynamic", label: "Dynamic Views", children: inFolders("views:dynamic", this.dynamicRows(() => true)) },
       { key: "views:saved", label: "Saved Views", children: this.savedByProject() },
     ].filter((g) => g.children.length > 0);
   }
@@ -181,7 +205,10 @@ export class Workspace {
   viewsByTeam(): TreeRow[] {
     const teams = [...this.bundle.teams].sort(byName).flatMap((team) => {
       const [group] = this.systemViewGroup(team.name, (owner) => owner === team.id, team.id);
-      return [{ ...group!, children: [...group!.children, ...this.dynamicRows((owner) => owner === team.id, team.id), ...this.savedRows((owner) => owner === team.id, team.id)] }];
+      const own = (owner: string) => owner === team.id;
+      const views = inFolders(`views:${team.id}`, [...this.dynamicRows(own, team.id), ...this.savedRows(own, team.id)]);
+      const folders = views.filter((r) => r.view === undefined);
+      return [{ ...group!, children: [...folders, ...group!.children, ...views.filter((r) => r.view !== undefined)] }];
     });
     return [{ key: "views:workspace", label: "Workspace", children: [...this.landscapeRows(), ...this.deploymentRows()] }, ...teams].filter((g) => g.children.length > 0);
   }
@@ -194,18 +221,18 @@ export class Workspace {
   private savedByProject(): TreeRow[] {
     return [...this.bundle.projects]
       .sort(byName)
-      .map((p) => ({ key: `views:saved:${p.id}`, label: p.name, children: this.savedRows(() => true, undefined, p.id) }))
+      .map((p) => ({ key: `views:saved:${p.id}`, label: p.name, children: inFolders(`views:saved:${p.id}`, this.savedRows(() => true, undefined, p.id)) }))
       .filter((g) => g.children.length > 0);
   }
 
   /** The Saved structural Views whose Project a kept Team owns (and is `project`, when given), by title. */
-  private savedRows(keep: (owner: string) => boolean, team?: string, project?: string): TreeRow[] {
+  private savedRows(keep: (owner: string) => boolean, team?: string, project?: string): FolderedRow[] {
     const owner = new Map(this.bundle.projects.map((p) => [p.id, p.owner]));
     return this.bundle.views
       .filter((v) => v.kind === "structural" && (project === undefined || v.project === project) && keep(owner.get(v.project) ?? ""))
       .filter((v) => structuralView(this.bundle, v.id, { lens: "none" }) !== undefined)
       .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
-      .map((v) => ({ key: v.id, label: v.title, view: v.id, glyph: "◇", team: team ? this.teams.get(team) : undefined, children: [] }));
+      .map((v) => ({ folder: v.folder, row: { key: v.id, label: v.title, view: v.id, glyph: "◇", team: team ? this.teams.get(team) : undefined, children: [] } }));
   }
 
   /** One row per Environment's Deployment View, which no Team owns. */
@@ -214,12 +241,12 @@ export class Workspace {
   }
 
   /** The Dynamic Views whose Project a kept Team owns, by title. */
-  private dynamicRows(keep: (owner: string) => boolean, team?: string): TreeRow[] {
+  private dynamicRows(keep: (owner: string) => boolean, team?: string): FolderedRow[] {
     const owner = new Map(this.bundle.projects.map((p) => [p.id, p.owner]));
     return this.bundle.views
       .filter((v) => v.kind === "dynamic" && keep(owner.get(v.project) ?? ""))
       .sort((a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id))
-      .map((v) => ({ key: v.id, label: v.title, view: v.id, glyph: "▶", team: team ? this.teams.get(team) : undefined, children: [] }));
+      .map((v) => ({ folder: v.folder, row: { key: v.id, label: v.title, view: v.id, glyph: "▶", team: team ? this.teams.get(team) : undefined, children: [] } }));
   }
 
   /** Each kept System's C2 View with its Services' C3 Views nested, then C3 Views of Services outside any kept System. */

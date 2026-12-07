@@ -86,8 +86,8 @@ export function listViews(bundle: Bundle, filter: { kind?: ListedKind; element?:
       if (v.kind === "dynamic") return takesPart(resolveDynamic(bundle, v).view, element);
       return shows(resolveSaved(bundle, model, v).view, element);
     })
-    .map(({ v, kind }) => ({ id: v.id, kind, title: v.title }));
-  return [...generated, ...saved].map(({ id, kind, title }) => ({ id, kind, title }));
+    .map(({ v, kind }) => ({ id: v.id, kind, title: v.title, folder: v.folder }));
+  return [...generated, ...saved];
 }
 
 /** Whether a View draws an Element, as a node of its own or as a Deployment of it. */

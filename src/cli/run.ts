@@ -200,12 +200,15 @@ const handlers: Handlers = {
     const theme = values.theme as Theme;
     if (!themes.includes(theme)) throw new UsageError(`Unknown theme "${values.theme}"; use ${themes.join(" or ")}.`);
     const { label } = values;
+    if (values.brokers && values["no-brokers"]) throw new UsageError("Give --brokers or --no-brokers, not both.");
+    const brokers = values.brokers ? true : values["no-brokers"] ? false : undefined;
     const result = await exportViews(await checkoutFrom(io.cwd), {
       ...target,
       format,
       ...(direction === undefined ? {} : { direction }),
       theme,
       ...(label === undefined ? {} : { label }),
+      ...(brokers === undefined ? {} : { brokers }),
     });
     switch (result.kind) {
       case "errors":

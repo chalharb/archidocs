@@ -146,6 +146,18 @@ describe("archidocs export", () => {
     expect(PNG.sync.read(await readFile(join(repoRoot, "pay.png"))).width).toBeGreaterThan(0);
   });
 
+  it("--brokers and --no-brokers draw event Steps through their brokers or direct", async () => {
+    const { repoRoot } = await committedLandscape(checkoutScenarioWorkspace);
+    const draw = async (flag: string) => {
+      const { code } = await archidocs(repoRoot, "export", "shop:full-checkout", flag, "--label", "x", "--out", "out.svg");
+      expect(code).toBe(0);
+      return texts(await readFile(join(repoRoot, "out.svg"), "utf8"));
+    };
+
+    expect(await draw("--brokers")).toContain("Event Bus");
+    expect(await draw("--no-brokers")).not.toContain("Event Bus");
+  });
+
   it("--all-saved draws Dynamic Views as sequence charts too", async () => {
     const { repoRoot } = await committedLandscape(checkoutScenarioWorkspace);
     const { code, stdout, stderr } = await archidocs(repoRoot, "export", "--all-saved", "--out", "views");
@@ -162,6 +174,7 @@ describe("archidocs export", () => {
     [["export"], "Give the View to export"],
     [["export", "c1", "--format", "pdf"], 'Unknown format "pdf"'],
     [["export", "c1", "--direction", "UP"], 'Unknown direction "UP"'],
+    [["export", "c1", "--brokers", "--no-brokers"], "Give --brokers or --no-brokers, not both"],
     [["export", "c1", "--theme", "sepia"], 'Unknown theme "sepia"'],
   ])("exits 2 for %j", async (args, message) => {
     const { repoRoot } = await committedLandscape();

@@ -127,6 +127,14 @@ describe("what existing URLs mean", () => {
     expect(parsePlace("#/view/c2?step=2.5").step).toBeNull();
   });
 
+  it("reads brokers=1 as on, brokers=0 as off, and anything else or nothing as the Workspace's default", () => {
+    expect(parsePlace("#/view/c2?brokers=1").brokers).toBe(true);
+    expect(parsePlace("#/view/c2?brokers=0").brokers).toBe(false);
+    expect(parsePlace("#/view/c2").brokers).toBeNull();
+    expect(formatPlace(parsePlace("#/view/c2?brokers=0"))).toBe("#/view/c2?brokers=0");
+    expect(formatPlace(parsePlace("#/view/c2"))).toBe("#/view/c2");
+  });
+
   it("round-trips closed Systems beside open boxes, and keeps them apart", () => {
     const h = "#/view/c2?open=shop:cart&closed=payments:payments,shop:legacy&sel=shop:cart";
     const place = parsePlace(h);

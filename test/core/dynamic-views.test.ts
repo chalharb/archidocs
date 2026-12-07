@@ -99,6 +99,7 @@ describe("Dynamic Views in the Bundle", () => {
         project: "shop",
         kind: "dynamic",
         title: "Place an order",
+        folder: null,
         description: "From the basket to the receipt",
         tags: ["checkout"],
         participants: ["shop:shopper", "shop:web"],
@@ -261,7 +262,7 @@ describe("Step problems", () => {
 describe("listing Dynamic Views", () => {
   it("lists a Dynamic View under `dynamic`, and for each participant and each broker an event Step runs via", async () => {
     const { bundle } = await loadWorkspace(withDynamic("flow:\n  title: Flow\n  steps:\n    - { from: api, to: orders }\n    - { from: orders, to: mailer }"));
-    const flow = { id: "shop:flow", kind: "dynamic", title: "Flow" };
+    const flow = { id: "shop:flow", kind: "dynamic", title: "Flow", folder: null };
     expect(listViews(bundle, { kind: "dynamic" })).toEqual([flow]);
     expect(listViews(bundle, { element: "shop:bus" })).toContainEqual(flow);
     expect(listViews(bundle, { element: "shop:mailer" })).toContainEqual(flow);
@@ -330,5 +331,18 @@ views:
       { id: "shop:pay", kind: "dynamic", title: "Pay for an order" },
     ]);
     expect(dynamicViewsUsing(bundle, step(1).relationship).map((v) => v.id)).toEqual(["shop:full-checkout"]);
+  });
+});
+
+describe("a Dynamic View's folder", () => {
+  it("is carried into the Bundle, null when absent", async () => {
+    const { bundle, issues } = await loadWorkspace(withDynamic(`a:\n  title: A\n  folder: Flows/Checkout\n  steps:\n    - { from: shopper, to: web }\nb:\n  title: B\n  steps:\n    - { from: shopper, to: web }`));
+    expect(issues).toEqual([]);
+    expect(bundle.views.map((v) => [v.id, v.folder])).toEqual([["shop:a", "Flows/Checkout"], ["shop:b", null]]);
+  });
+
+  it("rejects a folder with an empty segment", async () => {
+    const { issues } = await loadWorkspace(withDynamic(`a:\n  title: A\n  folder: Flows//Checkout\n  steps:\n    - { from: shopper, to: web }`));
+    expect(rulesOf(issues)).toEqual(["invalid-value"]);
   });
 });

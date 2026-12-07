@@ -12,7 +12,7 @@ A Dynamic View shows one scenario as an ordered list of Steps. Each Step resolve
 
 ## Definition
 
-- `title`, optional `description`, `tags`.
+- `title`, optional `description`, `tags`, `folder` (where the viewer lists it: `Providers`, or `Providers/Sync` to nest).
 - `participants`: optional; fixes the order of the lifelines. Otherwise they appear in order of first use. An Element and its own ancestor can't both take part.
 - `steps`: `[{from, to, relationship?, description?, note?, return?}]`.
   - **Call**: `from` the consumer `to` the provider, over a Relationship or a derived edge between them.

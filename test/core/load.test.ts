@@ -57,7 +57,7 @@ describe("Bundle stability", () => {
     const json = JSON.parse(serializeBundle(bundle));
 
     expect(Object.keys(json)).toEqual([
-      "schemaVersion", "commit", "builtAt", "teams", "environments", "projects", "elements", "relationships", "targets", "deployments", "views", "adrs",
+      "schemaVersion", "commit", "builtAt", "teams", "environments", "viewer", "projects", "elements", "relationships", "targets", "deployments", "views", "adrs",
     ]);
     expect(Object.keys(json.elements[0])).toEqual([
       "id", "kind", "parent", "name", "description", "owner", "tags", "links", "metadata", "type", "technology", "external", "repository", "source",
@@ -152,3 +152,19 @@ describe("URL fields", () => {
   });
 });
 
+
+describe("the Workspace's viewer settings", () => {
+  const files = (viewer: string) => ({ ...validWorkspace, "workspace.yaml": `${validWorkspace["workspace.yaml"]}${viewer}` });
+
+  it("default to brokers off, and read `viewer: brokers`", async () => {
+    expect((await loadWorkspace(validWorkspace)).bundle.viewer).toEqual({ brokers: false });
+    const on = await loadWorkspace(files("viewer:\n  brokers: true\n"));
+    expect(on.issues).toEqual([]);
+    expect(on.bundle.viewer).toEqual({ brokers: true });
+  });
+
+  it("reject an unknown setting", async () => {
+    const { issues } = await loadWorkspace(files("viewer:\n  brokrs: true\n"));
+    expect(issues.map((i) => i.rule)).toEqual(["unknown-field"]);
+  });
+});

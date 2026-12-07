@@ -27,7 +27,7 @@ export function registerViewTools(host: ToolHost): void {
     ({ kind, element, limit }, { bundle }) => {
       if (element !== undefined && !bundle.elements.some((e) => e.id === element)) return notFound("Element", element, bundle.elements.map((e) => e.id));
       const { items, total, truncated } = page(listViews(bundle, { kind, element }), limit);
-      return ok({ total, truncated, views: items }, [listHead(total, "View", truncated, limit), ...items.map((v) => `- ${v.id}: ${v.title}`)].join("\n"));
+      return ok({ total, truncated, views: items }, [listHead(total, "View", truncated, limit), ...items.map((v) => `- ${v.id}: ${v.title}${v.folder ? ` [${v.folder}]` : ""}`)].join("\n"));
     },
   );
 

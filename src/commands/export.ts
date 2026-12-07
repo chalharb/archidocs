@@ -15,6 +15,8 @@ export interface ExportOptions {
   /** Wins over each View's own direction. */
   direction?: Direction;
   theme: Theme;
+  /** Draws a Dynamic View's event Steps through their brokers; the Workspace's `viewer: brokers` when left out. */
+  brokers?: boolean;
   /** Replaces the source line under the title. */
   label?: string;
   /** The folder the pictures go in, absolute; each is named by its View id. */
@@ -67,7 +69,7 @@ export async function exportViews(checkout: Checkout, options: ExportOptions): P
     // A Dynamic View draws as a sequence chart, any other as a diagram.
     const svg =
       view.kind === "dynamic"
-        ? renderSequenceSvg({ bundle, view, source, theme, label })
+        ? renderSequenceSvg({ bundle, view, source, theme, label, brokers: options.brokers ?? bundle.viewer.brokers })
         : renderSvg({ bundle, view, layout: await layoutView(view, direction === undefined ? {} : { direction }), source, theme, label });
     await writeFile(path, toPng ? await toPng(svg) : svg);
     files.push({ view: id, path });
