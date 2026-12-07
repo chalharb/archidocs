@@ -181,7 +181,7 @@ export const Bundle = z.object({
   commit: z.string().nullable(),
   builtAt: z.string().nullable(),
   teams: z.array(
-    z.object({ id: z.string(), name: z.string(), description: z.string().nullable(), links: z.array(Link), source: Source }),
+    z.object({ id: z.string(), name: z.string(), code: z.string().nullable().default(null), description: z.string().nullable(), links: z.array(Link), source: Source }),
   ),
   environments: z.array(
     z.object({ id: z.string(), name: z.string(), description: z.string().nullable(), source: Source }),
