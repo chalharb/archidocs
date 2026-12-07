@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import type { Project, ViewDecl } from "../core/model.ts";
 import { suggest } from "../core/suggest.ts";
-import { DynamicView, StructuralView } from "../schema/workspace.ts";
+import { dynamicViewIssues, StructuralView } from "../schema/workspace.ts";
 import { adrReferences } from "./adrs.ts";
 import { absolute, fail, findProject, local, modelFile, projectFile, type Edit, type Failure, type Planned } from "./edit.ts";
 
@@ -26,8 +26,8 @@ export async function upsertView(edit: Edit, request: Extract<ViewRequest, { op:
   const id = local(request.id, project);
   if (!id.ok) return id;
   const kind = "steps" in request.definition ? "dynamic" : "structural";
-  const parsed = (kind === "dynamic" ? DynamicView : StructuralView).safeParse(request.definition);
-  if (!parsed.success) return fail("invalid_input", `definition is not a valid ${kind === "dynamic" ? "Dynamic" : "Saved"} View: ${z.prettifyError(parsed.error)}`);
+  const issues = kind === "dynamic" ? dynamicViewIssues(request.definition) : (StructuralView.safeParse(request.definition).error?.issues ?? []);
+  if (issues.length > 0) return fail("invalid_input", `definition is not a valid ${kind === "dynamic" ? "Dynamic" : "Saved"} View: ${z.prettifyError(new z.ZodError(issues))}`);
   const subject = { id: `${project.id}:${id.id}` };
 
   const existing = viewIn(edit, project, id.id);

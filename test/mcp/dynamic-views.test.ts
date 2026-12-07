@@ -65,10 +65,10 @@ describe("get_view for a Dynamic View", () => {
     const view = result.structuredContent as { participants: string[]; steps: Record<string, unknown>[] };
     expect(view).toMatchObject({ ...purchase, participants: ["shop:web", "shop:api", "shop:orders", "shop:mailer"] });
     expect(view.steps.map(({ relationship, ...s }) => ({ ...s, relationship: (relationship as { from: string; to: string }).from + " → " + (relationship as { to: string }).to }))).toEqual([
-      { n: 1, kind: "call", from: "shop:web", to: "shop:api", relationship: "shop:web → shop:api", interaction: "sync", description: "Places an order" },
-      { n: 2, kind: "call", from: "shop:api", to: "shop:orders", relationship: "shop:api → shop:orders", interaction: "sync", description: "Records the order", note: "In one transaction" },
-      { n: 3, kind: "return", from: "shop:api", to: "shop:web", relationship: "shop:web → shop:api", interaction: "sync", description: "Places an order" },
-      { n: 4, kind: "event", from: "shop:orders", to: "shop:mailer", relationship: "shop:mailer → shop:orders", interaction: "async", via: "shop:bus", channel: "order-placed", description: "order-placed" },
+      { n: 1, kind: "call", from: "shop:web", to: "shop:api", relationship: "shop:web → shop:api", interaction: "sync", description: "Places an order", path: [] },
+      { n: 2, kind: "call", from: "shop:api", to: "shop:orders", relationship: "shop:api → shop:orders", interaction: "sync", description: "Records the order", note: "In one transaction", path: [] },
+      { n: 3, kind: "return", from: "shop:api", to: "shop:web", relationship: "shop:web → shop:api", interaction: "sync", description: "Places an order", path: [] },
+      { n: 4, kind: "event", from: "shop:orders", to: "shop:mailer", relationship: "shop:mailer → shop:orders", interaction: "async", via: "shop:bus", channel: "order-placed", description: "order-placed", path: [] },
     ]);
   });
 
@@ -78,6 +78,63 @@ describe("get_view for a Dynamic View", () => {
     expect(out).toContain("Purchase (shop:purchase): 4 participants, 4 Steps.");
     expect(out).toContain("3. shop:api ⇠ shop:web (return): Places an order");
     expect(out).toContain("4. shop:orders → shop:mailer (event via shop:bus · order-placed): order-placed");
+  });
+});
+
+describe("fragments in a Dynamic View", () => {
+  const definition = {
+    title: "Maybe",
+    steps: [
+      { from: "web", to: "api" },
+      { alt: [{ when: "stock", steps: [{ from: "api", to: "orders" }] }, { else: true, steps: [{ from: "api", to: "web", return: true }] }] },
+      { loop: { when: "each item", steps: [{ opt: { steps: [{ from: "orders", to: "mailer" }] } }] } },
+    ],
+  };
+
+  it("writes nested fragments, and get_view returns them with each Step's path, in text and structure", async () => {
+    const { call, read, text } = await setup();
+    const result = await call("upsert_view", { project: "shop", id: "maybe", definition, file: "views.yaml" });
+    expect(result.isError).toBeFalsy();
+    expect(await read("shop/views.yaml")).toContain("        - alt:\n            - when: stock\n");
+
+    const view = await call("get_view", { id: "shop:maybe" });
+    expect(view.isError).toBeFalsy();
+    expect(view.structuredContent).toMatchObject({
+      fragments: [
+        { operator: "alt", operands: [{ when: "stock", first: 2, last: 2 }, { else: true, first: 3, last: 3 }] },
+        { operator: "loop", operands: [{ when: "each item", first: 4, last: 4 }] },
+        { operator: "opt", parent: 1, operands: [{ first: 4, last: 4 }] },
+      ],
+      steps: [{ n: 1, path: [] }, { n: 2, path: [{ fragment: 0, operand: 0 }] }, { n: 3, path: [{ fragment: 0, operand: 1 }] }, { n: 4, path: [{ fragment: 1, operand: 0 }, { fragment: 2, operand: 0 }] }],
+    });
+    expect(text(view).split("\n").slice(2)).toEqual([
+      "Steps:",
+      "1. shop:web → shop:api: Places an order",
+      "alt [stock]",
+      "  2. shop:api → shop:orders: Records the order",
+      "else",
+      "  3. shop:api ⇠ shop:web (return): Places an order",
+      "loop [each item]",
+      "  opt",
+      "    4. shop:orders → shop:mailer (event via shop:bus · order-placed): order-placed",
+    ]);
+  });
+
+  it("returns every written operand, one whose Steps don't resolve without a range, numbering Steps by position", async () => {
+    const views = "views:\n  dynamic:\n    odd:\n      title: Odd\n      steps:\n        - alt:\n            - when: stock\n              steps:\n                - { from: mailer, to: web }\n            - else: true\n              steps:\n                - { from: web, to: api }\n";
+    const { call } = await setup({ ...workspace, "shop/views.yaml": views });
+    const view = await call("get_view", { id: "shop:odd" });
+    expect(view.isError).toBeFalsy();
+    expect(view.structuredContent).toMatchObject({ fragments: [{ operator: "alt", operands: [{ when: "stock" }, { else: true, first: 2, last: 2 }] }], steps: [{ n: 2, path: [{ fragment: 0, operand: 1 }] }] });
+  });
+
+  it("refuses an else that isn't on the last alt operand, and a Step problem inside a fragment, with the issue", async () => {
+    const { call } = await setup();
+    const early = await call("upsert_view", { project: "shop", id: "maybe", definition: { title: "M", steps: [{ alt: [{ else: true, steps: [] }, { steps: [] }] }] } });
+    expect(early.isError).toBe(true);
+    expect(JSON.stringify(early.structuredContent)).toContain("`else` belongs on the last operand of an alt only");
+    const bad = await call("upsert_view", { project: "shop", id: "maybe", definition: { title: "M", steps: [{ opt: { steps: [{ from: "mailer", to: "web" }] } }] } });
+    expect(bad.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "missing-step" }] });
   });
 });
 
@@ -124,6 +181,14 @@ describe("upsert_view for a Dynamic View", () => {
     const result = await call("upsert_view", { project: "shop", id: "mail", definition: { title: "Mail", steps: [{ from: "mailer", to: "web" }] } });
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "missing-step" }] });
+  });
+
+  it("says which field of which Step is wrong, at the top level and inside a fragment", async () => {
+    const { call } = await setup();
+    const top = await call("upsert_view", { project: "shop", id: "m", definition: { title: "M", steps: [{ from: "web" }] } });
+    expect(top.structuredContent).toMatchObject({ code: "invalid_input", message: expect.stringContaining("expected string, received undefined\n  → at steps[0].to") });
+    const nested = await call("upsert_view", { project: "shop", id: "m", definition: { title: "M", steps: [{ loop: { when: "x", steps: [{ from: "web" }] } }] } });
+    expect(nested.structuredContent).toMatchObject({ code: "invalid_input", message: expect.stringContaining("expected string, received undefined\n  → at steps[0].loop.steps[0].to") });
   });
 
   it("updates a Dynamic View in place, keeping comments", async () => {

@@ -127,6 +127,7 @@ describe("Step resolution", () => {
         relationship: expect.objectContaining({ id: "shop:place-order", from: "shop:web", to: "shop:api" }),
         interaction: "sync",
         description: "Places an order",
+        path: [],
       },
     ]);
   });
@@ -143,6 +144,7 @@ describe("Step resolution", () => {
       interaction: "sync",
       description: "Places an order",
       note: "201 Created",
+      path: [],
     });
   });
 
@@ -159,6 +161,7 @@ describe("Step resolution", () => {
       via: "shop:bus",
       channel: "order-placed",
       description: "order-placed",
+      path: [],
     });
     // With no channel, an event falls back to the subscription's description.
     expect(steps(view)?.[1]).toEqual([2, "event", "shop:orders", "shop:ledger", "Books the sale"]);

@@ -12,13 +12,15 @@ export interface SchemaFinding extends Position {
 /**
  * Checks `data` (found at `basePath` in a parsed file) against a zod schema
  * and turns each zod issue into a finding for one of the three schema rules,
- * positioned at the offending key or value.
+ * positioned at the offending key or value. A message names the path from
+ * `labelBase` on.
  */
 export function checkSchema(
   schema: z.ZodType,
   data: unknown,
   parsed: ParsedYaml,
   basePath: readonly PropertyKey[] = [],
+  labelBase: readonly PropertyKey[] = [],
 ): SchemaFinding[] {
   const result = schema.safeParse(data);
   if (result.success) return [];
@@ -42,7 +44,8 @@ export function checkSchema(
         message: `Missing required field "${field}"`,
       });
     } else {
-      const where = issue.path.length > 0 ? `"${issue.path.join(".")}"` : "file";
+      const label = [...labelBase, ...issue.path];
+      const where = label.length > 0 ? `"${label.join(".")}"` : "file";
       const keyIssue = issue.code === "invalid_key";
       findings.push({
         rule: "invalid-value",

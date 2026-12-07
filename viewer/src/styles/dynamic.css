@@ -183,6 +183,18 @@
   color: var(--muted);
 }
 
+.arc-outline-fragment,
+.arc-step-fragment {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.arc-outline-fragment {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* An arrow-style glyph: a short line with the Step's head and dash. */
 .arc-glyph {
   display: inline-block;
@@ -274,6 +286,47 @@
 .arc-lifeline-line {
   stroke: var(--faint);
   stroke-dasharray: 3 4;
+}
+
+.arc-frame-node svg {
+  overflow: visible;
+}
+
+.arc-frame {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.arc-frame-node[data-active] .arc-frame {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.arc-frame-tag {
+  fill: var(--tint);
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+.arc-frame-separator {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.arc-frame-plate {
+  fill: var(--canvas);
+}
+
+.arc-frame-operator,
+.arc-frame-guard {
+  fill: var(--ink);
+  font-size: 11px;
+}
+
+.arc-frame-operator {
+  font-weight: 700;
 }
 
 .arc-activation {

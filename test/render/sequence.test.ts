@@ -1,11 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { type ResolvedDynamicView } from "../../src/core/index.ts";
 import { dynamicView } from "../support/views.ts";
-import { layoutSequence, sequenceMessages, SEQUENCE, type SequenceLayout } from "../../src/render/index.ts";
+import { layoutSequence, sequenceMessages, SEQUENCE, type SequenceFrame, type SequenceLayout } from "../../src/render/index.ts";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { textWidth } from "../../src/render/text.ts";
 import { checkoutScenarioWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
+import { load, nested } from "../support/fragments.ts";
 
 let bundle: Bundle;
 let view: ResolvedDynamicView;
@@ -158,5 +159,57 @@ describe("Show brokers", () => {
 
     expect(messages).toHaveLength(46);
     expect(event).toMatchObject({ key: "37", from: "payments:payments-api", to: api, style: "async", via: "platform:event-bus", channel: "payment-events" });
+  });
+});
+
+describe("sequence frames", () => {
+  it("draws each fragment as a frame around its rows, nested frames inset inside their parent", async () => {
+    const { bundle: b, issues } = await load(nested);
+    expect(issues).toEqual([]);
+    const flow = dynamicView(b, "shop:flow")!;
+    const layout = layoutSequence(flow, { name: (id) => id });
+    expect(layout.frames.map((f) => f.operator)).toEqual(["alt", "loop", "par"]);
+
+    const [alt, loop, par] = layout.frames as [SequenceFrame, SequenceFrame, SequenceFrame];
+    const rowsIn = (first: number, last: number) => layout.rows.filter((r) => r.n >= first && r.n <= last);
+    for (const [frame, first, last] of [[alt, 2, 3], [loop, 4, 6], [par, 4, 5]] as const) {
+      for (const r of rowsIn(first, last)) {
+        expect(r.y, `${frame.operator} row ${r.n}`).toBeGreaterThan(frame.y);
+        expect(r.y).toBeLessThan(frame.y + frame.height);
+        expect(Math.min(r.x1, r.x2)).toBeGreaterThan(frame.x);
+        expect(Math.max(r.x1, r.x2)).toBeLessThan(frame.x + frame.width);
+      }
+    }
+    // The par frame lies inside the loop with room to spare on every side, and the loop frame holds its tag clear of the par's.
+    expect(par.x - loop.x).toBeGreaterThanOrEqual(SEQUENCE.frameInset);
+    expect(loop.x + loop.width - (par.x + par.width)).toBeGreaterThanOrEqual(SEQUENCE.frameInset);
+    expect(par.y - loop.y).toBeGreaterThanOrEqual(SEQUENCE.frameHead);
+    expect(loop.y + loop.height - (par.y + par.height)).toBeGreaterThanOrEqual(SEQUENCE.frameFoot);
+    // Frames are in the chart, and the steps outside them (1 and 7) are in none.
+    for (const f of layout.frames) expect(f.x + f.width).toBeLessThanOrEqual(layout.width);
+    for (const f of layout.frames) expect(f.x).toBeGreaterThanOrEqual(0);
+    expect(rowOf(layout, "1").y).toBeLessThan(alt.y);
+    expect(rowOf(layout, "7").y).toBeGreaterThan(loop.y + loop.height);
+    // Operands: alt's second starts below its first, with `[else]` as its guard; the first guard is the author's.
+    expect(alt.operands.map((o) => o.guard)).toEqual(["[cache hit]", "[else]"]);
+    expect(alt.operands[1]!.top).toBeGreaterThan(rowOf(layout, "2").y);
+    expect(alt.operands[1]!.top).toBeLessThan(rowOf(layout, "3").y);
+  });
+
+  it("draws only the operands that hold a row, the first of them at the frame's top", async () => {
+    const { bundle: b } = await load("- alt:\n    - when: a\n      steps:\n        - { from: cache, to: web }\n    - else: true\n      steps:\n        - { from: web, to: api }");
+    const layout = layoutSequence(dynamicView(b, "shop:flow")!, { name: (id) => id });
+    const [f] = layout.frames;
+    expect(f!.operands).toEqual([expect.objectContaining({ top: f!.y, guard: "[else]" })]);
+    expect(rowOf(layout, "2").y).toBeGreaterThan(f!.y);
+    expect(rowOf(layout, "2").y).toBeLessThan(f!.y + f!.height);
+  });
+
+  it("makes a frame wide enough for its tag and guard", async () => {
+    const { bundle: b } = await load("- loop:\n    when: a very long guard that no two columns could ever hold between them\n    steps:\n      - { from: web, to: api }");
+    const layout = layoutSequence(dynamicView(b, "shop:flow")!, { name: (id) => id });
+    const [f] = layout.frames;
+    expect(f!.width).toBeGreaterThanOrEqual(f!.tagWidth + textWidth("[a very long guard that no two columns could ever hold between them]", SEQUENCE.subSize));
+    expect(f!.x + f!.width).toBeLessThanOrEqual(layout.width);
   });
 });

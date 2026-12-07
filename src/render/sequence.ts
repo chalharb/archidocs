@@ -1,4 +1,5 @@
 import type { ResolvedDynamicView, ResolvedStep } from "../core/views/index.ts";
+import type { FragmentOperator } from "../schema/workspace.ts";
 import { textWidth } from "./text.ts";
 
 /** How a message is drawn: sync is solid with a filled head, async solid with an open head, return dashed with an open head. */
@@ -49,6 +50,20 @@ export const SEQUENCE = {
    * have no maximum width, so a name is never cut.
    */
   headerPad: 88,
+  /** Height of a frame's top: the operator tag and the first guard. */
+  frameHead: 24,
+  /** Height added where a later operand starts: its guard under the dashed separator. */
+  operandHead: 22,
+  /** Space under a frame's last row. */
+  frameFoot: 8,
+  /** Space above a frame, so frames that follow one another don't touch. */
+  frameGap: 6,
+  /** How far a frame reaches past the lifelines it covers; each frame it holds adds `frameInset` to that. */
+  framePad: 18,
+  frameInset: 10,
+  /** The operator tag's height, and the space around the text in it and in a guard. */
+  tagHeight: 18,
+  tagPad: 8,
   minColumn: 116,
   margin: 24,
 } as const;
@@ -82,10 +97,35 @@ export interface Activation {
   depth: number;
 }
 
+/** One operand of a frame: where it starts (the frame's top, or its dashed separator) and its guard text, `[cache hit]` or `[else]`. */
+export interface SequenceFrameOperand {
+  /** The operand's top: the frame's own top for the first operand, else the y of its separator. */
+  top: number;
+  guard?: string;
+  /** The guard's text width, for the plate behind it. */
+  guardWidth?: number;
+}
+
+/** A fragment's frame, a rectangle around the rows of its operands. Frames nest: a frame lies inside its parent with `frameInset` to spare. */
+export interface SequenceFrame {
+  /** The index in the View's `fragments`. */
+  fragment: number;
+  operator: FragmentOperator;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** The operator tag's width. */
+  tagWidth: number;
+  operands: SequenceFrameOperand[];
+}
+
 export interface SequenceLayout {
   columns: SequenceColumn[];
   rows: SequenceRow[];
   activations: Activation[];
+  /** The fragments' frames, outermost first. */
+  frames: SequenceFrame[];
   width: number;
   height: number;
 }
@@ -157,20 +197,51 @@ export function layoutSequence(view: ResolvedDynamicView, options: SequenceOptio
     const [a, b] = [index.get(m.from)!, index.get(m.to)!];
     if (a !== b) bounds[Math.max(a, b)]!.push({ left: Math.min(a, b), gap: labelWidths[i]! + S.labelPad });
   });
+  // A frame reaches `framePad` past its columns, and `frameInset` past each frame inside it; the first column leaves room for the deepest.
+  const depths: number[] = [];
+  for (const { parent } of view.fragments) depths.push(parent === undefined ? 0 : depths[parent]! + 1);
+  const framePad = S.framePad + S.frameInset * Math.max(0, ...depths);
   const xs: number[] = [];
   ids.forEach((_, j) => {
-    let x = j === 0 ? S.margin + widths[0]! / 2 : xs[j - 1]! + widths[j - 1]! / 2 + widths[j]! / 2 + S.columnGap;
+    let x = j === 0 ? Math.max(S.margin + widths[0]! / 2, framePad + 4) : xs[j - 1]! + widths[j - 1]! / 2 + widths[j]! / 2 + S.columnGap;
     for (const b of bounds[j]!) x = Math.max(x, xs[b.left]! + b.gap);
     xs.push(x);
   });
   const columns = ids.map((id, i) => ({ id, x: xs[i]!, width: widths[i]! }));
 
-  // y: one band per message, taller for each line under the arrow.
+  // y: one band per message, taller for each line under the arrow, with room where a frame opens, a later operand starts, or a frame closes.
+  // Only operands holding a resolved Step are drawn.
+  const spans = view.fragments.map((fragment) =>
+    fragment.operands.flatMap((o) => {
+      if (o.first === undefined) return [];
+      const guard = o.else ? "[else]" : o.when === undefined ? undefined : `[${o.when}]`;
+      return [{ guard, first: messages.findIndex((m) => m.n === o.first), last: messages.findLastIndex((m) => m.n === o.last) }];
+    }),
+  );
+  const frameTop: number[] = [];
+  const frameBottom: number[] = [];
+  const operandTop: number[][] = view.fragments.map(() => []);
   let cursor = S.header + S.firstRow;
-  const bands = messages.map((m) => {
+  const bands = messages.map((m, i) => {
+    view.fragments.forEach((_, f) => {
+      spans[f]!.forEach((span, j) => {
+        if (span.first !== i) return;
+        if (j === 0) {
+          cursor += S.frameGap;
+          frameTop[f] = cursor;
+          cursor += S.frameHead;
+        } else cursor += S.operandHead;
+        operandTop[f]![j] = j === 0 ? frameTop[f]! : cursor - S.operandHead;
+      });
+    });
     const lines = (viaLine(m, options.name) ? 1 : 0) + (m.note ? 1 : 0);
     const band = { top: cursor, y: cursor + 26, height: S.rowHeight + lines * S.lineHeight };
     cursor += band.height;
+    for (let f = view.fragments.length - 1; f >= 0; f--) {
+      if (spans[f]!.at(-1)!.last !== i) continue;
+      cursor += S.frameFoot;
+      frameBottom[f] = cursor;
+    }
     return band;
   });
 
@@ -210,6 +281,21 @@ export function layoutSequence(view: ResolvedDynamicView, options: SequenceOptio
     return { ...m, top, y, height, x1: edgeAt(m.from, y, rightward ? "right" : "left"), x2: edgeAt(m.to, y, rightward ? "left" : "right"), labelWidth: labelWidths[i]! };
   });
 
+  // Frames, innermost first: the columns a fragment's messages touch, widened by its reach and by the frames inside it, and by its tag and guards.
+  const frames: SequenceFrame[] = [];
+  for (let f = view.fragments.length - 1; f >= 0; f--) {
+    const span = spans[f]!;
+    const touched = messages.slice(span[0]!.first, span.at(-1)!.last + 1).flatMap((m) => [xs[index.get(m.from)!]!, xs[index.get(m.to)!]!]);
+    const inner = frames.filter((_, g) => view.fragments[g]!.parent === f);
+    const left = Math.min(Math.min(...touched) - S.framePad, ...inner.map((e) => e.x - S.frameInset));
+    const operands = span.map(({ guard }, j): SequenceFrameOperand => ({ top: operandTop[f]![j]!, ...(guard === undefined ? {} : { guard, guardWidth: textWidth(guard, S.subSize) }) }));
+    const tagWidth = textWidth(view.fragments[f]!.operator, S.subSize, 700) + 2 * S.tagPad;
+    const needed = operands.map((o, j) => (j === 0 ? tagWidth + S.tagPad : S.tagPad) + (o.guardWidth ?? 0) + 2 * S.tagPad);
+    const right = Math.max(Math.max(...touched) + S.framePad, ...inner.map((e) => e.x + e.width + S.frameInset), left + Math.max(...needed));
+    frames[f] = { fragment: f, operator: view.fragments[f]!.operator, x: left, y: frameTop[f]!, width: right - left, height: frameBottom[f]! - frameTop[f]!, tagWidth, operands };
+  }
+
   const last = columns.at(-1);
-  return { columns, rows, activations, width: last ? last.x + last.width / 2 + S.margin : 2 * S.margin, height: cursor + 30 };
+  const right = Math.max(last ? last.x + last.width / 2 : 0, ...frames.map((fr) => fr.x + fr.width));
+  return { columns, rows, activations, frames, width: last ? right + S.margin : 2 * S.margin, height: cursor + 30 };
 }

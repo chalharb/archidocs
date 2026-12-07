@@ -305,44 +305,9 @@
               "steps": {
                 "type": "array",
                 "items": {
-                  "type": "object",
-                  "properties": {
-                    "from": {
-                      "type": "string",
-                      "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$",
-                      "description": "The Element the Step starts at: the consumer of a call, the Publisher of an event, or the sender of a reply. An id in this Project, or `project:id`."
-                    },
-                    "to": {
-                      "type": "string",
-                      "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$",
-                      "description": "The Element the Step reaches: the provider of a call, the Subscriber of an event, or the receiver of a reply. An id in this Project, or `project:id`."
-                    },
-                    "relationship": {
-                      "description": "The `id` of the Relationship the Step takes, as an id in this Project or `project:id`. Needed only when several Relationships match the two Elements.",
-                      "type": "string",
-                      "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
-                    },
-                    "description": {
-                      "description": "The text on the Step's arrow. Default: the Relationship's `description`, or its `channel` for an event.",
-                      "type": "string"
-                    },
-                    "note": {
-                      "description": "A note shown under the Step.",
-                      "type": "string"
-                    },
-                    "return": {
-                      "description": "`true` makes the Step the reply to a sync Relationship declared from `to` to `from`. An async Relationship has no reply. Default: `false`.",
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "from",
-                    "to"
-                  ],
-                  "additionalProperties": false,
-                  "description": "A Step: one interaction of the scenario, which must follow a Relationship in the Model. It is a call from a consumer to its provider, an event from a Publisher to a Subscriber, or with `return: true` a reply."
+                  "$ref": "#/$defs/StepEntry"
                 },
-                "description": "The Steps of the scenario, in order."
+                "description": "The Steps of the scenario, in order. A fragment (`alt`, `par`, `loop` …) holds Steps of its own, and they count in the order they are written."
               }
             },
             "required": [
@@ -988,6 +953,296 @@
       ],
       "title": "Lens",
       "description": "The Lens the View opens with. A Lens highlights nodes and never changes which nodes the View shows."
+    },
+    "StepEntry": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$",
+              "description": "The Element the Step starts at: the consumer of a call, the Publisher of an event, or the sender of a reply. An id in this Project, or `project:id`."
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$",
+              "description": "The Element the Step reaches: the provider of a call, the Subscriber of an event, or the receiver of a reply. An id in this Project, or `project:id`."
+            },
+            "relationship": {
+              "description": "The `id` of the Relationship the Step takes, as an id in this Project or `project:id`. Needed only when several Relationships match the two Elements.",
+              "type": "string",
+              "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
+            },
+            "description": {
+              "description": "The text on the Step's arrow. Default: the Relationship's `description`, or its `channel` for an event.",
+              "type": "string"
+            },
+            "note": {
+              "description": "A note shown under the Step.",
+              "type": "string"
+            },
+            "return": {
+              "description": "`true` makes the Step the reply to a sync Relationship declared from `to` to `from`. An async Relationship has no reply. Default: `false`.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false,
+          "description": "A Step: one interaction of the scenario, which must follow a Relationship in the Model. It is a call from a consumer to its provider, an event from a Publisher to a Subscriber, or with `return: true` a reply."
+        },
+        {
+          "$ref": "#/$defs/Fragment"
+        }
+      ],
+      "title": "Step or fragment",
+      "description": "A Step, or a Fragment holding Steps of its own."
+    },
+    "Fragment": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "alt": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/Operand"
+                  },
+                  {
+                    "$ref": "#/$defs/ElseOperand"
+                  }
+                ]
+              },
+              "description": "Alternatives: exactly one operand runs, the first whose guard holds. The last operand may be `else: true` for the case no guard covers."
+            }
+          },
+          "required": [
+            "alt"
+          ],
+          "additionalProperties": false,
+          "description": "Alternatives: exactly one operand runs, the first whose guard holds. The last operand may be `else: true` for the case no guard covers."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "par": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Operand"
+              },
+              "description": "Parallel: the operands run at the same time, their Steps interleaving in any order."
+            }
+          },
+          "required": [
+            "par"
+          ],
+          "additionalProperties": false,
+          "description": "Parallel: the operands run at the same time, their Steps interleaving in any order."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "strict": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Operand"
+              },
+              "description": "Strict sequencing: the operands run one after another, in the order written."
+            }
+          },
+          "required": [
+            "strict"
+          ],
+          "additionalProperties": false,
+          "description": "Strict sequencing: the operands run one after another, in the order written."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "seq": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Operand"
+              },
+              "description": "Weak sequencing: the operands run in the order written, but Steps on different participants may overlap."
+            }
+          },
+          "required": [
+            "seq"
+          ],
+          "additionalProperties": false,
+          "description": "Weak sequencing: the operands run in the order written, but Steps on different participants may overlap."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "opt": {
+              "description": "Optional: the Steps run only if the guard holds.",
+              "$ref": "#/$defs/Operand"
+            }
+          },
+          "required": [
+            "opt"
+          ],
+          "additionalProperties": false,
+          "description": "Optional: the Steps run only if the guard holds."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "loop": {
+              "description": "Loop: the Steps repeat; the guard says how long, such as `each page`.",
+              "$ref": "#/$defs/Operand"
+            }
+          },
+          "required": [
+            "loop"
+          ],
+          "additionalProperties": false,
+          "description": "Loop: the Steps repeat; the guard says how long, such as `each page`."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "break": {
+              "description": "Break: if the guard holds, the Steps run and the enclosing fragment is abandoned.",
+              "$ref": "#/$defs/Operand"
+            }
+          },
+          "required": [
+            "break"
+          ],
+          "additionalProperties": false,
+          "description": "Break: if the guard holds, the Steps run and the enclosing fragment is abandoned."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "critical": {
+              "description": "Critical region: the Steps run without any other interaction interleaving.",
+              "$ref": "#/$defs/Operand"
+            }
+          },
+          "required": [
+            "critical"
+          ],
+          "additionalProperties": false,
+          "description": "Critical region: the Steps run without any other interaction interleaving."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "neg": {
+              "description": "Negative: the Steps are an interaction that must never happen.",
+              "$ref": "#/$defs/Operand"
+            }
+          },
+          "required": [
+            "neg"
+          ],
+          "additionalProperties": false,
+          "description": "Negative: the Steps are an interaction that must never happen."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "assert": {
+              "description": "Assertion: the Steps are the only valid behavior; any other is a failure.",
+              "$ref": "#/$defs/Operand"
+            }
+          },
+          "required": [
+            "assert"
+          ],
+          "additionalProperties": false,
+          "description": "Assertion: the Steps are the only valid behavior; any other is a failure."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "ignore": {
+              "description": "Ignore: the messages named in the guard may occur anywhere in the Steps and don't matter.",
+              "$ref": "#/$defs/Operand"
+            }
+          },
+          "required": [
+            "ignore"
+          ],
+          "additionalProperties": false,
+          "description": "Ignore: the messages named in the guard may occur anywhere in the Steps and don't matter."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "consider": {
+              "description": "Consider: only the messages named in the guard matter in the Steps; any others are ignored.",
+              "$ref": "#/$defs/Operand"
+            }
+          },
+          "required": [
+            "consider"
+          ],
+          "additionalProperties": false,
+          "description": "Consider: only the messages named in the guard matter in the Steps; any others are ignored."
+        }
+      ],
+      "title": "Fragment",
+      "description": "A UML combined fragment: a frame around Steps, written as a map with the operator (`alt`, `par`, `loop` …) as its only key."
+    },
+    "Operand": {
+      "type": "object",
+      "properties": {
+        "when": {
+          "description": "The guard, shown as `[text]` on the fragment: the condition, or what the operand is about. Default: none.",
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepEntry"
+          },
+          "description": "The Steps and fragments inside the operand, in order."
+        }
+      },
+      "required": [
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "An operand: an optional guard and the Steps it holds.",
+      "title": "Operand"
+    },
+    "ElseOperand": {
+      "type": "object",
+      "properties": {
+        "else": {
+          "type": "boolean",
+          "const": true,
+          "description": "Marks the operand taken when no other guard holds."
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepEntry"
+          },
+          "description": "The Steps and fragments inside the operand, in order."
+        }
+      },
+      "required": [
+        "else",
+        "steps"
+      ],
+      "additionalProperties": false,
+      "description": "The `else` operand of an alt: the Steps taken when no other operand's guard holds.",
+      "title": "Else operand"
     }
   }
 }

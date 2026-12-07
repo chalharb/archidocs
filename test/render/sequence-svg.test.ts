@@ -4,6 +4,7 @@ import { renderSequenceSvg, type RenderSource } from "../../src/render/index.ts"
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { checkoutScenarioWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
+import { load, nested } from "../support/fragments.ts";
 
 const source: RenderSource = { workspace: "acme-architecture", commit: "0123456789abcdef0123456789abcdef01234567", date: "2026-11-22T10:30:00+01:00" };
 let bundle: Bundle;
@@ -64,5 +65,18 @@ describe("renderSequenceSvg", () => {
 
   it("has a key for the three arrow styles", () => {
     expect(texts(render("shop:pay"))).toEqual(expect.arrayContaining(["Sync call", "Async", "Return"]));
+  });
+});
+
+describe("fragments in the sequence SVG", () => {
+  it("draws each frame with its tag, guards and dashed separators, and numbers the Steps through them", async () => {
+    const { bundle: b } = await load(nested);
+    const svg = renderSequenceSvg({ bundle: b, view: dynamicView(b, "shop:flow")!, source });
+    expect([...svg.matchAll(/data-operator="(\w+)"/g)].map((m) => m[1])).toEqual(["alt", "loop", "par"]);
+    expect(texts(svg)).toEqual(expect.arrayContaining(["alt", "[cache hit]", "[else]", "loop", "[each page]", "par"]));
+    expect(arrows(svg).map((a) => a.key)).toEqual(["1", "2", "3", "4", "5", "6", "7"]);
+    // alt and par have a separator each.
+    expect(svg.match(/stroke-dasharray="6 4"\/>/g)!.length).toBeGreaterThanOrEqual(2);
+    await expect(svg).toMatchFileSnapshot("golden/sequence-fragments.svg");
   });
 });

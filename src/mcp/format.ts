@@ -1,5 +1,5 @@
 import type { Change, Issue } from "../core/index.ts";
-import { isScaled, type ResolvedStep, type ViewNode } from "../core/views/index.ts";
+import { isScaled, type ResolvedDynamicView, type ResolvedStep, type ViewNode } from "../core/views/index.ts";
 import type { BundleDeployment, BundleRelationship } from "../schema/bundle.ts";
 import type { Source } from "./source.ts";
 
@@ -33,6 +33,31 @@ export const stepLine = (s: ResolvedStep) => {
   const how = s.kind === "event" ? ` (event${s.via ? ` via ${s.via}` : ""}${s.channel ? ` · ${s.channel}` : ""})` : s.kind === "return" ? " (return)" : s.interaction === "async" ? " (async)" : "";
   return `${s.n}. ${s.from} ${s.kind === "return" ? "⇠" : "→"} ${s.to}${how}: ${s.description}${s.note ? ` (${s.note})` : ""}`;
 };
+
+/**
+ * The Steps as text, one line each, with a line for each fragment operand a
+ * Step enters (`alt [cache hit]`, `else`, `par`, `and`) and the Steps inside
+ * indented under it.
+ */
+export function stepLines(view: ResolvedDynamicView): string[] {
+  const lines: string[] = [];
+  let previous: ResolvedStep["path"] = [];
+  for (const step of view.steps) {
+    const shared = previous.findIndex((p, i) => p.fragment !== step.path[i]?.fragment || p.operand !== step.path[i]?.operand);
+    const common = shared === -1 ? Math.min(previous.length, step.path.length) : shared;
+    step.path.slice(common).forEach((p, k) => {
+      const fragment = view.fragments[p.fragment]!;
+      const operand = fragment.operands[p.operand]!;
+      const guard = operand.else ? "else" : operand.when === undefined ? undefined : `[${operand.when}]`;
+      const entering = previous[common + k]?.fragment !== p.fragment;
+      const head = entering ? fragment.operator : fragment.operator === "alt" ? (operand.else ? "" : "or") : "and";
+      lines.push(`${"  ".repeat(common + k)}${[head, guard].filter((x) => x !== undefined && x !== "").join(" ")}`.trimEnd());
+    });
+    lines.push(`${"  ".repeat(step.path.length)}${stepLine(step)}`);
+    previous = step.path;
+  }
+  return lines;
+}
 
 export const relationshipLabel = (r: BundleRelationship) => r.description ?? r.id ?? `${r.from} → ${r.to}`;
 

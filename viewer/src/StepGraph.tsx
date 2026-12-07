@@ -1,6 +1,6 @@
 import { Controls, EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo } from "react";
-import type { ResolvedDynamicView, ResolvedView, ViewEdge } from "../../src/core/views/index.ts";
+import { fragmentTrail, type ResolvedDynamicView, type ResolvedView, type ViewEdge } from "../../src/core/views/index.ts";
 import { sequenceMessages, sequenceParticipants, type SequenceMessage } from "../../src/render/sequence.ts";
 import { useLayout } from "./layout.ts";
 import type { Workspace } from "./workspace.ts";
@@ -50,6 +50,7 @@ interface GraphNodeData extends Record<string, unknown> {
 }
 
 interface GraphEdgeData extends Record<string, unknown> {
+  view: ResolvedDynamicView;
   points: { x: number; y: number }[];
   pair: Pair;
   selected: number | null;
@@ -98,9 +99,9 @@ function Graph({ workspace, view, brokers, fitKey, selected, onSelect, onSettled
         type: "steps",
         selectable: false,
         markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
-        data: { points: e.points, pair, selected, onSelect },
+        data: { points: e.points, pair, selected, onSelect, view },
       }));
-  }, [layout, pairs, selected, onSelect]);
+  }, [layout, pairs, selected, onSelect, view]);
 
   if (error) return <p className="arc-error">Layout failed: {error}</p>;
   return (
@@ -167,7 +168,7 @@ const Participant = memo(function Participant({ id, data }: NodeProps<Node<Graph
 
 /** A pair's edge with one numbered badge per Step along it; a badge selects its Step. */
 function Steps({ data, markerEnd }: EdgeProps<Edge<GraphEdgeData>>) {
-  const { points, pair, selected, onSelect } = data!;
+  const { points, pair, selected, onSelect, view } = data!;
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ");
   const mid = Math.floor((points.length - 1) / 2);
   const [a, b] = [points[mid]!, points[mid + 1] ?? points[mid]!];
@@ -184,7 +185,7 @@ function Steps({ data, markerEnd }: EdgeProps<Edge<GraphEdgeData>>) {
               className={`arc-graph-step arc-step-${m.style}`}
               data-graph-step={m.key}
               aria-pressed={m.n === selected}
-              title={m.label}
+              title={m.step.path.length > 0 ? `${m.label} (${fragmentTrail(view, m.step).join(" › ")})` : m.label}
               onClick={() => onSelect(m.n)}
             >
               {m.key}
