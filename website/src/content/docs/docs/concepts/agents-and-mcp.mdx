@@ -44,7 +44,7 @@ The agent edits files in your checkout, as a person would. Committing, opening t
 
 - **A checkout**, `archidocs mcp --workspace ./archidocs`: read and write tools, for an agent working in the Workspace repo.
 - **A published Bundle**, `archidocs mcp --bundle https://architecture.example.com/workspace.bundle.json`: read tools only, from a site that `archidocs build` published. Any agent can answer architecture questions without a checkout, from the latest published Revision.
-- **A Hosted MCP Endpoint**, at `/mcp` beside a Published Site: one shared URL, read tools only, over every Revision the site holds. It has no sign-in of its own, so it is as reachable as the site, and a site gated at its host gates the endpoint too. See [From a Published Site](/docs/guides/agents/connect-mcp/#from-a-published-site-as-a-hosted-mcp-endpoint).
+- **A Hosted MCP Endpoint**, at `/mcp` beside a Published Site: one shared URL, read tools only, over every Revision the site holds. It has no sign-in of its own, so it is as reachable as the site, and a site gated at its host gates the endpoint too. See [From a Published Site](/docs/guides/publish/hosted-mcp-endpoint/).
 
 The server talks over stdio by default, which is how coding agents start MCP servers. `--http` serves Streamable HTTP on a loopback address instead, with the write tools off unless `--allow-writes` turns them on.
 

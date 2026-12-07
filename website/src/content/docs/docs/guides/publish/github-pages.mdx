@@ -41,6 +41,10 @@ If the deploy step fails with a permissions error, check that the workflow grant
 
 If the viewer shows only the latest Revision, the checkout is shallow. Set `fetch-depth: 0` on `actions/checkout`.
 
+## Hosted MCP Endpoint
+
+GitHub Pages serves static files only, so it can't run the Hosted MCP Endpoint at `/mcp`. To offer one, deploy the site to a host that runs code, such as Cloudflare Workers, Vercel or a machine you run. See [Serve a Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/).
+
 ## Related
 
 - [Revisions and history](/docs/concepts/revisions-and-history/), including the history cache the Action keeps
