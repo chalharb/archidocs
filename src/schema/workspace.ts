@@ -105,7 +105,7 @@ const Repository = httpUrl().describe("The full web URL of the source code repos
 /** The fields every kind of Element takes. */
 const elementFields = {
   name: z.string().describe("The Element's display name."),
-  description: z.string().optional().describe("What the Element is or does, in a sentence or two."),
+  description: z.string().optional().describe("What the Element is or does, in a sentence or two. Markdown, as GitHub renders it: tables, task lists, strikethrough and nested lists work; raw HTML does not, and an image shows as a link."),
   owner: Id.optional().describe(
     "The Team that owns the Element: the id of a Team in `workspace.yaml`. Set it only when it differs from the Project's; nothing is inherited from the parent Element. Default: the Project's `owner`.",
   ),

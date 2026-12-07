@@ -17,7 +17,16 @@ systems:
     services:
       web:
         name: Web
-        description: An app Service.
+        description: |
+          An app Service.
+
+          | Route | Auth | Cache |
+          |:------|:----:|------:|
+          | `/cart` | session | 30s |
+          | `/checkout` | session | none |
+
+          - [x] ~~Server rendering~~
+          - [ ] Edge caching
         technology: React
         owner: edge
         tags: [customer-facing]
