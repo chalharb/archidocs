@@ -76,7 +76,7 @@ export function pickedView(view: ResolvedView, picks: readonly string[]): Resolv
 export function listViews(bundle: Bundle, filter: { kind?: ListedKind; element?: string } = {}): ViewSummary[] {
   const model = new ModelIndex(bundle);
   const ids = generatedViewIds(bundle).filter((id) => filter.kind === undefined || summarise(id, bundle).kind === filter.kind);
-  const generated: ViewSummary[] = filter.element === undefined ? ids.map((id) => summarise(id, bundle)) : resolveAll(bundle, model, ids).filter((v) => shows(v, filter.element!));
+  const generated: ViewSummary[] = filter.element === undefined ? ids.map((id) => summarise(id, bundle)) : resolveAll(bundle, model, ids).filter((v) => shows(v, filter.element!)).map(({ id, kind, title }) => ({ id, kind, title }));
   const element = filter.element;
   const saved = bundle.views
     .map((v) => ({ v, kind: v.kind === "dynamic" ? ("dynamic" as const) : v.level }))
