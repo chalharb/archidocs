@@ -1,7 +1,6 @@
 import { Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo, useRef, type CSSProperties } from "react";
 import { SEQUENCE, viaLine, type Activation, type SequenceColumn, type SequenceFrame, type SequenceLayout, type SequenceRow } from "../../src/render/sequence.ts";
-
 import type { Workspace } from "./workspace.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 

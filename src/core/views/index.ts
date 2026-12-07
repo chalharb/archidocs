@@ -9,7 +9,7 @@ export { saveAsView, type Screen, type SavedScreen, type SavedViewDefinition } f
 export { parseViewId, formatViewId, ownViewId, viewFileName, type ViewRef } from "./ids.ts";
 export { describeLens } from "./lens.ts";
 export { instancesChip, isScaled } from "./deployment.ts";
-export { stepViews, dynamicViewsUsing, fragmentTrail, type DynamicResolution, type DynamicProblem, type ResolvedDynamicView, type ResolvedStep, type ResolvedFragment, type ResolvedOperand, type FragmentPathEntry, type StepKind } from "./dynamic.ts";
+export { stepViews, dynamicViewsUsing, fragmentTrail, type DynamicResolution, type DynamicProblem, type ResolvedDynamicView, type ResolvedStep, type StepKind } from "./dynamic.ts";
 export type { SavedResolution, BadExpand, UnresolvedPath } from "./saved.ts";
 export {
   MAX_VIEW_NODES,

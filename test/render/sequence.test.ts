@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { type ResolvedDynamicView } from "../../src/core/index.ts";
 import { dynamicView } from "../support/views.ts";
 import { layoutSequence, sequenceMessages, SEQUENCE, type SequenceFrame, type SequenceLayout } from "../../src/render/index.ts";
-
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { textWidth } from "../../src/render/text.ts";
 import { checkoutScenarioWorkspace } from "../support/fixtures.ts";
@@ -169,7 +168,7 @@ describe("sequence frames", () => {
     expect(issues).toEqual([]);
     const flow = dynamicView(b, "shop:flow")!;
     const layout = layoutSequence(flow, { name: (id) => id });
-    expect(layout.frames.map((f) => [f.operator, f.depth])).toEqual([["alt", 0], ["loop", 0], ["par", 1]]);
+    expect(layout.frames.map((f) => f.operator)).toEqual(["alt", "loop", "par"]);
 
     const [alt, loop, par] = layout.frames as [SequenceFrame, SequenceFrame, SequenceFrame];
     const rowsIn = (first: number, last: number) => layout.rows.filter((r) => r.n >= first && r.n <= last);
