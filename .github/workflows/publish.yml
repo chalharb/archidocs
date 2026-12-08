@@ -9,8 +9,9 @@ name: Release
 # `!` or BREAKING CHANGE → major) and, if any calls for one, releases:
 #   - `beta`: X.Y.Z-beta.N to the npm `beta` dist-tag, package.json committed back as
 #     `chore(release): X.Y.Z-beta.N [skip ci]`, the vX.Y.Z-beta.N tag on that commit and a GitHub
-#     prerelease. Once the published package passes the smoke check, `next` moves to it (the Action's
-#     beta channel: `chalharb/archidocs@next`). `v1` stays put and no production site deploys.
+#     prerelease. Once the published package passes the smoke check, `next` moves to it, so
+#     `chalharb/archidocs@next` runs the newest beta that passed its smoke check. `v1` stays put and
+#     no production site deploys.
 #   - `main`: X.Y.Z to `latest`, the vX.Y.Z tag on the commit CI tested and a GitHub Release. It
 #     commits nothing: `main` only moves when promote.yml fast-forwards it to its
 #     `chore(release): X.Y.Z` commit on `beta`, which already holds the version, and the release
@@ -157,11 +158,9 @@ jobs:
           fi
           echo "archidocs@$VERSION installs and reports $actual"
 
-  major-tag:
-    # Moved only after the smoke check passed, so `@v1` and `@next` never point at a release that
-    # doesn't install: `v<major>` on `main`, `next` on `beta`.
+  floating-tag:
+    # Moved only after the smoke check passed, so `@v1` and `@next` never point at a release that doesn't install.
     needs: [release, smoke]
-    if: github.ref_name == 'main' || github.ref_name == 'beta'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -174,7 +173,7 @@ jobs:
           BRANCH: ${{ github.ref_name }}
           VERSION: ${{ needs.release.outputs.version }}
         run: |
-          # 1.2.0 → v1 on main; any beta → next
+          # 1.2.0 → v1
           if [ "$BRANCH" = main ]; then tag="v${VERSION%%.*}"; else tag=next; fi
           git tag --force "$tag"
           git push --force origin "refs/tags/$tag"

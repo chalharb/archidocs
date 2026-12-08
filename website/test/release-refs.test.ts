@@ -6,7 +6,7 @@ import { repoPath, VERSION } from "../src/lib/repo.ts";
 /**
  * Readers copy `chalharb/archidocs@v1` and the GitLab template's `v1` URL
  * from the docs. The release workflow moves that major tag on every release
- * (the major-tag job in publish.yml), so the pages must name the major of the
+ * (the floating-tag job in publish.yml), so the pages must name the major of the
  * version they document, never another ref. `next`, the beta channel, is the
  * one other floating tag a page may name.
  */
