@@ -36,7 +36,7 @@ export function ciPages(): GeneratedPage[] {
       source: "action.yml",
       body: blocks(
         text(action.description),
-        "Use it as `chalharb/archidocs@<ref>` in a workflow that checks out with full history (`fetch-depth: 0`).",
+        "Use it as `chalharb/archidocs@<ref>` in a workflow that checks out with full history (`fetch-depth: 0`, and `submodules: recursive` when the Workspace has Project repositories).",
         "## Inputs",
         inputsTable(action.inputs),
         "## Outputs",
