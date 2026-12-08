@@ -2,7 +2,7 @@ import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
 import { DynamicView, Instances, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
-import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
+import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, RepositoryDecl, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
 import { issueMessage, ruleContext, rules } from "./rules/index.ts";
 import { byPosition, cmp } from "./sort.ts";
@@ -56,7 +56,12 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const repoRoot = options.repoRoot ?? (await findRepoRoot(fs, root));
   const toRepoPath = (abs: string) => relative(repoRoot, abs).split(sep).join("/");
 
-  const { files: yamlPaths, markdown, dirs } = await walk(fs, root);
+  const repos = await readRepositories(fs, root, options.parses);
+  const walked = await Promise.all([root, ...repos.filter((r) => r.present).map((r) => r.folder)].map((dir) => walk(fs, dir)));
+  const merged = (pick: "files" | "markdown" | "dirs") => [...new Set(walked.flatMap((w) => w[pick]))].sort(cmp);
+  const yamlPaths = merged("files");
+  const markdown = merged("markdown");
+  const dirs = merged("dirs");
   const yamlPathSet = new Set(yamlPaths);
   const projectDirs = dirs.filter((d) => yamlPathSet.has(join(d, PROJECT_FILE)));
   const nearestProjectDir = (dir: string, strict: boolean) =>
@@ -64,7 +69,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
       .filter((p) => (strict ? dir.startsWith(p + sep) : dir === p || dir.startsWith(p + sep)))
       .sort((a, b) => b.length - a.length)[0];
 
-  const ws: LoadedWorkspace = { ...(options.projectsAlone ? { projectsAlone: true } : {}), files: [], projects: [], teams: [], environments: [], viewer: { brokers: false }, elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
+  const ws: LoadedWorkspace = { ...(options.projectsAlone ? { projectsAlone: true } : {}), files: [], repositories: [], projects: [], teams: [], environments: [], viewer: { brokers: false }, elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
   const projectByDir = new Map<string, Project>();
 
   const isProjectFile = (path: string) => basename(path) === PROJECT_FILE;
@@ -92,6 +97,8 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
     }
   }
   ws.files.sort((a, b) => cmp(a.path, b.path));
+  const workspaceFile = ws.files.find((f) => f.role === "workspace");
+  if (workspaceFile) ws.repositories = repos.map((r) => ({ ...r, file: workspaceFile }));
 
   const adrs = markdown.flatMap((abs) => {
     const dir = dirname(abs);
@@ -104,6 +111,9 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const firstById = new Map<string, Project>();
   for (const [dir, project] of [...projectByDir].sort(([a], [b]) => cmp(a, b))) {
     project.file.project = project;
+    // The deepest repository folder holding the Project; a Project repository inside the root still counts.
+    const repo = repos.filter((r) => dir === r.folder || dir.startsWith(r.folder + sep)).sort((a, b) => b.folder.length - a.folder.length)[0];
+    if (repo) project.repository = repo.path;
     const outer = nearestProjectDir(dir, true);
     if (outer) project.nestedIn = projectByDir.get(outer);
     if (project.id !== undefined) {
@@ -151,9 +161,28 @@ export async function findWorkspaceRoot(fs: FileSystem, start: string): Promise<
   }
 }
 
+/** The `repositories:` entries of `workspace.yaml`, each with its Archidocs folder and whether that is on disk. Schema problems are left to `readWorkspaceFile`. */
+async function readRepositories(fs: FileSystem, root: string, parses: LoadOptions["parses"]): Promise<Omit<RepositoryDecl, "file">[]> {
+  const path = join(root, WORKSPACE_FILE);
+  if (!(await fs.exists(path))) return [];
+  const text = await fs.readFile(path);
+  const parsed = parses?.get(text) ?? parseYaml(text);
+  parses?.set(text, parsed);
+  const list = asRecord(parsed.data).repositories;
+  if (!Array.isArray(list)) return [];
+  const entries = list.flatMap((value, index) => {
+    const entry = asRecord(value);
+    return typeof entry.path === "string" && entry.path !== "" ? [{ path: entry.path, root: typeof entry.root === "string" && entry.root !== "" ? entry.root : "archidocs", index }] : [];
+  });
+  return Promise.all(entries.map(async ({ path, root: sub, index }) => {
+    const folder = join(root, path, sub);
+    return { path, root: sub, folder, index, present: await fs.exists(folder) };
+  }));
+}
+
 /**
- * Where Projects alone are found, when there is no `workspace.yaml`: walking up from `start`, the first folder, or its `archidocs/`, that is a Project folder
- * or holds one directly. shortcut: a Project nested deeper than one folder below isn't looked for, the same limit a folder-less repo has; widen when a layout needs it.
+ * Where Projects alone are found, when there is no `workspace.yaml`: walking up from `start` to its repository root (`start` alone outside a repository),
+ * the first folder, or its `archidocs/`, that is a Project folder or holds one directly. shortcut: a Project nested deeper than one folder below isn't looked for, the same limit a folder-less repo has; widen when a layout needs it.
  */
 export async function findProjectsRoot(fs: FileSystem, start: string): Promise<string | undefined> {
   const holdsProject = async (dir: string) => {
@@ -161,9 +190,10 @@ export async function findProjectsRoot(fs: FileSystem, start: string): Promise<s
     const entries = await fs.readDir(dir).catch(() => []);
     return (await Promise.all(entries.filter((e) => e.isDirectory && !isSkippedName(e.name)).map((e) => fs.exists(join(dir, e.name, PROJECT_FILE))))).some(Boolean);
   };
+  const top = await findRepoRoot(fs, start);
   for (let dir = start; ; dir = dirname(dir)) {
     for (const candidate of [join(dir, "archidocs"), dir]) if (await holdsProject(candidate)) return candidate;
-    if (dirname(dir) === dir) return undefined;
+    if (dir === top || dirname(dir) === dir) return undefined;
   }
 }
 
@@ -543,7 +573,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
       .sort(byId),
     viewer: ws.viewer,
     projects: projects
-      .map((p) => ({ id: p.id, name: p.name, owner: p.owner ?? "", folder: p.folder, source: { file: p.file.path, line: 1 } }))
+      .map((p) => ({ id: p.id, name: p.name, owner: p.owner ?? "", folder: p.folder, repository: p.repository ?? null, source: { file: p.file.path, line: 1 } }))
       .sort(byId),
     elements: elements.sort(byId),
     relationships: relationships.sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || bySource(a, b)),

@@ -7,8 +7,16 @@ A git-native architecture-as-code tool: teams declare their architecture as file
 ### Scope
 
 **Workspace**:
-The combined architecture landscape assembled from every Project, kept in one repository; the org-wide view, and the place Teams and Environments are defined.
+The combined architecture landscape assembled from every Project, kept in one repository (its **Workspace repository**) and pulling in any **Project repositories**; the org-wide view, and the place Teams and Environments are defined.
 _Avoid_: Org, landscape, universe
+
+**Workspace repository**:
+The repository holding `workspace.yaml`. It lists its **Project repositories** under `repositories:` and has each checked out, as a git submodule or a sibling checkout.
+_Avoid_: Main repo, root repo
+
+**Project repository**:
+A repository other than the **Workspace repository** that holds one or more **Projects** and nothing else Archidocs reads; the **Workspace** reads its Archidocs folder as if the Projects sat under the Workspace root.
+_Avoid_: Contributing repo, source repo, submodule (the way it is checked out, not what it is)
 
 **Project**:
 One Team's slice of the Workspace, kept in its own folder; it namespaces the ids of everything declared in it and gives them a default Owner.
@@ -109,7 +117,7 @@ The combined Model of a Workspace at one commit as a single file, built from the
 _Avoid_: Export, snapshot (unless meaning a specific historical bundle)
 
 **Revision**:
-A commit on the Workspace's default branch that changed the Model; the points in time that history is told in.
+A commit on the Workspace's default branch that changed the Model; the points in time that history is told in. A submodule pin bump that changes the Model is one.
 _Avoid_: Version, snapshot, release
 
 **Revision index**:
