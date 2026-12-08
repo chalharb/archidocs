@@ -162,7 +162,7 @@ export async function findWorkspaceRoot(fs: FileSystem, start: string): Promise<
 }
 
 /** The `repositories:` entries of `workspace.yaml`, each with its Archidocs folder and whether that is on disk. Schema problems are left to `readWorkspaceFile`. */
-async function readRepositories(fs: FileSystem, root: string, parses: LoadOptions["parses"]): Promise<Omit<RepositoryDecl, "file">[]> {
+export async function readRepositories(fs: FileSystem, root: string, parses?: LoadOptions["parses"]): Promise<Omit<RepositoryDecl, "file">[]> {
   const path = join(root, WORKSPACE_FILE);
   if (!(await fs.exists(path))) return [];
   const text = await fs.readFile(path);

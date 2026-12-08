@@ -97,6 +97,23 @@ describe("archidocs dev", () => {
     expect(bundle.elements.find((e: { id: string }) => e.id === "shop:checkout").name).toBe("Checkout v2");
   });
 
+  it("rebuilds when a file in a repositories: folder outside the Workspace root changes", async () => {
+    const { repoRoot, root } = await writeWorkspace({
+      ...landscapeWorkspace,
+      "workspace.yaml": `${landscapeWorkspace["workspace.yaml"] ?? ""}repositories:\n  - path: ../pay-repo\n`,
+      "../pay-repo/archidocs/pay/project.yaml": "id: pay\nname: Pay\nowner: storefront-team\n",
+      "../pay-repo/archidocs/pay/services.yaml": "services:\n  pay-api:\n    name: Pay API\n",
+    });
+    dev = await serveDev({ checkout: checkoutAt(root), viewerDir, port: 0 });
+    const reload = nextEvent(dev.url, "reload");
+    const services = join(repoRoot, "pay-repo/archidocs/pay/services.yaml");
+    await writeFile(services, "services:\n  pay-api:\n    name: Pay API v2\n");
+
+    await reload;
+    const bundle = await (await fetch(new URL("workspace.bundle.json", dev.url))).json();
+    expect(bundle.elements.find((e: { id: string }) => e.id === "pay:pay-api").name).toBe("Pay API v2");
+  });
+
   it("makes one reload of a run of edits seconds apart, as an agent's MCP calls are", async () => {
     const { root, url, loads } = await start();
     const reloads = countEvents(url, "reload");
