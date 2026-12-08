@@ -63,6 +63,10 @@ runs:
         if [ -z "$VERSION" ] && [[ "$ACTION_REF" =~ ^v[0-9]+(\.[0-9]+){0,2}$ ]]; then
           VERSION="${ACTION_REF#v}"
         fi
+        # `@next` is the beta channel.
+        if [ -z "$VERSION" ] && [ "$ACTION_REF" = next ]; then
+          VERSION=beta
+        fi
         if [ -n "$VERSION" ]; then
           npm install --global "archidocs@$VERSION"
         else
