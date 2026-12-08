@@ -10,11 +10,12 @@ import { git } from "../git.ts";
  * folder when `repoRoot` is where the submodule is checked out.
  */
 export async function gitFileSystem(repoRoot: string, commit: string, folder: string, gitDir = repoRoot): Promise<FileSystem> {
+  const run = (...args: string[]) => inGitDir(gitDir, ...args);
   // Every blob and tree under `folder` and above it, by its folder.
   const children = new Map<string, DirEntry[]>([["", []]]);
   const kinds = new Map<string, "blob" | "tree">([["", "tree"]]);
   const pathspec = folder === "" ? [] : ["--", `:(literal)${folder}`];
-  for (const line of (await git(gitDir, "ls-tree", "-r", "-t", "-z", "--full-tree", commit, ...pathspec)).split("\0")) {
+  for (const line of (await run("ls-tree", "-r", "-t", "-z", "--full-tree", commit, ...pathspec)).split("\0")) {
     const match = /^\d+ (blob|tree) \S+\t(.*)$/s.exec(line);
     if (!match) continue; // submodules and the trailing empty entry
     const [, kind, path] = match as unknown as [string, "blob" | "tree", string];
@@ -34,7 +35,7 @@ export async function gitFileSystem(repoRoot: string, commit: string, folder: st
     readFile: async (path) => {
       const rel = inRepo(path);
       if (rel === undefined || kinds.get(rel) !== "blob") throw missing(path);
-      return git(gitDir, "show", `${commit}:${rel}`);
+      return run("show", `${commit}:${rel}`);
     },
     readDir: async (path) => {
       const rel = inRepo(path);
@@ -48,6 +49,9 @@ export async function gitFileSystem(repoRoot: string, commit: string, folder: st
     },
   };
 }
+
+// A removed submodule's git folder keeps a `core.worktree` that no longer exists, which git would chdir to; these reads need no worktree.
+const inGitDir = (gitDir: string, ...args: string[]) => git(gitDir, "--work-tree=.", ...args);
 
 /** A commit's sha, committer date (ISO 8601), author name and subject. */
 export interface CommitInfo {
@@ -112,8 +116,8 @@ export async function firstParentCommitsTouching(repoRoot: string, branch: strin
 
 /** The tree id at `path` in `commit` of the repo in `gitDir`, or "" when `path` isn't there. Throws when `commit` isn't. */
 export async function treeAt(gitDir: string, commit: string, path: string): Promise<string> {
-  await git(gitDir, "cat-file", "-e", `${commit}^{commit}`);
-  return (await git(gitDir, "rev-parse", "--verify", "--quiet", `${commit}:${path}`).catch(() => "")).trim();
+  await inGitDir(gitDir, "cat-file", "-e", `${commit}^{commit}`);
+  return (await inGitDir(gitDir, "rev-parse", "--verify", "--quiet", `${commit}:${path}`).catch(() => "")).trim();
 }
 
 /** Tag names by the commit they point at. */
