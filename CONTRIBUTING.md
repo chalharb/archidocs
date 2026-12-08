@@ -64,6 +64,7 @@ The other commands, the page templates and the style rules are in [website/READM
 1. Start from an issue. Every pull request closes one, however small the change: if there is none for your work, open a [bug report](https://github.com/chalharb/archidocs/issues/new?template=bug_report.yml) or a [feature request](https://github.com/chalharb/archidocs/issues/new?template=feature_request.yml) first.
 2. Branch from `beta`, the default branch. Unreleased work lands there; `main` holds only what is released.
 3. Make one change per pull request, with tests for it.
+   Follow [CODING_STANDARDS.md](CODING_STANDARDS.md): reviewers check against it.
 4. Run the checks above that cover what you changed.
 5. Write commit messages and the pull request title as [Conventional Commits](https://www.conventionalcommits.org/): `fix(cli): …`, `feat(viewer): …`, `docs(guides): …`. Releases and their notes on [GitHub Releases](https://github.com/chalharb/archidocs/releases) are made from them.
 6. To catch up with `beta`, rebase your branch onto `origin/beta` and push with `git push --force-with-lease`; don't merge `beta` in. Never force-push `beta` or `main`.
