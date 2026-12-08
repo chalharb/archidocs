@@ -14,6 +14,9 @@ import { isSkippedName, isWorkspaceFile } from "./workspace-files.ts";
 import { PROJECTS_ALONE_SKIPPED, withoutSkipped, type SkippedCheck } from "./projects-alone.ts";
 import type { z } from "zod";
 
+/** Rules whose finding is a reference from one file to something elsewhere; in a Project repository they name it. */
+const REFERENCE_RULES = new Set(["unknown-element", "unknown-project", "wrong-kind", "unknown-target", "unknown-adr-link", "unknown-team", "unknown-environment"]);
+
 export interface LoadOptions {
   fs: FileSystem;
   /** The Workspace root: the folder holding `workspace.yaml`. */
@@ -98,7 +101,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   }
   ws.files.sort((a, b) => cmp(a.path, b.path));
   const workspaceFile = ws.files.find((f) => f.role === "workspace");
-  if (workspaceFile) ws.repositories = repos.map((r) => ({ ...r, file: workspaceFile }));
+  if (workspaceFile) ws.repositories = repos.map((r) => ({ ...r, repoFolder: toRepoPath(r.folder), file: workspaceFile }));
 
   const adrs = markdown.flatMap((abs) => {
     const dir = dirname(abs);
@@ -133,6 +136,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
 
   const bundle = toBundle(ws, options);
   const ctx = ruleContext(ws, bundle);
+  const repositoryOf = (file: string) => ws.repositories.filter((r) => file.startsWith(r.repoFolder + "/")).sort((a, b) => b.repoFolder.length - a.repoFolder.length)[0]?.path;
   const all = rules
     .flatMap((rule) =>
       rule.check(ctx).map(({ file, line, column, message, duplicateOf }) => ({
@@ -141,7 +145,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
         ...(column === undefined ? {} : { column }),
         rule: rule.id,
         severity: rule.severity,
-        message,
+        message: REFERENCE_RULES.has(rule.id) && repositoryOf(file) !== undefined ? `${message} (in Project repository "${repositoryOf(file)}")` : message,
         ...(duplicateOf ? { duplicateOf } : {}),
       })),
     )
@@ -162,7 +166,7 @@ export async function findWorkspaceRoot(fs: FileSystem, start: string): Promise<
 }
 
 /** The `repositories:` entries of `workspace.yaml`, each with its Archidocs folder and whether that is on disk. Schema problems are left to `readWorkspaceFile`. */
-export async function readRepositories(fs: FileSystem, root: string, parses?: LoadOptions["parses"]): Promise<Omit<RepositoryDecl, "file">[]> {
+export async function readRepositories(fs: FileSystem, root: string, parses?: LoadOptions["parses"]): Promise<Omit<RepositoryDecl, "file" | "repoFolder">[]> {
   const path = join(root, WORKSPACE_FILE);
   if (!(await fs.exists(path))) return [];
   const text = await fs.readFile(path);
