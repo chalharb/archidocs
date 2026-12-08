@@ -1,6 +1,7 @@
 import { join, resolve, sep } from "node:path";
 import type { WritableFileSystem } from "../core/fs.ts";
 import { loadDetailed } from "../core/load.ts";
+import type { SkippedCheck } from "../core/projects-alone.ts";
 import type { ElementDecl, Issue, LoadedWorkspace, Project, RelationshipDecl } from "../core/model.ts";
 import type { ParsedYaml } from "../core/yaml.ts";
 import { qualified, qualify, referenceResolver } from "../core/refs.ts";
@@ -23,6 +24,8 @@ export interface WriterOptions {
   root: string;
   /** Paths in results are relative to this; defaults as Load's does. */
   repoRoot?: string;
+  /** Read the Projects without a `workspace.yaml`, as `check` does there. */
+  projectsAlone?: boolean;
 }
 
 /** One edit to the Model. Ids are bare within `project`, or `project:id`. */
@@ -56,6 +59,8 @@ export type WriteResult =
       /** A unified diff of every changed file. */
       diff: string;
       dryRun: boolean;
+      /** In Projects-alone mode, the checks the write was not validated against. */
+      skipped?: SkippedCheck[];
     }
   | Failure;
 
@@ -89,7 +94,8 @@ export function write(options: WriterOptions, request: WriteRequest, settings: {
 async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun = false }: { dryRun?: boolean }): Promise<WriteResult> {
   const { fs, root } = options;
   const parses = new Map<string, ParsedYaml>();
-  const before = await loadDetailed({ fs, root, parses, ...(options.repoRoot ? { repoRoot: options.repoRoot } : {}) });
+  const mode = options.projectsAlone ? { projectsAlone: true } : {};
+  const before = await loadDetailed({ fs, root, parses, ...mode, ...(options.repoRoot ? { repoRoot: options.repoRoot } : {}) });
   const { workspace: ws, repoRoot } = before;
 
   const rel = (abs: string) => abs.slice(repoRoot.length + 1).split(sep).join("/");
@@ -141,10 +147,11 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
     repositories: ws.repositories.filter((r) => ordered.some((abs) => abs.startsWith(r.folder + sep))).map((r) => r.path),
     diff: ordered.map((abs) => unifiedDiff(rel(abs), originals.get(abs)!, changed.get(abs)!)).join(""),
     dryRun,
+    ...(before.skipped ? { skipped: before.skipped } : {}),
   };
   if (changed.size === 0) return result;
 
-  const after = await loadDetailed({ fs: overlayFileSystem(fs, changed), root, repoRoot, parses });
+  const after = await loadDetailed({ fs: overlayFileSystem(fs, changed), root, repoRoot, parses, ...mode });
   const introduced = introducedErrors(before.issues, after.issues);
   if (introduced.length > 0) {
     return fail("validation_failed", `The write would introduce ${introduced.length} error${introduced.length === 1 ? "" : "s"}; nothing was written.`, { issues: introduced });

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { nodeFileSystem } from "../core/fs.ts";
+import type { SkippedCheck } from "../core/projects-alone.ts";
 import { issueMessage, withDocs } from "../core/rules/index.ts";
 import { write, type SourceRef, type WriteItem, type WriteRequest, type WriteResult } from "../writer/index.ts";
 import { reason } from "./errors.ts";
@@ -28,6 +29,7 @@ const WriteOutput = z.object({
   repositories: z.array(z.string()).describe("The Project repositories (entry `path`) among `files`: commit there, then update the pin in the Workspace repository"),
   diff: z.string(),
   dryRun: z.boolean(),
+  skipped: z.array(z.object({ rule: z.string(), scope: z.enum(["all", "other-projects"]) })).optional().describe("Projects-alone mode: the checks this write was not validated against"),
 });
 
 /**
@@ -48,7 +50,7 @@ export function registerWriteTools(host: ToolHost): void {
     defineTool(host, name, "write", { ...config, output: WriteOutput }, async (args, checkout) => {
       const { dry_run: dryRun, ...fields } = args as { dry_run: boolean };
       try {
-        return outcome(await write({ fs, root: checkout.root }, { op, ...fields } as WriteRequest, { dryRun }));
+        return outcome(await write({ fs, root: checkout.root, projectsAlone: checkout.checkout.projectsAlone }, { op, ...fields } as WriteRequest, { dryRun }));
       } catch (error) {
         return fail("source_unavailable", `Could not write the Workspace at ${checkout.root}: ${reason(error)}`);
       }
@@ -295,7 +297,7 @@ function outcome(result: WriteResult): ToolOutcome {
     const details = { ...(issues ? { issues: issues.map(withDocs) } : {}), ...(candidates ? { candidates } : {}), ...(references ? { references } : {}) };
     return { ok: false, code, message, ...(suggestions ? { suggestions } : {}), details, ...(detailText ? { detailText } : {}) };
   }
-  const { item, subject, action, files, repositories, diff, dryRun } = result;
+  const { item, subject, action, files, repositories, diff, dryRun, skipped } = result;
   const what = describe(item, subject);
   const verb = dryRun && action !== "unchanged" ? `would be ${action}` : action;
   const head = `${what} ${verb}${files.length ? ` in ${files.join(", ")}` : ""}${dryRun ? " (dry run; nothing written)" : ""}.`;
@@ -310,13 +312,18 @@ function outcome(result: WriteResult): ToolOutcome {
       repositories,
       diff,
       dryRun,
+      ...(skipped ? { skipped } : {}),
     },
-    text: [head, ...(repositories.length && !dryRun ? [note(repositories)] : []), ...(diff ? [`\`\`\`diff\n${diff}\`\`\``] : [])].join("\n\n"),
+    text: [head, ...(repositories.length && !dryRun ? [note(repositories)] : []), ...(diff ? [`\`\`\`diff\n${diff}\`\`\``] : []), ...(skipped ? [skippedText(skipped)] : [])].join("\n\n"),
   };
 }
 
 const note = (repositories: string[]) =>
   `Note: this edits ${repositories.length === 1 ? "the Project repository" : "Project repositories"} ${repositories.join(", ")}. Nothing was committed: commit there, then update the pin in the Workspace repository.`;
+
+function skippedText(skipped: SkippedCheck[]): string {
+  return ["Skipped, because they need the rest of the Workspace:", ...skipped.map(({ rule, scope }) => `- ${rule}${scope === "all" ? "" : " (references into other Projects)"}`)].join("\n");
+}
 
 function describe(item: WriteItem, subject: Record<string, string | null>): string {
   switch (item) {

@@ -107,6 +107,12 @@ describe("archidocs mcp --check", () => {
     expect(stdout).toMatch(/^ok: \d+ tools; list_teams answered\n/m);
   });
 
+  it("serves the Projects alone where there is no workspace.yaml", async () => {
+    const { repoRoot } = await writeWorkspace({ "shop/project.yaml": "id: shop\nname: Shop\nowner: storefront\n", "shop/model.yaml": "services:\n  web:\n    name: Web\n" });
+    const { stdout } = await run(repoRoot, "--workspace", "archidocs", "--check");
+    expect(stdout).toContain("1 Projects, 1 Elements; check: 0 errors, 0 warnings; writes on\n");
+  });
+
   it("exits 2 with the reason when the server can't serve its source", async () => {
     const missing = join(await mkdtemp(join(tmpdir(), "archidocs-site-")), "nothing-here");
     await expect(run(tmpdir(), "--bundle", missing, "--check")).rejects.toMatchObject({ code: 2, stderr: expect.stringMatching(/list_teams failed: source_unavailable: .+/) });

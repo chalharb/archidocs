@@ -2,11 +2,18 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { Id } from "../schema/workspace.ts";
 import { findWorkspaceRoot, nodeFileSystem, type FileSystem } from "../core/index.ts";
 import { AGENT_PATH, agentFile, SKILL_NAME, skills, skillStub } from "../guide/index.ts";
 
 /** Where coding agents look for skills; the stub goes into each. */
 export const SKILL_DIRS = [".agents/skills", ".claude/skills", ".github/skills"] as const;
+
+const starterProject = (id: string) => `# The owner is a Team defined in the Workspace repository's workspace.yaml.
+id: ${id}
+name: ${id}
+owner: ${id}-team
+`;
 
 const STARTER_WORKSPACE = `# The Archidocs Workspace root: Teams and Environments are defined here only.
 # Each Project is a folder below this one holding a project.yaml.
@@ -30,6 +37,8 @@ async function filesUnder(fs: FileSystem, dir: string, prefix = ""): Promise<str
 }
 
 export interface InitOptions {
+  /** `--project`: set up a Project repository: write this Project's `project.yaml` instead of a `workspace.yaml`. */
+  project?: string;
   /** `--example`: scaffold this shipped example into the new Workspace. */
   example?: string;
   /** The repo being set up: its git top level, or the current folder outside git. */
@@ -76,7 +85,7 @@ async function listsArchidocs(path: string): Promise<boolean> {
  * and existing pointers are left alone, and the stub is rewritten as is.
  * Returns the lines to print.
  */
-export async function init({ example, repoRoot, cwd, skillOnly, noClaudeSkills, workspace, env, version }: InitOptions): Promise<string[]> {
+export async function init({ project, example, repoRoot, cwd, skillOnly, noClaudeSkills, workspace, env, version }: InitOptions): Promise<string[]> {
   const out: string[] = [];
   const runner = await archidocsCommand(repoRoot, env, version);
   const wrote = (path: string, what: string) => out.push(`${what} ${posix(relative(repoRoot, path))}`);
@@ -90,10 +99,20 @@ export async function init({ example, repoRoot, cwd, skillOnly, noClaudeSkills, 
     if (blocker !== undefined) throw new Error(`${posix(relative(repoRoot, blocker)) || "."} already holds a Workspace or other files; --example never overwrites them. Run it in an empty repo.`);
   }
 
+  if (project !== undefined && !Id.safeParse(project).success) throw new Error(`--project "${project}" must be a lowercase slug (a-z, 0-9 and -).`);
+
   let workspaceDir: string | undefined;
   if (!skillOnly) {
     workspaceDir = found;
-    if (!workspaceDir) {
+    if (project !== undefined) {
+      workspaceDir ??= exampleTarget;
+      const file = join(workspaceDir, project, "project.yaml");
+      if (!existsSync(file)) {
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, starterProject(project));
+        wrote(file, "Wrote");
+      }
+    } else if (!workspaceDir) {
       workspaceDir = exampleTarget;
       if (example === undefined) {
         await mkdir(workspaceDir, { recursive: true });
