@@ -1,0 +1,84 @@
+---
+title: Publish with Project repositories
+description: Check out submodules in CI, keep their pins current with Dependabot, and know who can read the site.
+sidebar:
+  order: 8
+---
+
+When a Workspace pulls in [Project repositories](/docs/guides/model/add-a-project-repository/) as git submodules, only the Workspace repository publishes. The Published Site is one combined site, built from the Workspace's commit and the commit it pins for each submodule.
+
+## Before you start
+
+- A Workspace with Project repositories as submodules, and `archidocs check` passes locally. See [Add a Project repository](/docs/guides/model/add-a-project-repository/).
+- A [GitHub Pages](/docs/guides/publish/github-pages/) workflow, or any workflow that uses the Action.
+
+## 1. Check out the submodules with full history
+
+Past Revisions read each Project repository at the commit the Workspace pinned then, so the submodules need their history too. Change the checkout step:
+
+```yaml title=".github/workflows/architecture.yml"
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 0
+    submodules: recursive
+```
+
+`fetch-depth: 0` covers the submodules: `actions/checkout` passes it on to `git submodule update`, and at `0` it adds no `--depth`, so each submodule is cloned in full ([source](https://github.com/actions/checkout/blob/main/src/git-command-manager.ts)). Any other depth shallows the submodules too. The Action fails with the fix when the Workspace or any checked-out submodule is shallow.
+
+### Private Project repositories
+
+The default `GITHUB_TOKEN` is scoped to the Workspace repository, so it can't clone a private submodule ([`actions/checkout` README](https://github.com/actions/checkout#readme)). Mint a token that can, from a GitHub App installed on the Project repositories, and pass it as `token:`:
+
+```yaml title=".github/workflows/architecture.yml"
+- uses: actions/create-github-app-token@v2
+  id: app
+  with:
+    app-id: ${{ vars.APP_ID }}
+    private-key: ${{ secrets.APP_PRIVATE_KEY }}
+    owner: acme
+- uses: actions/checkout@v7
+  with:
+    fetch-depth: 0
+    submodules: recursive
+    token: ${{ steps.app.outputs.token }}
+```
+
+Give the App read access to **Contents** on the Project repositories. `owner` lets the token cover every repository the App is installed on for that account; add `repositories:` to narrow it.
+
+## 2. Keep the pins current
+
+Each Project repository's pin only moves when the Workspace repository's commit does. Dependabot's `gitsubmodule` ecosystem opens those pull requests:
+
+```yaml title=".github/dependabot.yml"
+version: 2
+updates:
+  - package-ecosystem: gitsubmodule
+    directory: /
+    schedule:
+      interval: daily
+```
+
+Dependabot treats each submodule in `.gitmodules` as its own dependency, and by default opens one pull request per dependency that needs updating ([`dependabot-core` file parser](https://github.com/dependabot/dependabot-core/blob/main/git_submodules/lib/dependabot/git_submodules/file_parser.rb), [options reference](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)). So you get one pull request per submodule, unless you combine them with [`groups`](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference). Dependabot supports private submodules ([supported ecosystems](https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories)).
+
+A pin bump that changes the Project repository's Model is a [Revision](/docs/reference/glossary/#term-revision), and its pull request can build a [preview](/docs/guides/publish/pr-previews/) like any other.
+
+## Who can read it
+
+The Published Site and its [Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/) show the Model of every Project repository, not just the Workspace's. Anyone who can reach the site can read a private repository's Systems and relationships. Host the site no more widely than your most private Project repository. Archidocs doesn't check the repositories' visibility for you.
+
+## Check it worked
+
+Run the workflow. In the site, the C2 Landscape shows the Project repositories' Systems, and the Revisions list reaches back before the first pin bump.
+
+## If it didn't
+
+If the Action reports the checkout is shallow, set `fetch-depth: 0` and `submodules: recursive` on `actions/checkout`.
+
+If `actions/checkout` fails cloning a submodule with a not-found error, the token can't see that repository: install the App on it.
+
+If `archidocs check` reports [`missing-repository`](/docs/reference/rules/missing-repository/), the submodule wasn't checked out: set `submodules: recursive`.
+
+## Related
+
+- [Add a Project repository](/docs/guides/model/add-a-project-repository/)
+- [Publish to GitHub Pages](/docs/guides/publish/github-pages/)
