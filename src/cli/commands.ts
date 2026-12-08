@@ -131,7 +131,7 @@ export const commands = {
   check: {
     name: "check",
     synopsis: ["check [--format text|json|github] [--strict]"],
-    description: "Validate the Workspace found from the current folder and print each issue with its file, line and rule.",
+    description: "Validate the Workspace found from the current folder and print each issue with its file, line and rule. With no `workspace.yaml`, as in a Project repository, check the Projects found alone: it skips the checks that need the rest of the Workspace and lists them.",
     arguments: [],
     flags: {
       format: { type: "string", value: "text|json|github", default: "text", description: "Print issues as text, as JSON, or as GitHub Actions annotations." },

@@ -152,6 +152,8 @@ export interface RepositoryDecl {
 }
 
 export interface LoadedWorkspace {
+  /** Loaded in Projects-alone mode: a reference into a Project that isn't loaded is outside what is checked. */
+  projectsAlone?: boolean;
   files: SourceFile[];
   repositories: RepositoryDecl[];
   /** Sorted by folder. */
