@@ -10,9 +10,7 @@ name: CI
 # passed; why in docs/adr/0003-release-gated-on-ci.md and docs/adr/0007-release-is-ci-last-job.md.
 # So pushes run on every path: a skipped push could strand an unreleased commit behind it (#277).
 #
-# A manual run (Actions → CI → Run workflow) runs none of that: it only publishes an alpha (alpha.yml),
-# and only from `beta`, because npm's Trusted Publisher names this workflow and the `npm` environment
-# that only `beta` and `main` can use. `ref` is the branch or commit to build, `version` its full version.
+# A manual run (Actions → CI → Run workflow) runs none of that: it only publishes an alpha; see alpha.yml.
 on:
   workflow_dispatch:
     inputs:
@@ -20,7 +18,7 @@ on:
         description: Branch or commit to publish, such as proto/376-multi-repo
         required: true
       version:
-        description: Full prerelease version, such as 1.8.0-alpha.1
+        description: Full alpha version, X.Y.Z-alpha.<n>, such as 1.8.0-alpha.1
         required: true
   push:
     branches: [main, beta]

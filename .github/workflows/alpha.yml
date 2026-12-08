@@ -1,15 +1,10 @@
 name: Alpha
 
-# Publishes any branch to npm under the `alpha` dist-tag, by hand: CI's manual run (ci.yml,
-# `workflow_dispatch`, from `beta`) calls this workflow with `ref` (what to build, such as
-# proto/376-multi-repo) and `version` (the full version, such as 1.8.0-alpha.1). It exists for
-# prototype work that must not reach `beta` or `main`. It lives behind CI because npm's Trusted
-# Publisher names workflow ci.yml and the `npm` environment, which only `beta` and `main` can use.
-#
-# It commits and tags nothing, and moves no `latest`, `beta`, `next` or `v1`: the version is set in
-# the checkout only. It refuses a version without a prerelease part and one already on npm, before
-# building. Like publish.yml, it publishes with OIDC (no npm token) and provenance.
-# Build and publish are split so no code on `ref` runs where the OIDC token that publishes can be had.
+# Publishes any branch to npm under the `alpha` dist-tag, by hand, for prototype work that must not
+# reach `beta` or `main`. CI's manual run from `beta` (ci.yml) calls it with `ref` (what to build) and
+# `version` (X.Y.Z-alpha.<n>). It lives behind CI because npm's Trusted Publisher names ci.yml and the
+# `npm` environment, which only `beta` and `main` can use. It commits, tags and moves no dist-tag but
+# `alpha`. Build and publish are split so code on `ref` never holds the OIDC token or writes `beta`'s cache.
 on:
   workflow_call:
     inputs:
@@ -23,7 +18,6 @@ on:
 permissions:
   contents: read
 
-# One alpha at a time, never cancelled.
 concurrency:
   group: alpha
   cancel-in-progress: false
@@ -37,10 +31,10 @@ jobs:
       VERSION: ${{ inputs.version }}
     steps:
       # The input reaches the shell only through `env`, never interpolated into a script.
-      - name: Check the version is a prerelease
+      - name: Check the version is an alpha
         run: |
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]]; then
-            echo "::error::'$VERSION' is not a prerelease version such as 1.8.0-alpha.1 (X.Y.Z-<prerelease>)."
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9A-Za-z.-]+$ ]]; then
+            echo "::error::'$VERSION' is not an alpha version such as 1.8.0-alpha.1 (X.Y.Z-alpha.<n>)."
             exit 1
           fi
       - name: Check the version is not on npm
@@ -58,7 +52,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: pnpm
+          # No cache: `ref`'s code could save a poisoned pnpm cache that publish.yml's release restores.
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: npm version "$VERSION" --no-git-tag-version
