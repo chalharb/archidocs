@@ -7,7 +7,7 @@ export type DefinitionRequest =
   | { op: "upsert-team"; id: string; fields: Record<string, unknown> }
   | { op: "upsert-environment"; id: string; fields: Record<string, unknown> };
 
-export type ProjectRequest = { op: "create-project"; id: string; name: string; owner: string; folder?: string };
+export type ProjectRequest = { op: "create-project"; id: string; name: string; owner: string; folder?: string; repository?: string };
 
 /** Adds a Team or an Environment to `workspace.yaml`, or updates the fields of an existing one. */
 export async function upsertDefinition(edit: Edit, request: DefinitionRequest): Promise<Planned> {
@@ -31,7 +31,7 @@ export async function upsertDefinition(edit: Edit, request: DefinitionRequest): 
 
 /**
  * Writes a new Project's `project.yaml` into `folder` (relative to the
- * Workspace root; `<id>/` by default). Refused for an id already in use, and
+ * Workspace root, or to the Project repository's `root` when `repository` is given; `<id>/` by default). Refused for an id already in use, and
  * for a folder inside another Project or holding one.
  */
 export async function createProject(edit: Edit, request: ProjectRequest): Promise<Planned> {
@@ -45,11 +45,16 @@ export async function createProject(edit: Edit, request: ProjectRequest): Promis
     return fail("validation_failed", `A Project with id "${id.id}" already exists in ${same.folder}; nothing was written.`, { references: [declared(same, `Project ${id.id}`)] });
   }
 
+  const repository = request.repository === undefined ? undefined : edit.ws.repositories.find((r) => r.path === request.repository);
+  if (request.repository !== undefined && !repository) {
+    const known = edit.ws.repositories.map((r) => r.path);
+    return fail("invalid_input", `Unknown repository "${request.repository}"; ${known.length ? `the Workspace lists ${known.join(", ")}` : "workspace.yaml has no `repositories:`"}.`, { suggestions: known });
+  }
   const folder = normalize(request.folder ?? id.id);
   if (isAbsolute(folder) || folder === "." || folder.startsWith("..") || !isWorkspaceFile(`${folder}/project.yaml`)) {
-    return fail("invalid_input", `folder "${request.folder}" must be a folder inside the Workspace root, relative to it, with no part starting with "." or named node_modules (Load skips those).`);
+    return fail("invalid_input", `folder "${request.folder}" must be a folder inside the Workspace root (or the repository's root), relative to it, with no part starting with "." or named node_modules (Load skips those).`);
   }
-  const abs = join(edit.root, folder);
+  const abs = join(repository?.folder ?? edit.root, folder);
   const repoFolder = relative(edit.repoRoot, abs).split(sep).join("/");
   const inside = (outer: string, inner: string) => inner === outer || inner.startsWith(`${outer}/`);
   const clashes = [

@@ -1,4 +1,4 @@
-import type { IssueDraft } from "../model.ts";
+import type { IssueDraft, Project } from "../model.ts";
 import { qualified } from "../refs.ts";
 import { teamCode } from "../team-code.ts";
 import { didYouMean } from "../suggest.ts";
@@ -13,6 +13,9 @@ const inPaymentsRepo = {
   "workspace.yaml": `${base["workspace.yaml"]}repositories:\n  - path: payments-repo\n`,
   ...Object.fromEntries(Object.entries(payments).map(([path, text]) => [`payments-repo/archidocs/${path}`, text])),
 };
+const repositoryName = (p: Project) => (p.repository === undefined ? "the Workspace repository" : `Project repository "${p.repository}"`);
+/** For two Projects from different repositories, names both. */
+const repositories = (p: Project) => (p.duplicateOf && p.duplicateOf.repository !== p.repository ? ` (${repositoryName(p.duplicateOf)}); this one is in ${repositoryName(p)}` : "");
 
 export const workspaceRules: RuleDefinition[] = [
   {
@@ -132,7 +135,7 @@ export const workspaceRules: RuleDefinition[] = [
     },
     check: ({ ws }) =>
       ws.projects.flatMap((p) =>
-        p.duplicateOf ? [at(p.file, ["id"], `Project id "${p.id}" is already used by ${p.duplicateOf.file.path}`)] : [],
+        p.duplicateOf ? [at(p.file, ["id"], `Project id "${p.id}" is already used by ${p.duplicateOf.file.path}${repositories(p)}`)] : [],
       ),
   },
   {
@@ -170,6 +173,38 @@ export const workspaceRules: RuleDefinition[] = [
       ws.repositories.flatMap((r) =>
         r.present ? [] : [at(r.file, ["repositories", r.index], `Project repository "${r.path}" has no ${r.root} folder on disk; run \`git submodule update --init\` or correct the entry`)],
       ),
+  },
+  {
+    id: "overlapping-repository",
+    severity: "error",
+    area: "workspace",
+    since: "1.8.0",
+    summary: "A `repositories:` entry shares a folder with another, or sits inside another or inside a Project folder.",
+    why: "A file that two entries reach, or that a Project folder already holds, would be read twice and its Elements declared twice. An error stops the overlap before it duplicates or hides anything.",
+    fix: "Point each entry at its own folder, and keep entries out of one another and out of Project folders.",
+    related: ["missing-repository", "nested-project"],
+    example: {
+      failing: {
+        ...base,
+        "workspace.yaml": `${base["workspace.yaml"]}repositories:\n  - path: payments-repo\n  - path: payments-repo\n`,
+        ...Object.fromEntries(Object.entries(payments).map(([path, text]) => [`payments-repo/archidocs/${path}`, text])),
+      },
+      passing: {
+        ...base,
+        "workspace.yaml": `${base["workspace.yaml"]}repositories:\n  - path: payments-repo\n`,
+        ...Object.fromEntries(Object.entries(payments).map(([path, text]) => [`payments-repo/archidocs/${path}`, text])),
+      },
+    },
+    check: ({ ws }) => {
+      const inside = (a: string, b: string) => a === b || a.startsWith(`${b}/`);
+      return ws.repositories.flatMap((r, i) => {
+        const earlier = ws.repositories.slice(0, i).find((o) => inside(r.repoFolder, o.repoFolder) || inside(o.repoFolder, r.repoFolder));
+        const project = ws.projects.find((p) => p.repository !== r.path && inside(r.repoFolder, p.folder));
+        const root = ws.files.find((f) => f.role === "workspace" && inside(f.path.replace(/\/[^/]*$/, ""), r.repoFolder));
+        const against = earlier ? `Project repository "${earlier.path}"` : project ? `Project ${project.id ?? project.folder}'s folder` : root ? "the Workspace root" : undefined;
+        return against ? [at(r.file, ["repositories", r.index], `Project repository "${r.path}" overlaps ${against}; no file may be read twice`)] : [];
+      });
+    },
   },
   {
     id: "repository-not-submodule",

@@ -98,6 +98,7 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
 
   let first = true;
   const rebuild = async () => {
+    await syncRepositories();
     const { bundle, issues } = await checkout.load();
     const failed = issues.filter((i) => i.severity === "error");
     const kept = failed.length > 0 && bundleJson !== undefined;
@@ -136,15 +137,29 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
 
   // Watch before the first load: the native watcher starts asynchronously, so one
   // started last would miss an edit made just as dev comes up.
-  const watcher: FSWatcher = watch(checkout.root, { recursive: true }, (_event, name) => {
-    // Only a Workspace file feeds the Bundle. Some platforms give no name, so reload then.
-    if (name && !isWorkspaceFile(name)) return;
-    schedule();
-  });
+  const watchers = new Map<string, FSWatcher>();
+  const watchFolder = (folder: string) =>
+    watch(folder, { recursive: true }, (_event, name) => {
+      // Only a Workspace file feeds the Bundle. Some platforms give no name, so reload then.
+      if (name && !isWorkspaceFile(name)) return;
+      schedule();
+    });
+  watchers.set(checkout.root, watchFolder(checkout.root));
+  // Follows `workspace.yaml`: a repository added or dropped while dev runs is watched or released after the next read.
+  // shortcut: a repository folder that appears later without `workspace.yaml` changing (a submodule init) is picked up at the next rebuild.
+  const syncRepositories = async () => {
+    const folders = new Set(await checkout.repositoryFolders());
+    for (const [folder, w] of watchers) {
+      if (folder === checkout.root || folders.has(folder)) continue;
+      w.close();
+      watchers.delete(folder);
+    }
+    for (const folder of folders) if (!watchers.has(folder)) watchers.set(folder, watchFolder(folder));
+  };
 
   const stopWatching = () => {
     clearTimeout(timer);
-    watcher.close();
+    for (const w of watchers.values()) w.close();
   };
   let index: string, site: string;
   try {

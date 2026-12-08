@@ -1,6 +1,6 @@
 import { readdir, realpath, stat } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
-import { findProjectsRoot, findWorkspaceRoot, load, nodeFileSystem, type LoadResult } from "../core/index.ts";
+import { findProjectsRoot, findWorkspaceRoot, load, nodeFileSystem, readRepositories, type LoadResult } from "../core/index.ts";
 import { isSkippedName, isWorkspaceFile } from "../core/workspace-files.ts";
 import { gitHead, gitTopLevel } from "../git.ts";
 import { history, type History } from "../history/index.ts";
@@ -24,6 +24,8 @@ export interface Repo {
 export interface Checkout {
   /** The Workspace root as given or found, not realpath'd: what users see. */
   readonly root: string;
+  /** Whether the Projects are loaded without a `workspace.yaml`, so checks that need the rest of the Workspace are skipped. */
+  readonly projectsAlone: boolean;
   /** The git repo, or undefined outside git. Looked up once. */
   repo(): Promise<Repo | undefined>;
   /** How the Workspace is named (a picture's source line, a site's `site.json`): its repo's folder, else the root's. */
@@ -32,6 +34,8 @@ export interface Checkout {
   head(): Promise<{ commit: string | null; builtAt: string | null }>;
   /** The working tree's Bundle and issues, recorded at HEAD; with `history`, also checks it can be read at past commits. */
   load(options?: { history?: boolean }): Promise<LoadResult>;
+  /** The Archidocs folder of each `repositories:` entry that is on disk, absolute. */
+  repositoryFolders(): Promise<string[]>;
   /** Path, mtime and size of every Workspace file, in a stable order: changes when a Workspace file does. */
   fingerprint(): Promise<string>;
 }
@@ -41,6 +45,7 @@ export function checkoutAt(root: string, { projectsAlone = false }: { projectsAl
   let repo: Promise<Repo | undefined> | undefined;
   const checkout: Checkout = {
     root,
+    projectsAlone,
     repo: () =>
       (repo ??= (async () => {
         // Resolve first: `history()` and `load` make paths relative to git's top level, which git resolves.
@@ -55,6 +60,10 @@ export function checkoutAt(root: string, { projectsAlone = false }: { projectsAl
       const fs = nodeFileSystem();
       const mode = { ...(projectsAlone ? { projectsAlone } : {}), ...(options.history ? { history: true } : {}), repositoryCommit: (path: string) => checkoutHead(join(root, path)) };
       return found ? load({ fs, root: found.realRoot, repoRoot: found.repoRoot, commit, builtAt, ...mode }) : load({ fs, root, commit, builtAt, ...mode });
+    },
+    repositoryFolders: async () => {
+      const base = (await checkout.repo())?.realRoot ?? root;
+      return (await readRepositories(nodeFileSystem(), base)).filter((r) => r.present).map((r) => r.folder);
     },
     fingerprint: () => fingerprint(root),
   };

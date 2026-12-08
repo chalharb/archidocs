@@ -73,7 +73,8 @@ const handlers: Handlers = {
     if (values.example !== undefined && values.skill) throw new UsageError("--example needs a Workspace to write; drop --skill.");
     const cwd = await realpath(io.cwd);
     const repoRoot = (await gitTopLevel(cwd)) ?? cwd;
-    const lines = await init({ ...(values.example === undefined ? {} : { example: values.example }), repoRoot, cwd, skillOnly: values.skill, noClaudeSkills: values["no-claude-skills"], env: io.env, version: await packageVersion(), ...(values.workspace === undefined ? {} : { workspace: values.workspace }) });
+    if (values.project !== undefined && (values.skill || values.example !== undefined)) throw new UsageError("--project writes a Project; drop --skill and --example.");
+    const lines = await init({ ...(values.project === undefined ? {} : { project: values.project }), ...(values.example === undefined ? {} : { example: values.example }), repoRoot, cwd, skillOnly: values.skill, noClaudeSkills: values["no-claude-skills"], env: io.env, version: await packageVersion(), ...(values.workspace === undefined ? {} : { workspace: values.workspace }) });
     io.stdout.write(lines.join("\n") + "\n");
     return OK;
   },
@@ -257,7 +258,7 @@ const handlers: Handlers = {
     const source =
       values.bundle !== undefined
         ? bundleSource({ location: /^https?:\/\//i.test(values.bundle) ? values.bundle : resolve(io.cwd, values.bundle) })
-        : checkoutSource({ root: (await checkoutFrom(workspaceFolder(io.cwd, values.workspace))).root });
+        : await checkoutSourceFrom(workspaceFolder(io.cwd, values.workspace));
     const version = await packageVersion();
     const log = (line: string) => void io.stderr.write(`${line}\n`);
     const options = { source, version, log, logReads: io.env["ARCHIDOCS_LOG"] === "debug", ...(viewerUrl === undefined ? {} : { viewerUrl }) };
@@ -336,6 +337,12 @@ function workspaceFolder(cwd: string, workspace: string | undefined): string {
 /** The Checkout whose Workspace holds `start`, found by walking up from it. */
 async function checkoutFrom(start: string): Promise<Checkout> {
   return (await findCheckout(start)) ?? failNoWorkspace();
+}
+
+/** The MCP source for the Workspace found from `start`, else for the Projects found there alone (a Project repository). */
+async function checkoutSourceFrom(start: string) {
+  const { root, projectsAlone } = (await findCheckout(start)) ?? (await findProjectsCheckout(start)) ?? failNoWorkspace();
+  return checkoutSource({ root, projectsAlone });
 }
 
 function failNoWorkspace(): never {
