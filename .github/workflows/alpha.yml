@@ -1,0 +1,96 @@
+name: Alpha
+
+# Publishes any branch to npm under the `alpha` dist-tag, by hand: CI's manual run (ci.yml,
+# `workflow_dispatch`, from `beta`) calls this workflow with `ref` (what to build, such as
+# proto/376-multi-repo) and `version` (the full version, such as 1.8.0-alpha.1). It exists for
+# prototype work that must not reach `beta` or `main`. It lives behind CI because npm's Trusted
+# Publisher names workflow ci.yml and the `npm` environment, which only `beta` and `main` can use.
+#
+# It commits and tags nothing, and moves no `latest`, `beta`, `next` or `v1`: the version is set in
+# the checkout only. It refuses a version without a prerelease part and one already on npm, before
+# building. Like publish.yml, it publishes with OIDC (no npm token) and provenance.
+on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# One alpha at a time, never cancelled.
+concurrency:
+  group: alpha
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC for trusted publishing and provenance
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      # The input reaches the shell only through `env`, never interpolated into a script.
+      - name: Check the version is a prerelease
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z.-]+$ ]]; then
+            echo "::error::'$VERSION' is not a prerelease version such as 1.8.0-alpha.1 (X.Y.Z-<prerelease>)."
+            exit 1
+          fi
+      - name: Check the version is not on npm
+        run: |
+          if [ -n "$(npm view "archidocs@$VERSION" version 2>/dev/null)" ]; then
+            echo "::error::archidocs@$VERSION is already on npm."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          # Keeps the token out of .git/config while install and build run dependency code.
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          # The Node publish.yml publishes with, whose npm supports trusted publishing.
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: npm version "$VERSION" --no-git-tag-version
+      - run: npm publish --tag alpha --provenance
+
+  smoke:
+    # The package as users get it, as in publish.yml: installable, and reporting its own version.
+    needs: publish
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install and run the published package
+        run: |
+          # The registry can take a minute to serve a new version, and until it does the install fails
+          # (ETARGET), so the install itself is retried. A failing attempt must not end the step.
+          errfile="$(mktemp)"
+          for attempt in $(seq 1 30); do
+            if actual="$(npx -y "archidocs@$VERSION" version --format json 2>"$errfile" | jq -r .version)" && [ "$actual" = "$VERSION" ]; then
+              break
+            fi
+            echo "archidocs@$VERSION is not installable yet (attempt $attempt)"
+            sleep 10
+          done
+          if [ "$actual" != "$VERSION" ]; then
+            cat "$errfile"
+            echo "::error::archidocs@$VERSION version reported '$actual'"
+            exit 1
+          fi
+          echo "archidocs@$VERSION installs and reports $actual"

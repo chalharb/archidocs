@@ -85,6 +85,10 @@ Releases are made by [semantic-release](https://semantic-release.gitbook.io/) (`
 - **GitLab template:** set the `version` input to `beta`.
 - **Docs:** [beta.archidocs.dev](https://beta.archidocs.dev) documents the `beta` branch; its footer names the commit.
 
+### Publish an alpha
+
+To try a branch that mustn't reach `beta` or `main` (a prototype such as `proto/376-multi-repo`), run **CI** by hand: Actions → CI → Run workflow, choosing `beta` as the workflow's branch. Give it `ref`, the branch or commit to build, and `version`, the full prerelease version, such as `1.8.0-alpha.1`. It refuses a version with no `-` part or one already on npm, then builds `ref` and publishes it to the npm `alpha` dist-tag with provenance (`.github/workflows/alpha.yml`), and checks that the published package installs. It commits and tags nothing, and no other CI job runs. Try it with `npx archidocs@alpha`, or `npx archidocs@1.8.0-alpha.1` for a specific one. Pick a new version each time: a published version can't be reused.
+
 ## How work is tracked
 
 Everything is tracked in GitHub issues, on the [Archidocs Project](https://github.com/users/chalharb/projects/8):

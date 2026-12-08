@@ -9,7 +9,19 @@ name: CI
 # On a push to main or beta, the last job is the release (publish.yml), once every other job has
 # passed; why in docs/adr/0003-release-gated-on-ci.md and docs/adr/0007-release-is-ci-last-job.md.
 # So pushes run on every path: a skipped push could strand an unreleased commit behind it (#277).
+#
+# A manual run (Actions → CI → Run workflow) runs none of that: it only publishes an alpha (alpha.yml),
+# and only from `beta`, because npm's Trusted Publisher names this workflow and the `npm` environment
+# that only `beta` and `main` can use. `ref` is the branch or commit to build, `version` its full version.
 on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit to publish, such as proto/376-multi-repo
+        required: true
+      version:
+        description: Full prerelease version, such as 1.8.0-alpha.1
+        required: true
   push:
     branches: [main, beta]
   pull_request:
@@ -27,6 +39,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.event_name != 'workflow_dispatch'
     # Two OSes, so golden SVGs are proven byte-identical across runners, plus the minimum Node
     # (package.json engines) on ubuntu.
     permissions:
@@ -60,6 +73,7 @@ jobs:
       - run: pnpm build
 
   docs:
+    if: github.event_name != 'workflow_dispatch'
     # The docs site in website/, built once (links validated, every `archidocs` line parsed; the
     # build takes its screenshots of the viewer in Chromium, website/src/lib/screenshots.ts), then
     # the Playwright suite in website/e2e against that build: Diagrams following the theme toggle, and search.
@@ -87,6 +101,7 @@ jobs:
           retention-days: 7
 
   docs-test:
+    if: github.event_name != 'workflow_dispatch'
     # The docs site's unit tests (website/test), split in two: the fixture builds that must fail
     # run one at a time (Astro keeps build state in website/.astro) and take as long as the rest put together.
     strategy:
@@ -110,6 +125,7 @@ jobs:
       - run: pnpm docs:test ${{ matrix.args }}
 
   e2e:
+    if: github.event_name != 'workflow_dispatch'
     # Playwright: the Viewer seam against fixture sites written by `archidocs build --out`.
     runs-on: ubuntu-latest
     steps:
@@ -130,6 +146,7 @@ jobs:
           retention-days: 7
 
   walkthroughs:
+    if: github.event_name != 'workflow_dispatch'
     # The tutorial "Model your first system" and the quick start (website/src/content/docs/docs/start/),
     # each run as a reader would in a temp folder: its shell blocks in order, with each file it shows,
     # using this repo's CLI. Their files must add up to examples/tutorial/ and examples/quick-start/;
@@ -143,6 +160,7 @@ jobs:
       - run: pnpm docs:quick-start
 
   formal:
+    if: github.event_name != 'workflow_dispatch'
     # The model check of concurrent writes (scripts/formal/concurrent-writes.ts).
     runs-on: ubuntu-latest
     steps:
@@ -151,6 +169,7 @@ jobs:
       - run: pnpm formal:writes
 
   actionlint:
+    if: github.event_name != 'workflow_dispatch'
     # The workflows and the setup action under .github/.
     runs-on: ubuntu-latest
     steps:
@@ -158,6 +177,7 @@ jobs:
       - uses: raven-actions/actionlint@b2c081142d48083ced1b35912160cab58b91b816 # v2.3.0
 
   action:
+    if: github.event_name != 'workflow_dispatch'
     # The reusable Action (action.yml) against fixture Workspace repos: a site with
     # images, a failed check that publishes nothing, and a PR preview. It never deploys.
     runs-on: ubuntu-latest
@@ -243,3 +263,14 @@ jobs:
       RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  alpha:
+    # The manual run's only job, from `beta` alone (as in promote.yml); the rest are skipped above.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/beta'
+    uses: ./.github/workflows/alpha.yml
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance, on this job and the called one
+    with:
+      ref: ${{ inputs.ref }}
+      version: ${{ inputs.version }}
