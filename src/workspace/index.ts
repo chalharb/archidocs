@@ -1,6 +1,6 @@
 import { readdir, realpath, stat } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
-import { findProjectsRoot, findWorkspaceRoot, load, nodeFileSystem, type LoadResult } from "../core/index.ts";
+import { findProjectsRoot, findWorkspaceRoot, load, nodeFileSystem, readRepositories, type LoadResult } from "../core/index.ts";
 import { isSkippedName, isWorkspaceFile } from "../core/workspace-files.ts";
 import { gitHead, gitTopLevel } from "../git.ts";
 import { history, type History } from "../history/index.ts";
@@ -34,6 +34,8 @@ export interface Checkout {
   head(): Promise<{ commit: string | null; builtAt: string | null }>;
   /** The working tree's Bundle and issues, recorded at HEAD. */
   load(): Promise<LoadResult>;
+  /** The Archidocs folder of each `repositories:` entry that is on disk, absolute. */
+  repositoryFolders(): Promise<string[]>;
   /** Path, mtime and size of every Workspace file, in a stable order: changes when a Workspace file does. */
   fingerprint(): Promise<string>;
 }
@@ -58,6 +60,10 @@ export function checkoutAt(root: string, { projectsAlone = false }: { projectsAl
       const fs = nodeFileSystem();
       const mode = projectsAlone ? { projectsAlone } : {};
       return found ? load({ fs, root: found.realRoot, repoRoot: found.repoRoot, commit, builtAt, ...mode }) : load({ fs, root, commit, builtAt, ...mode });
+    },
+    repositoryFolders: async () => {
+      const base = (await checkout.repo())?.realRoot ?? root;
+      return (await readRepositories(nodeFileSystem(), base)).filter((r) => r.present).map((r) => r.folder);
     },
     fingerprint: () => fingerprint(root),
   };
