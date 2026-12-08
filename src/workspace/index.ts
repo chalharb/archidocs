@@ -24,6 +24,8 @@ export interface Repo {
 export interface Checkout {
   /** The Workspace root as given or found, not realpath'd: what users see. */
   readonly root: string;
+  /** Whether the Projects are loaded without a `workspace.yaml`, so checks that need the rest of the Workspace are skipped. */
+  readonly projectsAlone: boolean;
   /** The git repo, or undefined outside git. Looked up once. */
   repo(): Promise<Repo | undefined>;
   /** How the Workspace is named (a picture's source line, a site's `site.json`): its repo's folder, else the root's. */
@@ -41,6 +43,7 @@ export function checkoutAt(root: string, { projectsAlone = false }: { projectsAl
   let repo: Promise<Repo | undefined> | undefined;
   const checkout: Checkout = {
     root,
+    projectsAlone,
     repo: () =>
       (repo ??= (async () => {
         // Resolve first: `history()` and `load` make paths relative to git's top level, which git resolves.

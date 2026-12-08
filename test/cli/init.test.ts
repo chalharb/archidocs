@@ -413,3 +413,37 @@ describe("archidocs init --example", () => {
     expect(stderr).toContain("--example");
   });
 });
+
+describe("archidocs init --project", () => {
+  it("writes the Project file instead of a workspace.yaml, registers the MCP server and the skill, and checks clean", async () => {
+    const repo = await emptyRepo();
+    const { code, stdout } = await archidocs(repo, globalBin, "init", "--project", "payments");
+    expect(code).toBe(0);
+
+    expect(existsSync(join(repo, "archidocs/workspace.yaml"))).toBe(false);
+    expect(await read(repo, "archidocs/payments/project.yaml")).toContain("id: payments\nname: payments\nowner: payments-team\n");
+    expect(stdout).toContain("Wrote archidocs/payments/project.yaml");
+    expect(JSON.parse(await read(repo, ".mcp.json")).mcpServers.archidocs.args).toEqual(["mcp", "--workspace", "archidocs"]);
+    for (const dir of skillDirs) expect(existsSync(join(repo, `${dir}/archidocs-authoring/SKILL.md`))).toBe(true);
+    expect(await read(repo, "AGENTS.md")).toContain("`archidocs/`");
+
+    const check = await archidocs(repo, "check");
+    expect(check.code).toBe(0);
+    expect(check.stdout).toContain("Skipped, because they need the rest of the Workspace");
+  });
+
+  it("is safe to re-run and leaves an edited Project file alone", async () => {
+    const repo = await emptyRepo();
+    await archidocs(repo, globalBin, "init", "--project", "payments");
+    await writeFile(join(repo, "archidocs/payments/project.yaml"), "id: payments\nname: Payments\nowner: core\n");
+    expect((await archidocs(repo, globalBin, "init", "--project", "payments")).code).toBe(0);
+    expect(await read(repo, "archidocs/payments/project.yaml")).toBe("id: payments\nname: Payments\nowner: core\n");
+  });
+
+  it("refuses an id that is not a slug, and --skill or --example with it", async () => {
+    const repo = await emptyRepo();
+    expect((await archidocs(repo, globalBin, "init", "--project", "Not A Slug")).code).toBe(2);
+    expect((await archidocs(repo, globalBin, "init", "--project", "a", "--skill")).code).toBe(2);
+    expect((await archidocs(repo, globalBin, "init", "--project", "a", "--example", "quick-start")).code).toBe(2);
+  });
+});
