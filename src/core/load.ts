@@ -61,7 +61,7 @@ export async function load(options: LoadOptions): Promise<LoadResult> {
 export async function loadDetailed(options: LoadOptions): Promise<LoadResult & { workspace: LoadedWorkspace; repoRoot: string }> {
   const { fs, root } = options;
   const repoRoot = options.repoRoot ?? (await findRepoRoot(fs, root));
-  const toRepoPath = (abs: string) => relative(repoRoot, abs).split(sep).join("/");
+  const toRepoPath = (abs: string) => repoPath(repoRoot, abs);
 
   const repos = await readRepositories(fs, root, options.parses);
   const submodules = options.history ? await submodulePaths(fs, repoRoot) : undefined;
@@ -126,8 +126,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const firstById = new Map<string, Project>();
   for (const [dir, project] of [...projectByDir].sort(([a], [b]) => cmp(a, b))) {
     project.file.project = project;
-    // The deepest repository folder holding the Project; a Project repository inside the root still counts.
-    const repo = repos.filter((r) => dir === r.folder || dir.startsWith(r.folder + sep)).sort((a, b) => b.folder.length - a.folder.length)[0];
+    const repo = repositoryOf(repos, dir);
     if (repo) project.repository = repo.path;
     const outer = nearestProjectDir(dir, true);
     if (outer) project.nestedIn = projectByDir.get(outer);
@@ -148,24 +147,33 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
 
   const bundle = toBundle(ws, options);
   const ctx = ruleContext(ws, bundle);
-  const repositoryOf = (file: string) => ws.repositories.filter((r) => file.startsWith(r.repoFolder + "/")).sort((a, b) => b.repoFolder.length - a.repoFolder.length)[0]?.path;
   const all = rules
     .flatMap((rule) =>
-      rule.check(ctx).map(({ file, line, column, message, duplicateOf }) => ({
-        file,
-        line,
-        ...(column === undefined ? {} : { column }),
-        rule: rule.id,
-        severity: rule.severity,
-        message: REFERENCE_RULES.has(rule.id) && repositoryOf(file) !== undefined ? `${message} (in Project repository "${repositoryOf(file)}")` : message,
-        ...(duplicateOf ? { duplicateOf } : {}),
-      })),
+      rule.check(ctx).map(({ file, line, column, message, duplicateOf }) => {
+        const repo = REFERENCE_RULES.has(rule.id) ? repositoryOf(ws.repositories, join(repoRoot, file)) : undefined;
+        return {
+          file,
+          line,
+          ...(column === undefined ? {} : { column }),
+          rule: rule.id,
+          severity: rule.severity,
+          message: repo ? `${message} (in Project repository "${repo.path}")` : message,
+          ...(duplicateOf ? { duplicateOf } : {}),
+        };
+      }),
     )
     .sort((a, b) => cmp(a.file, b.file) || a.line - b.line || cmp(a.rule, b.rule) || (a.column ?? 0) - (b.column ?? 0) || cmp(issueMessage(a), issueMessage(b)));
 
   if (!options.projectsAlone) return { bundle, issues: all, workspace: ws, repoRoot };
   return { bundle, issues: withoutSkipped(all), skipped: [...PROJECTS_ALONE_SKIPPED], workspace: ws, repoRoot };
 }
+
+/** `abs` relative to `repoRoot`, with `/` separators; it starts with `../` when outside it. */
+export const repoPath = (repoRoot: string, abs: string) => relative(repoRoot, abs).split(sep).join("/");
+
+/** The repository whose Archidocs folder holds `abs`, the deepest when one sits inside another. */
+export const repositoryOf = <R extends { folder: string }>(repos: readonly R[], abs: string): R | undefined =>
+  repos.filter((r) => abs === r.folder || abs.startsWith(r.folder + sep)).sort((a, b) => b.folder.length - a.folder.length)[0];
 
 /** Walks up from `start` to the folder holding `workspace.yaml`, also looking in each folder's `archidocs/`. */
 export async function findWorkspaceRoot(fs: FileSystem, start: string): Promise<string | undefined> {

@@ -1,8 +1,10 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Files } from "../support/workspace.ts";
-import { connect } from "../support/mcp.ts";
+import { writeWorkspace, type Files } from "../support/workspace.ts";
+import { connect, connectTo } from "../support/mcp.ts";
+import { checkoutSource } from "../../src/mcp/index.ts";
 
 /** A commented Workspace: the comments in workspace.yaml must survive every write. */
 const workspace: Files = {
@@ -197,5 +199,36 @@ describe("writes into a Project repository", () => {
     expect(unknown.isError).toBe(true);
     expect(unknown.structuredContent).toMatchObject({ code: "invalid_input" });
     expect(await exists("../repos/nope/archidocs/other/project.yaml")).toBe(false);
+  });
+});
+
+describe("a Project repository checked out beside the Workspace repository", () => {
+  /** The Workspace repository and, in its own temp folder outside it, a Project repository with `payments`. */
+  const sibling = async () => {
+    const other = await mkdtemp(join(tmpdir(), "archidocs-sibling-"));
+    await mkdir(join(other, "archidocs/payments"), { recursive: true });
+    await writeFile(join(other, "archidocs/payments/project.yaml"), "id: payments\nname: Payments\nowner: shop-team\n");
+    await writeFile(join(other, "archidocs/payments/model.yaml"), "services:\n  api:\n    name: API\n");
+    const path = `../../${basename(other)}`;
+    const { root } = await writeWorkspace({ "workspace.yaml": `teams:\n  shop-team:\n    name: Shop\nrepositories:\n  - path: ${path}\n`, "shop/project.yaml": "id: shop\nname: Shop\nowner: shop-team\n" });
+    return { other, path, ...(await connectTo(checkoutSource({ root }))) };
+  };
+
+  it("names the files written there relative to the Workspace repository, in the result and the diff", async () => {
+    const { call, path } = await sibling();
+    const result = await call("upsert_element", { project: "payments", kind: "service", id: "ledger", fields: { name: "Ledger" } });
+
+    const file = `../${basename(path)}/archidocs/payments/model.yaml`;
+    expect(result.structuredContent).toMatchObject({ files: [file], repositories: [path] });
+    expect(result.structuredContent!.diff).toContain(`--- a/${file}\n+++ b/${file}\n`);
+  });
+
+  it("reads an edit made there on disk at the next call", async () => {
+    const { call, other } = await sibling();
+    expect((await call("get_element", { id: "payments:api" })).structuredContent).toMatchObject({ element: { name: "API" } });
+
+    await writeFile(join(other, "archidocs/payments/model.yaml"), "services:\n  api:\n    name: Payments API\n");
+
+    expect((await call("get_element", { id: "payments:api" })).structuredContent).toMatchObject({ element: { name: "Payments API" } });
   });
 });
