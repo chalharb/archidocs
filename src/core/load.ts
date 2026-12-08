@@ -181,8 +181,8 @@ async function readRepositories(fs: FileSystem, root: string, parses: LoadOption
 }
 
 /**
- * Where Projects alone are found, when there is no `workspace.yaml`: walking up from `start`, the first folder, or its `archidocs/`, that is a Project folder
- * or holds one directly. shortcut: a Project nested deeper than one folder below isn't looked for, the same limit a folder-less repo has; widen when a layout needs it.
+ * Where Projects alone are found, when there is no `workspace.yaml`: walking up from `start` to its repository root (`start` alone outside a repository),
+ * the first folder, or its `archidocs/`, that is a Project folder or holds one directly. shortcut: a Project nested deeper than one folder below isn't looked for, the same limit a folder-less repo has; widen when a layout needs it.
  */
 export async function findProjectsRoot(fs: FileSystem, start: string): Promise<string | undefined> {
   const holdsProject = async (dir: string) => {
@@ -190,9 +190,10 @@ export async function findProjectsRoot(fs: FileSystem, start: string): Promise<s
     const entries = await fs.readDir(dir).catch(() => []);
     return (await Promise.all(entries.filter((e) => e.isDirectory && !isSkippedName(e.name)).map((e) => fs.exists(join(dir, e.name, PROJECT_FILE))))).some(Boolean);
   };
+  const top = await findRepoRoot(fs, start);
   for (let dir = start; ; dir = dirname(dir)) {
     for (const candidate of [join(dir, "archidocs"), dir]) if (await holdsProject(candidate)) return candidate;
-    if (dirname(dir) === dir) return undefined;
+    if (dir === top || dirname(dir) === dir) return undefined;
   }
 }
 

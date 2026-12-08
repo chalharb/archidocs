@@ -1,5 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { commandList, EXIT, NO_WORKSPACE } from "../../src/cli/commands.ts";
@@ -215,6 +217,18 @@ describe("archidocs CLI", () => {
   it("check exits 2 when no workspace.yaml is found", async () => {
     const { repoRoot } = await writeWorkspace({});
     const { code, stderr } = await archidocs(repoRoot, "check");
+
+    expect(code).toBe(2);
+    expect(stderr).toContain("workspace.yaml");
+  });
+
+  it("check looks for Projects no higher than the repository root", async () => {
+    const parent = await mkdtemp(join(tmpdir(), "archidocs-parent-"));
+    await mkdir(join(parent, "neighbour"));
+    await writeFile(join(parent, "neighbour", "project.yaml"), "id: neighbour\nname: Neighbour\n");
+    await mkdir(join(parent, "repo"));
+    execFileSync("git", ["init", "--quiet"], { cwd: join(parent, "repo") });
+    const { code, stderr } = await archidocs(join(parent, "repo"), "check");
 
     expect(code).toBe(2);
     expect(stderr).toContain("workspace.yaml");
