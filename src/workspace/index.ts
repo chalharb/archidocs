@@ -1,6 +1,6 @@
 import { readdir, realpath, stat } from "node:fs/promises";
 import { basename, join, relative } from "node:path";
-import { findWorkspaceRoot, load, nodeFileSystem, type LoadResult } from "../core/index.ts";
+import { findProjectsRoot, findWorkspaceRoot, load, nodeFileSystem, type LoadResult } from "../core/index.ts";
 import { isSkippedName, isWorkspaceFile } from "../core/workspace-files.ts";
 import { gitHead, gitTopLevel } from "../git.ts";
 import { history, type History } from "../history/index.ts";
@@ -36,8 +36,8 @@ export interface Checkout {
   fingerprint(): Promise<string>;
 }
 
-/** A Checkout at a known Workspace root (the folder holding `workspace.yaml`). */
-export function checkoutAt(root: string): Checkout {
+/** A Checkout at a known Workspace root (the folder holding `workspace.yaml`), or with `projectsAlone` at a folder of Projects with no `workspace.yaml`. */
+export function checkoutAt(root: string, { projectsAlone = false }: { projectsAlone?: boolean } = {}): Checkout {
   let repo: Promise<Repo | undefined> | undefined;
   const checkout: Checkout = {
     root,
@@ -53,7 +53,8 @@ export function checkoutAt(root: string): Checkout {
     load: async () => {
       const [found, { commit, builtAt }] = await Promise.all([checkout.repo(), checkout.head()]);
       const fs = nodeFileSystem();
-      return found ? load({ fs, root: found.realRoot, repoRoot: found.repoRoot, commit, builtAt }) : load({ fs, root, commit, builtAt });
+      const mode = projectsAlone ? { projectsAlone } : {};
+      return found ? load({ fs, root: found.realRoot, repoRoot: found.repoRoot, commit, builtAt, ...mode }) : load({ fs, root, commit, builtAt, ...mode });
     },
     fingerprint: () => fingerprint(root),
   };
@@ -64,6 +65,12 @@ export function checkoutAt(root: string): Checkout {
 export async function findCheckout(start: string): Promise<Checkout | undefined> {
   const root = await findWorkspaceRoot(nodeFileSystem(), start);
   return root === undefined ? undefined : checkoutAt(root);
+}
+
+/** The Checkout of the Projects found from `start` when there is no Workspace: what `check` and the MCP server use inside a Project repository. */
+export async function findProjectsCheckout(start: string): Promise<Checkout | undefined> {
+  const root = await findProjectsRoot(nodeFileSystem(), start);
+  return root === undefined ? undefined : checkoutAt(root, { projectsAlone: true });
 }
 
 async function fingerprint(root: string): Promise<string> {

@@ -6,7 +6,7 @@ import { directions, type Direction } from "../render/layout.ts";
 import { themes, type Theme } from "../render/tokens.ts";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { gitTopLevel } from "../git.ts";
-import { findCheckout, type Checkout } from "../workspace/index.ts";
+import { findCheckout, findProjectsCheckout, type Checkout } from "../workspace/index.ts";
 import { build, buildHistory, check, diff, exportViews, gaps, type ExportOptions } from "../commands/index.ts";
 import { bundleSource, checkoutSource, checkServer, createServer, DEFAULT_PORT, serveHttp, startupLine } from "../mcp/index.ts";
 import { guide as skillGuide } from "../guide/index.ts";
@@ -96,8 +96,8 @@ const handlers: Handlers = {
   async check({ values }, io) {
     const format = values.format as Format;
     if (!formats.includes(format)) throw new UsageError(`Unknown format "${values.format}"; use ${formats.join(", ")}.`);
-    const { issues } = await check(await checkoutFrom(io.cwd));
-    io.stdout.write(formatIssues(issues, format, { color: useColor(io) }));
+    const { issues, skipped } = await check((await findCheckout(io.cwd)) ?? (await findProjectsCheckout(io.cwd)) ?? failNoWorkspace());
+    io.stdout.write(formatIssues(issues, format, { color: useColor(io), ...(skipped ? { skipped } : {}) }));
     return exitCodeFor(issues, { strict: values.strict });
   },
 
@@ -334,7 +334,9 @@ function workspaceFolder(cwd: string, workspace: string | undefined): string {
 
 /** The Checkout whose Workspace holds `start`, found by walking up from it. */
 async function checkoutFrom(start: string): Promise<Checkout> {
-  const checkout = await findCheckout(start);
-  if (!checkout) throw new UsageError(NO_WORKSPACE);
-  return checkout;
+  return (await findCheckout(start)) ?? failNoWorkspace();
+}
+
+function failNoWorkspace(): never {
+  throw new UsageError(NO_WORKSPACE);
 }

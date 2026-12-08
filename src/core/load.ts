@@ -11,6 +11,7 @@ import { bundleAdrs } from "./adrs.ts";
 import { PROJECT_TEMPLATE, readAdr } from "./adr.ts";
 import { parseYaml, type ParsedYaml } from "./yaml.ts";
 import { isSkippedName, isWorkspaceFile } from "./workspace-files.ts";
+import { PROJECTS_ALONE_SKIPPED, withoutSkipped, type SkippedCheck } from "./projects-alone.ts";
 import type { z } from "zod";
 
 export interface LoadOptions {
@@ -24,11 +25,15 @@ export interface LoadOptions {
   builtAt?: string | null;
   /** YAML parses by file text, shared between Loads so an unchanged file is parsed once; Load adds what it parses. */
   parses?: Map<string, ParsedYaml>;
+  /** No `workspace.yaml` was found: read the Project folders under `root` alone and leave out the checks that need the rest of the Workspace. */
+  projectsAlone?: boolean;
 }
 
 export interface LoadResult {
   bundle: Bundle;
   issues: Issue[];
+  /** In Projects-alone mode: the checks left out. Absent otherwise. */
+  skipped?: SkippedCheck[];
 }
 
 const WORKSPACE_FILE = "workspace.yaml";
@@ -41,8 +46,8 @@ const ADR_DIR = "adr";
  * returned; callers must not publish it when `issues` holds an error.
  */
 export async function load(options: LoadOptions): Promise<LoadResult> {
-  const { bundle, issues } = await loadDetailed(options);
-  return { bundle, issues };
+  const { bundle, issues, skipped } = await loadDetailed(options);
+  return { bundle, issues, ...(skipped ? { skipped } : {}) };
 }
 
 /** Load, also returning the declarations as read (with their paths in each file) and the repo root paths are relative to. For the YAML writer. */
@@ -59,7 +64,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
       .filter((p) => (strict ? dir.startsWith(p + sep) : dir === p || dir.startsWith(p + sep)))
       .sort((a, b) => b.length - a.length)[0];
 
-  const ws: LoadedWorkspace = { files: [], projects: [], teams: [], environments: [], viewer: { brokers: false }, elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
+  const ws: LoadedWorkspace = { ...(options.projectsAlone ? { projectsAlone: true } : {}), files: [], projects: [], teams: [], environments: [], viewer: { brokers: false }, elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
   const projectByDir = new Map<string, Project>();
 
   const isProjectFile = (path: string) => basename(path) === PROJECT_FILE;
@@ -118,7 +123,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
 
   const bundle = toBundle(ws, options);
   const ctx = ruleContext(ws, bundle);
-  const issues = rules
+  const all = rules
     .flatMap((rule) =>
       rule.check(ctx).map(({ file, line, column, message, duplicateOf }) => ({
         file,
@@ -132,7 +137,8 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
     )
     .sort((a, b) => cmp(a.file, b.file) || a.line - b.line || cmp(a.rule, b.rule) || (a.column ?? 0) - (b.column ?? 0) || cmp(issueMessage(a), issueMessage(b)));
 
-  return { bundle, issues, workspace: ws, repoRoot };
+  if (!options.projectsAlone) return { bundle, issues: all, workspace: ws, repoRoot };
+  return { bundle, issues: withoutSkipped(all), skipped: [...PROJECTS_ALONE_SKIPPED], workspace: ws, repoRoot };
 }
 
 /** Walks up from `start` to the folder holding `workspace.yaml`, also looking in each folder's `archidocs/`. */
@@ -141,6 +147,22 @@ export async function findWorkspaceRoot(fs: FileSystem, start: string): Promise<
     for (const candidate of [dir, join(dir, "archidocs")]) {
       if (await fs.exists(join(candidate, WORKSPACE_FILE))) return candidate;
     }
+    if (dirname(dir) === dir) return undefined;
+  }
+}
+
+/**
+ * Where Projects alone are found, when there is no `workspace.yaml`: walking up from `start`, the first folder, or its `archidocs/`, that is a Project folder
+ * or holds one directly. shortcut: a Project nested deeper than one folder below isn't looked for, the same limit a folder-less repo has; widen when a layout needs it.
+ */
+export async function findProjectsRoot(fs: FileSystem, start: string): Promise<string | undefined> {
+  const holdsProject = async (dir: string) => {
+    if (await fs.exists(join(dir, PROJECT_FILE))) return true;
+    const entries = await fs.readDir(dir).catch(() => []);
+    return (await Promise.all(entries.filter((e) => e.isDirectory && !isSkippedName(e.name)).map((e) => fs.exists(join(dir, e.name, PROJECT_FILE))))).some(Boolean);
+  };
+  for (let dir = start; ; dir = dirname(dir)) {
+    for (const candidate of [join(dir, "archidocs"), dir]) if (await holdsProject(candidate)) return candidate;
     if (dirname(dir) === dir) return undefined;
   }
 }
