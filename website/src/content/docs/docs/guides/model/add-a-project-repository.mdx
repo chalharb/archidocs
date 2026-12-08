@@ -50,6 +50,8 @@ Run `archidocs dev` and open the C2 Landscape. The repository's Systems are on i
 git submodule update --init
 ```
 
+A sibling checkout (a folder that isn't a submodule) works for `dev`, `check` and the MCP server, but `build` and `history build` report [`repository-not-submodule`](/docs/reference/rules/repository-not-submodule/): past Bundles are read at each submodule's pinned commit, and a sibling checkout has none.
+
 A Team or Environment declared inside a Project repository is [`definition-outside-workspace`](/docs/reference/rules/definition-outside-workspace/).
 
 ## Related

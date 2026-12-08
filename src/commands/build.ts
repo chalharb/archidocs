@@ -38,7 +38,8 @@ export type BuildResult =
 /** The Workspace's Bundle, alone or as a site with the viewer and past Bundles, or as a PR preview site. */
 export async function build(checkout: Checkout, options: BuildOptions): Promise<BuildResult> {
   const { out, viewerDir, keep, bundleOnly } = options;
-  const { bundle, issues } = await checkout.load();
+  // Past Bundles (a site's history in git, a preview's base) need every Project repository to be a submodule.
+  const { bundle, issues } = await checkout.load({ history: !bundleOnly && (await checkout.repo()) !== undefined });
   if (issues.some((i) => i.severity === "error")) return { kind: "errors", issues };
   // A preview finds both sides before writing anything, so a missing base writes no site.
   let preview: { h: History; sides: PreviewSides } | undefined;

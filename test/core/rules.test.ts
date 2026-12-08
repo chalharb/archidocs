@@ -41,13 +41,13 @@ describe("rule registry", () => {
 
   describe.each(rules.map((r) => [r.id, r] as const))("%s", (id, rule) => {
     it("reports its failing example", async () => {
-      const { issues } = await loadWorkspace(rule.example.failing);
+      const { issues } = await loadWorkspace(rule.example.failing, { history: rule.history ?? false });
       expect(issues.map((i) => i.rule)).toContain(id);
       expect(issues.filter((i) => i.rule === id).every((i) => i.severity === rule.severity)).toBe(true);
     });
 
     it("reports nothing once the fix is applied", async () => {
-      const { issues } = await loadWorkspace(rule.example.passing);
+      const { issues } = await loadWorkspace(rule.example.passing, { history: rule.history ?? false });
       expect(issues).toEqual([]);
     });
   });

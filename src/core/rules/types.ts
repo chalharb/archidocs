@@ -24,6 +24,8 @@ export interface RuleDefinition {
   /** Other rules worth reading with this one, by id. */
   related?: readonly string[];
   example: { failing: Files; passing: Files };
+  /** Reported only when building history (Load's `history` option); its examples are loaded that way. */
+  history?: true;
   /** `ctx` holds the loaded Workspace and its Bundle, and the resolution rules share, computed once per load. */
   check(ctx: RuleContext): IssueDraft[];
 }

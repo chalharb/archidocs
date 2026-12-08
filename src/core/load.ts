@@ -27,6 +27,10 @@ export interface LoadOptions {
   parses?: Map<string, ParsedYaml>;
   /** No `workspace.yaml` was found: read the Project folders under `root` alone and leave out the checks that need the rest of the Workspace. */
   projectsAlone?: boolean;
+  /** The commit a `repositories:` entry (by its `path`) was read at, recorded in the Bundle header. */
+  repositoryCommit?: (path: string) => Promise<string | null>;
+  /** Building history: every `repositories:` path must be a submodule listed in the repo root's `.gitmodules`. */
+  history?: boolean;
 }
 
 export interface LoadResult {
@@ -57,6 +61,14 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const toRepoPath = (abs: string) => relative(repoRoot, abs).split(sep).join("/");
 
   const repos = await readRepositories(fs, root, options.parses);
+  const submodules = options.history ? await submodulePaths(fs, repoRoot) : undefined;
+  const described = await Promise.all(
+    repos.map(async (r) => ({
+      ...r,
+      commit: (await options.repositoryCommit?.(r.path)) ?? null,
+      ...(submodules ? { submodule: submodules.has(toRepoPath(join(root, r.path))) } : {}),
+    })),
+  );
   const walked = await Promise.all([root, ...repos.filter((r) => r.present).map((r) => r.folder)].map((dir) => walk(fs, dir)));
   const merged = (pick: "files" | "markdown" | "dirs") => [...new Set(walked.flatMap((w) => w[pick]))].sort(cmp);
   const yamlPaths = merged("files");
@@ -98,7 +110,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   }
   ws.files.sort((a, b) => cmp(a.path, b.path));
   const workspaceFile = ws.files.find((f) => f.role === "workspace");
-  if (workspaceFile) ws.repositories = repos.map((r) => ({ ...r, file: workspaceFile }));
+  if (workspaceFile) ws.repositories = described.map((r) => ({ ...r, file: workspaceFile }));
 
   const adrs = markdown.flatMap((abs) => {
     const dir = dirname(abs);
@@ -162,7 +174,7 @@ export async function findWorkspaceRoot(fs: FileSystem, start: string): Promise<
 }
 
 /** The `repositories:` entries of `workspace.yaml`, each with its Archidocs folder and whether that is on disk. Schema problems are left to `readWorkspaceFile`. */
-async function readRepositories(fs: FileSystem, root: string, parses: LoadOptions["parses"]): Promise<Omit<RepositoryDecl, "file">[]> {
+export async function readRepositories(fs: FileSystem, root: string, parses?: LoadOptions["parses"]): Promise<Omit<RepositoryDecl, "file" | "commit">[]> {
   const path = join(root, WORKSPACE_FILE);
   if (!(await fs.exists(path))) return [];
   const text = await fs.readFile(path);
@@ -172,12 +184,20 @@ async function readRepositories(fs: FileSystem, root: string, parses: LoadOption
   if (!Array.isArray(list)) return [];
   const entries = list.flatMap((value, index) => {
     const entry = asRecord(value);
-    return typeof entry.path === "string" && entry.path !== "" ? [{ path: entry.path, root: typeof entry.root === "string" && entry.root !== "" ? entry.root : "archidocs", index }] : [];
+    if (typeof entry.path !== "string" || entry.path === "") return [];
+    return [{ path: entry.path, root: typeof entry.root === "string" && entry.root !== "" ? entry.root : "archidocs", url: typeof entry.url === "string" ? entry.url : null, index }];
   });
-  return Promise.all(entries.map(async ({ path, root: sub, index }) => {
+  return Promise.all(entries.map(async ({ path, root: sub, url, index }) => {
     const folder = join(root, path, sub);
-    return { path, root: sub, folder, index, present: await fs.exists(folder) };
+    return { path, root: sub, url, folder, index, present: await fs.exists(folder) };
   }));
+}
+
+/** The submodule paths `.gitmodules` at the repo root lists, relative to it. */
+async function submodulePaths(fs: FileSystem, repoRoot: string): Promise<Set<string>> {
+  const file = join(repoRoot, ".gitmodules");
+  const text = (await fs.exists(file)) ? await fs.readFile(file) : "";
+  return new Set([...text.matchAll(/^\s*path\s*=\s*(.*?)\s*$/gm)].map((m) => m[1]!));
 }
 
 /**
@@ -565,6 +585,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     schemaVersion: SCHEMA_VERSION,
     commit: options.commit ?? null,
     builtAt: options.builtAt ?? null,
+    repositories: ws.repositories.map(({ path, url, commit }) => ({ path, url, commit })),
     teams: ws.teams
       .map((t) => ({ id: t.id, name: str(t.data.name) ?? t.id, code: str(t.data.code), description: str(t.data.description), links: links(t.data.links), source: source(t) }))
       .sort(byId),

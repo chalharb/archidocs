@@ -40,4 +40,4 @@ const changedFiles = (files: Files, other: Files) =>
     .filter((path) => files[path] !== other[path])
     .sort();
 
-const fileBlock = (path: string, text: string) => [`\`${path}\`:`, "", path.endsWith(".md") ? "````markdown" : "```yaml", text.trimEnd(), path.endsWith(".md") ? "````" : "```", ""];
+const fileBlock = (path: string, text: string) => [`\`${path}\`:`, "", path.endsWith(".md") ? "````markdown" : path.endsWith(".gitmodules") ? "```ini" : "```yaml", text.trimEnd(), path.endsWith(".md") ? "````" : "```", ""];

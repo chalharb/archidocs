@@ -81,16 +81,18 @@ const headings = (body: string): string[] => [...body.matchAll(/^## (.+)$/gm)].m
 const unescaped = (markdown: string): string => markdown.replace(/&lt;/g, "<");
 
 /** The issue lines the CLI itself prints for a Workspace: `archidocs check`, run in a temp folder that is its own repo root. */
-async function cliIssueLines(files: Files): Promise<string[]> {
+async function cliIssueLines(files: Files, history = false): Promise<string[]> {
   const root = tempDir("archidocs-rule-");
-  mkdirSync(join(root, ".git"));
+  // `history build` needs a real repo; `check` only looks for `.git`.
+  if (history) await promisify(execFile)("git", ["init", "--quiet"], { cwd: root });
+  else mkdirSync(join(root, ".git"));
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
   let stdout = "";
   let stderr = "";
-  const code = await run(["check"], {
+  const code = await run(history ? ["history", "build"] : ["check"], {
     cwd: root,
     env: {},
     stdout: { write: (chunk: string) => (stdout += chunk) },
@@ -119,7 +121,7 @@ describe("generated reference pages", () => {
 
   it("shows on every rule page the lines the CLI prints for its failing example", async () => {
     const pages = await byId();
-    const printed = await Promise.all(rules.map((rule) => cliIssueLines(rule.example.failing)));
+    const printed = await Promise.all(rules.map((rule) => cliIssueLines(rule.example.failing, rule.history)));
     for (const [i, rule] of rules.entries()) {
       const shown = reportedLines(pages.get(`docs/reference/rules/${rule.id}`)!.body);
       expect(shown.length, rule.id).toBeGreaterThan(0);

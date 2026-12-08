@@ -30,8 +30,8 @@ export interface Checkout {
   name(): Promise<string>;
   /** HEAD's sha and commit time, read on every call; both null outside git or before the first commit. */
   head(): Promise<{ commit: string | null; builtAt: string | null }>;
-  /** The working tree's Bundle and issues, recorded at HEAD. */
-  load(): Promise<LoadResult>;
+  /** The working tree's Bundle and issues, recorded at HEAD; with `history`, also checks it can be read at past commits. */
+  load(options?: { history?: boolean }): Promise<LoadResult>;
   /** Path, mtime and size of every Workspace file, in a stable order: changes when a Workspace file does. */
   fingerprint(): Promise<string>;
 }
@@ -50,10 +50,10 @@ export function checkoutAt(root: string, { projectsAlone = false }: { projectsAl
       })()),
     name: async () => basename((await checkout.repo())?.repoRoot ?? root),
     head: () => gitHead(root),
-    load: async () => {
+    load: async (options = {}) => {
       const [found, { commit, builtAt }] = await Promise.all([checkout.repo(), checkout.head()]);
       const fs = nodeFileSystem();
-      const mode = projectsAlone ? { projectsAlone } : {};
+      const mode = { ...(projectsAlone ? { projectsAlone } : {}), ...(options.history ? { history: true } : {}), repositoryCommit: (path: string) => checkoutHead(join(root, path)) };
       return found ? load({ fs, root: found.realRoot, repoRoot: found.repoRoot, commit, builtAt, ...mode }) : load({ fs, root, commit, builtAt, ...mode });
     },
     fingerprint: () => fingerprint(root),
@@ -71,6 +71,12 @@ export async function findCheckout(start: string): Promise<Checkout | undefined>
 export async function findProjectsCheckout(start: string): Promise<Checkout | undefined> {
   const root = await findProjectsRoot(nodeFileSystem(), start);
   return root === undefined ? undefined : checkoutAt(root, { projectsAlone: true });
+}
+
+/** HEAD of the git checkout whose top folder is `dir`; null when `dir` is missing, outside git or inside another checkout. */
+async function checkoutHead(dir: string): Promise<string | null> {
+  const real = await realpath(dir).catch(() => undefined);
+  return real !== undefined && (await gitTopLevel(real)) === real ? (await gitHead(real)).commit : null;
 }
 
 async function fingerprint(root: string): Promise<string> {
