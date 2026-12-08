@@ -30,6 +30,8 @@ Every flow runs this loop:
 3. **Refusal**: a write that would add a check error returns `validation_failed` with `issues` (file:line, rule, message); a removal still referenced returns its `references`. Fix the input or ask the user, then write again. The rule ids are explained in the `rules` topic. Resolve a refusal through the tools, so the Model stays valid at every step.
 4. **Show** the user the returned diff after each single-change write.
 5. **Finish** with `check`, then suggest a branch name, a PR title and a PR body. Leave committing to the user.
+   - In a Workspace with Project repositories (`repositories:` in `workspace.yaml`), a write that lands in one adds a note naming it and its `path`. Commit there first, then update the pin in the Workspace repository; the write tools commit neither.
+   - To create a Project in a Project repository, pass `repository` (its entry's `path`) to `create_project`; `folder` is then relative to that repository's `root`.
 
 Without an MCP server, edit the YAML with your file tools and run `archidocs check` after each edit; the same rules apply.
 

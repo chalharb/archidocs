@@ -54,6 +54,8 @@ export type WriteResult =
       subject: Record<string, string | null>;
       /** Repo-relative paths of the files changed (or that would be, on a dry run). */
       files: string[];
+      /** The `path` of each Project repository among those files, for the commit-there note. */
+      repositories: string[];
       /** A unified diff of every changed file. */
       diff: string;
       dryRun: boolean;
@@ -142,6 +144,7 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
     item: planned.item,
     subject: planned.subject,
     files: ordered.map(rel),
+    repositories: ws.repositories.filter((r) => ordered.some((abs) => abs.startsWith(r.folder + sep))).map((r) => r.path),
     diff: ordered.map((abs) => unifiedDiff(rel(abs), originals.get(abs)!, changed.get(abs)!)).join(""),
     dryRun,
     ...(before.skipped ? { skipped: before.skipped } : {}),

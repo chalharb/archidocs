@@ -26,6 +26,7 @@ const WriteOutput = z.object({
   environment: z.string().optional(),
   target: z.string().optional(),
   files: z.array(z.string()),
+  repositories: z.array(z.string()).describe("The Project repositories (entry `path`) among `files`: commit there, then update the pin in the Workspace repository"),
   diff: z.string(),
   dryRun: z.boolean(),
   skipped: z.array(z.object({ rule: z.string(), scope: z.enum(["all", "other-projects"]) })).optional().describe("Projects-alone mode: the checks this write was not validated against"),
@@ -270,12 +271,13 @@ export function registerWriteTools(host: ToolHost): void {
     "create-project",
     {
       title: "Create a Project",
-      description: "Writes a new Project's project.yaml into `folder` (relative to the Workspace root; `<id>/` by default). Refused for an id already in use, and for a folder inside another Project or holding one.",
+      description: "Writes a new Project's project.yaml into `folder` (relative to the Workspace root, or to the `root` of the Project repository named by `repository`; `<id>/` by default). Refused for an id already in use, and for a folder inside another Project or holding one.",
       input: z.object({
         id: Bare.describe("The new Project's id"),
         name: z.string().min(1),
         owner: Bare.describe("The owning Team, by bare id"),
-        folder: z.string().optional().describe("The Project's folder, relative to the Workspace root"),
+        folder: z.string().optional().describe("The Project's folder, relative to the Workspace root, or to the repository's root when `repository` is given"),
+        repository: z.string().min(1).optional().describe("A `repositories:` entry's `path`: create the Project in that Project repository. Refused when unknown"),
         dry_run: DryRun,
       }),
       idempotent: false,
@@ -295,7 +297,7 @@ function outcome(result: WriteResult): ToolOutcome {
     const details = { ...(issues ? { issues: issues.map(withDocs) } : {}), ...(candidates ? { candidates } : {}), ...(references ? { references } : {}) };
     return { ok: false, code, message, ...(suggestions ? { suggestions } : {}), details, ...(detailText ? { detailText } : {}) };
   }
-  const { item, subject, action, files, diff, dryRun, skipped } = result;
+  const { item, subject, action, files, repositories, diff, dryRun, skipped } = result;
   const what = describe(item, subject);
   const verb = dryRun && action !== "unchanged" ? `would be ${action}` : action;
   const head = `${what} ${verb}${files.length ? ` in ${files.join(", ")}` : ""}${dryRun ? " (dry run; nothing written)" : ""}.`;
@@ -307,13 +309,17 @@ function outcome(result: WriteResult): ToolOutcome {
       ...(item === "relationship" ? { from: subject.from, to: subject.to } : {}),
       ...(item === "deployment" ? { service: subject.service, environment: subject.environment, target: subject.target } : {}),
       files,
+      repositories,
       diff,
       dryRun,
       ...(skipped ? { skipped } : {}),
     },
-    text: [diff ? `${head}\n\n\`\`\`diff\n${diff}\`\`\`` : head, ...(skipped ? [skippedText(skipped)] : [])].join("\n\n"),
+    text: [head, ...(repositories.length && !dryRun ? [note(repositories)] : []), ...(diff ? [`\`\`\`diff\n${diff}\`\`\``] : []), ...(skipped ? [skippedText(skipped)] : [])].join("\n\n"),
   };
 }
+
+const note = (repositories: string[]) =>
+  `Note: this edits ${repositories.length === 1 ? "the Project repository" : "Project repositories"} ${repositories.join(", ")}. Nothing was committed: commit there, then update the pin in the Workspace repository.`;
 
 function skippedText(skipped: SkippedCheck[]): string {
   return ["Skipped, because they need the rest of the Workspace:", ...skipped.map(({ rule, scope }) => `- ${rule}${scope === "all" ? "" : " (references into other Projects)"}`)].join("\n");
