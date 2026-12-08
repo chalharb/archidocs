@@ -22,7 +22,7 @@ export interface Repo {
  * and the files are read on every call, so a commit or an edit is seen.
  */
 export interface Checkout {
-  /** The Workspace root as given or found, not realpath'd: what users see. */
+  /** The folder read, as given or found and not realpath'd (what users see): the Workspace root, or in Projects-alone mode the folder the Projects were found in. */
   readonly root: string;
   /** Whether the Projects are loaded without a `workspace.yaml`, so checks that need the rest of the Workspace are skipped. */
   readonly projectsAlone: boolean;

@@ -251,7 +251,7 @@ A generated command page, as Markdown:
 ````md
 # archidocs check
 
-Validate the Workspace found from the current folder.
+Validate the Workspace found from the current folder and print each issue with its file, line and rule. With no `workspace.yaml`, as in a Project repository, check the Projects found alone: it skips the checks that need the rest of the Workspace and lists them.
 
 ## Usage
 
@@ -259,7 +259,39 @@ Validate the Workspace found from the current folder.
 archidocs check [--format text|json|github] [--strict]
 ```
 
+## Examples
+
+Validate the Workspace and print its issues grouped by file, then a count and a link to each rule's page.
+
+```sh
+archidocs check
+```
+
+Fail on warnings as well as errors, for a CI job that keeps the Workspace clean.
+
+```sh
+archidocs check --strict
+```
+
+Print each issue as a GitHub Actions annotation, which a pull request shows on the line the issue is about.
+
+```sh
+archidocs check --format github
+```
+
+Print the issues and a count of errors and warnings as JSON, for a script.
+
+```sh
+archidocs check --format json
+```
+
 ## Flags
+
+### `--format`
+
+`--format text|json|github` · Default: `text`.
+
+Print issues as text, as JSON, or as GitHub Actions annotations.
 
 ### `--strict`
 
@@ -267,23 +299,23 @@ archidocs check [--format text|json|github] [--strict]
 
 Exit 1 on warnings too, not only on errors.
 
-## Examples
-
-```bash
-archidocs check --format github
-```
-
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| 0 | No errors |
-| 1 | Errors, or warnings with `--strict` |
-| 2 | The check could not run |
+| `0` | No errors. Warnings are printed and still exit 0, unless `--strict` is given. |
+| `1` | The Workspace has at least one error; with `--strict`, at least one error or warning. |
+| `2` | It could not run: an unknown flag, a flag missing its value, an unknown format, or no Workspace found. |
+
+Exit 2 prints the reason to stderr as `archidocs: <message>`, and after most mistakes in the command line, the usage summary.
 
 ## See also
 
-- [Check rules](/docs/reference/rules/)
+- [Add a Service](/docs/guides/model/add-a-service/): ends an edit to the Model with it.
+- [Rename, move or remove](/docs/guides/model/rename-move-remove/): uses it to find every reference to an id that changed.
+- [Publish to GitHub Pages](/docs/guides/publish/github-pages/): runs it in CI, so a failed check publishes nothing.
+- [Check rules](/docs/reference/rules/): every rule it reports, with its fix.
+- [How the Workspace is found](/docs/reference/cli/#how-the-workspace-is-found): where it looks for `workspace.yaml`.
 ````
 
 ## Style rules
