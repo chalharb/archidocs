@@ -9,7 +9,9 @@ name: Release
 # `!` or BREAKING CHANGE → major) and, if any calls for one, releases:
 #   - `beta`: X.Y.Z-beta.N to the npm `beta` dist-tag, package.json committed back as
 #     `chore(release): X.Y.Z-beta.N [skip ci]`, the vX.Y.Z-beta.N tag on that commit and a GitHub
-#     prerelease. `v1` stays put and no production site deploys.
+#     prerelease. Once the published package passes the smoke check, `next` moves to it, so
+#     `chalharb/archidocs@next` runs the newest beta that passed its smoke check. `v1` stays put and
+#     no production site deploys.
 #   - `main`: X.Y.Z to `latest`, the vX.Y.Z tag on the commit CI tested and a GitHub Release. It
 #     commits nothing: `main` only moves when promote.yml fast-forwards it to its
 #     `chore(release): X.Y.Z` commit on `beta`, which already holds the version, and the release
@@ -108,12 +110,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: steps.current.outputs.current == 'true'
         run: pnpm build
-      # semantic-release fetches tags without --force, so a floating major tag (v1) that moved on the
+      # semantic-release fetches tags without --force, so a floating tag (v1, next) that moved on the
       # remote since checkout fails the run with "would clobber existing tag". Dropping the local
       # copies lets that fetch recreate them.
-      - name: Drop local floating major tags
+      - name: Drop local floating tags
         if: steps.current.outputs.current == 'true'
-        run: git tag -l | grep -E '^v[0-9]+$' | xargs -r git tag -d
+        run: git tag -l | grep -E '^(v[0-9]+|next)$' | xargs -r git tag -d
       - id: release
         if: steps.current.outputs.current == 'true'
         run: pnpm exec semantic-release
@@ -156,10 +158,9 @@ jobs:
           fi
           echo "archidocs@$VERSION installs and reports $actual"
 
-  major-tag:
-    # Moved only after the smoke check passed, so `@v1` never points at a release that doesn't install.
+  floating-tag:
+    # Moved only after the smoke check passed, so `@v1` and `@next` never point at a release that doesn't install.
     needs: [release, smoke]
-    if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -167,14 +168,15 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: v${{ needs.release.outputs.version }}
-      - name: Move the major tag to this release
+      - name: Move the floating tag to this release
         env:
+          BRANCH: ${{ github.ref_name }}
           VERSION: ${{ needs.release.outputs.version }}
         run: |
           # 1.2.0 → v1
-          major="v${VERSION%%.*}"
-          git tag --force "$major"
-          git push --force origin "refs/tags/$major"
+          if [ "$BRANCH" = main ]; then tag="v${VERSION%%.*}"; else tag=next; fi
+          git tag --force "$tag"
+          git push --force origin "refs/tags/$tag"
 
   sites:
     # Every passing push to `main` deploys production. After a release, it waits for the smoke check

@@ -37,6 +37,7 @@ The [Workspace Bundle](/docs/reference/glossary/#term-workspace-bundle), the one
 ## The Action's tags
 
 - **`@v1`:** a moving tag that each 1.x release moves to itself, so `chalharb/archidocs@v1` always runs the newest 1.x release. A beta never moves it.
+- **`@next`:** a moving tag that each beta moves to itself once it installs, so `chalharb/archidocs@next` runs the newest beta that passed its smoke check.
 - **`@v1.2.0`:** a fixed tag that pins one release.
 
 The GitLab template's URL uses the same tags. There the tag picks only the template file. The template's `version` input picks the CLI it runs.
@@ -125,12 +126,10 @@ npm install --global archidocs@beta
 </TabItem>
 <TabItem label="GitHub Actions">
 
-Keep `@v1` and set the `version` input to `beta`:
+Use `@next`, which runs the newest beta that passed its smoke check:
 
 ```yaml title=".github/workflows/architecture.yml"
-      - uses: chalharb/archidocs@v1
-        with:
-          version: beta
+      - uses: chalharb/archidocs@next
 ```
 
 </TabItem>

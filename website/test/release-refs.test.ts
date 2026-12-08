@@ -6,10 +6,12 @@ import { repoPath, VERSION } from "../src/lib/repo.ts";
 /**
  * Readers copy `chalharb/archidocs@v1` and the GitLab template's `v1` URL
  * from the docs. The release workflow moves that major tag on every release
- * (the major-tag job in publish.yml), so the pages must name the major of the
- * version they document, never another ref.
+ * (the floating-tag job in publish.yml), so the pages must name the major of the
+ * version they document, never another ref. `next`, the beta channel, is the
+ * one other floating tag a page may name.
  */
 const MAJOR = `v${VERSION.split(".")[0]}`;
+const ALLOWED = new Set([MAJOR, "next"]);
 
 /** `chalharb/archidocs@<ref>` as an Action, and `…/chalharb/archidocs/<ref>/…` as a raw file URL. */
 const REFS = [/chalharb\/archidocs@([\w.-]+)/g, /raw\.githubusercontent\.com\/chalharb\/archidocs\/([\w.-]+)\//g];
@@ -42,10 +44,10 @@ describe("references to this repo's release tag", () => {
     expect(refsIn("https://github.com/chalharb/archidocs/blob/main/schemas/x.json and `chalharb/archidocs@<ref>`")).toEqual([]);
   });
 
-  it(`name the major tag, ${MAJOR}`, () => {
+  it(`name the major tag, ${MAJOR}, or next`, () => {
     const found = sources.flatMap((path) => refsIn(readFileSync(path, "utf8")).map((ref) => ({ file: relative(repoPath("."), path), ref })));
     // The tutorial, the publish guides and the README all show one.
     expect(found.length).toBeGreaterThanOrEqual(5);
-    expect(found.filter((f) => f.ref !== MAJOR)).toEqual([]);
+    expect(found.filter((f) => !ALLOWED.has(f.ref))).toEqual([]);
   });
 });

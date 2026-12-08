@@ -81,7 +81,7 @@ Releases are made by [semantic-release](https://semantic-release.gitbook.io/) (`
 ### Try a beta
 
 - **CLI:** `npx archidocs@beta`, or `npm install --global archidocs@beta`.
-- **GitHub Action:** keep `chalharb/archidocs@v1` and set `version: beta`.
+- **GitHub Action:** use `chalharb/archidocs@next`, which moves to each beta once it installs, or keep `@v1` and set `version: beta`.
 - **GitLab template:** set the `version` input to `beta`.
 - **Docs:** [beta.archidocs.dev](https://beta.archidocs.dev) documents the `beta` branch; its footer names the commit.
 
