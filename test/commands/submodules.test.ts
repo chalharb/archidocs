@@ -2,8 +2,8 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { build, buildHistory, check } from "../../src/commands/index.ts";
-import { pastBundlePath } from "../../src/revisions/index.ts";
+import { build, buildHistory, check, diff } from "../../src/commands/index.ts";
+import { INDEX_PATH, pastBundlePath, type RevisionIndex } from "../../src/revisions/index.ts";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { checkoutAt } from "../../src/workspace/index.ts";
 import { inWorkspace, scriptedRepo } from "../support/git-history.ts";
@@ -54,6 +54,45 @@ describe("Project repositories checked out as submodules", () => {
     expect(ids(await read(pastBundlePath(newer)))).toEqual(["payments:api", "payments:ledger", "shop:web"]);
     expect((await read(pastBundlePath(older))).repositories).toEqual([{ path: "../repos/payments", url: PAYMENTS_URL, commit: first }]);
     expect((await read("workspace.bundle.json")).repositories).toEqual([{ path: "../repos/payments", url: PAYMENTS_URL, commit: second }]);
+  });
+
+  it("makes a pin bump a Revision when it changes the Model, and not when it only moved app code", async () => {
+    const payments = await scripted();
+    await payments.commit("Payments API", "2026-01-01T12:00:00Z", { ...paymentsProject, ...services("api") });
+    const ws = await scripted();
+    ws.addSubmodule("repos/payments", payments.repoRoot);
+    const model = await ws.commit("Model", "2026-01-10T12:00:00Z", inWorkspace(workspace("../repos/payments")));
+    const ledger = await payments.commit("Ledger", "2026-01-11T12:00:00Z", services("api", "ledger"));
+    const appCode = await payments.commit("App code", "2026-01-12T12:00:00Z", { "src/app.ts": "export {};\n" });
+    ws.pin("repos/payments", ledger);
+    const bump = await ws.commit("Bump payments to Ledger", "2026-01-13T12:00:00Z", {});
+    ws.pin("repos/payments", appCode);
+    await ws.commit("Bump payments to App code", "2026-01-14T12:00:00Z", {});
+
+    const read = await siteOf(checkoutAt(join(ws.repoRoot, "archidocs")));
+    const index = (await read(INDEX_PATH)) as unknown as RevisionIndex;
+
+    expect(index.revisions.map((r) => [r.sha, r.changedIds])).toEqual([
+      [bump, ["payments:ledger"]],
+      [model, expect.arrayContaining(["payments", "payments:api", "shop", "shop:web"])],
+    ]);
+  });
+
+  it("shows a Project moved into a Project repository, and back, as one Change on the Project", async () => {
+    const ws = await scripted();
+    const inside = await ws.commit("Model", "2026-01-10T12:00:00Z", inWorkspace({ ...workspace("../repos/payments"), "payments/project.yaml": paymentsProject["archidocs/payments/project.yaml"], "payments/services.yaml": services("api")["archidocs/payments/services.yaml"] }));
+    const payments = await scripted();
+    await payments.commit("Payments, moved", "2026-01-11T12:00:00Z", { ...paymentsProject, ...services("api") });
+    ws.addSubmodule("repos/payments", payments.repoRoot);
+    const moved = await ws.commit("Move payments out", "2026-01-12T12:00:00Z", { "archidocs/payments/project.yaml": null, "archidocs/payments/services.yaml": null });
+    ws.git("rm", "--quiet", "repos/payments");
+    const back = await ws.commit("Move payments back", "2026-01-13T12:00:00Z", inWorkspace({ "payments/project.yaml": paymentsProject["archidocs/payments/project.yaml"], "payments/services.yaml": services("api")["archidocs/payments/services.yaml"] }));
+    const checkout = checkoutAt(join(ws.repoRoot, "archidocs"));
+
+    for (const [from, to] of [[inside, moved], [moved, back]] as const) {
+      const result = await diff(checkout, { from, to });
+      expect(result.kind === "ok" && result.changes.map((c) => [c.type, c.kind, c.id, c.fields])).toEqual([["changed", "project", "payments", ["folder", "repository"]]]);
+    }
   });
 
   it("fails building history with repository-not-submodule for a sibling checkout, which still loads for check and records its HEAD", async () => {

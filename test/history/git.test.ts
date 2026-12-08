@@ -14,7 +14,7 @@ describe("firstParentCommitsTouching", () => {
     repo.git("-c", "user.name=Ana Author", "-c", "user.email=ana@example.com", "merge", "--no-ff", "-m", "Merge side", "side");
     await repo.commit("Outside again", "2026-01-04T12:00:00Z", { "src/x.ts": "3\n" });
 
-    const subjects = async (path: string) => (await firstParentCommitsTouching(repo.repoRoot, "main", path)).map((c) => c.subject);
+    const subjects = async (path: string) => (await firstParentCommitsTouching(repo.repoRoot, "main", [path])).map((c) => c.subject);
     expect(await subjects("archidocs")).toEqual(["Merge side", "Base"]);
     expect(await subjects("src")).toEqual(["Outside again", "Outside only", "Base"]);
     expect(await subjects("")).toHaveLength(4);
@@ -26,7 +26,7 @@ describe("firstParentCommitsTouching", () => {
     await repo.commit("Remove", "2026-01-02T12:00:00Z", { "my ws/[a]/f.yaml": null });
     await repo.commit("Other", "2026-01-03T12:00:00Z", { "my ws/b/f.yaml": "2\n" });
 
-    const subjects = async (path: string) => (await firstParentCommitsTouching(repo.repoRoot, "main", path)).map((c) => c.subject);
+    const subjects = async (path: string) => (await firstParentCommitsTouching(repo.repoRoot, "main", [path])).map((c) => c.subject);
     expect(await subjects("my ws/[a]")).toEqual(["Remove", "Add"]);
     expect(await subjects("my ws/*")).toEqual([]);
   });

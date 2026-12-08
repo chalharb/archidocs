@@ -10,11 +10,12 @@ import { git } from "../git.ts";
  * folder when `repoRoot` is where the submodule is checked out.
  */
 export async function gitFileSystem(repoRoot: string, commit: string, folder: string, gitDir = repoRoot): Promise<FileSystem> {
+  const run = (...args: string[]) => inGitDir(gitDir, ...args);
   // Every blob and tree under `folder` and above it, by its folder.
   const children = new Map<string, DirEntry[]>([["", []]]);
   const kinds = new Map<string, "blob" | "tree">([["", "tree"]]);
   const pathspec = folder === "" ? [] : ["--", `:(literal)${folder}`];
-  for (const line of (await git(gitDir, "ls-tree", "-r", "-t", "-z", "--full-tree", commit, ...pathspec)).split("\0")) {
+  for (const line of (await run("ls-tree", "-r", "-t", "-z", "--full-tree", commit, ...pathspec)).split("\0")) {
     const match = /^\d+ (blob|tree) \S+\t(.*)$/s.exec(line);
     if (!match) continue; // submodules and the trailing empty entry
     const [, kind, path] = match as unknown as [string, "blob" | "tree", string];
@@ -34,7 +35,7 @@ export async function gitFileSystem(repoRoot: string, commit: string, folder: st
     readFile: async (path) => {
       const rel = inRepo(path);
       if (rel === undefined || kinds.get(rel) !== "blob") throw missing(path);
-      return git(gitDir, "show", `${commit}:${rel}`);
+      return run("show", `${commit}:${rel}`);
     },
     readDir: async (path) => {
       const rel = inRepo(path);
@@ -48,6 +49,9 @@ export async function gitFileSystem(repoRoot: string, commit: string, folder: st
     },
   };
 }
+
+// A removed submodule's git folder keeps a `core.worktree` that no longer exists, which git would chdir to; these reads need no worktree.
+const inGitDir = (gitDir: string, ...args: string[]) => git(gitDir, "--work-tree=.", ...args);
 
 /** A commit's sha, committer date (ISO 8601), author name and subject. */
 export interface CommitInfo {
@@ -78,16 +82,42 @@ export async function defaultBranch(repoRoot: string): Promise<string> {
   return "HEAD";
 }
 
+/** A path a commit changed against its first parent: its blob or gitlink sha before and after (all zeros when absent). */
+export interface PathChange {
+  path: string;
+  /** True when either side is a submodule's gitlink. */
+  gitlink: boolean;
+  from: string;
+  to: string;
+}
+
 /**
  * First-parent commits on `branch`, newest first, that changed something
- * under `path` (relative to the repo root; "" is the whole repo) against
- * their first parent. A merge counts by what it brought to the branch.
+ * under any of `paths` (relative to the repo root; "" is the whole repo)
+ * against their first parent, with what they changed there. A merge counts
+ * by what it brought to the branch.
  */
-export async function firstParentCommitsTouching(repoRoot: string, branch: string, path: string): Promise<CommitInfo[]> {
-  // `:(literal)` keeps spaces and glob characters in `path` literal; `--` keeps a path that is gone from the tip a path.
+export async function firstParentCommitsTouching(repoRoot: string, branch: string, paths: string[]): Promise<(CommitInfo & { changes: PathChange[] })[]> {
+  // `:(literal)` keeps spaces and glob characters in a path literal; `--` keeps a path that is gone from the tip a path.
   // The whole repo is still a pathspec ("."), so commits that change nothing drop out as they do for any folder.
-  const out = await git(repoRoot, "log", "--first-parent", `--format=${COMMIT_FORMAT}`, branch, "--", path === "" ? "." : `:(literal)${path}`);
-  return out.split("\n").filter(Boolean).map(parseCommit);
+  const pathspecs = paths.map((path) => (path === "" ? "." : `:(literal)${path}`));
+  const out = await git(repoRoot, "log", "--first-parent", "--diff-merges=first-parent", "--raw", "--no-renames", "--no-abbrev", "-z", `--format=%x01${COMMIT_FORMAT}`, branch, "--", ...pathspecs);
+  return out.split("\x01").filter(Boolean).map((chunk) => {
+    const [sha, date, author, subject, ...raw] = chunk.split("\0") as [string, string, string, string, ...string[]];
+    const changes: PathChange[] = [];
+    // Each change is `:<mode> <mode> <sha> <sha> <status>` then its path.
+    for (let i = 0; i + 1 < raw.length; i += 2) {
+      const [fromMode, toMode, from, to] = raw[i]!.trim().slice(1).split(" ") as [string, string, string, string];
+      changes.push({ path: raw[i + 1]!, gitlink: fromMode === "160000" || toMode === "160000", from, to });
+    }
+    return { sha, date, author, subject, changes };
+  });
+}
+
+/** The tree id at `path` in `commit` of the repo in `gitDir`, or "" when `path` isn't there. Throws when `commit` isn't. */
+export async function treeAt(gitDir: string, commit: string, path: string): Promise<string> {
+  await inGitDir(gitDir, "cat-file", "-e", `${commit}^{commit}`);
+  return (await inGitDir(gitDir, "rev-parse", "--verify", "--quiet", `${commit}:${path}`).catch(() => "")).trim();
 }
 
 /** Tag names by the commit they point at. */
