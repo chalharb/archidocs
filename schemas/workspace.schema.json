@@ -77,10 +77,39 @@
       },
       "additionalProperties": false,
       "description": "Settings for how the viewer, and `archidocs export`, show the Workspace."
+    },
+    "repositories": {
+      "description": "The Project repositories whose Projects join this Workspace's Model, alongside any Projects in the Workspace repository itself.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Where the Project repository is checked out (a git submodule or a sibling checkout), relative to `workspace.yaml`."
+          },
+          "root": {
+            "description": "The Project repository's Archidocs folder, relative to `path`. Default: `archidocs`.",
+            "type": "string",
+            "minLength": 1
+          },
+          "url": {
+            "description": "Where the repository lives, recorded for readers. Archidocs never fetches it.",
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false,
+        "description": "A Project repository: a repository other than the Workspace's that holds Project folders. Archidocs reads the Projects under `path/root` as if they sat under the Workspace root."
+      }
     }
   },
   "additionalProperties": false,
-  "description": "`workspace.yaml`: the Teams and Environments that every Project in the Workspace shares, and the viewer's defaults.",
+  "description": "`workspace.yaml`: the Teams and Environments that every Project in the Workspace shares, the Project repositories it reads, and the viewer's defaults.",
   "$defs": {
     "Link": {
       "type": "object",

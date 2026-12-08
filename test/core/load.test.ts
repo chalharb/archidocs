@@ -14,8 +14,8 @@ describe("Load of a valid Workspace", () => {
 
     expect(issues).toEqual([]);
     expect(bundle.projects).toEqual([
-      { id: "payments", name: "Payments", owner: "payments-team", folder: "archidocs/payments", source: { file: "archidocs/payments/project.yaml", line: 1 } },
-      { id: "shop", name: "Shop", owner: "storefront-team", folder: "archidocs/shop", source: { file: "archidocs/shop/project.yaml", line: 1 } },
+      { id: "payments", name: "Payments", owner: "payments-team", folder: "archidocs/payments", repository: null, source: { file: "archidocs/payments/project.yaml", line: 1 } },
+      { id: "shop", name: "Shop", owner: "storefront-team", folder: "archidocs/shop", repository: null, source: { file: "archidocs/shop/project.yaml", line: 1 } },
     ]);
     expect(bundle.elements.map((e) => [e.id, e.kind, e.owner, e.source])).toEqual([
       ["payments:payments-api", "service", "payments-team", { file: "archidocs/payments/model/api.yaml", line: 3 }],

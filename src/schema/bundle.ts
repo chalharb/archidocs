@@ -206,7 +206,7 @@ export const Bundle = z.object({
   /** `workspace.yaml`'s `viewer:` settings; an older Bundle has none. */
   viewer: z.object({ brokers: z.boolean() }).default({ brokers: false }),
   projects: z.array(
-    z.object({ id: z.string(), name: z.string(), owner: z.string(), folder: z.string(), source: Source }),
+    z.object({ id: z.string(), name: z.string(), owner: z.string(), folder: z.string(), repository: z.string().nullable().default(null), source: Source }),
   ),
   elements: z.array(BundleElement),
   relationships: z.array(BundleRelationship),

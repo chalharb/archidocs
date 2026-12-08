@@ -45,6 +45,8 @@ export interface Project {
   ownerPosition?: Position;
   /** Repo-relative folder. */
   folder: string;
+  /** The `path` of the Project repository the folder is in; undefined for the Workspace repository. */
+  repository?: string;
   file: SourceFile;
   /** The Project whose folder contains this one, if any. */
   nestedIn?: Project;
@@ -136,8 +138,22 @@ export interface AdrDecl {
 }
 
 /** Everything Load read from disk, before rules run and the Bundle is built. */
+/** A `repositories:` entry of `workspace.yaml`. */
+export interface RepositoryDecl {
+  path: string;
+  /** The Archidocs folder inside it. */
+  root: string;
+  /** That folder, absolute. */
+  folder: string;
+  /** False when the folder isn't on disk. */
+  present: boolean;
+  file: SourceFile;
+  index: number;
+}
+
 export interface LoadedWorkspace {
   files: SourceFile[];
+  repositories: RepositoryDecl[];
   /** Sorted by folder. */
   projects: Project[];
   teams: Located<Record<string, unknown>>[];
