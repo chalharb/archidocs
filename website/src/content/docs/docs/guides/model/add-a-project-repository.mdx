@@ -1,0 +1,58 @@
+---
+title: Add a Project repository
+description: Pull a Team's own repository into the Workspace as a git submodule.
+sidebar:
+  order: 10
+---
+
+Let a Team keep its [Projects](/docs/reference/glossary/#term-project) in its own repository, next to its code. The Workspace reads them as folders on disk and combines them with any Projects in the Workspace repository.
+
+## Before you start
+
+- You have a Workspace. See the [Quick start](/docs/start/quick-start/).
+- The Team's repository has an `archidocs/` folder holding its Project folders, each with a `project.yaml`. Its Team is defined in the Workspace's `workspace.yaml`: a Project repository can't define Teams or Environments.
+
+## 1. Check the repository out
+
+From the Workspace repository, add it as a git submodule:
+
+```bash
+git submodule add https://github.com/acme/payments.git repos/payments
+```
+
+## 2. List it in `workspace.yaml`
+
+Add an entry under `repositories:`. `path` is relative to `workspace.yaml`; `root` is the Archidocs folder inside the repository and defaults to `archidocs`; `url` is optional.
+
+```yaml title="archidocs/workspace.yaml"
+repositories:
+  - path: ../repos/payments
+    url: https://github.com/acme/payments
+```
+
+Ids don't change: other Projects still write `payments:payments-api`, wherever the Project lives.
+
+## 3. Check the Workspace
+
+```bash
+archidocs check
+```
+
+## Check it worked
+
+Run `archidocs dev` and open the C2 Landscape. The repository's Systems are on it beside the Workspace's own.
+
+## If it didn't
+
+`check` reports [`missing-repository`](/docs/reference/rules/missing-repository/) when an entry's folder isn't on disk, usually a submodule that was never initialized:
+
+```bash
+git submodule update --init
+```
+
+A Team or Environment declared inside a Project repository is [`definition-outside-workspace`](/docs/reference/rules/definition-outside-workspace/).
+
+## Related
+
+- [Workspace and Projects](/docs/concepts/workspace-and-projects/)
+- [`workspace.yaml` reference](/docs/reference/model/workspace-yaml/)

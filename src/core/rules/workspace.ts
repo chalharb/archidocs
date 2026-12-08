@@ -147,6 +147,28 @@ export const workspaceRules: RuleDefinition[] = [
     check: findings("definition-outside-workspace"),
   },
   {
+    id: "missing-repository",
+    severity: "error",
+    area: "workspace",
+    since: "1.8.0",
+    summary: "A `repositories:` entry's folder isn't on disk.",
+    why: "A Project repository that isn't checked out contributes no Projects, so its Elements go missing and every reference to them fails. An error makes a forgotten submodule fail loudly instead of publishing a smaller Model.",
+    fix: "Check the repository out with `git submodule update --init`, or correct the entry's `path` or `root`.",
+    related: ["unknown-project"],
+    example: {
+      failing: { ...base, "workspace.yaml": `${base["workspace.yaml"]}repositories:\n  - path: payments-repo\n` },
+      passing: {
+        ...base,
+        "workspace.yaml": `${base["workspace.yaml"]}repositories:\n  - path: payments-repo\n`,
+        ...Object.fromEntries(Object.entries(payments).map(([path, text]) => [`payments-repo/archidocs/${path}`, text])),
+      },
+    },
+    check: ({ ws }) =>
+      ws.repositories.flatMap((r) =>
+        r.present ? [] : [at(r.file, ["repositories", r.index], `Project repository "${r.path}" has no ${r.root} folder on disk; run \`git submodule update --init\` or correct the entry`)],
+      ),
+  },
+  {
     id: "unknown-team",
     severity: "error",
     area: "workspace",

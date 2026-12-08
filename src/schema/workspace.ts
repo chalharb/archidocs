@@ -47,14 +47,24 @@ export const ViewerSettings = z
   })
   .describe("Settings for how the viewer, and `archidocs export`, show the Workspace.");
 
+/** A Project repository the Workspace reads Projects from. */
+export const ProjectRepository = z
+  .strictObject({
+    path: z.string().min(1).describe("Where the Project repository is checked out (a git submodule or a sibling checkout), relative to `workspace.yaml`."),
+    root: z.string().min(1).optional().describe("The Project repository's Archidocs folder, relative to `path`. Default: `archidocs`."),
+    url: httpUrl().optional().describe("Where the repository lives, recorded for readers. Archidocs never fetches it."),
+  })
+  .describe("A Project repository: a repository other than the Workspace's that holds Project folders. Archidocs reads the Projects under `path/root` as if they sat under the Workspace root.");
+
 /** `workspace.yaml`: the only place Teams and Environments are defined. */
 export const WorkspaceFile = z
   .strictObject({
     teams: z.record(Id, Team).optional().describe("The Teams of the Workspace, keyed by id. Every `owner` in every Project names one of these ids."),
     environments: z.record(Id, Environment).optional().describe("The Environments of the Workspace, keyed by id. Every Deployment in every Project names one of these ids."),
     viewer: ViewerSettings.optional(),
+    repositories: z.array(ProjectRepository).optional().describe("The Project repositories whose Projects join this Workspace's Model, alongside any Projects in the Workspace repository itself."),
   })
-  .describe("`workspace.yaml`: the Teams and Environments that every Project in the Workspace shares, and the viewer's defaults.");
+  .describe("`workspace.yaml`: the Teams and Environments that every Project in the Workspace shares, the Project repositories it reads, and the viewer's defaults.");
 
 /** `project.yaml`: marks a folder as a Project. */
 export const ProjectFile = z
