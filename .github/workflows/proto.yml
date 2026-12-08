@@ -1,0 +1,69 @@
+name: Prototype tarball
+
+# Installs a prototype branch without npm: every push to a `proto/**` branch packs the CLI and
+# attaches the tarball to a GitHub prerelease named `proto-<branch-slug>`, replacing the last one
+# (#389). `npm i -g https://github.com/chalharb/archidocs/releases/download/proto-<slug>/archidocs.tgz`
+# then installs it anywhere. The tag has no `v` prefix, so semantic-release and the floating-tag
+# job never see it, and no other workflow triggers on tags. Nothing is published to npm: only
+# `contents: write`, no `npm` environment, no OIDC. No pnpm cache either: this job writes a
+# release, so a poisoned cache must not reach it.
+on:
+  push:
+    branches: ["proto/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One run per branch at a time; a newer push waits so the older asset is replaced in order.
+concurrency:
+  group: proto-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      BRANCH: ${{ github.ref_name }}
+      SHA: ${{ github.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Version the package after the branch and commit
+        id: name
+        run: |
+          # proto/376-multi-repo → 376-multi-repo; the version's `-proto.` identifier holds
+          # `<slug>-<sha>`, never all digits, so it is valid semver.
+          slug="$(printf '%s' "${BRANCH#proto/}" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '-' | sed 's/^-*//; s/-*$//')"
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+          echo "version=$(jq -r .version package.json)-proto.$slug-${SHA:0:7}" >> "$GITHUB_OUTPUT"
+      - name: Pack
+        env:
+          VERSION: ${{ steps.name.outputs.version }}
+        run: |
+          npm version "$VERSION" --no-git-tag-version
+          pnpm pack --out archidocs.tgz
+      - name: Replace the prerelease's tarball
+        env:
+          TAG: proto-${{ steps.name.outputs.slug }}
+          VERSION: ${{ steps.name.outputs.version }}
+        run: |
+          notes="Prototype build of \`$BRANCH\` at ${SHA:0:7}, version \`$VERSION\`. Install: \`npm i -g https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/archidocs.tgz\`"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes "$notes" --prerelease --latest=false
+          else
+            gh release create "$TAG" --target "$SHA" --title "Prototype: $BRANCH" --notes "$notes" --prerelease --latest=false
+          fi
+          # Keep the tag on the newest commit.
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG" -f sha="$SHA" -F force=true
+          gh release upload "$TAG" archidocs.tgz --clobber
