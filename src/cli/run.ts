@@ -97,7 +97,7 @@ const handlers: Handlers = {
   async check({ values }, io) {
     const format = values.format as Format;
     if (!formats.includes(format)) throw new UsageError(`Unknown format "${values.format}"; use ${formats.join(", ")}.`);
-    const { issues, skipped } = await check((await findCheckout(io.cwd)) ?? (await findProjectsCheckout(io.cwd)) ?? failNoWorkspace());
+    const { issues, skipped } = await check(await workspaceOrProjectsFrom(io.cwd));
     io.stdout.write(formatIssues(issues, format, { color: useColor(io), ...(skipped ? { skipped } : {}) }));
     return exitCodeFor(issues, { strict: values.strict });
   },
@@ -339,9 +339,14 @@ async function checkoutFrom(start: string): Promise<Checkout> {
   return (await findCheckout(start)) ?? failNoWorkspace();
 }
 
-/** The MCP source for the Workspace found from `start`, else for the Projects found there alone (a Project repository). */
+/** The Checkout of the Workspace found from `start`, else of the Projects found there alone (a Project repository). */
+async function workspaceOrProjectsFrom(start: string): Promise<Checkout> {
+  return (await findCheckout(start)) ?? (await findProjectsCheckout(start)) ?? failNoWorkspace();
+}
+
+/** The MCP source for {@link workspaceOrProjectsFrom}. */
 async function checkoutSourceFrom(start: string) {
-  const { root, projectsAlone } = (await findCheckout(start)) ?? (await findProjectsCheckout(start)) ?? failNoWorkspace();
+  const { root, projectsAlone } = await workspaceOrProjectsFrom(start);
   return checkoutSource({ root, projectsAlone });
 }
 

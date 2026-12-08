@@ -22,7 +22,7 @@ export interface Repo {
  * and the files are read on every call, so a commit or an edit is seen.
  */
 export interface Checkout {
-  /** The Workspace root as given or found, not realpath'd: what users see. */
+  /** The folder read, as given or found and not realpath'd (what users see): the Workspace root, or in Projects-alone mode the folder the Projects were found in. */
   readonly root: string;
   /** Whether the Projects are loaded without a `workspace.yaml`, so checks that need the rest of the Workspace are skipped. */
   readonly projectsAlone: boolean;
@@ -36,7 +36,7 @@ export interface Checkout {
   load(options?: { history?: boolean }): Promise<LoadResult>;
   /** The Archidocs folder of each `repositories:` entry that is on disk, absolute. */
   repositoryFolders(): Promise<string[]>;
-  /** Path, mtime and size of every Workspace file, in a stable order: changes when a Workspace file does. */
+  /** Path, mtime and size of every Workspace file, in the root and each repository folder, in a stable order: changes when a Workspace file does. */
   fingerprint(): Promise<string>;
 }
 
@@ -65,7 +65,7 @@ export function checkoutAt(root: string, { projectsAlone = false }: { projectsAl
       const base = (await checkout.repo())?.realRoot ?? root;
       return (await readRepositories(nodeFileSystem(), base)).filter((r) => r.present).map((r) => r.folder);
     },
-    fingerprint: () => fingerprint(root),
+    fingerprint: async () => (await Promise.all([root, ...(await checkout.repositoryFolders())].map(fingerprint))).join("\n"),
   };
   return checkout;
 }

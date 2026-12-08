@@ -1,6 +1,6 @@
-import { join, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import type { WritableFileSystem } from "../core/fs.ts";
-import { loadDetailed } from "../core/load.ts";
+import { loadDetailed, repoPath, repositoryOf } from "../core/load.ts";
 import type { SkippedCheck } from "../core/projects-alone.ts";
 import type { ElementDecl, Issue, LoadedWorkspace, Project, RelationshipDecl } from "../core/model.ts";
 import type { ParsedYaml } from "../core/yaml.ts";
@@ -60,7 +60,7 @@ export type WriteResult =
       diff: string;
       dryRun: boolean;
       /** In Projects-alone mode, the checks the write was not validated against. */
-      skipped?: SkippedCheck[];
+      skipped?: readonly SkippedCheck[];
     }
   | Failure;
 
@@ -98,7 +98,7 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
   const before = await loadDetailed({ fs, root, parses, ...mode, ...(options.repoRoot ? { repoRoot: options.repoRoot } : {}) });
   const { workspace: ws, repoRoot } = before;
 
-  const rel = (abs: string) => abs.slice(repoRoot.length + 1).split(sep).join("/");
+  const rel = (abs: string) => repoPath(repoRoot, abs);
   const files = new Map<string, YamlFile>();
   const created = new Map<string, string>();
   const edit: Edit = {
@@ -144,7 +144,7 @@ async function writeNow(options: WriterOptions, request: WriteRequest, { dryRun 
     item: planned.item,
     subject: planned.subject,
     files: ordered.map(rel),
-    repositories: ws.repositories.filter((r) => ordered.some((abs) => abs.startsWith(r.folder + sep))).map((r) => r.path),
+    repositories: [...new Set(ordered.flatMap((abs) => repositoryOf(ws.repositories, abs)?.path ?? []))],
     diff: ordered.map((abs) => unifiedDiff(rel(abs), originals.get(abs)!, changed.get(abs)!)).join(""),
     dryRun,
     ...(before.skipped ? { skipped: before.skipped } : {}),

@@ -10,7 +10,7 @@ export interface Snapshot {
   bundle: Bundle;
   issues: Issue[];
   /** The checks left out when the Projects are read without a Workspace. */
-  skipped?: SkippedCheck[];
+  skipped?: readonly SkippedCheck[];
 }
 
 /**
@@ -28,7 +28,7 @@ interface SourceBase {
 
 export interface CheckoutSource extends SourceBase {
   readonly kind: "checkout";
-  /** The Workspace root: the folder holding `workspace.yaml`, or in a Project repository the folder of Projects. */
+  /** The folder read: the Workspace root, or in Projects-alone mode the folder the Projects were found in. */
   readonly root: string;
   /** The Checkout at `root` the Bundle is built from. */
   readonly checkout: Checkout;
@@ -44,7 +44,7 @@ export interface BundleSource extends SourceBase {
 
 /**
  * A local checkout: the Bundle is built in memory and rebuilt when a file
- * under the Workspace root changes or HEAD moves. Change is detected per
+ * under the Workspace root or a Project repository's folder changes, or HEAD moves. Change is detected per
  * call from every model file's mtime and size, so an edit is seen by the very
  * next call with no watcher to start or stop.
  */

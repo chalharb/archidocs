@@ -88,12 +88,14 @@ runs:
       env:
         OUT: ${{ inputs.out }}
       run: |
-        # `foreach` skips submodules that aren't checked out; `missing-repository` reports those.
-        if [ "$(git rev-parse --is-shallow-repository)" = "true" ] ||
-          git submodule foreach --quiet --recursive 'git rev-parse --is-shallow-repository' | grep -qx true; then
-          echo "::error::Archidocs needs the full history of the repository and its submodules; check out with submodules: recursive and fetch-depth: 0."
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          echo "::error::Archidocs needs the full history; check out with fetch-depth: 0."
           exit 1
         fi
+        # Only a submodule listed under `repositories:` needs its history, and building history fails naming
+        # any pin it lacks, so a shallow one is only flagged here. `foreach` skips submodules not checked out.
+        git submodule foreach --quiet --recursive \
+          '[ "$(git rev-parse --is-shallow-repository)" != true ] || echo "::warning::Submodule $displaypath is shallow; if it is a Project repository, check out with submodules: recursive and fetch-depth: 0."'
         root="$(git rev-parse --show-toplevel)"
         echo "cache=$root/.archidocs/cache" >> "$GITHUB_OUTPUT"
         echo "schema=$(archidocs version --format json | jq -r .schemaVersion)" >> "$GITHUB_OUTPUT"

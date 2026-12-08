@@ -114,4 +114,48 @@ describe("Project repositories", () => {
     const { issues: own } = await loadWorkspace({ ...workspace, "shop/services.yaml": "services:\n  web:\n    name: Web\n    relationships:\n      - to: payments:nope\n" });
     expect(own.find((i) => i.rule === "unknown-element")!.message).not.toContain("Project repository");
   });
+
+  it("names the Project repository of a Dynamic View Step that follows no Relationship", async () => {
+    const { issues } = await loadWorkspace({
+      ...workspace,
+      "../repos/payments/archidocs/payments/views.yaml": "views:\n  dynamic:\n    pay:\n      title: Pay\n      steps:\n        - { from: ledger:ledger-db, to: payments-api }\n",
+    });
+    expect(issues.find((i) => i.rule === "missing-step")!.message).toContain('Project repository "../repos/payments"');
+  });
+
+  it("reads a repository folder inside the Workspace root only through its root, not as Workspace files", async () => {
+    const { issues, bundle } = await loadWorkspace({
+      "workspace.yaml": "teams:\n  core:\n    name: Core\nrepositories:\n  - path: payments-repo\n",
+      "payments-repo/archidocs/payments/project.yaml": "id: payments\nname: Payments\nowner: core\n",
+      "payments-repo/deploy/compose.yaml": "services:\n  db:\n    image: postgres\n",
+    });
+    expect(issues).toEqual([]);
+    expect(bundle.projects.map((p) => p.id)).toEqual(["payments"]);
+  });
+
+  it("reports a root that climbs out of its repository, and doesn't read it", async () => {
+    const { issues, bundle } = await loadWorkspace({
+      "workspace.yaml": "teams:\n  core:\n    name: Core\nrepositories:\n  - path: ../repos/a\n    root: ../../..\n",
+      "../repos/a/archidocs/a/project.yaml": "id: a\nname: A\nowner: core\n",
+    });
+    expect(issues.map((i) => [i.rule, i.line])).toEqual([["invalid-value", 6]]);
+    expect(bundle.repositories).toEqual([]);
+  });
+
+  it("reports a repository folder that holds the Workspace repository, and doesn't read it", async () => {
+    const { issues } = await loadWorkspace({
+      "workspace.yaml": "teams:\n  core:\n    name: Core\nrepositories:\n  - path: ..\n    root: .\n",
+      "shop/project.yaml": "id: shop\nname: Shop\nowner: core\n",
+    });
+    expect(issues.map((i) => [i.rule, i.message])).toEqual([["overlapping-repository", 'Project repository ".." overlaps the Workspace repository; no file may be read twice']]);
+  });
+
+  it("finds a submodule whose .gitmodules path is quoted, when building history", async () => {
+    const files = {
+      "workspace.yaml": "teams:\n  core:\n    name: Core\nrepositories:\n  - path: pay repo\n",
+      "pay repo/archidocs/pay/project.yaml": "id: pay\nname: Pay\nowner: core\n",
+      "../.gitmodules": '[submodule "pay"]\n\tPath = "archidocs/pay repo" ; checked out here\n\turl = https://github.com/acme/pay\n',
+    };
+    expect((await loadWorkspace(files, { history: true })).issues).toEqual([]);
+  });
 });

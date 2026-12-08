@@ -23,7 +23,7 @@ Past Revisions read each Project repository at the commit the Workspace pinned t
     submodules: recursive
 ```
 
-`fetch-depth: 0` covers the submodules: `actions/checkout` passes it on to `git submodule update`, and at `0` it adds no `--depth`, so each submodule is cloned in full ([source](https://github.com/actions/checkout/blob/main/src/git-command-manager.ts)). Any other depth shallows the submodules too. The Action fails with the fix when the Workspace or any checked-out submodule is shallow.
+`fetch-depth: 0` covers the submodules: `actions/checkout` passes it on to `git submodule update`, and at `0` it adds no `--depth`, so each submodule is cloned in full ([source](https://github.com/actions/checkout/blob/main/src/git-command-manager.ts)). Any other depth shallows the submodules too. The Action fails with the fix when the Workspace is shallow, and warns for each shallow submodule; building history then fails on any pin a Project repository's history lacks.
 
 ### Private Project repositories
 
@@ -72,7 +72,7 @@ Run the workflow. In the site, the C2 Landscape shows the Project repositories' 
 
 ## If it didn't
 
-If the Action reports the checkout is shallow, set `fetch-depth: 0` and `submodules: recursive` on `actions/checkout`.
+If the Action reports the checkout or a submodule is shallow, or the build says a Project repository is pinned to a commit its history doesn't have, set `fetch-depth: 0` and `submodules: recursive` on `actions/checkout`.
 
 If `actions/checkout` fails cloning a submodule with a not-found error, the token can't see that repository: install the App on it.
 

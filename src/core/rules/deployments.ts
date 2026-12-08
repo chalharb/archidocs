@@ -2,7 +2,7 @@ import type { IssueDraft } from "../model.ts";
 import { asList, qualify } from "../refs.ts";
 import { didYouMean } from "../suggest.ts";
 import { withDeployments } from "./examples.ts";
-import { at, qualifiedIds, unknownIn, wellFormedButUnknown } from "./helpers.ts";
+import { at, outsideLoaded, qualifiedIds, unknownIn, wellFormedButUnknown } from "./helpers.ts";
 import type { RuleDefinition } from "./types.ts";
 
 export const deploymentsRules: RuleDefinition[] = [
@@ -79,13 +79,13 @@ export const deploymentsRules: RuleDefinition[] = [
       const known = qualifiedIds(ws.targets);
       const deployments = ws.deployments.flatMap((d) => {
         const ref = qualify(d.data.target, d.project);
-        if (ref === undefined || d.target) return [];
+        if (ref === undefined || d.target || outsideLoaded(ws, ref)) return [];
         return [at(d.file, [...d.path, "target"], unknownIn("Deployment Target", ref, ws.targets))];
       });
       const views = ws.views.flatMap((v) =>
         asList(v.data.targets).flatMap((target, i) => {
           const ref = qualify(target, v.project);
-          return ref === undefined || known.has(ref) ? [] : [at(v.file, [...v.path, "targets", i], unknownIn("Deployment Target", ref, ws.targets))];
+          return ref === undefined || known.has(ref) || outsideLoaded(ws, ref) ? [] : [at(v.file, [...v.path, "targets", i], unknownIn("Deployment Target", ref, ws.targets))];
         }),
       );
       return [...deployments, ...views];

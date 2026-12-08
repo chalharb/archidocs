@@ -1,8 +1,9 @@
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { build, buildHistory, check, diff } from "../../src/commands/index.ts";
+import { buildBundleAt, history, revisions } from "../../src/history/index.ts";
 import { INDEX_PATH, pastBundlePath, type RevisionIndex } from "../../src/revisions/index.ts";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { checkoutAt } from "../../src/workspace/index.ts";
@@ -110,5 +111,49 @@ describe("Project repositories checked out as submodules", () => {
     temps.push(out);
     expect((await build(checkout, { out, viewerDir: VIEWER_DIR, keep: "all", bundleOnly: false })).kind).toBe("errors");
     expect((await build(checkout, { out, viewerDir: VIEWER_DIR, keep: "all", bundleOnly: true })).kind).toBe("bundle");
+  });
+
+  it("reads a file replaced by a submodule as no pin on that side", async () => {
+    const payments = await scripted();
+    await payments.commit("Payments API", "2026-01-01T12:00:00Z", { ...paymentsProject, ...services("api") });
+    const ws = await scripted();
+    await ws.commit("Model", "2026-01-10T12:00:00Z", { ...inWorkspace(workspace("../repos/payments")), "repos/payments": "a placeholder file\n" });
+    ws.git("rm", "--quiet", "repos/payments");
+    ws.addSubmodule("repos/payments", payments.repoRoot);
+    const added = await ws.commit("Add payments", "2026-01-11T12:00:00Z", {});
+
+    const h = history(ws.repoRoot, join(ws.repoRoot, "archidocs"));
+    expect((await revisions(h)).map((r) => r.sha)[0]).toBe(added);
+  });
+
+  it("reads no pin through a .gitmodules name that climbs out of modules/", async () => {
+    const payments = await scripted();
+    await payments.commit("Payments API", "2026-01-01T12:00:00Z", { ...paymentsProject, ...services("api") });
+    const ws = await scripted();
+    ws.addSubmodule("repos/payments", payments.repoRoot);
+    const named = await ws.commit("Model", "2026-01-10T12:00:00Z", inWorkspace(workspace("../repos/payments")));
+    await writeFile(join(ws.repoRoot, ".gitmodules"), (await readFile(join(ws.repoRoot, ".gitmodules"), "utf8")).replace('"repos/payments"', '"x/../repos/payments"'));
+    const climbing = await ws.commit("Rename the submodule", "2026-01-11T12:00:00Z", {});
+
+    const h = history(ws.repoRoot, join(ws.repoRoot, "archidocs"));
+    expect(ids(await buildBundleAt(h, named))).toEqual(["payments:api", "shop:web"]);
+    expect(ids(await buildBundleAt(h, climbing))).toEqual(["shop:web"]);
+  });
+
+  it("decides each pin bump once per process", async () => {
+    const payments = await scripted();
+    await payments.commit("Payments API", "2026-01-01T12:00:00Z", { ...paymentsProject, ...services("api") });
+    const ws = await scripted();
+    ws.addSubmodule("repos/payments", payments.repoRoot);
+    await ws.commit("Model", "2026-01-10T12:00:00Z", inWorkspace(workspace("../repos/payments")));
+    const ledger = await payments.commit("Ledger", "2026-01-11T12:00:00Z", services("api", "ledger"));
+    ws.pin("repos/payments", ledger);
+    const bump = await ws.commit("Bump payments", "2026-01-12T12:00:00Z", {});
+    const h = history(ws.repoRoot, join(ws.repoRoot, "archidocs"));
+    expect((await revisions(h))[0]!.sha).toBe(bump);
+
+    // With the submodule's history gone, only a remembered verdict still finds the bump.
+    await rename(join(ws.repoRoot, ".git/modules"), join(ws.repoRoot, ".git/modules-gone"));
+    expect((await revisions(h))[0]!.sha).toBe(bump);
   });
 });

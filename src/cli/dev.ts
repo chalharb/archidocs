@@ -154,7 +154,19 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
       w.close();
       watchers.delete(folder);
     }
-    for (const folder of folders) if (!watchers.has(folder)) watchers.set(folder, watchFolder(folder));
+    for (const folder of folders) {
+      if (watchers.has(folder)) continue;
+      try {
+        const w = watchFolder(folder).on("error", () => {
+          w.close();
+          watchers.delete(folder);
+          schedule();
+        });
+        watchers.set(folder, w);
+      } catch {
+        // Removed since it was listed (a submodule deinit): picked up at a later rebuild, as a folder that appears later is.
+      }
+    }
   };
 
   const stopWatching = () => {

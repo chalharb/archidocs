@@ -30,6 +30,10 @@ _Avoid_: Full id, global id, path
 A Workspace root on disk, possibly inside a git repository; what the CLI, `archidocs dev` and the MCP server read a Workspace from, as opposed to a published Workspace Bundle.
 _Avoid_: Working copy, clone, local Workspace
 
+**Projects-alone mode**:
+How `archidocs check` and the MCP server read a **Project repository** on its own, where no `workspace.yaml` is found: its Projects are checked, and the checks that need the rest of the **Workspace** (its Teams, Environments and other Projects) are skipped and listed.
+_Avoid_: Standalone mode, partial Workspace
+
 ### Elements
 
 **Element**:

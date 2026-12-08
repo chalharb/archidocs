@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { changeKinds } from "../core/diff.ts";
+import { SKIP_SCOPES } from "../core/projects-alone.ts";
 import { BundleAdr, BundleDeployment, BundleRelationship } from "../schema/bundle.ts";
 import { POINT_GRAMMAR } from "../revisions/index.ts";
 
@@ -7,6 +8,8 @@ export const At = z.string().min(1).describe(`A point in time to answer at: ${PO
 export const Point = z.string().min(1);
 export const Limit = z.number().int().min(1).default(50).describe("The most items to return; `truncated` says whether there were more");
 export const QualifiedId = z.string().min(1).describe("A qualified id, project:id");
+
+export const SkippedCheckRecord = z.object({ rule: z.string(), scope: z.enum(SKIP_SCOPES) });
 
 export const ElementKind = z.enum(["person", "system", "service", "component"]);
 export const OwnedKind = z.enum([...ElementKind.options, "target"]);

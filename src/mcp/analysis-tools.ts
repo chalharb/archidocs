@@ -3,9 +3,9 @@ import { getImpact } from "../core/impact.ts";
 import { findPaths } from "../core/paths.ts";
 import { issueMessage, withDocs } from "../core/rules/index.ts";
 import { BundleRelationship } from "../schema/bundle.ts";
-import { count, label, relationshipLabel, issueCounts } from "./format.ts";
+import { count, label, relationshipLabel, issueCounts, skippedText } from "./format.ts";
 import { fail, ok, unknownElement } from "./result.ts";
-import { Edge, ImpactSide, IssueRecord, Limit, QualifiedId } from "./schemas.ts";
+import { Edge, ImpactSide, IssueRecord, Limit, QualifiedId, SkippedCheckRecord } from "./schemas.ts";
 import { page, pageRings } from "./shape.ts";
 import { defineTool, type ToolHost } from "./tools.ts";
 
@@ -108,15 +108,20 @@ export function registerCheckTool(host: ToolHost): void {
       description:
         "Validate the Workspace as it is on disk, as `archidocs check` does, and return its issues. Use it after editing YAML with your own file tools.",
       input: z.object({}),
-      output: z.object({ issues: z.array(IssueRecord), summary: z.object({ errors: z.number(), warnings: z.number() }) }),
+      output: z.object({
+        issues: z.array(IssueRecord),
+        summary: z.object({ errors: z.number(), warnings: z.number() }),
+        skipped: z.array(SkippedCheckRecord).optional().describe("Projects-alone mode: the checks left out, because they need the rest of the Workspace"),
+      }),
     },
-    (_, { issues }) => {
+    (_, { issues, skipped }) => {
       const summary = issueCounts(issues);
       return ok(
-        { issues: issues.map(withDocs), summary },
+        { issues: issues.map(withDocs), summary, ...(skipped ? { skipped } : {}) },
         [
           `${count(summary.errors, "error")}, ${count(summary.warnings, "warning")}.`,
           ...issues.map((i) => `- ${i.file}:${i.line} ${i.severity} ${i.rule}: ${issueMessage(i)}`),
+          ...(skipped ? ["", skippedText(skipped)] : []),
         ].join("\n"),
       );
     },

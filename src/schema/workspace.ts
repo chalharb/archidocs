@@ -51,7 +51,12 @@ export const ViewerSettings = z
 export const ProjectRepository = z
   .strictObject({
     path: z.string().min(1).describe("Where the Project repository is checked out (a git submodule or a sibling checkout), relative to `workspace.yaml`."),
-    root: z.string().min(1).optional().describe("The Project repository's Archidocs folder, relative to `path`. Default: `archidocs`."),
+    root: z
+      .string()
+      .min(1)
+      .refine((root) => !root.split(/[\\/]/).includes(".."), "must stay inside the repository: no `..` part")
+      .default("archidocs")
+      .describe("The Project repository's Archidocs folder, relative to `path`, inside the repository. Default: `archidocs`."),
     url: httpUrl().optional().describe("Where the repository lives, recorded for readers. Archidocs never fetches it."),
   })
   .describe("A Project repository: a repository other than the Workspace's that holds Project folders. Archidocs reads the Projects under `path/root` as if they sat under the Workspace root.");

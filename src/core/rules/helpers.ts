@@ -1,6 +1,6 @@
 import { Id, type ElementKind } from "../../schema/workspace.ts";
 import { FRONTMATTER_LINE_OFFSET } from "../adr.ts";
-import type { AdrDecl, ElementDecl, Finding, IssueDraft, Project, SourceFile } from "../model.ts";
+import type { AdrDecl, ElementDecl, Finding, IssueDraft, LoadedWorkspace, Project, SourceFile } from "../model.ts";
 import { ancestry } from "../model-index.ts";
 import { didYouMean } from "../suggest.ts";
 import type { RuleContext } from "./context.ts";
@@ -22,6 +22,9 @@ export const atAdr = (adr: AdrDecl, path: readonly (string | number)[], message:
   const pos = adr.frontmatter.positionOf(path, { key });
   return { file: adr.path, line: pos.line + FRONTMATTER_LINE_OFFSET, column: pos.column, message };
 };
+
+/** In Projects-alone mode, whether the Qualified id `ref` points into a Project that isn't loaded: outside what is checked. */
+export const outsideLoaded = (ws: LoadedWorkspace, ref: string) => ws.projectsAlone === true && !ws.projects.some((p) => p.id === ref.slice(0, ref.indexOf(":")));
 
 export const kindName: Record<ElementKind, string> = { person: "Person", system: "System", service: "Service", component: "Component" };
 export const named = (e: ElementDecl) => `${kindName[e.kind]} "${e.id}"`;

@@ -90,7 +90,8 @@
             "description": "Where the Project repository is checked out (a git submodule or a sibling checkout), relative to `workspace.yaml`."
           },
           "root": {
-            "description": "The Project repository's Archidocs folder, relative to `path`. Default: `archidocs`.",
+            "default": "archidocs",
+            "description": "The Project repository's Archidocs folder, relative to `path`, inside the repository. Default: `archidocs`.",
             "type": "string",
             "minLength": 1
           },

@@ -1,4 +1,5 @@
 import type { Change, Issue } from "../core/index.ts";
+import { SKIPPED_HEADING, skippedName, type SkippedCheck } from "../core/projects-alone.ts";
 import { isScaled, type ResolvedDynamicView, type ResolvedStep, type ViewNode } from "../core/views/index.ts";
 import type { BundleDeployment, BundleRelationship } from "../schema/bundle.ts";
 import type { Source } from "./source.ts";
@@ -6,6 +7,9 @@ import type { Source } from "./source.ts";
 export const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 export const listHead = (total: number, noun: string, truncated: boolean, limit: number) => `${count(total, noun)}${truncated ? `; showing the first ${limit}` : ""}.`;
+
+/** The checks Projects-alone mode left out, as a Markdown list under its heading. */
+export const skippedText = (skipped: readonly SkippedCheck[]) => [SKIPPED_HEADING, ...skipped.map((s) => `- ${skippedName(s)}`)].join("\n");
 
 export const label = (e: { id: string; name: string }) => `${e.id} (${e.name})`;
 

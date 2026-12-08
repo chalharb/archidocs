@@ -5,7 +5,7 @@ import { asList, qualify } from "../refs.ts";
 import { checkSchema } from "../schema-check.ts";
 import { cmp } from "../sort.ts";
 import { adrText, deciding } from "./examples.ts";
-import { atAdr, qualifiedIds, unknownIn } from "./helpers.ts";
+import { atAdr, outsideLoaded, qualifiedIds, unknownIn } from "./helpers.ts";
 import type { RuleDefinition } from "./types.ts";
 
 export const decisionsRules: RuleDefinition[] = [
@@ -119,7 +119,7 @@ export const decisionsRules: RuleDefinition[] = [
           const reported = new Set<string>();
           return asList(a.data[field]).flatMap((ref, i) => {
             const id = qualifyRef(ref, a.project);
-            if (id === undefined || known.has(id) || reported.has(id)) return [];
+            if (id === undefined || known.has(id) || reported.has(id) || outsideLoaded(ws, id)) return [];
             reported.add(id);
             const project = id.slice(0, id.indexOf(":"));
             return [atAdr(a, [field, i], projects.has(project) ? unknownIn(what, id, decls) : `Unknown Project "${project}"`)];

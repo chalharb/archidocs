@@ -147,7 +147,7 @@ export function cliPages(commands: readonly CommandDefinition[] = commandList): 
           commands.map((c) => [commandLink(c.name), WORKSPACE_SEARCH[c.name as CommandName] ?? "It reads no Workspace."]),
         ),
         `## ${FILES_HEADING}`,
-        "Under the Workspace's root, a command reads every `.yaml` file, as the Model, and every `.md` file, as an ADR, in any folder. It skips any folder or file whose name starts with `.`, such as `.git`, and any `node_modules` folder. It reads no other file: a `.yml`, `.json` or `.txt` file is not part of the Workspace.",
+        "Under the Workspace's root, a command reads every `.yaml` file, as the Model, and every `.md` file, as an ADR, in any folder. It skips any folder or file whose name starts with `.`, such as `.git`, and any `node_modules` folder. It reads no other file: a `.yml`, `.json` or `.txt` file is not part of the Workspace. A Project repository checked out inside the root is read only through its Archidocs folder.",
         `${list(["check", "build", "export", "mcp", "dev"].map(commandLink))} all read the same files. \`dev\` reloads the page only when one of them changes.`,
         "## Exit codes",
         table(

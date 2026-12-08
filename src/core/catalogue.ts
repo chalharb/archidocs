@@ -40,4 +40,11 @@ const changedFiles = (files: Files, other: Files) =>
     .filter((path) => files[path] !== other[path])
     .sort();
 
-const fileBlock = (path: string, text: string) => [`\`${path}\`:`, "", path.endsWith(".md") ? "````markdown" : path.endsWith(".gitmodules") ? "```ini" : "```yaml", text.trimEnd(), path.endsWith(".md") ? "````" : "```", ""];
+/** The code-fence language of an example file. */
+export const exampleLanguage = (path: string) => (path.endsWith(".md") ? "markdown" : path.endsWith(".gitmodules") ? "ini" : "yaml");
+
+// A Markdown example takes four backticks, so the ``` inside it can't close the fence.
+const fileBlock = (path: string, text: string) => {
+  const ticks = path.endsWith(".md") ? "````" : "```";
+  return [`\`${path}\`:`, "", `${ticks}${exampleLanguage(path)}`, text.trimEnd(), ticks, ""];
+};
