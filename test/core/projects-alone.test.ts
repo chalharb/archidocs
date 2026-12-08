@@ -40,7 +40,7 @@ views:
         - { from: web, to: payments:api }
         - { from: web, to: cart }
 `,
-  "shop/adr/0001-use-kafka.md": "---\nstatus: accepted\ndate: 2026-03-01\nelements: [payments:api, web]\n---\n# Use Kafka\n",
+  "shop/adr/0001-use-kafka.md": "---\nstatus: accepted\ndate: 2026-03-01\nelements: [payments:api, web, wbe]\n---\n# Use Kafka\n",
 };
 
 async function loadAlone(files: Files) {
@@ -57,18 +57,20 @@ describe("Load in Projects-alone mode", () => {
     const { issues, skipped } = await loadAlone(projectRepo);
 
     expect(issues.map((i) => `${i.file}:${i.line} ${i.rule}`)).toEqual([
+      "shop/adr/0001-use-kafka.md:4 unknown-adr-link",
       "shop/model.yaml:4 unknown-field",
       "shop/model.yaml:15 unknown-element",
       "shop/model.yaml:16 unknown-element",
+      "shop/model.yaml:23 unknown-target",
     ]);
     expect(skipped?.map((s) => s.rule)).toEqual([
       "unknown-team",
       "unknown-environment",
       "unknown-project",
-      "unknown-target",
-      "unknown-adr-link",
       "unknown-element",
       "wrong-kind",
+      "unknown-target",
+      "unknown-adr-link",
       "missing-step",
       "ambiguous-step",
       "return-without-relationship",

@@ -179,7 +179,7 @@ export const workspaceRules: RuleDefinition[] = [
     severity: "error",
     area: "workspace",
     since: "1.8.0",
-    summary: "A `repositories:` entry shares a folder with another, or sits inside another or inside a Project folder.",
+    summary: "A `repositories:` entry shares a folder with another, sits inside another or inside a Project folder, or holds the Workspace repository.",
     why: "A file that two entries reach, or that a Project folder already holds, would be read twice and its Elements declared twice. An error stops the overlap before it duplicates or hides anything.",
     fix: "Point each entry at its own folder, and keep entries out of one another and out of Project folders.",
     related: ["missing-repository", "nested-project"],
@@ -201,7 +201,9 @@ export const workspaceRules: RuleDefinition[] = [
         const earlier = ws.repositories.slice(0, i).find((o) => inside(r.repoFolder, o.repoFolder) || inside(o.repoFolder, r.repoFolder));
         const project = ws.projects.find((p) => p.repository !== r.path && inside(r.repoFolder, p.folder));
         const root = ws.files.find((f) => f.role === "workspace" && inside(f.path.replace(/\/[^/]*$/, ""), r.repoFolder));
-        const against = earlier ? `Project repository "${earlier.path}"` : project ? `Project ${project.id ?? project.folder}'s folder` : root ? "the Workspace root" : undefined;
+        // "", "..", "../.." …: the folder holds the whole Workspace repository.
+        const holdsRepo = /^(\.\.(\/\.\.)*)?$/.test(r.repoFolder);
+        const against = holdsRepo ? "the Workspace repository" : earlier ? `Project repository "${earlier.path}"` : project ? `Project ${project.id ?? project.folder}'s folder` : root ? "the Workspace root" : undefined;
         return against ? [at(r.file, ["repositories", r.index], `Project repository "${r.path}" overlaps ${against}; no file may be read twice`)] : [];
       });
     },

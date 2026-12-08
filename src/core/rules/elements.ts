@@ -4,7 +4,7 @@ import { qualified, qualify } from "../refs.ts";
 import { byPosition } from "../sort.ts";
 import { didYouMean } from "../suggest.ts";
 import { withDeployments, withServices } from "./examples.ts";
-import { ancestors, at, kindName, named, qualifiedIds, unknownIn } from "./helpers.ts";
+import { ancestors, at, kindName, named, outsideLoaded, qualifiedIds, unknownIn } from "./helpers.ts";
 import type { RuleDefinition } from "./types.ts";
 
 /** Where each kind belongs, said when it is nested somewhere it can't be. */
@@ -134,7 +134,7 @@ export const elementsRules: RuleDefinition[] = [
       const deployments = ws.deployments.flatMap((d) => {
         const ref = qualify(d.data.service, d.project);
         if (ref === undefined || d.service || qualifiedIds(ws.targets).has(ref)) return [];
-        if (ws.projectsAlone && !ws.projects.some((p) => p.id === ref.slice(0, ref.indexOf(":")))) return [];
+        if (outsideLoaded(ws, ref)) return [];
         return [at(d.file, [...d.path, "service"], unknownIn("Element", ref, ws.elements))];
       });
       return [...parents, ...references, ...deployments];

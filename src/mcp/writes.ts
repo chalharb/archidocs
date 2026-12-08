@@ -321,7 +321,7 @@ function outcome(result: WriteResult): ToolOutcome {
 const note = (repositories: string[]) =>
   `Note: this edits ${repositories.length === 1 ? "the Project repository" : "Project repositories"} ${repositories.join(", ")}. Nothing was committed: commit there, then update the pin in the Workspace repository.`;
 
-function skippedText(skipped: SkippedCheck[]): string {
+function skippedText(skipped: readonly SkippedCheck[]): string {
   return ["Skipped, because they need the rest of the Workspace:", ...skipped.map(({ rule, scope }) => `- ${rule}${scope === "all" ? "" : " (references into other Projects)"}`)].join("\n");
 }
 

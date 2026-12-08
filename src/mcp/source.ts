@@ -10,7 +10,7 @@ export interface Snapshot {
   bundle: Bundle;
   issues: Issue[];
   /** The checks left out when the Projects are read without a Workspace. */
-  skipped?: SkippedCheck[];
+  skipped?: readonly SkippedCheck[];
 }
 
 /**

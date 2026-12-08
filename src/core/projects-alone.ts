@@ -9,8 +9,8 @@ export interface SkippedCheck {
 
 /** The checks skipped when no `workspace.yaml` is found, in the order `check` lists them. Teams and Environments live only in `workspace.yaml`. */
 export const PROJECTS_ALONE_SKIPPED: readonly SkippedCheck[] = [
-  ...["unknown-team", "unknown-environment", "unknown-project", "unknown-target", "unknown-adr-link"].map((rule) => ({ rule, scope: "all" as const })),
-  ...["unknown-element", "wrong-kind", "missing-step", "ambiguous-step", "return-without-relationship", "return-on-async"].map((rule) => ({ rule, scope: "other-projects" as const })),
+  ...["unknown-team", "unknown-environment", "unknown-project"].map((rule) => ({ rule, scope: "all" as const })),
+  ...["unknown-element", "wrong-kind", "unknown-target", "unknown-adr-link", "missing-step", "ambiguous-step", "return-without-relationship", "return-on-async"].map((rule) => ({ rule, scope: "other-projects" as const })),
 ];
 
 const skippedWhole = new Set(PROJECTS_ALONE_SKIPPED.filter((s) => s.scope === "all").map((s) => s.rule));

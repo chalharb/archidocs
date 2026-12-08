@@ -10,6 +10,7 @@
  */
 import { join, resolve } from "node:path";
 import { formatText } from "../../../src/cli/format.ts";
+import { exampleLanguage } from "../../../src/core/catalogue.ts";
 import type { Files } from "../../../src/core/files.ts";
 import type { FileSystem } from "../../../src/core/fs.ts";
 import { load } from "../../../src/core/load.ts";
@@ -135,7 +136,7 @@ const changedFiles = (files: Files, other: Files): string[] =>
     .filter((path) => files[path] !== other[path])
     .sort();
 
-const fileBlock = (path: string, text: string): string => `\`${path}\`:\n\n${fence(path.endsWith(".md") ? "markdown" : path.endsWith(".gitmodules") ? "ini" : "yaml", text)}`;
+const fileBlock = (path: string, text: string): string => `\`${path}\`:\n\n${fence(exampleLanguage(path), text)}`;
 
 /** A file system with nothing in it, for an example's files to be laid over. */
 const nothing: FileSystem = {

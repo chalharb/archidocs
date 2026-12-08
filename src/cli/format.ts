@@ -7,7 +7,7 @@ export interface FormatOptions {
   /** Colour the text format; only when writing to a terminal. */
   color?: boolean;
   /** The checks left out, in Projects-alone mode: printed in every format. */
-  skipped?: SkippedCheck[];
+  skipped?: readonly SkippedCheck[];
 }
 
 const skippedName = ({ rule, scope }: SkippedCheck) => (scope === "all" ? rule : `${rule} (references into other Projects)`);

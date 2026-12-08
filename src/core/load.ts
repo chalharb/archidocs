@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
-import { DynamicView, Instances, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
+import { DynamicView, Instances, ProjectRepository, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, RepositoryDecl, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
@@ -15,7 +15,19 @@ import { PROJECTS_ALONE_SKIPPED, withoutSkipped, type SkippedCheck } from "./pro
 import type { z } from "zod";
 
 /** Rules whose finding is a reference from one file to something elsewhere; in a Project repository they name it. */
-const REFERENCE_RULES = new Set(["unknown-element", "unknown-project", "wrong-kind", "unknown-target", "unknown-adr-link", "unknown-team", "unknown-environment"]);
+const REFERENCE_RULES = new Set([
+  "unknown-element",
+  "unknown-project",
+  "wrong-kind",
+  "unknown-target",
+  "unknown-adr-link",
+  "unknown-team",
+  "unknown-environment",
+  "missing-step",
+  "ambiguous-step",
+  "return-without-relationship",
+  "return-on-async",
+]);
 
 export interface LoadOptions {
   fs: FileSystem;
@@ -40,7 +52,7 @@ export interface LoadResult {
   bundle: Bundle;
   issues: Issue[];
   /** In Projects-alone mode: the checks left out. Absent otherwise. */
-  skipped?: SkippedCheck[];
+  skipped?: readonly SkippedCheck[];
 }
 
 const WORKSPACE_FILE = "workspace.yaml";
@@ -72,7 +84,11 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
       ...(submodules ? { submodule: submodules.has(toRepoPath(join(root, r.path))) } : {}),
     })),
   );
-  const walked = await Promise.all([root, ...repos.filter((r) => r.present).map((r) => r.folder)].map((dir) => walk(fs, dir)));
+  // A folder holding the Workspace repository would read it twice, or the whole disk; `overlapping-repository` reports it.
+  const readable = repos.filter((r) => r.present && !(repoRoot === r.folder || repoRoot.startsWith(r.folder + sep)));
+  // A repository checked out inside the root is read only through its Archidocs folder.
+  const checkouts = new Set(repos.map((r) => join(root, r.path)));
+  const walked = await Promise.all([root, ...readable.map((r) => r.folder)].map((dir) => walk(fs, dir, checkouts)));
   const merged = (pick: "files" | "markdown" | "dirs") => [...new Set(walked.flatMap((w) => w[pick]))].sort(cmp);
   const yamlPaths = merged("files");
   const markdown = merged("markdown");
@@ -126,7 +142,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   const firstById = new Map<string, Project>();
   for (const [dir, project] of [...projectByDir].sort(([a], [b]) => cmp(a, b))) {
     project.file.project = project;
-    const repo = repositoryOf(repos, dir);
+    const repo = repositoryOf(readable, dir);
     if (repo) project.repository = repo.path;
     const outer = nearestProjectDir(dir, true);
     if (outer) project.nestedIn = projectByDir.get(outer);
@@ -165,7 +181,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
     .sort((a, b) => cmp(a.file, b.file) || a.line - b.line || cmp(a.rule, b.rule) || (a.column ?? 0) - (b.column ?? 0) || cmp(issueMessage(a), issueMessage(b)));
 
   if (!options.projectsAlone) return { bundle, issues: all, workspace: ws, repoRoot };
-  return { bundle, issues: withoutSkipped(all), skipped: [...PROJECTS_ALONE_SKIPPED], workspace: ws, repoRoot };
+  return { bundle, issues: withoutSkipped(all), skipped: PROJECTS_ALONE_SKIPPED, workspace: ws, repoRoot };
 }
 
 /** `abs` relative to `repoRoot`, with `/` separators; it starts with `../` when outside it. */
@@ -185,31 +201,56 @@ export async function findWorkspaceRoot(fs: FileSystem, start: string): Promise<
   }
 }
 
-/** The `repositories:` entries of `workspace.yaml`, each with its Archidocs folder and whether that is on disk. Schema problems are left to `readWorkspaceFile`. */
-export async function readRepositories(fs: FileSystem, root: string, parses?: LoadOptions["parses"]): Promise<Omit<RepositoryDecl, "file" | "repoFolder" | "commit">[]> {
-  const path = join(root, WORKSPACE_FILE);
-  if (!(await fs.exists(path))) return [];
-  const text = await fs.readFile(path);
+/** The `repositories:` entries of `workspace.yaml`'s text, with their index in the list. An entry the schema refuses is left out; `readWorkspaceFile` reports it. */
+export function repositoryEntries(text: string, parses?: LoadOptions["parses"]): { path: string; root: string; url: string | null; index: number }[] {
   const parsed = parses?.get(text) ?? parseYaml(text);
   parses?.set(text, parsed);
   const list = asRecord(parsed.data).repositories;
   if (!Array.isArray(list)) return [];
-  const entries = list.flatMap((value, index) => {
-    const entry = asRecord(value);
-    if (typeof entry.path !== "string" || entry.path === "") return [];
-    return [{ path: entry.path, root: typeof entry.root === "string" && entry.root !== "" ? entry.root : "archidocs", url: typeof entry.url === "string" ? entry.url : null, index }];
+  return list.flatMap((value, index) => {
+    const entry = ProjectRepository.safeParse(value);
+    return entry.success ? [{ path: entry.data.path, root: entry.data.root, url: entry.data.url ?? null, index }] : [];
   });
-  return Promise.all(entries.map(async ({ path, root: sub, url, index }) => {
-    const folder = join(root, path, sub);
-    return { path, root: sub, url, folder, index, present: await fs.exists(folder) };
-  }));
+}
+
+/** The `repositories:` entries of `workspace.yaml`, each with its Archidocs folder and whether that is on disk. */
+export async function readRepositories(fs: FileSystem, root: string, parses?: LoadOptions["parses"]): Promise<Omit<RepositoryDecl, "file" | "repoFolder" | "commit">[]> {
+  const path = join(root, WORKSPACE_FILE);
+  if (!(await fs.exists(path))) return [];
+  return Promise.all(
+    repositoryEntries(await fs.readFile(path), parses).map(async (entry) => {
+      const folder = join(root, entry.path, entry.root);
+      return { ...entry, folder, present: await fs.exists(folder) };
+    }),
+  );
 }
 
 /** The submodule paths `.gitmodules` at the repo root lists, relative to it. */
 async function submodulePaths(fs: FileSystem, repoRoot: string): Promise<Set<string>> {
   const file = join(repoRoot, ".gitmodules");
   const text = (await fs.exists(file)) ? await fs.readFile(file) : "";
-  return new Set([...text.matchAll(/^\s*path\s*=\s*(.*?)\s*$/gm)].map((m) => m[1]!));
+  return new Set([...text.matchAll(/^\s*path\s*=(.*)$/gim)].map((m) => configValue(m[1]!)));
+}
+
+/** A git config value as git reads it: quotes dropped, escapes applied, a `#` or `;` comment and the whitespace around it cut. */
+function configValue(raw: string): string {
+  let value = "";
+  let space = "";
+  let quoted = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i]!;
+    if (!quoted && (c === "#" || c === ";")) break;
+    if (!quoted && (c === " " || c === "\t")) {
+      if (value) space += c;
+      continue;
+    }
+    value += space;
+    space = "";
+    if (c === '"') quoted = !quoted;
+    else if (c === "\\") value += ({ n: "\n", t: "\t", b: "\b" } as Record<string, string>)[raw[++i] ?? ""] ?? raw[i] ?? "";
+    else value += c;
+  }
+  return value;
 }
 
 /**
@@ -246,7 +287,8 @@ async function readAll(fs: FileSystem, paths: string[]): Promise<string[]> {
   return texts;
 }
 
-async function walk(fs: FileSystem, root: string): Promise<{ files: string[]; markdown: string[]; dirs: string[] }> {
+/** Every Workspace file and folder under `root`, but none under a folder in `skip`. */
+async function walk(fs: FileSystem, root: string, skip: ReadonlySet<string>): Promise<{ files: string[]; markdown: string[]; dirs: string[] }> {
   const files: string[] = [];
   const markdown: string[] = [];
   const dirs: string[] = [root];
@@ -254,6 +296,7 @@ async function walk(fs: FileSystem, root: string): Promise<{ files: string[]; ma
     for (const entry of await fs.readDir(dirs[i]!)) {
       if (isSkippedName(entry.name)) continue;
       const path = join(dirs[i]!, entry.name);
+      if (skip.has(path)) continue;
       if (entry.isDirectory) dirs.push(path);
       else if (!isWorkspaceFile(entry.name)) continue;
       else if (entry.name.endsWith(".yaml")) files.push(path);

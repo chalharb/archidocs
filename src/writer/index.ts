@@ -60,7 +60,7 @@ export type WriteResult =
       diff: string;
       dryRun: boolean;
       /** In Projects-alone mode, the checks the write was not validated against. */
-      skipped?: SkippedCheck[];
+      skipped?: readonly SkippedCheck[];
     }
   | Failure;
 
