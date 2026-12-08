@@ -163,3 +163,39 @@ describe("remaining write tools when writes are off", () => {
     expect(await readFile(join(root, "workspace.yaml"), "utf8")).toBe(workspace["workspace.yaml"]);
   });
 });
+
+describe("writes into a Project repository", () => {
+  const multi: Files = {
+    "workspace.yaml": "teams:\n  shop-team:\n    name: Shop\nrepositories:\n  - path: ../repos/payments\n",
+    "shop/project.yaml": "id: shop\nname: Shop\nowner: shop-team\n",
+    "shop/model.yaml": "services:\n  web:\n    name: Web\n",
+    "../repos/payments/archidocs/payments/project.yaml": "id: payments\nname: Payments\nowner: shop-team\n",
+    "../repos/payments/archidocs/payments/model.yaml": "services:\n  api:\n    name: API\n",
+  };
+
+  it("adds a commit-there note to a write inside a Project repository, and none to one in the Workspace repository", async () => {
+    const { call, text } = await setup(multi);
+    const inRepo = await call("upsert_element", { project: "payments", kind: "service", id: "ledger", fields: { name: "Ledger" } });
+    expect(inRepo.isError).toBeFalsy();
+    expect(inRepo.structuredContent).toMatchObject({ repositories: ["../repos/payments"] });
+    expect(text(inRepo)).toContain("../repos/payments");
+    expect(text(inRepo)).toContain("update the pin in the Workspace repository");
+
+    const inWorkspace = await call("upsert_element", { project: "shop", kind: "service", id: "cart", fields: { name: "Cart" } });
+    expect(inWorkspace.structuredContent!.repositories).toEqual([]);
+    expect(text(inWorkspace)).not.toContain("pin");
+  });
+
+  it("creates a Project under repository path/root, and refuses an unknown repository", async () => {
+    const { call, read, exists } = await setup(multi);
+    const made = await call("create_project", { id: "billing", name: "Billing", owner: "shop-team", repository: "../repos/payments", folder: "team/billing" });
+    expect(made.isError).toBeFalsy();
+    expect(made.structuredContent).toMatchObject({ action: "created", repositories: ["../repos/payments"] });
+    expect(await read("../repos/payments/archidocs/team/billing/project.yaml")).toBe("id: billing\nname: Billing\nowner: shop-team\n");
+
+    const unknown = await call("create_project", { id: "other", name: "Other", owner: "shop-team", repository: "../repos/nope" });
+    expect(unknown.isError).toBe(true);
+    expect(unknown.structuredContent).toMatchObject({ code: "invalid_input" });
+    expect(await exists("../repos/nope/archidocs/other/project.yaml")).toBe(false);
+  });
+});
