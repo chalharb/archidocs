@@ -9,6 +9,7 @@ name: Alpha
 # It commits and tags nothing, and moves no `latest`, `beta`, `next` or `v1`: the version is set in
 # the checkout only. It refuses a version without a prerelease part and one already on npm, before
 # building. Like publish.yml, it publishes with OIDC (no npm token) and provenance.
+# Build and publish are split so no code on `ref` runs where the OIDC token that publishes can be had.
 on:
   workflow_call:
     inputs:
@@ -28,12 +29,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment: npm
     permissions:
       contents: read
-      id-token: write # OIDC for trusted publishing and provenance
     env:
       VERSION: ${{ inputs.version }}
     steps:
@@ -58,13 +57,35 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v7
         with:
-          # The Node publish.yml publishes with, whose npm supports trusted publishing.
-          node-version: 26
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: npm version "$VERSION" --no-git-tag-version
-      - run: npm publish --tag alpha --provenance
+      - run: npm pack
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: archidocs-${{ inputs.version }}.tgz
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write # OIDC for trusted publishing and provenance
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          # The Node publish.yml publishes with, whose npm supports trusted publishing.
+          node-version: 26
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - run: npm publish "archidocs-$VERSION.tgz" --tag alpha --provenance
 
   smoke:
     # The package as users get it, as in publish.yml: installable, and reporting its own version.
