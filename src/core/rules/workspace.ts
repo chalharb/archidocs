@@ -7,6 +7,12 @@ import { base, cart, payments, relating, withServices } from "./examples.ts";
 import { at, findings, wellFormedButUnknown } from "./helpers.ts";
 import type { RuleDefinition } from "./types.ts";
 
+/** A Workspace with the `payments` Project in a Project repository at `payments-repo`. */
+const inPaymentsRepo = {
+  ...base,
+  "workspace.yaml": `${base["workspace.yaml"]}repositories:\n  - path: payments-repo\n`,
+  ...Object.fromEntries(Object.entries(payments).map(([path, text]) => [`payments-repo/archidocs/${path}`, text])),
+};
 const repositoryName = (p: Project) => (p.repository === undefined ? "the Workspace repository" : `Project repository "${p.repository}"`);
 /** For two Projects from different repositories, names both. */
 const repositories = (p: Project) => (p.duplicateOf && p.duplicateOf.repository !== p.repository ? ` (${repositoryName(p.duplicateOf)}); this one is in ${repositoryName(p)}` : "");
@@ -161,11 +167,7 @@ export const workspaceRules: RuleDefinition[] = [
     related: ["unknown-project"],
     example: {
       failing: { ...base, "workspace.yaml": `${base["workspace.yaml"]}repositories:\n  - path: payments-repo\n` },
-      passing: {
-        ...base,
-        "workspace.yaml": `${base["workspace.yaml"]}repositories:\n  - path: payments-repo\n`,
-        ...Object.fromEntries(Object.entries(payments).map(([path, text]) => [`payments-repo/archidocs/${path}`, text])),
-      },
+      passing: inPaymentsRepo,
     },
     check: ({ ws }) =>
       ws.repositories.flatMap((r) =>
@@ -203,6 +205,26 @@ export const workspaceRules: RuleDefinition[] = [
         return against ? [at(r.file, ["repositories", r.index], `Project repository "${r.path}" overlaps ${against}; no file may be read twice`)] : [];
       });
     },
+  },
+  {
+    id: "repository-not-submodule",
+    severity: "error",
+    area: "workspace",
+    since: "1.8.0",
+    summary: "A `repositories:` entry isn't a git submodule of the Workspace repository, when building history.",
+    why: "A past Bundle is rebuilt from the commit each submodule was pinned to then. A sibling checkout has no pin in the Workspace repository's history, so its past Projects can't be read and history would silently lose them.",
+    fix: "Add the Project repository with `git submodule add`, so `.gitmodules` lists its `path`. `archidocs dev`, `check` and the MCP server read a sibling checkout as it is.",
+    related: ["missing-repository"],
+    history: true,
+    example: {
+      failing: inPaymentsRepo,
+      // `.gitmodules` sits at the repo root, the folder above the Workspace root.
+      passing: { ...inPaymentsRepo, "../.gitmodules": '[submodule "payments"]\n\tpath = archidocs/payments-repo\n\turl = https://github.com/acme/payments\n' },
+    },
+    check: ({ ws }) =>
+      ws.repositories.flatMap((r) =>
+        r.submodule === false ? [at(r.file, ["repositories", r.index], `Project repository "${r.path}" is not a git submodule of the Workspace repository, so history can't read it at past commits; add it with \`git submodule add\``)] : [],
+      ),
   },
   {
     id: "unknown-team",

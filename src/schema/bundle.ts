@@ -197,6 +197,8 @@ export const Bundle = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   commit: z.string().nullable(),
   builtAt: z.string().nullable(),
+  /** Each Project repository and the commit its files were read at: the submodule's pin, or a sibling checkout's HEAD. An older Bundle has none. */
+  repositories: z.array(z.object({ path: z.string(), url: z.string().nullable(), commit: z.string().nullable() })).default([]),
   teams: z.array(
     z.object({ id: z.string(), name: z.string(), code: z.string().nullable().default(null), description: z.string().nullable(), links: z.array(Link), source: Source }),
   ),

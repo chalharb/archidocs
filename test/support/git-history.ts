@@ -41,6 +41,16 @@ export async function scriptedRepo() {
       });
       return git("rev-parse", "HEAD");
     },
+    /** Adds the repo at `url` (such as another scripted repo's folder) as a submodule at `path`, at its HEAD; the next commit records it. */
+    addSubmodule(path: string, url: string): void {
+      git("-c", "protocol.file.allow=always", "submodule", "add", "--quiet", url, path);
+    },
+    /** Moves the submodule at `path` to `sha`, fetched from its origin; the next commit records the new pin. */
+    pin(path: string, sha: string): void {
+      const inSubmodule = (...args: string[]) => execFileSync("git", args, { cwd: join(repoRoot, path) });
+      inSubmodule("fetch", "--quiet", "origin");
+      inSubmodule("checkout", "--quiet", "--detach", sha);
+    },
     /**
      * Like `commit`, but the commit's sha starts with `prefix` (a few hex
      * characters): a nonce in the message is varied until it does, so two

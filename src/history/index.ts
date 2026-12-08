@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
-import { join, relative, sep } from "node:path";
-import { changedIds, countChanges, diff, load, nodeFileSystem } from "../core/index.ts";
+import { join, relative, resolve, sep } from "node:path";
+import { changedIds, countChanges, diff, load, nodeFileSystem, readRepositories, type FileSystem } from "../core/index.ts";
 import { Bundle, SCHEMA_VERSION } from "../schema/bundle.ts";
 import { git } from "../git.ts";
 import { BUNDLES_DIR, INDEX_PATH, INDEX_VERSION, pastBundleFile, serializeBundle, serializeIndex, timeSpan, type PreviewMark, type RevisionEntry, type RevisionIndex } from "../revisions/index.ts";
-import { commitInfo, defaultBranch, firstParentCommitsTouching, gitFileSystem, joinRepo, tagsByCommit, type CommitInfo } from "./git.ts";
+import { commitInfo, defaultBranch, firstParentCommitsTouching, gitFileSystem, joinRepo, submoduleName, submodulePin, tagsByCommit, type CommitInfo } from "./git.ts";
 import { pointMessage, resolvePoint } from "./points.ts";
 import { writeSite, type PastBundle, type SiteContent } from "./site.ts";
 
@@ -55,11 +55,37 @@ export async function revisions(h: History): Promise<CommitInfo[]> {
  * Model. Issues are not reported: a past Bundle is what was there.
  */
 export async function buildBundleAt(h: History, sha: string): Promise<Bundle> {
-  const fs = await gitFileSystem(h.repoRoot, sha, h.workspacePath);
+  const workspaceFs = await gitFileSystem(h.repoRoot, sha, h.workspacePath);
   const { date } = await commitInfo(h.repoRoot, sha);
   const root = joinRepo(h.repoRoot, h.workspacePath);
-  if (!(await fs.exists(join(root, "workspace.yaml")))) return emptyBundle(sha, date);
-  return (await load({ fs, root, repoRoot: h.repoRoot, commit: sha, builtAt: date })).bundle;
+  if (!(await workspaceFs.exists(join(root, "workspace.yaml")))) return emptyBundle(sha, date);
+  const { fs, pins } = await withSubmodules(h, sha, root, workspaceFs);
+  return (await load({ fs, root, repoRoot: h.repoRoot, commit: sha, builtAt: date, repositoryCommit: async (path) => pins.get(path) ?? null })).bundle;
+}
+
+/**
+ * `workspaceFs` with each `repositories:` entry that is a submodule at `sha`
+ * read from the submodule's own history at its pinned commit. An entry that
+ * is no submodule there contributes nothing. Pins are by the entry's `path`.
+ */
+async function withSubmodules(h: History, sha: string, root: string, workspaceFs: FileSystem): Promise<{ fs: FileSystem; pins: Map<string, string> }> {
+  const mounts: { folder: string; fs: FileSystem }[] = [];
+  const pins = new Map<string, string>();
+  for (const repo of await readRepositories(workspaceFs, root)) {
+    const path = relative(h.repoRoot, join(root, repo.path)).split(sep).join("/");
+    const pin = path.startsWith("../") ? undefined : await submodulePin(h.repoRoot, sha, path);
+    const name = pin && (await submoduleName(h.repoRoot, sha, path));
+    if (!pin || !name) continue;
+    const gitDir = resolve(h.repoRoot, (await git(h.repoRoot, "rev-parse", "--git-path", `modules/${name}`)).trim());
+    const folder = join(h.repoRoot, path);
+    const fs = await gitFileSystem(folder, pin, repo.root, gitDir).catch((e: unknown) => {
+      throw new HistoryError(`Project repository "${repo.path}" is pinned to ${pin.slice(0, 7)} at ${sha.slice(0, 7)}, which its git history here doesn't have; check submodules out with full history (\`git submodule update --init\`, \`fetch-depth: 0\`).`, { cause: e });
+    });
+    mounts.push({ folder, fs });
+    pins.set(repo.path, pin);
+  }
+  const pick = (path: string) => mounts.find((m) => path === m.folder || path.startsWith(m.folder + sep))?.fs ?? workspaceFs;
+  return { fs: { readFile: (p) => pick(p).readFile(p), readDir: (p) => pick(p).readDir(p), exists: (p) => pick(p).exists(p) }, pins };
 }
 
 /**
@@ -280,5 +306,5 @@ export class HistoryError extends Error {}
 
 /** The Bundle of a commit with no Workspace, or before the first Revision: an empty Model. */
 export function emptyBundle(commit: string | null, builtAt: string | null): Bundle {
-  return { schemaVersion: SCHEMA_VERSION, commit, builtAt, teams: [], environments: [], viewer: { brokers: false }, projects: [], elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
+  return { schemaVersion: SCHEMA_VERSION, commit, builtAt, repositories: [], teams: [], environments: [], viewer: { brokers: false }, projects: [], elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
 }

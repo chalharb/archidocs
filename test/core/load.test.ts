@@ -57,7 +57,7 @@ describe("Bundle stability", () => {
     const json = JSON.parse(serializeBundle(bundle));
 
     expect(Object.keys(json)).toEqual([
-      "schemaVersion", "commit", "builtAt", "teams", "environments", "viewer", "projects", "elements", "relationships", "targets", "deployments", "views", "adrs",
+      "schemaVersion", "commit", "builtAt", "repositories", "teams", "environments", "viewer", "projects", "elements", "relationships", "targets", "deployments", "views", "adrs",
     ]);
     expect(Object.keys(json.elements[0])).toEqual([
       "id", "kind", "parent", "name", "description", "owner", "tags", "links", "metadata", "type", "technology", "external", "repository", "source",

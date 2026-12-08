@@ -6,14 +6,15 @@ import { git } from "../git.ts";
  * A read-only FileSystem over `folder` (relative to the repo root; "" is the
  * whole repo) in the tree of one commit, and the folders above it. Paths are
  * absolute under `repoRoot`, as on disk; files are read with `git show`, so
- * no worktree is needed.
+ * no worktree is needed. git runs in `gitDir`, such as a submodule's git
+ * folder when `repoRoot` is where the submodule is checked out.
  */
-export async function gitFileSystem(repoRoot: string, commit: string, folder: string): Promise<FileSystem> {
+export async function gitFileSystem(repoRoot: string, commit: string, folder: string, gitDir = repoRoot): Promise<FileSystem> {
   // Every blob and tree under `folder` and above it, by its folder.
   const children = new Map<string, DirEntry[]>([["", []]]);
   const kinds = new Map<string, "blob" | "tree">([["", "tree"]]);
   const pathspec = folder === "" ? [] : ["--", `:(literal)${folder}`];
-  for (const line of (await git(repoRoot, "ls-tree", "-r", "-t", "-z", "--full-tree", commit, ...pathspec)).split("\0")) {
+  for (const line of (await git(gitDir, "ls-tree", "-r", "-t", "-z", "--full-tree", commit, ...pathspec)).split("\0")) {
     const match = /^\d+ (blob|tree) \S+\t(.*)$/s.exec(line);
     if (!match) continue; // submodules and the trailing empty entry
     const [, kind, path] = match as unknown as [string, "blob" | "tree", string];
@@ -33,7 +34,7 @@ export async function gitFileSystem(repoRoot: string, commit: string, folder: st
     readFile: async (path) => {
       const rel = inRepo(path);
       if (rel === undefined || kinds.get(rel) !== "blob") throw missing(path);
-      return git(repoRoot, "show", `${commit}:${rel}`);
+      return git(gitDir, "show", `${commit}:${rel}`);
     },
     readDir: async (path) => {
       const rel = inRepo(path);
@@ -98,6 +99,22 @@ export async function tagsByCommit(repoRoot: string): Promise<Map<string, string
     map.set(sha, [...(map.get(sha) ?? []), name].sort());
   }
   return map;
+}
+
+/** The commit a submodule at `path` (relative to the repo root) is pinned to in `commit`'s tree, or undefined when `path` is no submodule there. */
+export async function submodulePin(repoRoot: string, commit: string, path: string): Promise<string | undefined> {
+  const entry = await git(repoRoot, "ls-tree", "-z", commit, "--", `:(literal)${path}`);
+  return /^160000 commit (\S+)\t/.exec(entry)?.[1];
+}
+
+/** The name `.gitmodules` in `commit` gives the submodule at `path`, which names its git folder under `modules/`. */
+export async function submoduleName(repoRoot: string, commit: string, path: string): Promise<string | undefined> {
+  const out = await git(repoRoot, "config", "--blob", `${commit}:.gitmodules`, "-z", "--get-regexp", "^submodule\\..*\\.path$").catch(() => "");
+  for (const entry of out.split("\0")) {
+    const [key, value] = entry.split("\n") as [string, string | undefined];
+    if (value === path) return key.slice("submodule.".length, -".path".length);
+  }
+  return undefined;
 }
 
 export const joinRepo = (repoRoot: string, rel: string) => (rel === "" ? repoRoot : join(repoRoot, rel));

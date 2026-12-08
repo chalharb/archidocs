@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { load, nodeFileSystem, type Files } from "../../src/core/index.ts";
+import { load, nodeFileSystem, type Files, type LoadOptions } from "../../src/core/index.ts";
 
 export type { Files };
 
@@ -24,7 +24,7 @@ export async function writeWorkspace(files: Files): Promise<{ repoRoot: string; 
 }
 
 /** Writes a fixture Workspace and runs the core engine's Load over it. */
-export async function loadWorkspace(files: Files) {
+export async function loadWorkspace(files: Files, options: Pick<LoadOptions, "history"> = {}) {
   const { repoRoot, root } = await writeWorkspace(files);
-  return load({ fs: nodeFileSystem(), root, repoRoot });
+  return load({ fs: nodeFileSystem(), root, repoRoot, ...options });
 }

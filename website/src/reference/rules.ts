@@ -34,7 +34,7 @@ const areas: Record<RuleArea, { title: string; covers: string }> = {
 };
 
 export async function rulePages(rules: readonly RuleDefinition[] = registry, removed: readonly RemovedRule[] = removedRules): Promise<GeneratedPage[]> {
-  const reported = await Promise.all(rules.map((rule) => checkExample(rule.example.failing)));
+  const reported = await Promise.all(rules.map((rule) => checkExample(rule.example.failing, rule.history)));
   return [indexPage(rules, removed), ...rules.map((rule, i) => rulePage(rule, reported[i]!, rules)), ...removed.map((r) => removedPage(r, rules))];
 }
 
@@ -91,7 +91,7 @@ function rulePage(rule: RuleDefinition, reported: readonly Issue[], rules: reado
       text(rule.summary),
       `**Severity:** ${rule.severity} · **Since:** v${rule.since}`,
       "## What `check` reports",
-      "For the [failing example](#failing-example) below, `archidocs check` prints:",
+      `For the [failing example](#failing-example) below, \`archidocs ${rule.history ? "history build" : "check"}\` prints:`,
       fence("text", own.map(issueLine).join("\n")),
       others.length > 0 && `The same example also reports ${others.map(ruleLink).join(", ")}.`,
       "## Why",
@@ -135,7 +135,7 @@ const changedFiles = (files: Files, other: Files): string[] =>
     .filter((path) => files[path] !== other[path])
     .sort();
 
-const fileBlock = (path: string, text: string): string => `\`${path}\`:\n\n${fence(path.endsWith(".md") ? "markdown" : "yaml", text)}`;
+const fileBlock = (path: string, text: string): string => `\`${path}\`:\n\n${fence(path.endsWith(".md") ? "markdown" : path.endsWith(".gitmodules") ? "ini" : "yaml", text)}`;
 
 /** A file system with nothing in it, for an example's files to be laid over. */
 const nothing: FileSystem = {
@@ -150,9 +150,9 @@ const nothing: FileSystem = {
 const EXAMPLE_ROOT = resolve("/archidocs-rule-example");
 
 /** The issues `archidocs check` reports for an example Workspace, in the order it prints them. The files are read from memory: nothing touches disk. */
-export async function checkExample(files: Files): Promise<Issue[]> {
+export async function checkExample(files: Files, history = false): Promise<Issue[]> {
   const inMemory = new Map(Object.entries(files).map(([path, text]) => [join(EXAMPLE_ROOT, ...path.split("/")), text]));
-  const { issues } = await load({ fs: overlayFileSystem(nothing, inMemory), root: EXAMPLE_ROOT, repoRoot: EXAMPLE_ROOT });
+  const { issues } = await load({ fs: overlayFileSystem(nothing, inMemory), root: EXAMPLE_ROOT, repoRoot: EXAMPLE_ROOT, history });
   return issues;
 }
 

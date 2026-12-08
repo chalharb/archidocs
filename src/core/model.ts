@@ -149,6 +149,11 @@ export interface RepositoryDecl {
   repoFolder: string;
   /** False when the folder isn't on disk. */
   present: boolean;
+  url: string | null;
+  /** The commit its files were read at, as the caller of Load knows it; null when unknown. */
+  commit: string | null;
+  /** Whether `path` is a git submodule of the Workspace repository; only checked when building history. */
+  submodule?: boolean;
   file: SourceFile;
   index: number;
 }

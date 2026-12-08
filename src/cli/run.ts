@@ -239,6 +239,7 @@ const handlers: Handlers = {
   async "history build"({ values }, io) {
     const result = await buildHistory(await checkoutFrom(io.cwd), values.since === undefined ? {} : { since: values.since });
     if (result.kind === "not-in-git") throw new UsageError(NOT_IN_GIT);
+    if (result.kind === "errors") return refuseErrors(io, result.issues, "building history");
     const { revisions, built } = result;
     io.stdout.write(`Built ${plural(built, "Revision")}; ${revisions - built} of ${revisions} already built.\n`);
     return OK;
