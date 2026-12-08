@@ -93,8 +93,7 @@
             "default": "archidocs",
             "description": "The Project repository's Archidocs folder, relative to `path`, inside the repository. Default: `archidocs`.",
             "type": "string",
-            "minLength": 1,
-            "pattern": "^(?!(.*[\\\\/])?\\.\\.([\\\\/]|$))"
+            "minLength": 1
           },
           "url": {
             "description": "Where the repository lives, recorded for readers. Archidocs never fetches it.",

@@ -54,7 +54,7 @@ export const ProjectRepository = z
     root: z
       .string()
       .min(1)
-      .regex(/^(?!(.*[\\/])?\.\.([\\/]|$))/, "must stay inside the repository: no `..` part")
+      .refine((root) => !root.split(/[\\/]/).includes(".."), "must stay inside the repository: no `..` part")
       .default("archidocs")
       .describe("The Project repository's Archidocs folder, relative to `path`, inside the repository. Default: `archidocs`."),
     url: httpUrl().optional().describe("Where the repository lives, recorded for readers. Archidocs never fetches it."),
