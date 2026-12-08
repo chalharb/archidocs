@@ -114,6 +114,16 @@ describe("archidocs dev", () => {
     expect(bundle.elements.find((e: { id: string }) => e.id === "pay:pay-api").name).toBe("Pay API v2");
   });
 
+  it("starts, and keeps rebuilding, when a repository folder is gone by the time it is watched", async () => {
+    const { root } = await writeWorkspace(landscapeWorkspace);
+    const checkout = { ...checkoutAt(root), repositoryFolders: async () => [join(root, "gone")] };
+    dev = await serveDev({ checkout, viewerDir, port: 0 });
+    const reload = nextEvent(dev.url, "reload");
+    await writeFile(join(root, "shop/project.yaml"), "id: shop\nname: Shop v2\nowner: storefront-team\n");
+
+    await reload;
+  });
+
   it("makes one reload of a run of edits seconds apart, as an agent's MCP calls are", async () => {
     const { root, url, loads } = await start();
     const reloads = countEvents(url, "reload");
