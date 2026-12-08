@@ -235,3 +235,19 @@ test.describe("the rail", () => {
     await expect(page.getByRole("dialog", { name: "Views" })).toBeHidden();
   });
 });
+
+test("the Export menu opens over the Element panel", async ({ page }) => {
+  await open(page, "#/view/c2");
+  await node(page, "shop:cart").getByTestId("name").click();
+  await expect(page.getByRole("complementary", { name: "Element" })).toBeVisible();
+  await page.getByRole("button", { name: "Export" }).click();
+  const items = page.getByRole("menu", { name: "Export" }).getByRole("menuitem");
+  await expect(items.first()).toBeVisible();
+  for (const item of await items.all()) {
+    const onTop = await item.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
+    expect(onTop, await item.textContent() ?? "").toBe(true);
+  }
+});

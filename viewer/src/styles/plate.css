@@ -8,7 +8,8 @@
   padding: 8px 16px;
   background: var(--plate);
   color: var(--on-plate);
-  z-index: 10;
+  /* Above the Element panel and ADR reader, so the plate's menus drop down over them. */
+  z-index: 12;
 }
 
 .arc-location :focus-visible {
