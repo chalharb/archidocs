@@ -145,6 +145,8 @@ export interface RepositoryDecl {
   root: string;
   /** That folder, absolute. */
   folder: string;
+  /** That folder, relative to the repository root, as issue paths are. */
+  repoFolder: string;
   /** False when the folder isn't on disk. */
   present: boolean;
   file: SourceFile;

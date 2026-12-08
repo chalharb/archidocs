@@ -53,4 +53,65 @@ describe("Project repositories", () => {
     const old = { ...bundle.projects[0]!, repository: undefined };
     expect(Bundle.parse({ ...bundle, projects: [old] }).projects[0]!.repository).toBeNull();
   });
+
+  describe("overlaps", () => {
+    const shop = { "shop/project.yaml": "id: shop\nname: Shop\nowner: core\n" };
+    const withRepos = (entries: string, extra: Record<string, string> = {}) => ({
+      "workspace.yaml": `teams:\n  core:\n    name: Core\nrepositories:\n${entries}`,
+      ...shop,
+      ...extra,
+    });
+    const overlaps = async (files: Record<string, string>) => (await loadWorkspace(files)).issues.filter((i) => i.rule === "overlapping-repository");
+    const proj = (dir: string, id: string) => ({ [`${dir}/${id}/project.yaml`]: `id: ${id}\nname: ${id}\nowner: core\n` });
+
+    it("reports two entries that share a folder, at the later one", async () => {
+      const found = await overlaps(withRepos("  - path: ../repos/a\n  - path: ../repos/a\n", proj("../repos/a/archidocs", "a")));
+      expect(found).toHaveLength(1);
+      expect(found[0]).toMatchObject({ severity: "error", file: "archidocs/workspace.yaml", line: 6 });
+      expect(found[0]!.message).toContain("../repos/a");
+    });
+
+    it("reports an entry inside another entry's folder", async () => {
+      const found = await overlaps(withRepos("  - path: ../repos/a\n    root: docs\n  - path: ../repos/a/docs/sub\n", { ...proj("../repos/a/docs", "a"), ...proj("../repos/a/docs/sub/archidocs", "b") }));
+      expect(found).toHaveLength(1);
+      expect(found[0]!.line).toBe(7);
+    });
+
+    it("reports an entry inside a Project folder of the Workspace repository", async () => {
+      const found = await overlaps(withRepos("  - path: shop/vendored\n", proj("shop/vendored/archidocs", "v")));
+      expect(found).toHaveLength(1);
+      expect(found[0]!.message).toContain("Project shop");
+    });
+
+    it("reports an entry that is the Workspace root", async () => {
+      expect(await overlaps(withRepos("  - path: ..\n"))).toHaveLength(1);
+    });
+
+    it("does not report separate repositories", async () => {
+      expect(await overlaps(withRepos("  - path: ../repos/a\n  - path: ../repos/b\n", { ...proj("../repos/a/archidocs", "a"), ...proj("../repos/b/archidocs", "b") }))).toEqual([]);
+    });
+  });
+
+  it("names both repositories when two declare the same Project id", async () => {
+    const { issues } = await loadWorkspace({
+      ...workspace,
+      "../repos/ledger/docs/arch/payments/project.yaml": "id: payments\nname: Payments again\nowner: pay\n",
+    });
+    const dup = issues.filter((i) => i.rule === "duplicate-project-id");
+    expect(dup).toHaveLength(1);
+    expect(dup[0]!.message).toContain('"../repos/ledger"');
+    expect(dup[0]!.message).toContain('"../repos/payments"');
+  });
+
+  it("names the Project repository of a file with a dangling reference", async () => {
+    const { issues } = await loadWorkspace({
+      ...workspace,
+      "../repos/payments/archidocs/payments/services.yaml": "services:\n  payments-api:\n    name: Payments API\n    relationships:\n      - to: ledger:nope\n",
+    });
+    const found = issues.find((i) => i.rule === "unknown-element")!;
+    expect(found.file).toBe("repos/payments/archidocs/payments/services.yaml");
+    expect(found.message).toContain('Project repository "../repos/payments"');
+    const { issues: own } = await loadWorkspace({ ...workspace, "shop/services.yaml": "services:\n  web:\n    name: Web\n    relationships:\n      - to: payments:nope\n" });
+    expect(own.find((i) => i.rule === "unknown-element")!.message).not.toContain("Project repository");
+  });
 });
