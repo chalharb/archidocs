@@ -134,6 +134,7 @@ export const elementsRules: RuleDefinition[] = [
       const deployments = ws.deployments.flatMap((d) => {
         const ref = qualify(d.data.service, d.project);
         if (ref === undefined || d.service || qualifiedIds(ws.targets).has(ref)) return [];
+        if (ws.projectsAlone && !ws.projects.some((p) => p.id === ref.slice(0, ref.indexOf(":")))) return [];
         return [at(d.file, [...d.path, "service"], unknownIn("Element", ref, ws.elements))];
       });
       return [...parents, ...references, ...deployments];

@@ -137,6 +137,8 @@ export interface AdrDecl {
 
 /** Everything Load read from disk, before rules run and the Bundle is built. */
 export interface LoadedWorkspace {
+  /** Loaded in Projects-alone mode: a reference into a Project that isn't loaded is outside what is checked. */
+  projectsAlone?: boolean;
   files: SourceFile[];
   /** Sorted by folder. */
   projects: Project[];

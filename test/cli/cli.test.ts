@@ -150,6 +150,68 @@ describe("archidocs CLI", () => {
     expect(stdout).toContain("0 errors, 0 warnings");
   });
 
+  describe("check in a Project repository (no workspace.yaml)", () => {
+    const projectRepo = {
+      "shop/project.yaml": "id: shop\nname: Shop\nowner: storefront\n",
+      "shop/model.yaml": "services:\n  web:\n    name: Web\n    techology: Next.js\n    relationships:\n      - to: payments:api\n",
+    };
+    const skippedText = [
+      "Skipped, because they need the rest of the Workspace:",
+      "  unknown-team",
+      "  unknown-environment",
+      "  unknown-project",
+      "  unknown-target",
+      "  unknown-adr-link",
+      "  unknown-element (references into other Projects)",
+      "  wrong-kind (references into other Projects)",
+      "  missing-step (references into other Projects)",
+      "  ambiguous-step (references into other Projects)",
+      "  return-without-relationship (references into other Projects)",
+      "  return-on-async (references into other Projects)",
+    ];
+
+    it("checks the Projects alone, lists the skipped checks in text, and exits 1 on the local errors", async () => {
+      const { repoRoot } = await writeWorkspace(projectRepo);
+      const { code, stdout } = await archidocs(repoRoot, "check");
+
+      expect(code).toBe(1);
+      expect(stdout.split("\n")).toEqual([
+        'archidocs/shop/model.yaml:4:5  error  unknown-field  Unknown field "techology"; did you mean "technology"?',
+        "",
+        "1 error, 0 warnings",
+        "",
+        "Rule docs:",
+        "  unknown-field  https://archidocs.dev/docs/reference/rules/unknown-field/",
+        "",
+        ...skippedText,
+        "",
+      ]);
+    });
+
+    it("lists the skipped checks in JSON and as a GitHub notice", async () => {
+      const { repoRoot } = await writeWorkspace(projectRepo);
+      const json = JSON.parse((await archidocs(repoRoot, "check", "--format", "json")).stdout);
+      const github = (await archidocs(repoRoot, "check", "--format", "github")).stdout.split("\n");
+
+      expect(json.skipped.map((s: { rule: string }) => s.rule)).toContain("unknown-team");
+      expect(json.skipped[0]).toEqual({ rule: "unknown-team", scope: "all" });
+      expect(github.at(-2)).toMatch(/^::notice title=skipped checks::.*unknown-team.*unknown-element/);
+    });
+
+    it("exits 0 when the Projects have no local errors", async () => {
+      const { repoRoot } = await writeWorkspace({ "shop/project.yaml": projectRepo["shop/project.yaml"] });
+
+      expect((await archidocs(repoRoot, "check")).code).toBe(0);
+    });
+
+    it("leaves a Workspace's output without a skipped list", async () => {
+      const { repoRoot } = await writeWorkspace(broken);
+      const { stdout } = await archidocs(repoRoot, "check", "--format", "json");
+
+      expect(JSON.parse(stdout)).not.toHaveProperty("skipped");
+    });
+  });
+
   it("check exits 2 when no workspace.yaml is found", async () => {
     const { repoRoot } = await writeWorkspace({});
     const { code, stderr } = await archidocs(repoRoot, "check");
