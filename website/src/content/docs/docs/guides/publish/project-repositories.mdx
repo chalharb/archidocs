@@ -78,6 +78,10 @@ If `actions/checkout` fails cloning a submodule with a not-found error, the toke
 
 If `archidocs check` reports [`missing-repository`](/docs/reference/rules/missing-repository/), the submodule wasn't checked out: set `submodules: recursive`.
 
+## Install the prototype
+
+While multi-repo support is a prototype, each push to a `proto/**` branch attaches a tarball to a GitHub prerelease named `proto-<branch>`, with `/` turned into `-`. Install it on any machine with `npm i -g https://github.com/chalharb/archidocs/releases/download/proto-<branch>/archidocs.tgz`, then run `archidocs version`: it names the branch and commit.
+
 ## Related
 
 - [Add a Project repository](/docs/guides/model/add-a-project-repository/)
