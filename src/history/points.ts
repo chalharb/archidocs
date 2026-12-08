@@ -1,7 +1,7 @@
 import { git } from "../git.ts";
 import { find, type Dated, type Found } from "../revisions/index.ts";
-import { defaultBranch, firstParentCommitsTouching, tagsByCommit } from "./git.ts";
-import type { History } from "./index.ts";
+import { tagsByCommit } from "./git.ts";
+import { revisions as revisionsOf, type History } from "./index.ts";
 
 /** Why a point names no commit on a checkout: `find`'s failure over the default branch's Revisions. */
 export type PointFailure = Exclude<Found<Dated>, { ok: true }>;
@@ -20,7 +20,7 @@ export type ResolvedPoint = { ok: true; sha: string; ref: boolean } | PointFailu
 export async function resolvePoint(h: History, point: string): Promise<ResolvedPoint> {
   const sha = await revParse(h.repoRoot, point);
   if (sha) return { ok: true, sha, ref: true };
-  const [commits, tags] = await Promise.all([defaultBranch(h.repoRoot).then((branch) => firstParentCommitsTouching(h.repoRoot, branch, h.workspacePath)), tagsByCommit(h.repoRoot)]);
+  const [commits, tags] = await Promise.all([revisionsOf(h), tagsByCommit(h.repoRoot)]);
   const revisions: Dated[] = commits.map(({ sha, date }) => ({ sha, date, tags: tags.get(sha) ?? [] }));
   const found = find(revisions, point);
   return found.ok ? { ok: true, sha: found.revision.sha, ref: false } : found;

@@ -4,7 +4,7 @@ import { changedIds, countChanges, diff, load, nodeFileSystem, readRepositories,
 import { Bundle, SCHEMA_VERSION } from "../schema/bundle.ts";
 import { git } from "../git.ts";
 import { BUNDLES_DIR, INDEX_PATH, INDEX_VERSION, pastBundleFile, serializeBundle, serializeIndex, timeSpan, type PreviewMark, type RevisionEntry, type RevisionIndex } from "../revisions/index.ts";
-import { commitInfo, defaultBranch, firstParentCommitsTouching, gitFileSystem, joinRepo, submoduleName, submodulePin, tagsByCommit, type CommitInfo } from "./git.ts";
+import { commitInfo, defaultBranch, firstParentCommitsTouching, gitFileSystem, joinRepo, submoduleName, submodulePin, tagsByCommit, treeAt, type CommitInfo, type PathChange } from "./git.ts";
 import { pointMessage, resolvePoint } from "./points.ts";
 import { writeSite, type PastBundle, type SiteContent } from "./site.ts";
 
@@ -42,12 +42,52 @@ const indexFile = (h: History) => join(workspaceCache(h), INDEX_PATH);
 const writeCache = (file: string, text: string) => nodeFileSystem().writeFile(file, text).catch(() => {});
 
 /**
- * The Revisions: first-parent default-branch commits that changed something
- * under the Workspace root, newest first.
+ * The Revisions: first-parent commits on `branch` (the default branch when
+ * omitted), newest first, that changed something under the Workspace root
+ * or bumped a Project repository's pin to a commit whose `root` differs.
  */
-export async function revisions(h: History): Promise<CommitInfo[]> {
-  return firstParentCommitsTouching(h.repoRoot, await defaultBranch(h.repoRoot), h.workspacePath);
+export async function revisions(h: History, branch?: string): Promise<CommitInfo[]> {
+  const ref = branch ?? (await defaultBranch(h.repoRoot));
+  const root = joinRepo(h.repoRoot, h.workspacePath);
+  // shortcut: bumps are looked for at the paths `repositories:` lists at the branch tip, so an entry since removed has no bump Revisions; read each commit's entries if that matters.
+  const paths = (await readRepositories(await gitFileSystem(h.repoRoot, ref, h.workspacePath), root)).map((r) => repoPath(h, root, r.path)).filter((p) => !p.startsWith("../"));
+  const found: CommitInfo[] = [];
+  for (const { changes, ...commit } of await firstParentCommitsTouching(h.repoRoot, ref, [h.workspacePath, ...paths])) {
+    if (await changesModel(h, root, commit.sha, changes)) found.push(commit);
+  }
+  return found;
 }
+
+/** A Project repository's `path` relative to the repo root, with `/` separators; it starts with `../` when outside the repo. */
+const repoPath = (h: History, root: string, path: string) => relative(h.repoRoot, join(root, path)).split(sep).join("/");
+
+/** Whether a commit changed a file under the Workspace root, or moved a `repositories:` pin to a commit whose `root` folder differs. */
+async function changesModel(h: History, root: string, sha: string, changes: PathChange[]): Promise<boolean> {
+  const inRoot = (path: string) => h.workspacePath === "" || path.startsWith(`${h.workspacePath}/`);
+  if (changes.some((c) => !c.gitlink && inRoot(c.path))) return true;
+  const bumps = new Map(changes.filter((c) => c.gitlink).map((c) => [c.path, c]));
+  if (bumps.size === 0) return false;
+  for (const repo of await readRepositories(await gitFileSystem(h.repoRoot, sha, h.workspacePath), root)) {
+    const path = repoPath(h, root, repo.path);
+    const bump = bumps.get(path);
+    if (!bump) continue;
+    if (/^0+$/.test(bump.to)) return true; // the submodule is gone, and its Projects with it
+    const gitDir = await submoduleGitDir(h, sha, path);
+    if (!gitDir) continue;
+    const tree = async (pin: string) => (/^0+$/.test(pin) ? "" : treeAt(gitDir, pin, repo.root).catch((e: unknown) => { throw missingPin(repo.path, pin, sha, e); }));
+    if ((await tree(bump.from)) !== (await tree(bump.to))) return true;
+  }
+  return false;
+}
+
+/** The git folder of the submodule at `path` (relative to the repo root) in `sha`'s `.gitmodules`, or undefined when it names none. */
+async function submoduleGitDir(h: History, sha: string, path: string): Promise<string | undefined> {
+  const name = await submoduleName(h.repoRoot, sha, path);
+  return name && resolve(h.repoRoot, (await git(h.repoRoot, "rev-parse", "--git-path", `modules/${name}`)).trim());
+}
+
+const missingPin = (path: string, pin: string, sha: string, cause: unknown) =>
+  new HistoryError(`Project repository "${path}" is pinned to ${pin.slice(0, 7)} at ${sha.slice(0, 7)}, which its git history here doesn't have; check submodules out with full history (\`git submodule update --init\`, \`fetch-depth: 0\`).`, { cause });
 
 /**
  * Builds the Bundle at one commit by reading the Workspace's files there
@@ -72,14 +112,13 @@ async function withSubmodules(h: History, sha: string, root: string, workspaceFs
   const mounts: { folder: string; fs: FileSystem }[] = [];
   const pins = new Map<string, string>();
   for (const repo of await readRepositories(workspaceFs, root)) {
-    const path = relative(h.repoRoot, join(root, repo.path)).split(sep).join("/");
+    const path = repoPath(h, root, repo.path);
     const pin = path.startsWith("../") ? undefined : await submodulePin(h.repoRoot, sha, path);
-    const name = pin && (await submoduleName(h.repoRoot, sha, path));
-    if (!pin || !name) continue;
-    const gitDir = resolve(h.repoRoot, (await git(h.repoRoot, "rev-parse", "--git-path", `modules/${name}`)).trim());
+    const gitDir = pin && (await submoduleGitDir(h, sha, path));
+    if (!pin || !gitDir) continue;
     const folder = join(h.repoRoot, path);
     const fs = await gitFileSystem(folder, pin, repo.root, gitDir).catch((e: unknown) => {
-      throw new HistoryError(`Project repository "${repo.path}" is pinned to ${pin.slice(0, 7)} at ${sha.slice(0, 7)}, which its git history here doesn't have; check submodules out with full history (\`git submodule update --init\`, \`fetch-depth: 0\`).`, { cause: e });
+      throw missingPin(repo.path, pin, sha, e);
     });
     mounts.push({ folder, fs });
     pins.set(repo.path, pin);
@@ -247,7 +286,7 @@ export async function previewSides(h: History, base: string): Promise<PreviewSid
   if (!tip) throw new HistoryError(`origin/${base} is not in this checkout; fetch the base branch before building (archidocs never fetches).`);
   const headSha = (await git(h.repoRoot, "rev-parse", "--verify", "--quiet", "HEAD^{commit}").catch(() => "")).trim();
   if (!headSha) throw new HistoryError("A preview needs HEAD to be a commit.");
-  const onBase = await firstParentCommitsTouching(h.repoRoot, ref, h.workspacePath);
+  const onBase = await revisions(h, ref);
   const baseRevision = onBase[0] ?? (await commitInfo(h.repoRoot, tip));
   const before = onBase[1];
   return {
