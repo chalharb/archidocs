@@ -87,10 +87,9 @@ describe("the Action's shallow-checkout check", () => {
     expect(paths(checkout(null)).status).toBe(0);
   });
 
-  it("fails on a shallow submodule and prints the fix", () => {
+  it("warns, and goes on, on a shallow submodule, which may be no Project repository", () => {
     const run = paths(checkout(1));
-    expect(run.status).toBe(1);
-    expect(run.out).toContain("fetch-depth: 0");
-    expect(run.out).toContain("submodules: recursive");
+    expect(run.status).toBe(0);
+    expect(run.out).toContain("::warning::Submodule repos/sub is shallow; if it is a Project repository, check out with submodules: recursive and fetch-depth: 0.");
   });
 });
