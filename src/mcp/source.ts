@@ -1,4 +1,4 @@
-import type { Issue } from "../core/index.ts";
+import type { Issue, SkippedCheck } from "../core/index.ts";
 import { checkoutAt, type Checkout } from "../workspace/index.ts";
 import type { Bundle } from "../schema/bundle.ts";
 import type { Site } from "../revisions/index.ts";
@@ -9,6 +9,8 @@ import { siteAt } from "./site.ts";
 export interface Snapshot {
   bundle: Bundle;
   issues: Issue[];
+  /** The checks left out when the Projects are read without a Workspace. */
+  skipped?: SkippedCheck[];
 }
 
 /**
@@ -26,7 +28,7 @@ interface SourceBase {
 
 export interface CheckoutSource extends SourceBase {
   readonly kind: "checkout";
-  /** The Workspace root: the folder holding `workspace.yaml`. */
+  /** The Workspace root: the folder holding `workspace.yaml`, or in a Project repository the folder of Projects. */
   readonly root: string;
   /** The Checkout at `root` the Bundle is built from. */
   readonly checkout: Checkout;
@@ -46,8 +48,8 @@ export interface BundleSource extends SourceBase {
  * call from every model file's mtime and size, so an edit is seen by the very
  * next call with no watcher to start or stop.
  */
-export function checkoutSource({ root }: { root: string }): CheckoutSource {
-  const checkout = checkoutAt(root);
+export function checkoutSource({ root, projectsAlone }: { root: string; projectsAlone?: boolean }): CheckoutSource {
+  const checkout = checkoutAt(root, { projectsAlone });
   let cached: { key: string; snapshot: Snapshot } | undefined;
   return {
     kind: "checkout",

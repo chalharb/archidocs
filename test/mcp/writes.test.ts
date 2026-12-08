@@ -2,8 +2,9 @@ import { execFileSync } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { Files } from "../support/workspace.ts";
-import { connect } from "../support/mcp.ts";
+import { writeWorkspace, type Files } from "../support/workspace.ts";
+import { connect, connectTo } from "../support/mcp.ts";
+import { checkoutSource } from "../../src/mcp/index.ts";
 import { validWorkspace } from "../support/fixtures.ts";
 
 /** A commented Workspace for write tests: the comments and key order must survive every write. */
@@ -584,5 +585,41 @@ describe("Model write tools when writes are off", () => {
     const { call: callHttp, root } = await connect(commented, { allowWrites: false });
     expect((await callHttp("upsert_element", args)).structuredContent).toMatchObject({ code: "read_only", message: expect.stringContaining("--allow-writes") });
     await expect(readFile(join(root, "shop/model.yaml"), "utf8")).rejects.toThrow();
+  });
+});
+
+describe("writes in a Project repository (no workspace.yaml)", () => {
+  const projectRepo: Files = {
+    "shop/project.yaml": "id: shop\nname: Shop\nowner: storefront-team\n",
+    "shop/model.yaml": "services:\n  web:\n    name: Web\n",
+  };
+  const open = async () => {
+    const { root } = await writeWorkspace(projectRepo);
+    return { root, ...(await connectTo(checkoutSource({ root, projectsAlone: true }))) };
+  };
+
+  it("reads the Projects found", async () => {
+    const { call } = await open();
+    const result = await call("get_element", { id: "shop:web" });
+    expect(result.isError).toBeFalsy();
+    expect(JSON.stringify(result.structuredContent)).toContain("web");
+  });
+
+  it("accepts a write that references another Project, and lists the skipped checks", async () => {
+    const { call, text, root } = await open();
+    const result = await call("upsert_relationship", { project: "shop", from: "web", to: "payments:api", fields: { description: "Charges" } });
+
+    expect(result.isError).toBeFalsy();
+    expect(await readFile(join(root, "shop/model.yaml"), "utf8")).toContain("payments:api");
+    const skipped = result.structuredContent!.skipped as { rule: string }[];
+    expect(skipped.map((s) => s.rule)).toContain("unknown-team");
+    expect(text(result)).toContain("Skipped, because they need the rest of the Workspace");
+    expect(text(result)).toContain("unknown-element (references into other Projects)");
+  });
+
+  it("still refuses a write that breaks a local rule", async () => {
+    const { call } = await open();
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "cart", fields: { name: "Cart", techology: "Go" } });
+    expect(result.isError).toBe(true);
   });
 });
