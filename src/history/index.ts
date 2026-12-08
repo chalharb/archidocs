@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
-import { join, relative, resolve, sep } from "node:path";
-import { changedIds, countChanges, diff, load, nodeFileSystem, readRepositories, type FileSystem } from "../core/index.ts";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { changedIds, countChanges, diff, load, nodeFileSystem, readRepositories, repositoryEntries, type FileSystem } from "../core/index.ts";
 import { Bundle, SCHEMA_VERSION } from "../schema/bundle.ts";
 import { git } from "../git.ts";
 import { BUNDLES_DIR, INDEX_PATH, INDEX_VERSION, pastBundleFile, serializeBundle, serializeIndex, timeSpan, type PreviewMark, type RevisionEntry, type RevisionIndex } from "../revisions/index.ts";
@@ -50,7 +50,7 @@ export async function revisions(h: History, branch?: string): Promise<CommitInfo
   const ref = branch ?? (await defaultBranch(h.repoRoot));
   const root = joinRepo(h.repoRoot, h.workspacePath);
   // shortcut: bumps are looked for at the paths `repositories:` lists at the branch tip, so an entry since removed has no bump Revisions; read each commit's entries if that matters.
-  const paths = (await readRepositories(await gitFileSystem(h.repoRoot, ref, h.workspacePath), root)).map((r) => repoPath(h, root, r.path)).filter((p) => !p.startsWith("../"));
+  const paths = (await repositoriesAt(h, ref)).map((r) => repoPath(h, root, r.path)).filter((p) => !p.startsWith("../"));
   const found: CommitInfo[] = [];
   for (const { changes, ...commit } of await firstParentCommitsTouching(h.repoRoot, ref, [h.workspacePath, ...paths])) {
     if (await changesModel(h, root, commit.sha, changes)) found.push(commit);
@@ -61,29 +61,50 @@ export async function revisions(h: History, branch?: string): Promise<CommitInfo
 /** A Project repository's `path` relative to the repo root, with `/` separators; it starts with `../` when outside the repo. */
 const repoPath = (h: History, root: string, path: string) => relative(h.repoRoot, join(root, path)).split(sep).join("/");
 
+/** The `repositories:` entries of `workspace.yaml` at `rev`; none when it has none. */
+const repositoriesAt = async (h: History, rev: string) =>
+  repositoryEntries(await git(h.repoRoot, "show", `${rev}:${h.workspacePath === "" ? "" : `${h.workspacePath}/`}workspace.yaml`).catch(() => ""));
+
+/** `changesModel`'s verdict on a commit's pin bumps, by repo, Workspace, commit and bumped paths: a commit's trees never change, so it is decided once per process. */
+const bumpVerdicts = new Map<string, Promise<boolean>>();
+
 /** Whether a commit changed a file under the Workspace root, or moved a `repositories:` pin to a commit whose `root` folder differs. */
 async function changesModel(h: History, root: string, sha: string, changes: PathChange[]): Promise<boolean> {
   const inRoot = (path: string) => h.workspacePath === "" || path.startsWith(`${h.workspacePath}/`);
   if (changes.some((c) => !c.gitlink && inRoot(c.path))) return true;
   const bumps = new Map(changes.filter((c) => c.gitlink).map((c) => [c.path, c]));
   if (bumps.size === 0) return false;
-  for (const repo of await readRepositories(await gitFileSystem(h.repoRoot, sha, h.workspacePath), root)) {
+  const key = [h.repoRoot, h.workspacePath, sha, ...bumps.keys()].join("\0");
+  const verdict = bumpVerdicts.get(key) ?? bumpsChangeModel(h, root, sha, bumps);
+  bumpVerdicts.set(key, verdict);
+  // A failure (a pin missing from a shallow submodule) is not remembered: the next call tries again.
+  verdict.catch(() => bumpVerdicts.delete(key));
+  return verdict;
+}
+
+async function bumpsChangeModel(h: History, root: string, sha: string, bumps: Map<string, PathChange>): Promise<boolean> {
+  for (const repo of await repositoriesAt(h, sha)) {
     const path = repoPath(h, root, repo.path);
     const bump = bumps.get(path);
     if (!bump) continue;
-    if (/^0+$/.test(bump.to)) return true; // the submodule is gone, and its Projects with it
+    if (bump.to === undefined) return true; // the submodule is gone, and its Projects with it
     const gitDir = await submoduleGitDir(h, sha, path);
     if (!gitDir) continue;
-    const tree = async (pin: string) => (/^0+$/.test(pin) ? "" : treeAt(gitDir, pin, repo.root).catch((e: unknown) => { throw missingPin(repo.path, pin, sha, e); }));
+    const tree = async (pin: string | undefined) => (pin === undefined ? "" : treeAt(gitDir, pin, repo.root).catch((e: unknown) => { throw missingPin(repo.path, pin, sha, e); }));
     if ((await tree(bump.from)) !== (await tree(bump.to))) return true;
   }
   return false;
 }
 
-/** The git folder of the submodule at `path` (relative to the repo root) in `sha`'s `.gitmodules`, or undefined when it names none. */
+/**
+ * The git folder of the submodule at `path` (relative to the repo root) in `sha`'s `.gitmodules`, or undefined when it names none.
+ * Anyone can write that name in a commit, so one that would leave `modules/` names none.
+ */
 async function submoduleGitDir(h: History, sha: string, path: string): Promise<string | undefined> {
   const name = await submoduleName(h.repoRoot, sha, path);
-  return name && resolve(h.repoRoot, (await git(h.repoRoot, "rev-parse", "--git-path", `modules/${name}`)).trim());
+  if (!name || isAbsolute(name) || name.split(/[\\/]/).includes("..")) return undefined;
+  const [common, dir] = (await git(h.repoRoot, "rev-parse", "--git-common-dir", "--git-path", `modules/${name}`)).trim().split("\n").map((p) => resolve(h.repoRoot, p)) as [string, string];
+  return dir.startsWith(join(common, "modules") + sep) ? dir : undefined;
 }
 
 const missingPin = (path: string, pin: string, sha: string, cause: unknown) =>

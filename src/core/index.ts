@@ -1,4 +1,4 @@
-export { load, readRepositories, findWorkspaceRoot, findProjectsRoot, type LoadOptions, type LoadResult } from "./load.ts";
+export { load, readRepositories, repositoryEntries, findWorkspaceRoot, findProjectsRoot, type LoadOptions, type LoadResult } from "./load.ts";
 export { PROJECTS_ALONE_SKIPPED, type SkippedCheck } from "./projects-alone.ts";
 export { nodeFileSystem, type FileSystem, type WritableFileSystem, type DirEntry } from "./fs.ts";
 export { rules, removed, ruleDocsUrl, withDocs, issueMessage, RULE_DOCS_BASE_URL, type RuleDefinition, type RemovedRule } from "./rules/index.ts";

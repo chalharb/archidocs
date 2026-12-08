@@ -82,13 +82,14 @@ export async function defaultBranch(repoRoot: string): Promise<string> {
   return "HEAD";
 }
 
-/** A path a commit changed against its first parent: its blob or gitlink sha before and after (all zeros when absent). */
+/** A path a commit changed against its first parent. */
 export interface PathChange {
   path: string;
   /** True when either side is a submodule's gitlink. */
   gitlink: boolean;
-  from: string;
-  to: string;
+  /** The submodule commit pinned before and after; undefined on a side with no gitlink (nothing, a file or a folder). */
+  from?: string;
+  to?: string;
 }
 
 /**
@@ -108,7 +109,8 @@ export async function firstParentCommitsTouching(repoRoot: string, branch: strin
     // Each change is `:<mode> <mode> <sha> <sha> <status>` then its path.
     for (let i = 0; i + 1 < raw.length; i += 2) {
       const [fromMode, toMode, from, to] = raw[i]!.trim().slice(1).split(" ") as [string, string, string, string];
-      changes.push({ path: raw[i + 1]!, gitlink: fromMode === "160000" || toMode === "160000", from, to });
+      const [fromLink, toLink] = [fromMode === "160000", toMode === "160000"];
+      changes.push({ path: raw[i + 1]!, gitlink: fromLink || toLink, ...(fromLink ? { from } : {}), ...(toLink ? { to } : {}) });
     }
     return { sha, date, author, subject, changes };
   });
