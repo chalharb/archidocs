@@ -5,7 +5,7 @@ branding:
   icon: layers
   color: blue
 
-# Use it from a workflow that checks out with full history (`fetch-depth: 0`):
+# Use it from a workflow that checks out with full history (`fetch-depth: 0`, and `submodules: recursive` for Project repositories):
 # past Bundles are rebuilt from git and the cache, never fetched from the live site.
 # See https://archidocs.dev/docs/guides/publish/github-pages/ for the workflow and the permissions Pages needs;
 # PR previews and other hosts are under https://archidocs.dev/docs/guides/publish/.
@@ -88,8 +88,10 @@ runs:
       env:
         OUT: ${{ inputs.out }}
       run: |
-        if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-          echo "::error::Archidocs needs the full history; check out with fetch-depth: 0."
+        # `foreach` skips submodules that aren't checked out; `missing-repository` reports those.
+        if [ "$(git rev-parse --is-shallow-repository)" = "true" ] ||
+          git submodule foreach --quiet --recursive 'git rev-parse --is-shallow-repository' | grep -qx true; then
+          echo "::error::Archidocs needs the full history of the repository and its submodules; check out with submodules: recursive and fetch-depth: 0."
           exit 1
         fi
         root="$(git rev-parse --show-toplevel)"

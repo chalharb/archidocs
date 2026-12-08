@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
@@ -36,5 +37,60 @@ describe("the Action's install step", () => {
     const out = install({ ACTION_REF: ref });
     expect(out).toContain("pnpm build");
     expect(out).not.toContain("archidocs@");
+  });
+});
+
+const pathsScript: string = action.runs.steps.find((s: { name?: string }) => s.name === "Find the cache and site paths").run;
+
+// Runs the paths step in `cwd` with `archidocs` stubbed; returns the exit code and output.
+function paths(cwd: string): { status: number; out: string } {
+  const dir = mkdtempSync(join(tmpdir(), "action-"));
+  writeFileSync(join(dir, "archidocs"), `#!/bin/sh\necho '{"schemaVersion":1}'\n`);
+  chmodSync(join(dir, "archidocs"), 0o755);
+  const run = spawnSync("bash", ["-c", pathsScript], {
+    cwd,
+    encoding: "utf8",
+    env: { PATH: `${dir}:${process.env.PATH}`, GITHUB_OUTPUT: join(dir, "output"), OUT: "_site" },
+  });
+  return { status: run.status ?? -1, out: run.stdout };
+}
+
+function git(cwd: string, ...args: string[]): void {
+  execFileSync("git", ["-c", "protocol.file.allow=always", "-c", "user.name=t", "-c", "user.email=t@t", ...args], { cwd, stdio: "pipe" });
+}
+
+// A Workspace repository with one submodule, cloned with the given depth for the submodule.
+function checkout(submoduleDepth: number | null): string {
+  const base = mkdtempSync(join(tmpdir(), "action-repos-"));
+  const sub = join(base, "sub");
+  const ws = join(base, "ws");
+  for (const repo of [sub, ws]) {
+    mkdirSync(repo);
+    git(repo, "init", "-q", "-b", "main");
+    writeFileSync(join(repo, "a"), "1");
+    git(repo, "add", ".");
+    git(repo, "commit", "-qm", "one");
+    writeFileSync(join(repo, "a"), "2");
+    git(repo, "commit", "-qam", "two");
+  }
+  git(ws, "submodule", "add", "-q", pathToFileURL(sub).href, "repos/sub");
+  git(ws, "commit", "-qm", "add submodule");
+  const clone = join(base, "clone");
+  git(base, "clone", "-q", ws, clone);
+  const depth = submoduleDepth === null ? [] : [`--depth=${submoduleDepth}`];
+  git(clone, "submodule", "update", "--init", ...depth);
+  return clone;
+}
+
+describe("the Action's shallow-checkout check", () => {
+  it("passes when the Workspace and its submodules are full", () => {
+    expect(paths(checkout(null)).status).toBe(0);
+  });
+
+  it("fails on a shallow submodule and prints the fix", () => {
+    const run = paths(checkout(1));
+    expect(run.status).toBe(1);
+    expect(run.out).toContain("fetch-depth: 0");
+    expect(run.out).toContain("submodules: recursive");
   });
 });
