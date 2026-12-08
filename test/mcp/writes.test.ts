@@ -617,6 +617,14 @@ describe("writes in a Project repository (no workspace.yaml)", () => {
     expect(text(result)).toContain("unknown-element (references into other Projects)");
   });
 
+  it("lists the skipped checks from the check tool", async () => {
+    const { call, text } = await open();
+    const result = await call("check");
+
+    expect(result.structuredContent!.skipped).toContainEqual({ rule: "unknown-team", scope: "all" });
+    expect(text(result)).toContain("Skipped, because they need the rest of the Workspace:\n- unknown-team\n");
+  });
+
   it("still refuses a write that breaks a local rule", async () => {
     const { call } = await open();
     const result = await call("upsert_element", { project: "shop", kind: "service", id: "cart", fields: { name: "Cart", techology: "Go" } });

@@ -1,4 +1,4 @@
-import { issueMessage, ruleDocsUrl, withDocs, type Issue, type SkippedCheck } from "../core/index.ts";
+import { issueMessage, ruleDocsUrl, SKIPPED_HEADING, skippedName, withDocs, type Issue, type SkippedCheck } from "../core/index.ts";
 
 export const formats = ["text", "json", "github"] as const;
 export type Format = (typeof formats)[number];
@@ -9,8 +9,6 @@ export interface FormatOptions {
   /** The checks left out, in Projects-alone mode: printed in every format. */
   skipped?: readonly SkippedCheck[];
 }
-
-const skippedName = ({ rule, scope }: SkippedCheck) => (scope === "all" ? rule : `${rule} (references into other Projects)`);
 
 /** Writes issues in the chosen `--format`. */
 export function formatIssues(issues: Issue[], format: Format, options: FormatOptions = {}): string {
@@ -53,7 +51,7 @@ export function formatText(issues: Issue[], { color = false, skipped }: FormatOp
   lines.push(`${plural(errors, "error")}, ${plural(warnings, "warning")}`);
   const ruleIds = [...new Set(issues.map((i) => i.rule))];
   if (ruleIds.length > 0) lines.push("", "Rule docs:", ...ruleIds.map((id) => `  ${dim(id)}  ${ruleDocsUrl(id)}`));
-  if (skipped) lines.push("", "Skipped, because they need the rest of the Workspace:", ...skipped.map((s) => `  ${skippedName(s)}`));
+  if (skipped) lines.push("", SKIPPED_HEADING, ...skipped.map((s) => `  ${skippedName(s)}`));
   return lines.join("\n") + "\n";
 }
 
@@ -74,6 +72,6 @@ function formatGithub(issues: Issue[], { skipped }: FormatOptions): string {
     props.push(`title=${escapeProperty(i.rule)}`);
     return `::${i.severity} ${props.join(",")}::${escapeData(`${issueMessage(i)} See ${ruleDocsUrl(i.rule)}`)}\n`;
   });
-  if (skipped) lines.push(`::notice title=skipped checks::${escapeData(`Skipped, because they need the rest of the Workspace: ${skipped.map(skippedName).join(", ")}`)}\n`);
+  if (skipped) lines.push(`::notice title=skipped checks::${escapeData(`${SKIPPED_HEADING} ${skipped.map(skippedName).join(", ")}`)}\n`);
   return lines.join("");
 }

@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { nodeFileSystem } from "../core/fs.ts";
-import type { SkippedCheck } from "../core/projects-alone.ts";
 import { issueMessage, withDocs } from "../core/rules/index.ts";
 import { write, type SourceRef, type WriteItem, type WriteRequest, type WriteResult } from "../writer/index.ts";
 import { reason } from "./errors.ts";
-import { ElementKind } from "./schemas.ts";
+import { skippedText } from "./format.ts";
+import { ElementKind, SkippedCheckRecord } from "./schemas.ts";
 import { fail, type ToolOutcome } from "./result.ts";
 import { defineTool, type ToolHost } from "./tools.ts";
 
@@ -29,7 +29,7 @@ const WriteOutput = z.object({
   repositories: z.array(z.string()).describe("The Project repositories (entry `path`) among `files`: commit there, then update the pin in the Workspace repository"),
   diff: z.string(),
   dryRun: z.boolean(),
-  skipped: z.array(z.object({ rule: z.string(), scope: z.enum(["all", "other-projects"]) })).optional().describe("Projects-alone mode: the checks this write was not validated against"),
+  skipped: z.array(SkippedCheckRecord).optional().describe("Projects-alone mode: the checks this write was not validated against"),
 });
 
 /**
@@ -320,10 +320,6 @@ function outcome(result: WriteResult): ToolOutcome {
 
 const note = (repositories: string[]) =>
   `Note: this edits ${repositories.length === 1 ? "the Project repository" : "Project repositories"} ${repositories.join(", ")}. Nothing was committed: commit there, then update the pin in the Workspace repository.`;
-
-function skippedText(skipped: readonly SkippedCheck[]): string {
-  return ["Skipped, because they need the rest of the Workspace:", ...skipped.map(({ rule, scope }) => `- ${rule}${scope === "all" ? "" : " (references into other Projects)"}`)].join("\n");
-}
 
 function describe(item: WriteItem, subject: Record<string, string | null>): string {
   switch (item) {
