@@ -1,0 +1,79 @@
+---
+title: Move a Project between repositories
+description: Move a Project out of the Workspace repository into its own, or back, keeping every id.
+sidebar:
+  order: 11
+---
+
+Move a [Project](/docs/reference/glossary/#term-project) from the Workspace repository into a Project repository, or back. Ids don't name a repository, so no reference, link, ADR number or viewer URL changes. History shows one Change, on the Project (its `folder` and `repository`), and none on its Elements, Relationships, Views or ADRs.
+
+This guide moves `archidocs/payments/` into `acme/payments`, checked out at `repos/payments`.
+
+## Before you start
+
+- You can run `archidocs check` in the Workspace. See the [Quick start](/docs/start/quick-start/).
+- You've read [Add a Project repository](/docs/guides/model/add-a-project-repository/).
+
+## Move a Project into its own repository
+
+### 1. Create the repository
+
+Create `acme/payments` with at least one commit (a README is enough), and clone it.
+
+### 2. Move the folder
+
+Copy `archidocs/payments/` to `archidocs/payments/` in the new repository, then commit and push there.
+
+To keep the folder's git history, split it out of the Workspace repository and add the split into the new one instead of copying:
+
+```bash
+# In the Workspace repository
+git subtree split --prefix=archidocs/payments -b payments-history
+
+# In the clone of acme/payments
+git subtree add --prefix=archidocs/payments ../workspace payments-history
+git push
+```
+
+### 3. Add it as a submodule
+
+In the Workspace repository, remove the old folder and add the new repository:
+
+```bash
+git rm -r archidocs/payments
+git submodule add https://github.com/acme/payments.git repos/payments
+```
+
+### 4. Add the entry
+
+```yaml title="archidocs/workspace.yaml"
+repositories:
+  - path: ../repos/payments
+    url: https://github.com/acme/payments
+```
+
+Run `archidocs check`, then commit steps 3 and 4 together. Split over two commits, history would show the Project removed and then added again.
+
+## Move a Project back
+
+The same steps in reverse, in the Workspace repository and in one commit:
+
+1. Copy `repos/payments/archidocs/payments/` to `archidocs/payments/`.
+2. Remove the submodule: `git rm repos/payments`.
+3. Remove its entry from `repositories:`.
+4. Run `archidocs check` and commit.
+
+Archive the Project repository once nothing else lives in it.
+
+## Check it worked
+
+```bash
+archidocs diff HEAD~1 HEAD
+```
+
+The only Change is on the Project, with `folder` and `repository` changed.
+
+## Related
+
+- [Add a Project repository](/docs/guides/model/add-a-project-repository/)
+- [Rename, move or remove](/docs/guides/model/rename-move-remove/)
