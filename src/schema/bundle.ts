@@ -42,7 +42,7 @@ export const BundleTarget = z.object({
   name: z.string(),
   category: TargetCategory,
   kind: z.string(),
-  /** A Hosting Target's size, OS and scaling (a fixed count, or an autoscale range with its rules); null when it has none. */
+  /** `size`, `os` and `scaling` are set only on a Hosting Target. */
   size: z.string().nullable(),
   os: z.string().nullable(),
   scaling: z.union([z.number(), z.object({ min: z.number(), max: z.number(), rules: z.string().optional() })]).nullable(),

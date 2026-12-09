@@ -256,12 +256,11 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
 
 /** A Relationship line, or a Network Connection (a plain line labeled with its kind): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it. */
 function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge): string {
+  const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ");
   if (edge.connection) {
     const mid = midpoint(points);
-    const line = `<path d="${points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ")}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>`;
-    return line + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
+    return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
   }
-  const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ");
   if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5" marker-end="url(#arrow-lit)"/>`;
   if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}" marker-end="url(#arrow-faint)"/>`;
   return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}" marker-end="url(#arrow)"/>`;

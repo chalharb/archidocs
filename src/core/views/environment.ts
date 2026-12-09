@@ -42,15 +42,13 @@ export function usedIn(model: ModelIndex, placements: Iterable<readonly [environ
   return (target) => users.get(target)?.has(environment) ?? true;
 }
 
-const plain = { collapsed: false, external: false };
-
 /** Adds a Target and the Targets above it, less those of the `hidden` category, each nested in the nearest one drawn. */
 export function addTargetChain(model: ModelIndex, nodes: Map<string, ViewNode>, id: string, hidden: BundleTarget["category"]): void {
   const chain = model.ancestry(id).reverse().filter((t) => model.targetById.get(t)?.category !== hidden);
   chain.forEach((t, i) => {
     if (nodes.has(t)) return;
     const target = model.targetById.get(t)!;
-    nodes.set(t, { id: t, kind: "target", name: target.name, parent: chain[i - 1] ?? null, ...(target.address === null ? {} : { address: target.address }), ...plain });
+    nodes.set(t, { id: t, kind: "target", name: target.name, parent: chain[i - 1] ?? null, ...(target.address === null ? {} : { address: target.address }), collapsed: false, external: false });
   });
 }
 

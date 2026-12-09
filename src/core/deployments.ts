@@ -2,10 +2,9 @@ import type { Bundle, BundleDeployment, BundleTarget } from "../schema/bundle.ts
 import { ModelIndex } from "./model-index.ts";
 
 /** One Deployment Target in a chain: enough to name it. */
-export interface TargetStep extends Pick<BundleTarget, "size" | "os" | "scaling"> {
+export interface TargetStep extends Pick<BundleTarget, "category" | "size" | "os" | "scaling"> {
   id: string;
   name: string;
-  category: BundleTarget["category"];
   kind: string;
 }
 

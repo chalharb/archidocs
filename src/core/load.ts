@@ -282,7 +282,7 @@ function resolveDeployments(ws: LoadedWorkspace) {
     const target = qualify(d.data.target, d.project);
     d.service = service === undefined ? undefined : elements.get(service);
     d.target = target === undefined ? undefined : targets.get(target);
-    d.networks = Array.isArray(d.data.networks) ? d.data.networks.flatMap((n) => targets.get(qualify(n, d.project) ?? "") ?? []) : [];
+    d.networks = asList(d.data.networks).flatMap((n) => targets.get(qualify(n, d.project) ?? "") ?? []);
   }
 }
 
@@ -448,7 +448,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     url: str(d.data.url),
     endpoints: Array.isArray(d.data.endpoints) ? d.data.endpoints.map(asRecord).map((e) => ({ name: String(e.name ?? ""), url: String(e.url ?? "") })) : [],
     instances: instancesOf(d.data.instances),
-    networks: Array.isArray(d.data.networks) ? d.data.networks.flatMap((n) => qualify(n, d.project) ?? []) : [],
+    networks: asList(d.data.networks).flatMap((n) => qualify(n, d.project) ?? []),
     owner: d.service ? ownerOf(d.service) : (d.project.owner ?? ""),
     source: source(d),
   }));
