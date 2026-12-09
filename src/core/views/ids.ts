@@ -1,4 +1,5 @@
 import type { Bundle } from "../../schema/bundle.ts";
+import { isEnvironmentLevel } from "../../schema/workspace.ts";
 import { ModelIndex } from "../model-index.ts";
 
 /**
@@ -27,7 +28,7 @@ export function parseViewId(id: string): ViewRef | undefined {
   const scope = slash < 0 ? undefined : id.slice(0, slash);
   const rest = id.slice(slash + 1);
   if (scope === "c2" || scope === "c3") return rest === "" ? undefined : { form: "focused", level: scope, element: rest };
-  if (scope === "infrastructure" || scope === "networking") return rest === "" ? undefined : { form: scope, environment: rest } as ViewRef;
+  if (isEnvironmentLevel(scope)) return rest === "" ? undefined : { form: scope, environment: rest };
   return slash < 0 && id.includes(":") ? { form: "saved", id } : undefined;
 }
 
@@ -35,8 +36,8 @@ export function parseViewId(id: string): ViewRef | undefined {
 export function formatViewId(ref: ViewRef): string {
   if (ref.form === "landscape") return ref.level;
   if (ref.form === "focused") return `${ref.level}/${ref.element}`;
-  if (ref.form === "infrastructure" || ref.form === "networking") return `${ref.form}/${ref.environment}`;
-  return ref.id;
+  if (ref.form === "saved") return ref.id;
+  return `${ref.form}/${ref.environment}`;
 }
 
 /**

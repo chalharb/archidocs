@@ -8,7 +8,7 @@ import { resolveInfrastructure } from "./infrastructure.ts";
 import { resolveNetworking } from "./networking.ts";
 import { applyLens, nodesOn } from "./lens.ts";
 import { build, shallowestFirst } from "./model.ts";
-import type { ResolvedView, ViewKind } from "./types.ts";
+import type { LogicalViewKind, ResolvedView } from "./types.ts";
 
 /** An `expand` or `collapse` entry that can't apply: its id is not a node of the View, or it has no children. */
 export interface BadExpand {
@@ -33,7 +33,7 @@ export interface SavedResolution {
   unresolvedPaths: UnresolvedPath[];
 }
 
-const levelOf: Record<Exclude<ViewKind, "infrastructure" | "networking">, Level> = { c1: "system", c2: "service", c3: "component" };
+const levelOf: Record<LogicalViewKind, Level> = { c1: "system", c2: "service", c3: "component" };
 
 /**
  * Resolves a Saved structural View:

@@ -6,6 +6,9 @@ export const MAX_VIEW_NODES = 150;
 /** The kinds of Structural View: the three levels, the Infrastructure and Networking Views. */
 export type ViewKind = "c1" | "c2" | "c3" | "infrastructure" | "networking";
 
+/** The kinds of Logical View: the three levels. */
+export type LogicalViewKind = Exclude<ViewKind, "infrastructure" | "networking">;
+
 /** How Compare marks a node or edge of a View between two Bundles. */
 export type CompareMark = "added" | "removed" | "changed" | "unchanged";
 

@@ -17,13 +17,10 @@ export function resolveGenerated(bundle: Bundle, model: ModelIndex, id: string, 
   const ref = parseViewId(id);
   if (ref === undefined || ref.form === "saved") return undefined;
   if (ref.form === "landscape") return ref.level === "c1" ? landscape(model, "c1", "C1 Landscape", []) : landscape(model, "c2", "C2 Landscape", [...systemsOpen(model, collapse), ...expand]);
-  if (ref.form === "infrastructure") {
+  if (ref.form === "infrastructure" || ref.form === "networking") {
     const env = bundle.environments.find((e) => e.id === ref.environment);
-    return env ? resolveInfrastructure(bundle, model, { id, title: `${env.name} (Infrastructure)` }, env.id) : undefined;
-  }
-  if (ref.form === "networking") {
-    const env = bundle.environments.find((e) => e.id === ref.environment);
-    return env ? resolveNetworking(bundle, model, { id, title: `${env.name} (Networking)` }, env.id) : undefined;
+    const { resolve, label } = environmentViews[ref.form];
+    return env ? resolve(bundle, model, { id, title: `${env.name} (${label})` }, env.id) : undefined;
   }
   const focus = model.byId.get(ref.element);
   if (!focus) return undefined;
@@ -39,20 +36,24 @@ export function resolveGenerated(bundle: Bundle, model: ModelIndex, id: string, 
 export function generatedViewIds(bundle: Bundle): string[] {
   const parents = new Set(bundle.elements.map((e) => e.parent));
   const ids = (level: "c2" | "c3", keep: (e: BundleElement) => boolean) => [...new Set(bundle.elements.filter(keep).map((e) => formatViewId({ form: "focused", level, element: e.id })))].sort();
-  const infrastructure = bundle.environments.map((e) => formatViewId({ form: "infrastructure", environment: e.id })).sort();
-  const networking = bundle.environments.map((e) => formatViewId({ form: "networking", environment: e.id })).sort();
-  return ["c1", "c2", ...ids("c2", (e) => e.kind === "system"), ...ids("c3", (e) => e.kind === "service" && parents.has(e.id)), ...infrastructure, ...networking];
+  const environmental = (Object.keys(environmentViews) as (keyof typeof environmentViews)[]).flatMap((form) => bundle.environments.map((e) => formatViewId({ form, environment: e.id })).sort());
+  return ["c1", "c2", ...ids("c2", (e) => e.kind === "system"), ...ids("c3", (e) => e.kind === "service" && parents.has(e.id)), ...environmental];
 }
 
 /** A Generated View's id, kind and title without resolving it; `id` must be one `generatedViewIds` gave. */
 export function summarise(id: string, bundle: Bundle): ViewSummary & { kind: ViewKind } {
   const ref = parseViewId(id)!;
   if (ref.form === "landscape") return { id, kind: ref.level, title: ref.level === "c1" ? "C1 Landscape" : "C2 Landscape" };
-  if (ref.form === "infrastructure") return { id, kind: "infrastructure", title: `${bundle.environments.find((e) => e.id === ref.environment)!.name} (Infrastructure)` };
-  if (ref.form === "networking") return { id, kind: "networking", title: `${bundle.environments.find((e) => e.id === ref.environment)!.name} (Networking)` };
+  if (ref.form === "infrastructure" || ref.form === "networking") return { id, kind: ref.form, title: `${bundle.environments.find((e) => e.id === ref.environment)!.name} (${environmentViews[ref.form].label})` };
   if (ref.form === "saved") throw new Error(`"${id}" is not a Generated View id`);
   return { id, kind: ref.level, title: `${bundle.elements.find((e) => e.id === ref.element)!.name} (${ref.level.toUpperCase()})` };
 }
+
+/** How each View of an Environment resolves, and the label its title ends in; `generatedViewIds` lists them in this order. */
+const environmentViews = {
+  infrastructure: { resolve: resolveInfrastructure, label: "Infrastructure" },
+  networking: { resolve: resolveNetworking, label: "Networking" },
+};
 
 /** Every System not in `collapse`: the boxes the C2 Landscape opens before its `expand`. */
 function systemsOpen(model: ModelIndex, collapse: readonly string[]): string[] {

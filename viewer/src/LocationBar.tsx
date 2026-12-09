@@ -6,7 +6,7 @@ import { readRecent, type RecentPlace } from "./recent.ts";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
 import { useMediaQuery } from "./motion.ts";
-import { LENSES, switchOf, switchTo, type ViewSwitch } from "./navigate.ts";
+import { VIEW_SWITCHES, switchOf, switchTo, type ViewSwitch } from "./navigate.ts";
 import { RevisionsMenu } from "./History.tsx";
 import { pointLabel, type Timeline } from "./revisions.ts";
 
@@ -256,7 +256,7 @@ function ViewSwitchMenu({ workspace, place, environment, lastEnvironment }: { wo
       </button>
       {open && (
         <div className="arc-menu arc-menu-start" role="menu" aria-label="View">
-          {LENSES.map((to) => {
+          {VIEW_SWITCHES.map((to) => {
             const target = switchTo(workspace, place, to, environment, lastEnvironment);
             return target && (
               <a key={to} role="menuitemradio" aria-checked={to === current} href={formatPlace(target)} onClick={() => setOpen(false)}>

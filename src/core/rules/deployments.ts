@@ -1,3 +1,4 @@
+import type { BundleTarget } from "../../schema/bundle.ts";
 import type { IssueDraft } from "../model.ts";
 import { asList, indexByQualifiedId, qualify } from "../refs.ts";
 import { didYouMean } from "../suggest.ts";
@@ -6,11 +7,13 @@ import { at, qualifiedIds, unknownIn, wellFormedButUnknown } from "./helpers.ts"
 import type { RuleDefinition } from "./types.ts";
 
 /** What each category may nest in. Anything else is `invalid-target-nesting`. */
-const nestsIn: Record<string, readonly string[]> = {
+const nestsIn: Record<BundleTarget["category"], readonly BundleTarget["category"][]> = {
   location: ["location"],
   network: ["location", "network"],
   hosting: ["location", "hosting", "network"],
 };
+
+const isCategory = (c: unknown): c is BundleTarget["category"] => typeof c === "string" && Object.hasOwn(nestsIn, c);
 
 export const deploymentsRules: RuleDefinition[] = [
   {
@@ -64,7 +67,7 @@ export const deploymentsRules: RuleDefinition[] = [
       ws.targets.flatMap((t) => {
         const category = t.data.category;
         const parent = t.parent?.data.category;
-        if (typeof category !== "string" || typeof parent !== "string" || !nestsIn[category] || !nestsIn[parent] || nestsIn[category].includes(parent)) return [];
+        if (!isCategory(category) || !isCategory(parent) || nestsIn[category].includes(parent)) return [];
         return [at(t.file, t.path, `Deployment Target "${t.id}" is a ${category} Target, which cannot be nested in "${t.parent!.id}", a ${parent} Target. A ${category} Target nests in ${nestsIn[category].map((c) => `a ${c}`).join(" or ")} Target`, true)];
       }),
   },

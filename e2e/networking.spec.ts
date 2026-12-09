@@ -39,4 +39,13 @@ test.describe("Network Engineer: the Networking View", () => {
     await open(page, "#/view/infrastructure/prod");
     await expect(node(page, "platform:pool").getByTestId("sublabel")).toHaveText("node-pool · Standard_D4s_v5 · linux · 2–6");
   });
+
+  test("selecting a subnet opens the Deployment Target panel with its address", async ({ page }) => {
+    await open(page, "#/view/networking/prod");
+    await node(page, "platform:snet-app").click({ position: { x: 12, y: 12 } });
+    const panel = page.getByRole("complementary", { name: "Deployment Target" });
+    await expect(panel.getByRole("heading", { name: "App subnet" })).toBeVisible();
+    await expect(panel.getByRole("definition").filter({ hasText: "10.0.1.0/24" })).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Element" })).toHaveCount(0);
+  });
 });

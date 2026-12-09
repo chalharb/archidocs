@@ -1,4 +1,5 @@
-import { formatViewId, ownViewId, type ResolvedStep, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
+import { deploymentNodeId, formatViewId, ownViewId, type ResolvedStep, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
+import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { viewPlace, type Lens, type Place } from "./place.ts";
 import { structuralView, type Workspace } from "./workspace.ts";
 
@@ -84,13 +85,13 @@ export function stepViewPlace(workspace: Workspace, place: Place, target: string
 export const togglePick = (place: Place, id: string): Place => ({ ...place, picks: place.picks.includes(id) ? place.picks.filter((p) => p !== id) : [...place.picks, id] });
 
 /** The three ways of looking at the architecture. */
-export const LENSES = ["logical", "networking", "infrastructure"] as const;
-export type ViewSwitch = (typeof LENSES)[number];
+export const VIEW_SWITCHES = ["logical", "networking", "infrastructure"] as const;
+export type ViewSwitch = (typeof VIEW_SWITCHES)[number];
 
 /** Which way the View on screen looks. */
 export function switchOf(workspace: Workspace, view: string): ViewSwitch {
   const kind = structuralView(workspace.bundle, view, { lens: "none" })?.kind;
-  return kind === "networking" || kind === "infrastructure" ? kind : "logical";
+  return isEnvironmentLevel(kind) ? kind : "logical";
 }
 
 /**
@@ -107,7 +108,7 @@ export function switchTo(workspace: Workspace, place: Place, to: ViewSwitch, env
   const view = formatViewId({ form: to, environment: env });
   const kept = (nodes: ViewNode[], picks: string[]) => nodes.filter((n) => picks.includes(n.id));
   const from = kept(structuralView(workspace.bundle, place.view, { lens: "none" })?.nodes ?? [], place.picks);
-  const deployment = (n: ViewNode) => `${n.element}@${n.target}`;
+  const deployment = (n: ViewNode) => deploymentNodeId(n.element!, n.target!);
   const drawn = new Set(from.filter((n) => n.kind === "deployment").map(deployment));
   const picks = (structuralView(workspace.bundle, view, { lens: "none" })?.nodes ?? []).filter((n) => (n.kind === "deployment" ? drawn.has(deployment(n)) : from.some((f) => f.id === n.id))).map((n) => n.id);
   return { ...viewPlace(view, null, lens, place), picks };

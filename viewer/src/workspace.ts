@@ -1,5 +1,6 @@
 import { formatViewId, listViews, ownViewId, parseViewId, resolveView, type ResolvedView, type ResolveOptions, type ViewSummary } from "../../src/core/views/index.ts";
 import { teamStyles, type TeamStyle } from "../../src/render/teams.ts";
+import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import type { Bundle, BundleElement, BundleTarget } from "../../src/schema/bundle.ts";
 
 export interface Crumb {
@@ -146,7 +147,7 @@ export class Workspace {
     const ladder: Crumb[] = [{ label: "C1", view: "c1" }];
     if (view === "c1") return ladder;
     const ref = parseViewId(view);
-    if (ref?.form === "infrastructure" || ref?.form === "networking") return [...ladder, { label: this.title(view) ?? view, view }];
+    if (isEnvironmentLevel(ref?.form)) return [...ladder, { label: this.title(view) ?? view, view }];
     ladder.push({ label: "C2 Landscape", view: "c2" });
     const focus = ref?.form === "focused" ? this.byId.get(ref.element) : undefined;
     if (!focus) return ladder;

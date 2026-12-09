@@ -190,7 +190,7 @@ export function TargetPanel({ workspace, id, onClose }: { workspace: Workspace; 
   const target = workspace.targets.get(id);
   if (!target) return null;
   return (
-    <aside className="arc-panel" aria-label="Element">
+    <aside className="arc-panel" aria-label="Deployment Target">
       <PanelResizer />
       <header className="arc-panel-head">
         <div className="arc-panel-title">
