@@ -9,6 +9,12 @@ targets:
         name: Kubernetes cluster
         kind: k8s
         category: hosting
+      managed:
+        name: Managed services
+        kind: paas
+        category: hosting
+        size: P1v3
+        scaling: { min: 2, max: 10, rules: CPU above 70% for 5 minutes }
   network:
     name: Sink network
     kind: network
@@ -49,14 +55,14 @@ deployments:
         url: https://api.sink.example/healthz
   - service: orders-db
     environment: prod
-    target: cloud
+    target: managed
   - service: events
     environment: prod
-    target: cloud
+    target: managed
   - service: mailer
     environment: prod
     target: cluster
   - service: search
     environment: prod
-    target: cloud
+    target: managed
 #endregion

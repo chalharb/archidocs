@@ -70,8 +70,12 @@ export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id:
   for (const t of bundle.targets) {
     for (const c of t.connections) {
       if (!nodes.has(t.id) || !nodes.has(c.to)) continue;
-      const at = edges.find((e) => e.from === t.id && e.to === c.to);
-      if (at) at.connection = { kind: `${at.connection!.kind}, ${c.kind}` };
+      // A connection has no direction: one line per pair, however many sides declare it.
+      const at = edges.find((e) => (e.from === t.id && e.to === c.to) || (e.from === c.to && e.to === t.id));
+      if (at) {
+        const kinds = at.connection!.kind.split(", ");
+        if (!kinds.includes(c.kind)) at.connection = { ...at.connection!, kind: [...kinds, c.kind].join(", ") };
+      }
       else edges.push({ from: t.id, to: c.to, relationships: [], connection: { kind: c.kind, ...(c.description === undefined ? {} : { description: c.description }) } });
     }
   }

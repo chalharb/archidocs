@@ -134,3 +134,17 @@ test.describe("a scaled Deployment", () => {
     await expect(page.getByTestId("key-scaled")).toHaveCount(0);
   });
 });
+
+test.describe("Platform Engineer: what runs on which infrastructure?", () => {
+  test("infrastructure/<env> draws a Deployment inside its Hosting Target, inside its Location, with no edges", async ({ page }) => {
+    await open(page, "#/view/infrastructure/prod");
+    await settled(page);
+
+    await expect(page.getByRole("navigation", { name: "Breadcrumbs" })).toContainText("Production (Infrastructure)");
+    const geometry = await renderedGeometry(page);
+    const boxes = new Map(geometry.nodes.map((n) => [n.id, n]));
+    const chain = ["shop:cart@platform:eks-prod", "shop:checkout@platform:eks-prod", "platform:eks-prod", "platform:aws-eu"];
+    for (let i = 0; i + 1 < chain.length; i++) expect(inside(boxes.get(chain[i]!)!, boxes.get(chain[i + 1]!)!), `${chain[i]} in ${chain[i + 1]}`).toBe(true);
+    expect(geometry.edges).toEqual([]);
+  });
+});

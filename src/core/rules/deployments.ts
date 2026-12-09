@@ -69,6 +69,49 @@ export const deploymentsRules: RuleDefinition[] = [
       }),
   },
   {
+    id: "hosting-field-on-wrong-category",
+    severity: "error",
+    area: "deployments",
+    since: "1.8.0",
+    summary: "A Deployment Target that isn't a Hosting Target has `size`, `os` or `scaling`.",
+    why: "Size, OS and scaling describe capacity a Service runs on, which only a `hosting` Target has. On a location or a network they would never be drawn, and read as if the place itself scaled.",
+    fix: "Move the field to the `hosting` Target it describes, or remove it.",
+    related: ["invalid-target-nesting", "target-not-hosting"],
+    example: {
+      failing: withServices("targets:\n  eu:\n    name: EU\n    category: location\n    kind: region\n    size: P1v3\n"),
+      passing: withServices("targets:\n  plan:\n    name: Plan\n    category: hosting\n    kind: plan\n    size: P1v3\n"),
+    },
+    check: ({ ws }) =>
+      ws.targets.flatMap((t) =>
+        t.data.category === "hosting" || typeof t.data.category !== "string"
+          ? []
+          : (["size", "os", "scaling"] as const).filter((f) => t.data[f] !== undefined).map((f) => at(t.file, [...t.path, f], `Invalid value for "${f}": only a hosting Target takes it, and "${t.id}" is a ${t.data.category} Target`, true)),
+      ),
+  },
+  {
+    id: "target-not-hosting",
+    severity: "error",
+    area: "deployments",
+    since: "1.8.0",
+    summary: "A Deployment's `target` is not a Hosting Target.",
+    why: "A Deployment says what runs the Service. A location or a network is a place, not something that runs it, so a Deployment placed there would sit in no Infrastructure View.",
+    fix: "Point `target` at the `hosting` Target that runs the Service. A subnet it is attached to goes in `networks`.",
+    related: ["unknown-target", "hosting-field-on-wrong-category"],
+    example: {
+      failing: withDeployments("  - { service: web, environment: prod, target: eu }\n", {
+        "shop/targets.yaml": "targets:\n  eu:\n    name: EU\n    category: location\n    kind: region\n",
+      }),
+      passing: withDeployments("  - { service: web, environment: prod, target: eks-prod }\n"),
+    },
+    check: ({ ws }) =>
+      ws.deployments.flatMap((d) => {
+        const category = d.target?.data.category;
+        return d.target && typeof category === "string" && category !== "hosting"
+          ? [at(d.file, [...d.path, "target"], `Deployment of "${d.data.service}" runs on "${qualify(d.data.target, d.project)}", a ${category} Target. A Deployment's target must be a hosting Target`)]
+          : [];
+      }),
+  },
+  {
     id: "address-on-non-network",
     severity: "error",
     area: "deployments",

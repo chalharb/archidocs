@@ -11,7 +11,7 @@ export type AnyView = ResolvedView | ResolvedDynamicView;
 
 /**
  * Resolves any View by its id: a Generated View (`c1`, `c2`, `c2/<system>`,
- * `c3/<service>`, only for a Service with Components, or `deployment/<env>`)
+ * `c3/<service>`, only for a Service with Components, `deployment/<env>` or `infrastructure/<env>`)
  * or a Saved View (`project:view-id`), structural or dynamic. The two are
  * told apart by `kind`; the options apply to a Structural View only. Returns
  * undefined for an unknown id.

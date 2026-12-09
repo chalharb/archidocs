@@ -1,5 +1,6 @@
 import type { DynamicProblem } from "../views/index.ts";
 import { generatedViews, MAX_VIEW_NODES, parseViewId } from "../views/index.ts";
+import { isEnvironmentLevel } from "../../schema/workspace.ts";
 import type { TargetDecl, ViewDecl } from "../model.ts";
 import { ancestry } from "../model-index.ts";
 import { asList, indexByQualifiedId, qualify } from "../refs.ts";
@@ -173,7 +174,7 @@ export const viewsRules: RuleDefinition[] = [
       return ws.views.flatMap((v) => {
         const env = v.data.environment;
         const networking = v.data.level === "networking";
-        if ((v.data.level !== "deployment" && !networking) || typeof env !== "string" || !ws.environments.some((e) => e.id === env)) return [];
+        if (!isEnvironmentLevel(v.data.level) || typeof env !== "string" || !ws.environments.some((e) => e.id === env)) return [];
         return asList(v.data.targets).flatMap((ref, i) => {
           const id = qualify(ref, v.project);
           const target = id === undefined ? undefined : targets.get(id);

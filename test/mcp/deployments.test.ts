@@ -17,8 +17,8 @@ describe("get_deployments", () => {
           environment: "prod",
           target: "platform:eks-prod",
           targetPath: [
-            { id: "platform:aws-eu", name: "AWS eu-west-1", kind: "region" },
-            { id: "platform:eks-prod", name: "EKS prod", kind: "cluster" },
+            { id: "platform:aws-eu", name: "AWS eu-west-1", category: "location", kind: "region", size: null, os: null, scaling: null },
+            { id: "platform:eks-prod", name: "EKS prod", category: "hosting", kind: "cluster", size: null, os: null, scaling: null },
           ],
           url: "https://shop.example.com",
           endpoints: [{ name: "health", url: "https://shop.example.com/healthz" }],
@@ -27,7 +27,7 @@ describe("get_deployments", () => {
           owner: "storefront-team",
           source: { file: "archidocs/shop/model.yaml", line: 11 },
         },
-        expect.objectContaining({ environment: "prod", target: "shop:shop-edge", targetPath: [{ id: "shop:shop-edge", name: "Shop edge", kind: "cdn" }], url: null }),
+        expect.objectContaining({ environment: "prod", target: "shop:shop-edge", targetPath: [{ id: "shop:shop-edge", name: "Shop edge", category: "hosting", kind: "cdn", size: null, os: null, scaling: null }], url: null }),
         expect.objectContaining({ environment: "staging", target: "platform:eks-staging", url: "https://staging.shop.example.com" }),
       ],
     });

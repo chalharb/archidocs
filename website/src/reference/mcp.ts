@@ -81,7 +81,7 @@ export const EXAMPLES: Readonly<Record<string, ToolExample>> = {
     before: { call: { tool: "upsert_target", arguments: { project: "sink", id: "edge-cdn", fields: { name: "Edge CDN", category: "hosting", kind: "cdn" } } }, says: "Every Deployment Target in the Kitchen sink has Deployments on it, so this example first adds one with `upsert_target`." },
   },
   upsert_deployment: { arguments: { project: "sink", service: "reports", environment: "prod", target: "cluster", dry_run: true } },
-  remove_deployment: { arguments: { project: "sink", service: "search", environment: "prod", target: "cloud", dry_run: true } },
+  remove_deployment: { arguments: { project: "sink", service: "search", environment: "prod", target: "managed", dry_run: true } },
   upsert_team: { arguments: { id: "billing", fields: { name: "Billing" }, dry_run: true } },
   upsert_environment: { arguments: { id: "staging", fields: { name: "Staging" }, dry_run: true } },
   upsert_view: { arguments: { project: "sink", id: "data-services", definition: { title: "Data services", level: "c2", include: ["orders-db", "events", "search"] }, dry_run: true } },

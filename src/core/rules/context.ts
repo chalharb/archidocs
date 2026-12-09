@@ -1,5 +1,5 @@
 import type { Bundle, BundleDynamicView, BundleStructuralView } from "../../schema/bundle.ts";
-import { fragmentOperatorOf, operandsOf } from "../../schema/workspace.ts";
+import { fragmentOperatorOf, isEnvironmentLevel, operandsOf } from "../../schema/workspace.ts";
 import { adrOwners } from "../adrs.ts";
 import { qualifyAdr } from "../adr.ts";
 import type { AdrDecl, ElementDecl, LoadedWorkspace, Project, RelationshipDecl, SourceFile, ViewDecl } from "../model.ts";
@@ -104,7 +104,7 @@ export function ruleContext(ws: LoadedWorkspace, bundle: Bundle): RuleContext {
     for (const decl of ws.views) {
       const def = bundled.get(`${decl.project.id}:${decl.id}\0${decl.file.path}\0${decl.line}`);
       if (def?.kind === "dynamic") out.dynamic.push({ decl, def, resolution: checkView(bundle, def) });
-      else if (def && ((def.level !== "deployment" && def.level !== "networking") || bundle.environments.some((e) => e.id === def.environment))) out.saved.push({ decl, def, resolution: checkView(bundle, def) });
+      else if (def && (!isEnvironmentLevel(def.level) || bundle.environments.some((e) => e.id === def.environment))) out.saved.push({ decl, def, resolution: checkView(bundle, def) });
     }
     return out;
   });

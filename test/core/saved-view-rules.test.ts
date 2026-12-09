@@ -22,8 +22,8 @@ describe("Saved View schema", () => {
 
   it("needs an environment for a Deployment View, and takes environment and targets only there", async () => {
     expect(await issuesOf(`v:\n  title: V\n  level: deployment\nw:\n  title: W\n  level: c2\n  environment: prod`)).toEqual([
-      { line: 3, rule: "missing-field", severity: "error", message: 'Missing required field "environment": a Deployment or Networking View names its Environment' },
-      { line: 9, rule: "invalid-value", severity: "error", message: 'Invalid value for "environment": only a `level: deployment` or `level: networking` View takes `environment`' },
+      { line: 3, rule: "missing-field", severity: "error", message: 'Missing required field "environment": a Deployment, Infrastructure or Networking View names its Environment' },
+      { line: 9, rule: "invalid-value", severity: "error", message: 'Invalid value for "environment": only a `level: deployment`, `infrastructure` or `networking` View takes `environment`' },
     ]);
   });
 });

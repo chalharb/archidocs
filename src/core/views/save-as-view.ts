@@ -29,7 +29,7 @@ export interface SavedScreen {
   call: { tool: "upsert_view"; arguments: { project: string; id: string; definition: SavedViewDefinition } };
 }
 
-type Level = Exclude<ViewKind, "deployment" | "networking">;
+type Level = Exclude<ViewKind, "deployment" | "infrastructure" | "networking">;
 const kindLevel: Record<string, Level> = { person: "c1", system: "c1", service: "c2", component: "c3" };
 const levelDepth: Record<Level, number> = { c1: 1, c2: 2, c3: 3 };
 
@@ -55,11 +55,11 @@ export function saveAsView(bundle: Bundle, screen: Screen, target: { project: st
   const lens = screen.lens ? { lens: writtenLens(screen.lens) } : {};
 
   let body: Record<string, unknown>;
-  const environmental = view.kind === "deployment" || view.kind === "networking";
-  if (environmental && screen.picks.length > 0) throw new Error("Save as View keeps a whole Deployment or Networking View; clear the picks first.");
+  const environmental = view.kind === "deployment" || view.kind === "infrastructure" || view.kind === "networking";
+  if (environmental && screen.picks.length > 0) throw new Error("Save as View keeps a whole Deployment, Infrastructure or Networking View; clear the picks first.");
   if (environmental && !own) {
     const ref = parseViewId(screen.view);
-    body = { level: view.kind, environment: ref?.form === "deployment" || ref?.form === "networking" ? ref.environment : "" };
+    body = { level: view.kind, environment: ref?.form === view.kind ? ref.environment : "" };
   } else if (own && screen.picks.length === 0) {
     const { expand, collapse } = withViewerState(own, { expand: screen.open, collapse: screen.closed });
     body = {

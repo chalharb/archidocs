@@ -42,6 +42,10 @@ export const BundleTarget = z.object({
   name: z.string(),
   category: TargetCategory,
   kind: z.string(),
+  /** A Hosting Target's size, OS and scaling (a fixed count, or an autoscale range with its rules); null when it has none. */
+  size: z.string().nullable(),
+  os: z.string().nullable(),
+  scaling: z.union([z.number(), z.object({ min: z.number(), max: z.number(), rules: z.string().optional() })]).nullable(),
   description: z.string().nullable(),
   /** A Network Target's CIDR range. */
   address: z.string().nullable(),
@@ -118,7 +122,7 @@ export const BundleStructuralView = z.object({
   folder: z.string().nullable().default(null),
   description: z.string().nullable(),
   tags: z.array(z.string()),
-  level: z.enum(["c1", "c2", "c3", "deployment", "networking"]),
+  level: z.enum(["c1", "c2", "c3", "deployment", "infrastructure", "networking"]),
   include: z.array(BundleSelector).nullable(),
   exclude: z.array(BundleSelector),
   expand: z.array(z.string()),

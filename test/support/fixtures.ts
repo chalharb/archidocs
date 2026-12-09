@@ -709,7 +709,7 @@ owner: platform-team
   dc:
     name: Data centre
     kind: datacentre
-    category: location
+    category: hosting
 `,
   "shop/project.yaml": `id: shop
 name: Shop

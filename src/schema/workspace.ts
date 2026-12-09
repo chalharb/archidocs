@@ -179,11 +179,36 @@ const Connection = z
     description: z.string().optional().describe("What the connection is for, in a sentence or two."),
   })
   .meta({ id: "NetworkConnection", title: "Network Connection", description: "A Network Connection: a line between two Network Targets, owned by the Target that declares it." });
+const ScaleCount = z
+  .number({ error: "must be a whole number of at least 1" })
+  .int({ error: "must be a whole number of at least 1" })
+  .min(1, { error: "must be a whole number of at least 1" });
+
+/** How a Hosting Target scales: a fixed count, or an autoscale range with the rules that drive it. */
+export const Scaling = z
+  .union(
+    [
+      ScaleCount.describe("A fixed number of instances, such as `3`."),
+      z
+        .strictObject({
+          min: ScaleCount.describe("The fewest instances the Hosting Target runs."),
+          max: ScaleCount.describe("The most instances the Hosting Target runs. At least `min`."),
+          rules: z.string().optional().describe("What drives the scaling, in a sentence, such as `CPU above 70% for 5 minutes`."),
+        })
+        .refine((r) => r.max >= r.min, { error: "`max` must be at least `min`", path: ["max"] })
+        .describe("An autoscale range, such as `{ min: 2, max: 10 }`."),
+    ],
+    { error: "must be a whole number of at least 1, or `{ min, max }` for an autoscale range" },
+  )
+  .describe("How many instances a Hosting Target runs, such as the workers of an App Service plan or the nodes of a node pool: a whole number for a fixed count, or `{ min, max, rules? }` for an autoscale range. It applies to every Deployment on the Target. Only a `hosting` Target takes it.");
 
 const targetFields = {
   name: z.string().describe("The Deployment Target's display name."),
   category: TargetCategory.describe("What the Deployment Target is for. `location`: a place, such as a region or a zone. `network`: a network or a subnet. `hosting`: what runs Services, such as a plan, a cluster or a node pool."),
   kind: z.string().describe("What the Deployment Target is, in a short word you choose, printed as written in its header, such as `region`, `zone`, `network`, `subnet`, `plan`, `cluster` or `node-pool`."),
+  size: z.string().optional().describe("For a `hosting` Target only: its size or SKU as the platform names it, such as `P1v3` or `Standard_D4s_v5`."),
+  os: z.string().optional().describe("For a `hosting` Target only: the operating system it runs, such as `linux` or `windows`."),
+  scaling: Scaling.optional(),
   description: z.string().optional().describe("What the Deployment Target is, in a sentence or two."),
   address: z
     .string()
@@ -214,6 +239,9 @@ export interface TargetInput {
   name: string;
   category: z.infer<typeof TargetCategory>;
   kind: string;
+  size?: string;
+  os?: string;
+  scaling?: z.infer<typeof Scaling>;
   description?: string;
   address?: string;
   connections?: { to: string; kind: string; description?: string }[];
@@ -347,7 +375,10 @@ export function lensSchemaFor(value: unknown): z.ZodType | undefined {
   return undefined;
 }
 
-export const levels = ["c1", "c2", "c3", "deployment", "networking"] as const;
+/** The levels of a View of one Environment: they need `environment` and take `targets`. */
+export const isEnvironmentLevel = (level: unknown): level is "deployment" | "infrastructure" | "networking" => level === "deployment" || level === "infrastructure" || level === "networking";
+
+export const levels = ["c1", "c2", "c3", "deployment", "infrastructure", "networking"] as const;
 
 /** A View's folder: `/`-separated segments, none empty or padded with spaces. */
 export const FolderPath = z
@@ -363,7 +394,7 @@ const viewFields = {
   level: z
     .enum(levels)
     .describe(
-      "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`.",
+      "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`.",
     ),
   expand: z
     .array(Ref)
@@ -377,12 +408,12 @@ const viewFields = {
     .enum(["TB", "BT", "LR", "RL"])
     .optional()
     .describe("The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for a Deployment View."),
-  environment: Id.optional().describe("For a Deployment or Networking View (`level: deployment` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`."),
+  environment: Id.optional().describe("For a Deployment, Infrastructure or Networking View (`level: deployment`, `infrastructure` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`."),
   targets: z
     .array(Ref)
     .optional()
     .describe(
-      "For a Deployment or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
+      "For a Deployment, Infrastructure or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
     ),
 };
 

@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
-import { DynamicView, Instances, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, TargetCategory, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
+import { DynamicView, Instances, Scaling, isEnvironmentLevel, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, TargetCategory, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asList, asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
@@ -234,13 +234,13 @@ function readViews(file: SourceFile, ws: LoadedWorkspace, data: Record<string, u
       if (schema) file.findings.push(...checkSchema(schema, view.data.lens, file.parsed, [...path, "lens"]));
       else file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf([...path, "lens"]), message: 'Invalid value for "lens": a Lens is a map with `impact`, `team` or `path`' });
     }
-    const deployment = view.data.level === "deployment" || view.data.level === "networking";
+    const deployment = isEnvironmentLevel(view.data.level);
     if (deployment && view.data.environment === undefined) {
-      file.findings.push({ rule: "missing-field", ...file.parsed.positionOf(path, { key: true }), message: 'Missing required field "environment": a Deployment or Networking View names its Environment' });
+      file.findings.push({ rule: "missing-field", ...file.parsed.positionOf(path, { key: true }), message: 'Missing required field "environment": a Deployment, Infrastructure or Networking View names its Environment' });
     }
     for (const key of ["environment", "targets"] as const) {
       if (!deployment && view.data[key] !== undefined) {
-        file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf([...path, key], { key: true }), message: `Invalid value for "${key}": only a \`level: deployment\` or \`level: networking\` View takes \`${key}\`` });
+        file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf([...path, key], { key: true }), message: `Invalid value for "${key}": only a \`level: deployment\`, \`infrastructure\` or \`networking\` View takes \`${key}\`` });
       }
     }
   }
@@ -424,6 +424,9 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     name: str(t.data.name) ?? t.id,
     category: TargetCategory.catch("hosting").parse(t.data.category),
     kind: str(t.data.kind) ?? "",
+    size: str(t.data.size),
+    os: str(t.data.os),
+    scaling: scalingOf(t.data.scaling),
     description: str(t.data.description),
     address: str(t.data.address),
     connections: asList(t.data.connections).flatMap((c) => {
@@ -553,4 +556,10 @@ const firstPerId = <T extends { id: string }>(items: T[]): T[] => {
 function instancesOf(value: unknown): number | { min: number; max: number } {
   const parsed = Instances.safeParse(value);
   return parsed.success ? parsed.data : 1;
+}
+
+/** A Target's `scaling` as the Bundle carries it: null when absent or invalid (Load has already reported an invalid one). */
+function scalingOf(value: unknown): BundleTarget["scaling"] {
+  const parsed = Scaling.safeParse(value);
+  return parsed.success ? parsed.data : null;
 }

@@ -1,9 +1,11 @@
-import type { Bundle, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
+import type { Bundle, BundleDeployment, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
+import { isEnvironmentLevel } from "../../schema/workspace.ts";
 import { getImpact } from "../impact.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { pathsBetween } from "../paths.ts";
 import { lifter, type Level } from "../query.ts";
 import { resolveDeployment } from "./deployment.ts";
+import { resolveInfrastructure } from "./infrastructure.ts";
 import { resolveNetworking } from "./networking.ts";
 import { applyLens, nodesOn } from "./lens.ts";
 import { build, shallowestFirst } from "./model.ts";
@@ -32,7 +34,7 @@ export interface SavedResolution {
   unresolvedPaths: UnresolvedPath[];
 }
 
-const levelOf: Record<Exclude<ViewKind, "deployment" | "networking">, Level> = { c1: "system", c2: "service", c3: "component" };
+const levelOf: Record<Exclude<ViewKind, "deployment" | "infrastructure" | "networking">, Level> = { c1: "system", c2: "service", c3: "component" };
 
 /**
  * Resolves a Saved structural View:
@@ -42,10 +44,10 @@ const levelOf: Record<Exclude<ViewKind, "deployment" | "networking">, Level> = {
  * 4. open each `expand` Element one level deeper, then close each `collapse` Element;
  * 5. derive edges, leaving out Relationships of excluded Elements.
  * The Lens marks nodes and lights edges but never changes membership.
- * A Deployment View is resolved by `savedDeployment` instead.
+ * A Deployment, Infrastructure or Networking View is resolved by `savedDeployment` instead.
  */
 export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStructuralView): SavedResolution {
-  if (def.level === "deployment" || def.level === "networking") return savedDeployment(bundle, model, def);
+  if (isEnvironmentLevel(def.level)) return savedDeployment(bundle, model, def);
   const kind = def.level;
   const unresolvedPaths: UnresolvedPath[] = [];
   const select = (selectors: BundleSelector[], field: string) => {
@@ -114,13 +116,11 @@ function savedDeployment(bundle: Bundle, model: ModelIndex, def: BundleStructura
   const under = (target: string) => model.ancestry(target).some((t) => def.targets.includes(t));
   const keep = (s: string) => !excluded.has(s);
   const head = { id: def.id, title: def.title };
+  const deployed = (d: BundleDeployment) => (included === undefined || included.has(d.service)) && (def.targets.length === 0 || under(d.target));
   const view =
     def.level === "networking"
       ? resolveNetworking(bundle, model, head, def.environment ?? "", { keep, deployed: (d) => included === undefined || included.has(d.service), network: (n) => def.targets.length === 0 || under(n) })
-      : resolveDeployment(bundle, model, head, def.environment ?? "", {
-          keep,
-          deployed: (d) => (included === undefined || included.has(d.service)) && (def.targets.length === 0 || under(d.target)),
-        });
+      : (def.level === "infrastructure" ? resolveInfrastructure : resolveDeployment)(bundle, model, head, def.environment ?? "", { keep, deployed });
   if (def.direction !== null) view.direction = def.direction;
   if (def.lens !== null) {
     const lensed = applyLens(bundle, model, view, def.lens);

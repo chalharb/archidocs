@@ -36,7 +36,7 @@ targets:
   on-prem:
     name: On-prem
     kind: datacentre
-    category: location
+    category: hosting
 `,
   "shop/project.yaml": `id: shop
 name: Shop
@@ -87,7 +87,7 @@ targets:
   on-prem:
     name: On-prem
     kind: datacentre
-    category: location
+    category: hosting
 `);
   });
 
@@ -114,7 +114,7 @@ targets:
   on-prem:
     name: On-prem
     kind: datacentre
-    category: location
+    category: hosting
 `);
 
     await call("upsert_target", { project: "platform", id: "gcp", fields: { name: "GCP", category: "location", kind: "cloud" } });
@@ -301,5 +301,37 @@ deployments:
     const { call } = await setup();
     const result = await call("remove_deployment", { project: "shop", service: "web", environment: "staging", target: "platform:eks-prod" });
     expect(result.structuredContent).toMatchObject({ code: "not_found" });
+  });
+});
+
+describe("the Infrastructure View over MCP", () => {
+  it("takes size, os and scaling on a Hosting Target, reads them back and renders infrastructure/<env>", async () => {
+    const { call } = await connect(deployed);
+    const upsert = await call("upsert_target", {
+      project: "platform",
+      id: "plan",
+      parent: "aws-eu",
+      fields: { name: "Web plan", category: "hosting", kind: "plan", size: "P1v3", os: "linux", scaling: { min: 2, max: 6, rules: "CPU above 70%" } },
+    });
+    expect(upsert.isError).toBeFalsy();
+    await call("upsert_deployment", { project: "platform", service: "shop:cart", environment: "prod", target: "plan" });
+
+    const where = await call("get_deployments", { service: "shop:cart" });
+    expect((where.structuredContent!.deployments as { target: string }[]).filter((d) => d.target === "platform:plan")).toEqual([
+      expect.objectContaining({ targetPath: [expect.objectContaining({ id: "platform:aws-eu" }), { id: "platform:plan", name: "Web plan", category: "hosting", kind: "plan", size: "P1v3", os: "linux", scaling: { min: 2, max: 6, rules: "CPU above 70%" } }] }),
+    ]);
+
+    const view = await call("get_view", { id: "infrastructure/prod" });
+    expect(view.structuredContent).toMatchObject({ id: "infrastructure/prod", kind: "infrastructure", title: "Production (Infrastructure)", edges: [] });
+    expect((view.structuredContent!.nodes as { id: string }[]).map((n) => n.id)).toEqual(expect.arrayContaining(["platform:aws-eu", "platform:plan", "shop:cart@platform:plan"]));
+    expect(((await call("list_views", { kind: "infrastructure" })).structuredContent!.views as { id: string }[]).map((v) => v.id)).toEqual(["infrastructure/prod", "infrastructure/staging"]);
+  });
+
+  it("refuses a hosting field on a Location and a Deployment on one", async () => {
+    const { call } = await connect(deployed);
+    const field = await call("upsert_target", { project: "platform", id: "lab", fields: { name: "Lab", category: "location", kind: "region", size: "P1v3" } });
+    expect(JSON.stringify(field.structuredContent)).toContain("only a hosting Target takes it");
+    const placed = await call("upsert_deployment", { project: "platform", service: "shop:cart", environment: "prod", target: "aws-eu" });
+    expect(JSON.stringify(placed.structuredContent)).toContain("target must be a hosting Target");
   });
 });
