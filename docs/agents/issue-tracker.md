@@ -46,7 +46,7 @@ An issue's project item id: `gh project item-list 8 --owner chalharb --format js
 
 ## When a skill says "publish to the issue tracker"
 
-- **A spec:** fill `.github/ISSUE_TEMPLATE/feature.md` into `spec.md`, then `gh issue create --title "Feature: <name>" --body-file spec.md`, then set its type to `Feature` (below). Add it to the project with `gh project item-add 8 --owner chalharb --url <issue url>`, and set `Model`, `Priority` and `Status` to `backlog`. If it belongs to an `Epic`, attach it as a sub-issue.
+- **A spec:** fill `.github/ISSUE_TEMPLATE/feature.md` into `spec.md`, then `gh issue create --title "Feature: <name>" --body-file spec.md`, then set its type to `Feature` (below). Add it to the project with `gh project item-add 8 --owner chalharb --url <issue url>`, and set `Model`, `Priority` and `Status` to `backlog`. If it belongs to an `Epic`, attach it as a sub-issue. The spec's glossary and ADR changes land on `beta` in their own PR before its tickets are split: an unpushed design branch leaves the integration branch without the terms the tickets link to, so check `git log <integration> -- GLOSSARY.md docs/adr` first.
 - **Tickets:** one issue per ticket, never one combined issue. Create each with `gh issue create --body-file`, its body filled from `task.md`, set its type to `Task`, attach it to its `Feature` as a sub-issue, add it to the project, and set `Model`, `Priority` and `Status`: `backlog`, unless the skill publishing it assigns a triage role, such as `ready-for-agent` for a ticket split from a finished spec. Create blockers first, then add the "blocked by" links.
 
 Setting a type (an issue's `node_id` comes from `gh api repos/chalharb/archidocs/issues/<n> -q .node_id`):

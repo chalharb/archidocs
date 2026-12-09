@@ -26,7 +26,7 @@ Three skill packs, one owner each: Matt Pocock's skills orchestrate, ponytail se
 
 ### Main session is the chief of staff
 
-Follow `.agents/skills/chief-of-staff/SKILL.md`; its wiki is `docs/wiki/` (start at `index.md`). The main session grills, plans, decides, and relays results. Everything else goes to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content: code, codebase exploration, research, review. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one. Brief each with the `docs/agents/lessons/` files whose Applies to matches the ticket.
+Read `.agents/skills/chief-of-staff/SKILL.md` and `docs/wiki/index.md` before running any other skill, `/implement-spec` included; the wiki is `docs/wiki/`. The main session grills, plans, decides, and relays results. Everything else goes to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content: code, codebase exploration, research, review. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one. Brief each with the `docs/agents/lessons/` files whose Applies to matches the ticket.
 
 Not working from a chief-of-staff brief? Before editing, grep `docs/agents/lessons/` for each path you'll touch and its parent folders.
 
@@ -40,6 +40,7 @@ Not working from a chief-of-staff brief? Before editing, grep `docs/agents/lesso
 
 ```sh
 git worktree add .claude/worktrees/feat-42-blog-index -b feat/42-blog-index <base>
+pnpm --dir .claude/worktrees/feat-42-blog-index install --frozen-lockfile
 ```
 
 Start the subagent brief with the worktree's absolute path and "call `EnterWorktree` with this `path` first, and work only there."
@@ -72,13 +73,13 @@ Parallel PRs whose files overlap are stacked: plan the stacks before starting wo
 
 ### Implementer briefs
 
-Every code-writing subagent brief starts with: "Read `.agents/skills/ponytail/SKILL.md` and work in its full mode." SessionStart hooks don't reach subagents, so the brief is the only way the style arrives. Implementers drive `/tdd`.
+Every code-writing subagent brief starts with: "Read `.agents/skills/ponytail/SKILL.md` and work in its full mode." SessionStart hooks don't reach subagents, so the brief is the only way the style arrives. Implementers drive `/tdd`. Brief them with `docs/agents/implementer-traps.md` for the areas the ticket touches.
 
 Before writing a helper, search for an existing one (`nodeFileSystem().writeFile` already writes atomically). When a change alters user-visible output (filenames, CLI text), grep `e2e/` and `website/` for the old output and update those expectations in the same change.
 
 List candidate lessons (traps a later agent would hit again) in your final report, one line each: the paths it applies to, then the trap.
 
-Report exactly once, after every command you started has finished. Subagents stop any dev, preview, or Playwright server and any watcher they started before reporting, so `git worktree remove` doesn't trip on caches.
+Report exactly once, after every command you started has finished, with the full report in the final message. Subagents stop any dev, preview, or Playwright server and any watcher they started before reporting, so `git worktree remove` doesn't trip on caches.
 
 ### Review gate
 
