@@ -43,6 +43,7 @@ const PATHS = {
   export: <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 11v2.5h11V11" />,
   layout: <path d="M2 4h4v8H2zM10 4h4v8h-4zM6 8h4" />,
   arrow: <path d="M2 8h11M9 4l4 4-4 4" />,
+  "two-way": <path d="M2 5.5h11M10 2.5l3 3-3 3M14 10.5H3M6 7.5l-3 3 3 3" />,
   person: (
     <>
       <circle cx="8" cy="5" r="2.5" />

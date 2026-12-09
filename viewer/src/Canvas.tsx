@@ -16,11 +16,14 @@ import {
 } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { instancesChip, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
-import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
+import type { BundleDeployment, BundleElement, BundleRelationship, TwoWay } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
 import { NODE_SIZES } from "../../src/render/layout.ts";
 import { targetStep } from "../../src/render/tokens.ts";
+import { lineOffset, midHeads, midpoint, twoWayMark, type TwoWayMark } from "../../src/render/two-way.ts";
+import { flowPlan, isMoving, PULSE_SIZES, speedOf, type Moving, type RelayLeg } from "./flow.ts";
+import { FlowLine } from "./FlowLine.tsx";
 import { Icon, type IconName } from "./Icon.tsx";
 import { useReducedMotion } from "./motion.ts";
 import { usePanelWidth } from "./panel-width.tsx";
@@ -145,6 +148,13 @@ interface RouteData extends Record<string, unknown> {
   to: string;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
+  /** A combined two-way edge's midpoint mark and label. */
+  twoWay?: { mark: TwoWayMark; marker: TwoWay["marker"] };
+  /** The edge moves the way it flows: hovered, focused, selected or in a highlighted set, while a `flow` style is on and motion is allowed. */
+  flow?: Moving;
+  /** In a highlighted set: it flows, and draws thicker, without hover. */
+  route?: true;
+  relay?: RelayLeg;
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -161,24 +171,35 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const { view, layout } = laidOut;
   const reducedMotion = useReducedMotion();
   const animate = !reducedMotion && view.nodes.length <= ANIMATE_MAX_NODES;
+  const { twoWay, flow } = workspace.bundle.viewer;
+  const moving = flow && isMoving(flow) ? flow : undefined;
   const zoomedOut = useViewportStore((s) => s.transform[2] < DETAIL_ZOOM);
 
   const marks = useMemo(() => new Map(lensed?.nodes.map((n) => [n.id, n.mark]) ?? []), [lensed]);
   const litEdges = useMemo(() => (lensed ? new Map(lensed.edges.map((e) => [`${e.from}>${e.to}`, e.lit === true])) : undefined), [lensed]);
 
   // The hovered edge, while it is still on screen: it lights over any Lens or selection, which return when it is left.
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [pointedId, setHoveredId] = useState<string | null>(null);
+  // With a flow style on, a keyboard-focused edge lights its ends and fades the rest, as a hovered one does.
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  const hoveredId = pointedId ?? (moving ? focusedId : null);
   const hovered = useMemo(() => layout.edges.find((e) => `${e.from}>${e.to}` === hoveredId), [layout, hoveredId]);
   // Read from what the pointer is over, not each edge's enter and leave: the hovered edge moves to draw last, and a pointer
   // that leaves before the browser re-hits it gets no mouseleave, so the edge would stay lit.
   useEffect(() => {
     const over = (event: Event) => setHoveredId((event.target as Element).closest?.(".arc-edge-hit")?.getAttribute("data-edge-hit") ?? null);
     const out = () => setHoveredId(null);
+    const focus = (event: Event) => setFocusedId((event.target as Element).closest?.(".react-flow__edge")?.getAttribute("data-id") ?? null);
+    const blur = () => setFocusedId(null);
     document.addEventListener("mouseover", over);
     document.documentElement.addEventListener("mouseleave", out);
+    document.addEventListener("focusin", focus);
+    document.addEventListener("focusout", blur);
     return () => {
       document.removeEventListener("mouseover", over);
       document.documentElement.removeEventListener("mouseleave", out);
+      document.removeEventListener("focusin", focus);
+      document.removeEventListener("focusout", blur);
     };
   }, []);
 
@@ -260,33 +281,61 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const edgeChanges = useMemo(() => new Map(view.edges.map((e) => [`${e.from}>${e.to}`, e.change])), [view]);
   const tooltips = useMemo(() => {
     const names = new Map(view.nodes.map((n) => [n.id, n.name]));
-    return new Map(view.edges.map((e) => [`${e.from}>${e.to}`, edgeTooltip(names.get(e.from) ?? e.from, names.get(e.to) ?? e.to, e.relationships)]));
+    return new Map(
+      view.edges.map((e) => {
+        const [from, to] = [names.get(e.from) ?? e.from, names.get(e.to) ?? e.to];
+        return [`${e.from}>${e.to}`, e.back ? `${edgeTooltip(from, to, e.relationships)}\n${edgeTooltip(to, from, e.back)}` : edgeTooltip(from, to, e.relationships)];
+      }),
+    );
   }, [view]);
+  const backs = useMemo(() => new Set(view.edges.filter((e) => e.back).map((e) => `${e.from}>${e.to}`)), [view]);
+  const lensSides = useMemo(() => new Map(lensed?.nodes.map((n) => [n.id, n.mark?.side]) ?? []), [lensed]);
+  const plan = useMemo(
+    () =>
+      moving
+        ? flowPlan(
+            layout.edges.map((e) => ({ ...e, twoWay: backs.has(`${e.from}>${e.to}`) })),
+            // A Team Lens's lit edges carry no direction, so they don't flow.
+            { picks, lit: ring ? undefined : litEdges, sides: lensSides },
+            { relay: moving.relay && moving.style !== "dash", speed: speedOf(moving), tail: moving.style === "pulse" ? PULSE_SIZES[moving.pulse.size][0] : 0 },
+          )
+        : undefined,
+    [moving, layout, backs, picks, ring, litEdges, lensSides],
+  );
   const pickedEdge = selectedEdge ? `${selectedEdge.from}>${selectedEdge.to}` : null;
   const drawn = useMemo<Edge<RouteData>[]>(
     () =>
-      layout.edges.map(
-        (e): Edge<RouteData> => ({
-          id: `${e.from}>${e.to}`,
+      layout.edges.map((e): Edge<RouteData> => {
+        const key = `${e.from}>${e.to}`;
+        const arrow = { type: MarkerType.ArrowClosed, width: 16, height: 16 };
+        const combined = twoWay && backs.has(key) ? { mark: twoWayMark(view.edges.find((v) => v.from === e.from && v.to === e.to)!, e.points, twoWay), marker: twoWay.marker } : undefined;
+        return {
+          id: key,
           source: e.from,
           target: e.to,
           type: "route",
-          markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto" },
+          markerEnd: combined?.marker === "mid" ? undefined : { ...arrow, orient: "auto" },
+          markerStart: combined?.marker === "ends" ? { ...arrow, orient: "auto-start-reverse" } : undefined,
           selectable: false,
           zIndex: edgeZ,
           data: {
             points: e.points,
-            faded: pickedEdge !== null ? `${e.from}>${e.to}` !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
-            picked: `${e.from}>${e.to}` === pickedEdge,
-            lit: litEdges?.get(`${e.from}>${e.to}`),
-            change: edgeChanges.get(`${e.from}>${e.to}`),
+            faded: pickedEdge !== null ? key !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
+            picked: key === pickedEdge,
+            lit: litEdges?.get(key),
+            change: edgeChanges.get(key),
             from: e.from,
             to: e.to,
-            tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
+            tooltip: tooltips.get(key) ?? "",
+            ...(combined && { twoWay: combined }),
+            // Reduced motion keeps the thicker lines, and nothing moves.
+            ...(moving && !reducedMotion && { flow: moving }),
+            ...(plan?.flows.has(key) && { route: true as const }),
+            ...(plan?.relay?.has(key) && { relay: plan.relay.get(key) }),
           },
-        }),
-      ),
-    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ],
+        };
+      }),
+    [layout, view, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ, twoWay, backs, plan, moving, reducedMotion],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
@@ -296,7 +345,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
 
   return (
     <ReactFlow
-      className={["arc-flow", animate ? "arc-animate" : "", zoomedOut ? "arc-zoomed-out" : "", hovered ? "arc-hovering" : ""].filter(Boolean).join(" ")}
+      className={["arc-flow", animate ? "arc-animate" : "", zoomedOut ? "arc-zoomed-out" : "", hovered ? "arc-hovering" : "", moving ? "arc-flow-on" : ""].filter(Boolean).join(" ")}
       nodes={nodes}
       edges={edges}
       nodeTypes={nodeTypes}
@@ -674,28 +723,34 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
   );
 });
 
-function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
+function Route({ data, markerEnd, markerStart }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
-  const { faded, picked, lit, hovered, change, from, to, tooltip } = data!;
+  const { faded, picked, lit, hovered, change, from, to, tooltip, twoWay, flow, route, relay } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
-  const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
+  const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : "", route ? "arc-route" : ""];
   const path = (
     <path
       className={classes.filter(Boolean).join(" ")}
       d={d}
       markerEnd={markerEnd}
+      markerStart={markerStart}
       fill="none"
       data-edge-from={data!.from}
       data-edge-to={data!.to}
       data-lit={lit === undefined ? undefined : String(lit)}
       data-change={change}
+      data-two-way={twoWay ? "" : undefined}
     />
   );
   // A wide, unseen stroke over the line, so a 1.5px edge is easy to hover.
   const hit = (
-    <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
-      <title>{tooltip}</title>
-    </path>
+    <>
+      {flow && (hovered || picked || route) && <FlowLine points={data!.points} twoWay={twoWay !== undefined} relay={relay} flow={flow} />}
+      <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
+        <title>{tooltip}</title>
+      </path>
+      {twoWay && <TwoWayLabel {...twoWay} />}
+    </>
   );
   if (change !== "added" && change !== "changed")
     return (
@@ -720,24 +775,26 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
   );
 }
 
+/** A combined edge's mark at its midpoint: the heads of `marker: mid`, and the label. */
+function TwoWayLabel({ mark: { at, angle, lines, width, height, gap, bold }, marker }: NonNullable<RouteData["twoWay"]>) {
+  if (marker !== "mid" && lines.length === 0) return null;
+  return (
+    <g className="arc-two-way-mark" aria-hidden="true">
+      {marker === "mid" && <path transform={`translate(${round(at.x)} ${round(at.y)}) rotate(${round(angle)})`} d={midHeads(gap)} />}
+      {lines.length > 0 && <rect className={bold ? "arc-two-way-count" : undefined} x={at.x - width / 2} y={at.y - height / 2} width={width} height={height} rx={bold ? height / 2 : 0} />}
+      {lines.map((l, i) => (
+        <text key={l} className={bold ? "arc-two-way-count" : undefined} x={at.x} y={at.y + lineOffset(i, lines.length)} dy="0.35em" textAnchor="middle">
+          {l}
+        </text>
+      ))}
+    </g>
+  );
+}
+
 /** An edge's tooltip: what each of its Relationships says and runs on, else just which two boxes it joins. */
 function edgeTooltip(from: string, to: string, relationships: readonly BundleRelationship[]): string {
   const lines = relationships.map((r) => [r.description, r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean);
   return [`${from} → ${to}`, ...lines].join("\n");
-}
-
-/** The point halfway along a polyline. */
-function midpoint(points: { x: number; y: number }[]): { x: number; y: number } {
-  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y));
-  let left = lengths.reduce((a, b) => a + b, 0) / 2;
-  for (let i = 0; i < lengths.length; i++) {
-    if (left <= lengths[i]! && lengths[i]! > 0) {
-      const t = left / lengths[i]!;
-      return { x: points[i]!.x + t * (points[i + 1]!.x - points[i]!.x), y: points[i]!.y + t * (points[i + 1]!.y - points[i]!.y) };
-    }
-    left -= lengths[i]!;
-  }
-  return points[0] ?? { x: 0, y: 0 };
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;

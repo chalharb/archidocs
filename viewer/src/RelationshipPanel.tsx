@@ -22,11 +22,22 @@ const CHANGE_LABEL = { added: "Added in this comparison", removed: "Removed in t
 /**
  * Everything about the selected edge: the Relationships declared beneath it. An edge between
  * collapsed boxes stands for every Relationship between what they hold, so each is listed with its own ends.
+ * A two-way edge lists them by direction.
  */
 export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectNode, onFocus, onClose }: RelationshipPanelProps) {
-  const count = edge.relationships.length;
-  // A single Relationship drawn between its own two Elements needs no ends of its own: the title already names them.
-  const direct = count === 1 && edge.relationships[0]!.from === edge.from && edge.relationships[0]!.to === edge.to;
+  const count = edge.relationships.length + (edge.back?.length ?? 0);
+  // A Relationship drawn between its own two Elements needs no ends of its own: the title, or its direction's heading, names them.
+  const drawnDirect = (r: BundleRelationship) => [edge.from, edge.to].includes(r.from) && [edge.from, edge.to].includes(r.to);
+  const direct = count === 1 && drawnDirect(edge.relationships[0]!);
+  const list = (relationships: readonly BundleRelationship[], showEnds: (r: BundleRelationship) => boolean) => (
+    <ul className="arc-rel-list">
+      {relationships.map((r, i) => (
+        <li key={r.id ?? `${r.source.file}:${r.source.line}:${i}`}>
+          <Relationship workspace={workspace} relationship={r} showEnds={showEnds(r)} onFocus={onFocus} />
+        </li>
+      ))}
+    </ul>
+  );
   return (
     <aside className="arc-panel arc-rel-panel" aria-label="Relationship">
       <PanelResizer />
@@ -36,13 +47,20 @@ export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectN
             <button type="button" className="arc-rel-end" title={`Select ${fromName}`} onClick={() => onSelectNode(edge.from)}>
               {fromName}
             </button>
-            <Icon name="arrow" className="arc-rel-arrow" />
+            {edge.back ? (
+              <span className="arc-rel-arrow" role="img" aria-label="and back">
+                <Icon name="two-way" />
+              </span>
+            ) : (
+              <Icon name="arrow" className="arc-rel-arrow" />
+            )}
             <button type="button" className="arc-rel-end" title={`Select ${toName}`} onClick={() => onSelectNode(edge.to)}>
               {toName}
             </button>
           </h2>
           <p className="arc-panel-kind">
-            Relationship{count === 1 ? "" : ` · ${count} declared`}
+            {edge.back ? "Two-way relationship" : "Relationship"}
+            {count === 1 ? "" : ` · ${count} declared`}
           </p>
         </div>
         <button type="button" className="arc-flyout-close" aria-label="Close panel" onClick={onClose}>
@@ -51,15 +69,27 @@ export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectN
       </header>
       <div className="arc-panel-body">
         {edge.change && edge.change !== "unchanged" && <p className={`arc-rel-change arc-${edge.change}`}>{CHANGE_LABEL[edge.change]}</p>}
-        {!direct && count > 0 && <p className="arc-muted arc-rel-note">This edge stands for every Relationship between what these two boxes hold.</p>}
-        {count === 0 && <p className="arc-empty">No Relationships are declared beneath this edge.</p>}
-        <ul className="arc-rel-list">
-          {edge.relationships.map((r, i) => (
-            <li key={r.id ?? `${r.source.file}:${r.source.line}:${i}`}>
-              <Relationship workspace={workspace} relationship={r} showEnds={!direct} onFocus={onFocus} />
-            </li>
-          ))}
-        </ul>
+        {edge.back ? (
+          (
+            [
+              [fromName, toName, edge.relationships],
+              [toName, fromName, edge.back],
+            ] as const
+          ).map(([a, b, relationships]) => (
+            <section key={a} className="arc-rel-way" aria-label={`${a} to ${b}`}>
+              <h3 className="arc-rel-way-head">
+                {a} → {b}
+              </h3>
+              {list(relationships, (r) => !drawnDirect(r))}
+            </section>
+          ))
+        ) : (
+          <>
+            {!direct && count > 0 && <p className="arc-muted arc-rel-note">This edge stands for every Relationship between what these two boxes hold.</p>}
+            {count === 0 && <p className="arc-empty">No Relationships are declared beneath this edge.</p>}
+            {list(edge.relationships, () => !direct)}
+          </>
+        )}
       </div>
     </aside>
   );
