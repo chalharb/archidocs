@@ -82,7 +82,7 @@ describe("exportViews", () => {
     const mid = await draw("viewer:\n  twoWay:\n    combine: true\n    marker: mid\n    label: count\n");
     expect(lines(mid)).toHaveLength(1);
     expect(lines(mid)[0]).not.toContain("marker-");
-    expect(mid).toMatch(/<text [^>]*>3<\/text>/);
+    expect(mid).toMatch(/<text [^>]*>4<\/text>/);
   });
 
   it("draws every Saved View into the folder, creating it", async () => {
