@@ -123,9 +123,9 @@ export function registerWriteTools(host: ToolHost): void {
     {
       title: "Add or update a Deployment Target",
       description: [
-        "Adds a Deployment Target, or updates the fields of an existing one (name, category, kind, address, size, os, scaling, description, owner, tags, links); comments and formatting are kept.",
+        "Adds a Deployment Target, or updates the fields of an existing one (name, category, kind, address, connections, size, os, scaling, description, owner, tags, links); comments and formatting are kept.",
         "A new Target nests under `parent` in the parent's file. A new top-level one goes into `file` (relative to the Project's folder), else `model.yaml`.",
-        "`category` (required for a new Target) is `location`, `network` or `hosting`; a location nests only in a location, a network in a location or network, a hosting Target in a location, hosting Target or network. A network Target may have an `address` (a CIDR, such as 10.0.0.0/16), shown in its box; no other category may. `kind` is free text printed as written in the Target's header, so keep it short: `region`, `zone`, `network`, `subnet`, `plan`, `cluster`, `node-pool`.",
+        "`category` (required for a new Target) is `location`, `network` or `hosting`; a location nests only in a location, a network in a location or network, a hosting Target in a location, hosting Target or network. A network Target may have an `address` (a CIDR, such as 10.0.0.0/16), shown in its box; no other category may. A network Target may also have `connections`, [{to, kind, description?}] where `to` is another Network Target (an id in this Project or project:id) and `kind` is free text such as `peering`, `hub`, `private-link`, `vpn` or `dedicated`; the Networking View draws each as a line without an arrowhead, labeled with its kind, and the declaring Target's Owner owns it. `kind` is free text printed as written in the Target's header, so keep it short: `region`, `zone`, `network`, `subnet`, `plan`, `cluster`, `node-pool`.",
         "A `hosting` Target, and no other, may have `size` (such as `P1v3`), `os` and `scaling`: a whole number, or {min, max, rules?} for an autoscale range, with `rules` saying what drives it. A Deployment's `target` must be a `hosting` Target.",
       ].join(" "),
       input: z.object({

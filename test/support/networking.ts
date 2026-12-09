@@ -1,7 +1,7 @@
 import type { Files } from "./workspace.ts";
 
 /**
- * A Networking fixture: a peered-style pair of regional networks with subnets, a
+ * A Networking fixture: a peered pair of regional networks (and a hub attachment to the global one) with subnets, a
  * network that spans regions (top level), a node pool in a subnet, and
  * Deployments on a plan attached to two subnets, one subnet, and none.
  */
@@ -19,6 +19,8 @@ export const networkingWorkspace: Files = {
         category: network
         kind: network
         address: 10.0.0.0/16
+        connections:
+          - { to: vnet-us, kind: peering, description: Cross-region }
         targets:
           snet-app:
             name: App subnet
@@ -49,6 +51,8 @@ export const networkingWorkspace: Files = {
         category: network
         kind: network
         address: 10.1.0.0/16
+        connections:
+          - { to: global, kind: hub }
   global:
     name: Global VPC
     category: network

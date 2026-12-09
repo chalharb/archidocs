@@ -797,6 +797,13 @@
           "description": "Only for a `network` Target: its address range as a CIDR, such as `10.0.0.0/16`, shown in its box.",
           "type": "string"
         },
+        "connections": {
+          "description": "Only for a `network` Target: its Network Connections to other Network Targets, drawn as lines in the Networking View, owned by this Target's Owner.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NetworkConnection"
+          }
+        },
         "owner": {
           "description": "The Team that owns the Deployment Target: the id of a Team in `workspace.yaml`. Default: the Project's `owner`.",
           "type": "string",
@@ -836,6 +843,31 @@
       "additionalProperties": false,
       "title": "Deployment Target",
       "description": "A Deployment Target: a place Services run, such as a region, a cluster in it or a platform. Deployment Targets nest to any depth and are not Elements."
+    },
+    "NetworkConnection": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "type": "string",
+          "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$",
+          "description": "The Network Target it joins: an id in this Project, or `project:id`."
+        },
+        "kind": {
+          "type": "string",
+          "description": "What the connection is, in a short word you choose, printed on its line: `peering`, `hub`, `private-link`, `vpn` or `dedicated`."
+        },
+        "description": {
+          "description": "What the connection is for, in a sentence or two.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "title": "Network Connection",
+      "description": "A Network Connection: a line between two Network Targets, owned by the Target that declares it."
     },
     "Selector": {
       "anyOf": [

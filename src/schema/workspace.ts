@@ -171,6 +171,14 @@ export const System = z
 /** What a Deployment Target is for, which decides how it may nest and which View draws it. */
 export const TargetCategory = z.enum(["location", "network", "hosting"]);
 
+/** A Network Connection: a link from the Network Target declaring it to another. */
+const Connection = z
+  .strictObject({
+    to: Ref.describe("The Network Target it joins: an id in this Project, or `project:id`."),
+    kind: z.string().describe("What the connection is, in a short word you choose, printed on its line: `peering`, `hub`, `private-link`, `vpn` or `dedicated`."),
+    description: z.string().optional().describe("What the connection is for, in a sentence or two."),
+  })
+  .meta({ id: "NetworkConnection", title: "Network Connection", description: "A Network Connection: a line between two Network Targets, owned by the Target that declares it." });
 const ScaleCount = z
   .number({ error: "must be a whole number of at least 1" })
   .int({ error: "must be a whole number of at least 1" })
@@ -207,6 +215,7 @@ const targetFields = {
     .refine((a) => /^[0-9a-fA-F:.]+\/\d{1,3}$/.test(a), "must be a CIDR range, such as `10.0.0.0/16`")
     .optional()
     .describe("Only for a `network` Target: its address range as a CIDR, such as `10.0.0.0/16`, shown in its box."),
+  connections: z.array(Connection).optional().describe("Only for a `network` Target: its Network Connections to other Network Targets, drawn as lines in the Networking View, owned by this Target's Owner."),
   owner: Id.optional().describe("The Team that owns the Deployment Target: the id of a Team in `workspace.yaml`. Default: the Project's `owner`."),
   tags: z.array(z.string()).optional().describe("Free-form labels for the Deployment Target."),
   links: z.array(Link).optional().describe("Links to pages about the Deployment Target, such as a dashboard."),
@@ -235,6 +244,7 @@ export interface TargetInput {
   scaling?: z.infer<typeof Scaling>;
   description?: string;
   address?: string;
+  connections?: { to: string; kind: string; description?: string }[];
   owner?: string;
   tags?: string[];
   links?: z.infer<typeof Link>[];

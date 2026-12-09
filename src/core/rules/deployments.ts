@@ -1,5 +1,5 @@
 import type { IssueDraft } from "../model.ts";
-import { asList, qualify } from "../refs.ts";
+import { asList, indexByQualifiedId, qualify } from "../refs.ts";
 import { didYouMean } from "../suggest.ts";
 import { withDeployments, withServices } from "./examples.ts";
 import { at, qualifiedIds, unknownIn, wellFormedButUnknown } from "./helpers.ts";
@@ -164,6 +164,51 @@ export const deploymentsRules: RuleDefinition[] = [
       }),
   },
   {
+    id: "connections-on-non-network",
+    severity: "error",
+    area: "deployments",
+    since: "1.8.0",
+    summary: "A Deployment Target that is not a `network` Target has `connections`.",
+    why: "A Network Connection is a line between two networks in the Networking View. A location or a hosting Target is not on that View as a network, so its connections would never be drawn.",
+    fix: "Remove the `connections`, or change the Target's `category` to `network` if it is one.",
+    related: ["invalid-connection", "address-on-non-network"],
+    example: {
+      failing: withServices("targets:\n  eu:\n    name: EU\n    category: location\n    kind: region\n    connections:\n      - { to: vnet, kind: peering }\n  vnet:\n    name: VNet\n    category: network\n    kind: network\n"),
+      passing: withServices("targets:\n  vnet-eu:\n    name: VNet EU\n    category: network\n    kind: network\n    connections:\n      - { to: vnet, kind: peering }\n  vnet:\n    name: VNet\n    category: network\n    kind: network\n"),
+    },
+    check: ({ ws }) =>
+      ws.targets.flatMap((t) => {
+        const category = t.data.category;
+        if (t.data.connections === undefined || typeof category !== "string" || category === "network") return [];
+        return [at(t.file, [...t.path, "connections"], `Deployment Target "${t.id}" is a ${category} Target; only a network Target has \`connections\``, true)];
+      }),
+  },
+  {
+    id: "invalid-connection",
+    severity: "error",
+    area: "deployments",
+    since: "1.8.0",
+    summary: "A Network Connection's `to` names a Target that is not a `network` Target.",
+    why: "A Network Connection joins two networks, and the Networking View draws it as a line between them. A hosting Target or a location is not one end of a network link.",
+    fix: "Point `to` at a Network Target, or remove the connection.",
+    related: ["unknown-target", "connections-on-non-network"],
+    example: {
+      failing: withServices("targets:\n  vnet:\n    name: VNet\n    category: network\n    kind: network\n    connections:\n      - { to: eks-prod, kind: peering }\n  eks-prod:\n    name: EKS prod\n    category: hosting\n    kind: cluster\n"),
+      passing: withServices("targets:\n  vnet:\n    name: VNet\n    category: network\n    kind: network\n    connections:\n      - { to: vnet-2, kind: peering }\n  vnet-2:\n    name: VNet 2\n    category: network\n    kind: network\n"),
+    },
+    check: ({ ws }) => {
+      const targets = indexByQualifiedId(ws.targets);
+      return ws.targets.flatMap((t) =>
+        asList(t.data.connections).flatMap((c, i) => {
+          const id = qualify((c as { to?: unknown } | null)?.to, t.project);
+          const category = id === undefined ? undefined : targets.get(id)?.data.category;
+          if (typeof category !== "string" || category === "network") return [];
+          return [at(t.file, [...t.path, "connections", i, "to"], `Deployment Target "${id}" is a ${category} Target, not a Network Target; \`connections\` join Network Targets`)];
+        }),
+      );
+    },
+  },
+  {
     id: "unknown-environment",
     severity: "error",
     area: "deployments",
@@ -190,7 +235,7 @@ export const deploymentsRules: RuleDefinition[] = [
     severity: "error",
     area: "deployments",
     since: "1.0.0",
-    summary: "A Deployment, its `networks`, or a Saved Deployment View's `targets`, names no Deployment Target.",
+    summary: "A Deployment, its `networks`, a Network Connection's `to`, or a Saved Deployment View's `targets`, names no Deployment Target.",
     why: "A Deployment says where a Service runs. If its `target` names no Deployment Target, the Deployment has nowhere to be placed in a Deployment View; a Saved Deployment View that names one narrows to a Target that doesn't exist.",
     fix: "Use the id of a Target declared in the Project, or `project:id` for one declared in another Project.",
     related: ["unknown-environment", "target-outside-environment", "wrong-kind"],
@@ -217,7 +262,13 @@ export const deploymentsRules: RuleDefinition[] = [
           return ref === undefined || known.has(ref) ? [] : [at(d.file, [...d.path, "networks", i], unknownIn("Deployment Target", ref, ws.targets))];
         }),
       );
-      return [...deployments, ...networks, ...views];
+      const connections = ws.targets.flatMap((t) =>
+        asList(t.data.connections).flatMap((c, i) => {
+          const ref = qualify((c as { to?: unknown } | null)?.to, t.project);
+          return ref === undefined || known.has(ref) ? [] : [at(t.file, [...t.path, "connections", i, "to"], unknownIn("Deployment Target", ref, ws.targets))];
+        }),
+      );
+      return [...deployments, ...networks, ...connections, ...views];
     },
   },
 ];

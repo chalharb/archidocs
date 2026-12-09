@@ -7,7 +7,7 @@ test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.networking}` });
 const inside = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.width <= b.x + b.width + 0.5 && a.y + a.height <= b.y + b.height + 0.5;
 
 test.describe("Network Engineer: the Networking View", () => {
-  test("draws a Deployment inside both of its subnets, with the subnet's address, and no hosting Targets or edges", async ({ page }) => {
+  test("draws a Deployment inside both of its subnets, with the subnet's address, and no hosting Targets", async ({ page }) => {
     await open(page, "#/view/networking/prod");
     await expect(page.getByRole("navigation", { name: "Breadcrumbs" })).toContainText("Production (Networking)");
 
@@ -24,6 +24,14 @@ test.describe("Network Engineer: the Networking View", () => {
     const ids = await nodeIds(page);
     expect(ids).not.toContain("platform:plan-eu");
     expect(ids).not.toContain("shop:worker@platform:plan-eu");
-    expect(await page.locator("path[data-edge-from]").count()).toBe(0);
+  });
+
+  test("draws a peering line between two networks, labeled with its kind and with no arrowhead", async ({ page }) => {
+    await open(page, "#/view/networking/prod");
+    const peering = page.locator('path[data-edge-from="platform:vnet-eu"][data-edge-to="platform:vnet-us"]');
+    await expect(peering).toHaveCount(1);
+    await expect(peering).not.toHaveAttribute("marker-end", /.+/);
+    await expect(page.locator(".arc-edge-label", { hasText: "peering" })).toHaveCount(1);
+    expect(await page.locator("path[data-edge-from]").count()).toBe(2);
   });
 });

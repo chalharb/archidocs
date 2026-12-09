@@ -3,7 +3,7 @@ import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, ty
 import { DynamicView, Instances, Scaling, isEnvironmentLevel, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, TargetCategory, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
-import { asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
+import { asList, asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
 import { issueMessage, ruleContext, rules } from "./rules/index.ts";
 import { byPosition, cmp } from "./sort.ts";
 import { checkSchema } from "./schema-check.ts";
@@ -429,6 +429,11 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     scaling: scalingOf(t.data.scaling),
     description: str(t.data.description),
     address: str(t.data.address),
+    connections: asList(t.data.connections).flatMap((c) => {
+      const { to, kind, description } = asRecord(c);
+      const ref = qualify(to, t.project);
+      return ref === undefined || typeof kind !== "string" ? [] : [{ to: ref, kind, ...(typeof description === "string" ? { description } : {}) }];
+    }),
     owner: ownerOf(t),
     tags: Array.isArray(t.data.tags) ? t.data.tags.map(String) : [],
     links: links(t.data.links),

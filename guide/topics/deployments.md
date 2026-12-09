@@ -6,7 +6,7 @@ A **Deployment Target** is where Services run (a region, a network in it, a clus
 
 1. **Environment.** `list_environments`. Environments are defined once in `workspace.yaml`; add a missing one with `upsert_environment(id, fields: {name})` only after the user confirms it, because every Project shares it.
 2. **Targets.** `upsert_target(project, id, fields, parent?, file?)`:
-   - `fields`: `name`, `category` and `kind` (all required), `address` (a network Target's CIDR, such as `10.0.0.0/16`; no other category), `description`, `owner`, `tags`, `links`.
+   - `fields`: `name`, `category` and `kind` (all required), `address` (a network Target's CIDR, such as `10.0.0.0/16`; no other category), `connections` (a network Target's links to other network Targets, `[{to, kind, description?}]`; `kind` is free text such as `peering`, `hub`, `private-link`, `vpn`, `dedicated`; the Networking View draws each as a line with no arrowhead, labeled with its kind; no other category), `description`, `owner`, `tags`, `links`.
    - `category` is `location` (a region or zone), `network` (a network or subnet) or `hosting` (a plan, cluster or node pool). A `location` nests only in a `location`; a `network` in a `location` or `network`; a `hosting` Target in a `location`, `hosting` or `network` Target.
    - A `hosting` Target, and no other, may have `size` (such as `P1v3`), `os` and `scaling` (a whole number, or `{min, max, rules?}` for an autoscale range). Scaling at the Target applies to every Deployment on it. A Deployment's `target` must be a `hosting` Target.
    - `kind` is free text printed as written in the Target's header, so use a short form: `region`, `zone`, `network`, `subnet`, `plan`, `cluster`, `node-pool`.

@@ -13,10 +13,22 @@ describe("Networking over MCP", () => {
     expect(text(got)).toContain("in platform:snet-data");
 
     const view = await call("get_view", { id: "networking/prod" });
-    expect(view.structuredContent).toMatchObject({ kind: "networking", title: "Production (Networking)", edges: [] });
+    expect(view.structuredContent).toMatchObject({ kind: "networking", title: "Production (Networking)" });
     const nodes = (view.structuredContent as { nodes: { id: string; address?: string }[] }).nodes;
     expect(nodes.map((n) => n.id)).toContain("shop:worker@platform:snet-data");
     expect(nodes.find((n) => n.id === "platform:snet-data")?.address).toBe("10.0.2.0/24");
+  });
+
+  it("upserts connections on a Network Target and renders them as edges", async () => {
+    const { call } = await connect(networkingWorkspace);
+    const written = await call("upsert_target", { project: "platform", id: "vnet-eu", fields: { connections: [{ to: "vnet-us", kind: "vpn" }] } });
+    expect(written.isError).toBeFalsy();
+    const view = await call("get_view", { id: "networking/prod" });
+    expect((view.structuredContent as { edges: { from: string; to: string; connection?: { kind: string } }[] }).edges.find((e) => e.from === "platform:vnet-eu")).toMatchObject({ to: "platform:vnet-us", connection: { kind: "vpn" } });
+
+    const bad = await call("upsert_target", { project: "platform", id: "vnet-eu", fields: { connections: [{ to: "plan-eu", kind: "vpn" }] } });
+    expect(bad.isError).toBe(true);
+    expect(JSON.stringify(bad.structuredContent)).toContain("invalid-connection");
   });
 
   it("refuses an address on a location Target and a network that is not a Network Target", async () => {
