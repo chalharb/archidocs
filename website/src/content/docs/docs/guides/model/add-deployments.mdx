@@ -18,7 +18,7 @@ The agent topic for this task is [`deployments`](/docs/reference/agent-guide/dep
 
 ## 1. Declare the Deployment Targets
 
-Under `targets`, declare where Services run, nested as they nest. A platform Team usually declares the shared ones:
+Under `targets`, declare where Services run, nested as they nest. Give each a `category`: `location` for a region or a zone, `network` for a virtual network or a subnet, and `hosting` for what runs Services, such as a cluster. A platform Team usually declares the shared ones:
 
 ```yaml file="examples/big-bank/archidocs/platform/targets.yaml"
 ```
@@ -27,7 +27,7 @@ Other Projects use a Deployment Target by its Qualified id, as `platform:eks-pro
 
 ## 2. Add the Deployments
 
-Under `deployments`, add one entry per Service, Environment and Target, with its `url`:
+Under `deployments`, add one entry per Service, Environment and Hosting Target, with its `url`. A Deployment attached to subnets lists them under `networks`:
 
 ```yaml file="examples/big-bank/archidocs/platform/deployments.yaml"
 ```
@@ -46,7 +46,7 @@ archidocs check
 
 ## Check it worked
 
-Run `archidocs dev`, select the Service and use **Where is it deployed?**. Or open the Environment's Deployment View, such as `deployment/prod`.
+Run `archidocs dev`, select the Service and use **Where is it deployed?**. Or open the Environment's Infrastructure View, such as `infrastructure/prod`, or its Networking View, such as `networking/prod`.
 
 ## If it didn't
 

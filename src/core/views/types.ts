@@ -3,17 +3,17 @@ import type { BundleDeployment, BundleElement, BundleLens, BundleRelationship } 
 /** The most nodes a View may have before `oversized-view` warns. */
 export const MAX_VIEW_NODES = 150;
 
-/** The kinds of Structural View: the three levels, the Deployment, Infrastructure and Networking Views. */
-export type ViewKind = "c1" | "c2" | "c3" | "deployment" | "infrastructure" | "networking";
+/** The kinds of Structural View: the three levels, the Infrastructure and Networking Views. */
+export type ViewKind = "c1" | "c2" | "c3" | "infrastructure" | "networking";
 
 /** How Compare marks a node or edge of a View between two Bundles. */
 export type CompareMark = "added" | "removed" | "changed" | "unchanged";
 
 /**
  * One node of a resolved View: an Element, drawn as a box or as a container.
- * A Deployment View also has Deployment Targets (`target`), Deployments
- * (`deployment`, id `<service>@<target>`) and the System boxes inside each
- * Target (`system`, id `<system>@<target>`).
+ * An Infrastructure or Networking View also has Deployment Targets (`target`),
+ * Deployments (`deployment`, id `<service>@<target>`) and the System boxes
+ * inside each Target (`system`, id `<system>@<target>`).
  */
 export interface ViewNode {
   id: string;
@@ -70,9 +70,9 @@ export interface ResolvedView {
   id: string;
   kind: ViewKind;
   title: string;
-  /** The way the View draws: a Saved View's own, else `TB` for a Deployment View, else `LR`. */
+  /** The way the View draws: a Saved View's own, else `TB` for an Infrastructure or Networking View, else `LR`. */
   direction: ViewDirection;
-  /** A Deployment View's Environment. */
+  /** An Infrastructure or Networking View's Environment. */
   environment?: string;
   /** A Saved View's Lens, if it carries one. */
   lens?: BundleLens;

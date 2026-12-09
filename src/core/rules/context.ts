@@ -32,7 +32,7 @@ export interface RelationshipRef {
  * resolution.
  */
 export interface ResolvedViews {
-  /** A Deployment View with a missing or unknown Environment, which other rules report, isn't resolved. */
+  /** An Infrastructure or Networking View with a missing or unknown Environment, which other rules report, isn't resolved. */
   saved: { decl: ViewDecl; def: BundleStructuralView; resolution: SavedResolution }[];
   dynamic: { decl: ViewDecl; def: BundleDynamicView; resolution: DynamicResolution }[];
 }

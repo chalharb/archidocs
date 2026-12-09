@@ -53,7 +53,7 @@ export const deploymentsRules: RuleDefinition[] = [
     area: "deployments",
     since: "1.8.0",
     summary: "A Deployment Target is nested in one its `category` doesn't allow.",
-    why: "Each Deployment View draws one category of Target, and relies on the nesting to place them: a network inside a hosting plan, or a location inside a network, has no sensible place in any of them.",
+    why: "The Networking and Infrastructure Views each draw one category of Target, and relies on the nesting to place them: a network inside a hosting plan, or a location inside a network, has no sensible place in any of them.",
     fix: "Nest a `location` only in a `location`, a `network` in a `location` or a `network`, and a `hosting` Target in a `location`, a `hosting` Target or a `network`; or move the Target to where it may nest.",
     related: ["unknown-target"],
     example: {
@@ -213,7 +213,7 @@ export const deploymentsRules: RuleDefinition[] = [
     severity: "error",
     area: "deployments",
     since: "1.0.0",
-    summary: "A Deployment, or a Saved Deployment View, names no Environment.",
+    summary: "A Deployment, or a Saved Infrastructure or Networking View, names no Environment.",
     why: "Environments are defined once, in `workspace.yaml`, so `prod` means the same thing in every Project. A Deployment that says `production` when the Environment is `prod` belongs to no Environment, and nobody asking where the Service runs in `prod` will find it.",
     fix: "Use the id of an Environment defined in `workspace.yaml`, or define the Environment there.",
     related: ["unknown-target", "target-outside-environment", "definition-outside-workspace"],
@@ -235,8 +235,8 @@ export const deploymentsRules: RuleDefinition[] = [
     severity: "error",
     area: "deployments",
     since: "1.0.0",
-    summary: "A Deployment, its `networks`, a Network Connection's `to`, or a Saved Deployment View's `targets`, names no Deployment Target.",
-    why: "A Deployment says where a Service runs. If its `target` names no Deployment Target, the Deployment has nowhere to be placed in a Deployment View; a Saved Deployment View that names one narrows to a Target that doesn't exist.",
+    summary: "A Deployment, its `networks`, a Network Connection's `to`, or a Saved Infrastructure or Networking View's `targets`, names no Deployment Target.",
+    why: "A Deployment says where a Service runs. If its `target` names no Deployment Target, the Deployment has nowhere to be placed in an Infrastructure View; a Saved Infrastructure or Networking View that names one narrows to a Target that doesn't exist.",
     fix: "Use the id of a Target declared in the Project, or `project:id` for one declared in another Project.",
     related: ["unknown-environment", "target-outside-environment", "wrong-kind"],
     example: {

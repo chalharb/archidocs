@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { describeLens, parseViewId } from "../../src/core/views/index.ts";
+import { describeLens } from "../../src/core/views/index.ts";
 import { save, type ExportFormat } from "./export.ts";
 import { directions, formatPlace, viewPlace, type Direction, type Lens, type Place } from "./place.ts";
 import { readRecent, type RecentPlace } from "./recent.ts";
@@ -68,7 +68,6 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
       <DeeperMenu workspace={workspace} place={place} />
       <ViewSwitchMenu workspace={workspace} place={place} environment={environment} lastEnvironment={lastEnvironment} />
       </div>
-      <DeploymentLinks workspace={workspace} place={place} />
       <div className="arc-tools">
         <RevisionsMenu timeline={timeline} onAt={(r) => onTime({ at: timeline.isLatest(r) ? null : pointLabel(r) })} onVs={(r) => onTime({ vs: pointLabel(r) })} />
         <RecentMenu />
@@ -249,11 +248,11 @@ function ViewSwitchMenu({ workspace, place, environment, lastEnvironment }: { wo
   const [open, setOpen] = useState(false);
   const root = useDismiss(open, () => setOpen(false));
   const current = switchOf(workspace, place.view);
-  const name = `View: ${current ? SWITCH_LABEL[current] : "Deployment"}`;
+  const name = `View: ${SWITCH_LABEL[current]}`;
   return (
     <div className="arc-menu-root" ref={root}>
       <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} aria-label={name} title="Switch between Logical, Networking and Infrastructure" onClick={() => setOpen(!open)}>
-        {current ? SWITCH_LABEL[current] : "Deployment"}
+        {SWITCH_LABEL[current]}
       </button>
       {open && (
         <div className="arc-menu arc-menu-start" role="menu" aria-label="View">
@@ -287,33 +286,6 @@ function useDismiss(open: boolean, close: () => void) {
     };
   }, [open, close]);
   return root;
-}
-
-/** One link per Environment to its Deployment View, the current one marked. */
-function DeploymentLinks({ workspace, place }: { workspace: Workspace; place: Place }) {
-  const links = workspace.views.flatMap((v) => {
-    const ref = parseViewId(v.id);
-    return ref?.form === "deployment" ? [{ view: v.id, label: workspace.name(ref.environment) }] : [];
-  });
-  if (links.length === 0) return null;
-  return (
-    <nav className="arc-deployments" aria-label="Deployment Views">
-      <span className="arc-deployments-label" aria-hidden="true">
-        Deployment:
-      </span>
-      {links.map((l) =>
-        l.view === place.view ? (
-          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens, place))} aria-current="page" title={`Deployment View: ${l.label}`} className="arc-deployment-link arc-current">
-            {l.label}
-          </a>
-        ) : (
-          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens, place))} title={`Deployment View: ${l.label}`} className="arc-deployment-link">
-            {l.label}
-          </a>
-        ),
-      )}
-    </nav>
-  );
 }
 
 /** The active Lens in words, with its own switches (impact direction, or Shortest / All ≤ 4 hops) and ✕ to clear it. */

@@ -83,14 +83,14 @@ export function stepViewPlace(workspace: Workspace, place: Place, target: string
 /** Picks a node for export, or unpicks it. */
 export const togglePick = (place: Place, id: string): Place => ({ ...place, picks: place.picks.includes(id) ? place.picks.filter((p) => p !== id) : [...place.picks, id] });
 
-/** The three ways of looking at the architecture; a Deployment View is none of them. */
+/** The three ways of looking at the architecture. */
 export const LENSES = ["logical", "networking", "infrastructure"] as const;
 export type ViewSwitch = (typeof LENSES)[number];
 
-/** Which way the View on screen looks, undefined for the Deployment View. */
-export function switchOf(workspace: Workspace, view: string): ViewSwitch | undefined {
+/** Which way the View on screen looks. */
+export function switchOf(workspace: Workspace, view: string): ViewSwitch {
   const kind = structuralView(workspace.bundle, view, { lens: "none" })?.kind;
-  return kind === "deployment" ? undefined : kind === "networking" || kind === "infrastructure" ? kind : "logical";
+  return kind === "networking" || kind === "infrastructure" ? kind : "logical";
 }
 
 /**

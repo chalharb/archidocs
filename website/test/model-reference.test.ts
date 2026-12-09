@@ -105,7 +105,7 @@ describe("the Model YAML reference pages", () => {
       "`interaction`": "`sync`",
       "`owner`": "the Project's `owner`",
       "`paths`": "`shortest`",
-      "`views.structural.<id>.direction`": "`LR`, or `TB` for a Deployment View",
+      "`views.structural.<id>.direction`": "`LR`, or `TB` for an Infrastructure or Networking View",
     });
   });
 
@@ -210,7 +210,7 @@ describe("field tables with shared shapes", () => {
   });
 
   it("splits a closing Default sentence from a description", () => {
-    expect(splitDefault("The way it runs. Default: `LR`, or `TB` for a Deployment View.")).toEqual({ description: "The way it runs.", default: "`LR`, or `TB` for a Deployment View" });
+    expect(splitDefault("The way it runs. Default: `LR`, or `TB` for an Infrastructure View.")).toEqual({ description: "The way it runs.", default: "`LR`, or `TB` for an Infrastructure View" });
     expect(splitDefault("No default here.")).toEqual({ description: "No default here.", default: "" });
   });
 

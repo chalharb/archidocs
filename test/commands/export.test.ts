@@ -68,7 +68,7 @@ describe("exportViews", () => {
 
     expect(result.kind).toBe("written");
     const files = result.kind === "written" ? result.files : [];
-    expect(files.map((f) => f.view)).toEqual(expect.arrayContaining(["shop:checkout-impact", "shop:staging-deployment"]));
+    expect(files.map((f) => f.view)).toEqual(expect.arrayContaining(["shop:checkout-impact", "shop:staging-infrastructure"]));
     expect((await readdir(out)).sort()).toEqual(files.map((f) => f.path.slice(out.length + 1)).sort());
   });
 

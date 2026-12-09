@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compareView, type ResolvedView } from "../../src/core/index.ts";
-import { deploymentViewWorkspace, historyAfter, historyBefore } from "../support/fixtures.ts";
+import { infrastructureWorkspace, historyAfter, historyBefore } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 
 async function sides() {
@@ -65,8 +65,8 @@ describe("compareView", () => {
     expect(edgeMarks(view)["shop:web -> shop:cart"]).toBe("changed");
   });
 
-  it("marks Deployment View nodes changed when their Deployment, Deployment Target or Service changed", async () => {
-    const loaded = (await loadWorkspace(deploymentViewWorkspace)).bundle;
+  it("marks Infrastructure View nodes changed when their Deployment, Deployment Target or Service changed", async () => {
+    const loaded = (await loadWorkspace(infrastructureWorkspace)).bundle;
     const staging = loaded.deployments.find((d) => d.environment === "staging")!;
     const stagingOnProdTarget = { ...staging, target: "platform:ns-shop" };
     const before = { ...loaded, deployments: [...loaded.deployments, stagingOnProdTarget] };
@@ -79,7 +79,7 @@ describe("compareView", () => {
       elements: before.elements.map((e) => (e.id === "payments:payments-api" ? { ...e, technology: "Rust" } : e)),
     };
 
-    const marks = nodeMarks(compareView(before, after, "deployment/prod")!);
+    const marks = nodeMarks(compareView(before, after, "infrastructure/prod")!);
 
     expect(Object.entries(marks).filter(([, m]) => m !== "unchanged")).toEqual([
       ["payments:payments-api@platform:eks-us", "changed"],

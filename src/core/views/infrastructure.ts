@@ -8,9 +8,9 @@ import type { ResolvedView, ViewNode } from "./types.ts";
  * Resolves the Infrastructure View of one Environment: the Hosting Targets
  * that run a drawn Deployment are containers, nested in the Locations and
  * Hosting Targets above them, with each Deployment inside its Target (in a box
- * for its System, as the Deployment View does). A Hosting Target nested in a
- * Network Target is drawn in the nearest Location or Hosting Target above it,
- * and Network Targets are never drawn. There are no edges: Relationships play
+ * for its System). A Hosting Target nested in a Network Target is drawn in the
+ * nearest Location or Hosting Target above it, and Network Targets are never
+ * drawn. There are no edges: Relationships play
  * no part. Nodes are sorted by id.
  */
 export function resolveInfrastructure(bundle: Bundle, model: ModelIndex, head: { id: string; title: string }, environment: string, scope: DeploymentScope = {}): ResolvedView {

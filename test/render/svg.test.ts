@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { structuralView } from "../support/views.ts";
 import { layoutView, PALETTES, renderSvg, type RenderSource } from "../../src/render/index.ts";
-import { deploymentViewWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
+import { infrastructureWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
 
 /** The landscape fixture plus an External System, so every part of the key is drawn. */
@@ -169,28 +169,28 @@ describe("renderSvg with a Lens", () => {
   });
 });
 
-describe("a Deployment View", () => {
-  async function renderDeployment() {
-    const { bundle } = await loadWorkspace(deploymentViewWorkspace);
-    const view = structuralView(bundle, "deployment/prod")!;
+describe("an Infrastructure View", () => {
+  async function renderInfrastructure() {
+    const { bundle } = await loadWorkspace(infrastructureWorkspace);
+    const view = structuralView(bundle, "infrastructure/prod")!;
     return renderSvg({ bundle, view, layout: await layoutView(view, { direction: view.direction }), source });
   }
 
   it("draws exactly as its golden file", async () => {
-    await expect(await renderDeployment()).toMatchFileSnapshot("golden/deployment-prod.svg");
+    await expect(await renderInfrastructure()).toMatchFileSnapshot("golden/infrastructure-prod.svg");
   });
 
   it("fills each Target with the Target Depth ground of its nesting level, capped at the last step", async () => {
     const files: Files = {
-      ...deploymentViewWorkspace,
-      "platform/targets.yaml": deploymentViewWorkspace["platform/targets.yaml"]!.replace(
+      ...infrastructureWorkspace,
+      "platform/targets.yaml": infrastructureWorkspace["platform/targets.yaml"]!.replace(
         "    kind: datacentre\n    category: hosting\n",
         "    kind: dc\n    category: location\n    targets:\n      d2:\n        name: Depth two\n        kind: room\n        category: location\n        targets:\n          d3:\n            name: Depth three\n            kind: rack\n            category: location\n            targets:\n              d4:\n                name: Depth four\n                kind: host\n                category: hosting\n                targets:\n                  d5:\n                    name: Depth five\n                    kind: vm\n                    category: hosting\n",
       ),
-      "shop/model.yaml": deploymentViewWorkspace["shop/model.yaml"]!.replace("target: platform:dc }", "target: platform:d5 }"),
+      "shop/model.yaml": infrastructureWorkspace["shop/model.yaml"]!.replace("target: platform:dc }", "target: platform:d5 }"),
     };
     const { bundle } = await loadWorkspace(files);
-    const view = structuralView(bundle, "deployment/prod")!;
+    const view = structuralView(bundle, "infrastructure/prod")!;
     const svg = renderSvg({ bundle, view, layout: await layoutView(view, { direction: view.direction }), source });
     /** The fill of the frame drawn in the same group as the header that starts with `name · `. */
     const fillOf = (name: string) => /^<rect [^>]*fill="(#[0-9a-f]+)"/.exec(svg.split("<g>").find((g) => g.includes(`>${name} · `))!)![1];
@@ -201,18 +201,18 @@ describe("a Deployment View", () => {
   });
 
   it("labels Targets with their kind, System boxes as Systems and Deployments as Deployments", async () => {
-    const t = texts(await renderDeployment());
+    const t = texts(await renderInfrastructure());
 
-    expect(t[0]).toBe("Production (Deployment)");
-    expect(t).toEqual(expect.arrayContaining(["AWS eu-west-1 · region", "EKS eu · cluster", "shop namespace · namespace", "Checkout · System", "Web", "Deployment · Next.js", "Stripe", "External Service"]));
+    expect(t[0]).toBe("Production (Infrastructure)");
+    expect(t).toEqual(expect.arrayContaining(["AWS eu-west-1 · region", "EKS eu · cluster", "shop namespace · namespace", "Checkout · System", "Web", "Deployment · Next.js"]));
   });
 });
 
 describe("a scaled Deployment", () => {
-  /** The Deployment View fixture with Web fixed at 3 and Cart autoscaling 2–10 in the shop namespace. */
+  /** The Infrastructure View fixture with Web fixed at 3 and Cart autoscaling 2–10 in the shop namespace. */
   const scaled: Files = {
-    ...deploymentViewWorkspace,
-    "shop/model.yaml": deploymentViewWorkspace["shop/model.yaml"]!
+    ...infrastructureWorkspace,
+    "shop/model.yaml": infrastructureWorkspace["shop/model.yaml"]!
       .replace("target: platform:ns-shop, url: https://shop.example.com }", "target: platform:ns-shop, url: https://shop.example.com, instances: 3 }")
       .replace("{ service: cart, environment: prod, target: platform:ns-shop }", "{ service: cart, environment: prod, target: platform:ns-shop, instances: { min: 2, max: 10 } }"),
   };
@@ -220,12 +220,12 @@ describe("a scaled Deployment", () => {
   async function renderView(files: Files) {
     const { bundle, issues } = await loadWorkspace(files);
     expect(issues.filter((i) => i.severity === "error")).toEqual([]);
-    const view = structuralView(bundle, "deployment/prod")!;
+    const view = structuralView(bundle, "infrastructure/prod")!;
     return renderSvg({ bundle, view, layout: await layoutView(view, { direction: view.direction }), source });
   }
 
   it("draws exactly as its golden file", async () => {
-    await expect(await renderView(scaled)).toMatchFileSnapshot("golden/deployment-scaled.svg");
+    await expect(await renderView(scaled)).toMatchFileSnapshot("golden/infrastructure-scaled.svg");
   });
 
   it("draws a count chip, `×3` fixed and `2–10` autoscale, two copies behind each scaled box, and a Key row", async () => {
@@ -238,7 +238,7 @@ describe("a scaled Deployment", () => {
   });
 
   it("leaves the chip and the Key row out of a View with no scaled Deployment", async () => {
-    const t = texts(await renderView(deploymentViewWorkspace));
+    const t = texts(await renderView(infrastructureWorkspace));
 
     expect(t.some((s) => s.startsWith("Stacked"))).toBe(false);
     expect(t.some((s) => s.startsWith("×"))).toBe(false);

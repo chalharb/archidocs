@@ -212,7 +212,7 @@ test.describe("edge hover", () => {
   });
 
   test("an edge inside open boxes can be hovered: they never cover it", async ({ page }) => {
-    await open(page, "#/view/deployment/prod");
+    await open(page, "#/view/c2/shop:checkout");
     // Every edge has a point along its line where the pointer finds its hover target, not a box drawn over it.
     const reachable = await page.locator(".arc-edge-hit").evaluateAll((paths) =>
       (paths as SVGPathElement[]).map((p) => {
@@ -345,8 +345,8 @@ test.describe("the Key", () => {
     await expect(icons.locator('[data-key-icon="target"]')).toHaveCount(0);
   });
 
-  test("a Deployment View's Key lists the Deployment Target icon", async ({ page }) => {
-    await open(page, "#/view/deployment/prod");
+  test("an Infrastructure View's Key lists the Deployment Target icon", async ({ page }) => {
+    await open(page, "#/view/infrastructure/prod");
     await page.locator(".arc-key summary").click();
     await expect(page.getByRole("list", { name: "Icons" }).locator('[data-key-icon="target"]')).toHaveText("Deployment Target");
   });

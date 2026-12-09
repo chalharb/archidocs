@@ -157,16 +157,16 @@ export const viewsRules: RuleDefinition[] = [
     severity: "error",
     area: "views",
     since: "1.0.0",
-    summary: "A Saved Deployment View's `targets` entry has no Deployment in the View's `environment`, on it or on any Target inside it.",
-    why: "A Deployment View shows one Environment. A Deployment Target with no Deployment in that Environment, on it or on any Target inside it, has nothing to show there; it usually means the wrong Target or the wrong Environment.",
+    summary: "A Saved Infrastructure or Networking View's `targets` entry has no Deployment in the View's `environment`, on it or on any Target inside it.",
+    why: "An Infrastructure or Networking View shows one Environment. A Deployment Target with no Deployment in that Environment, on it or on any Target inside it, has nothing to show there; it usually means the wrong Target or the wrong Environment.",
     fix: "Remove the Target from `targets`, or point the View at the Environment that runs on it.",
     related: ["unknown-target", "unknown-environment", "empty-view"],
     example: {
       failing: withDeployments("  - { service: web, environment: prod, target: eks-prod }\n", {
-        "shop/views.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n    category: hosting\nviews:\n  structural:\n    runtime:\n      title: Runtime\n      level: deployment\n      environment: prod\n      targets: [eks-staging]\n",
+        "shop/views.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n    category: hosting\nviews:\n  structural:\n    runtime:\n      title: Runtime\n      level: infrastructure\n      environment: prod\n      targets: [eks-staging]\n",
       }),
       passing: withDeployments("  - { service: web, environment: prod, target: eks-prod }\n", {
-        "shop/views.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n    category: hosting\nviews:\n  structural:\n    runtime:\n      title: Runtime\n      level: deployment\n      environment: prod\n      targets: [eks-prod]\n",
+        "shop/views.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n    category: hosting\nviews:\n  structural:\n    runtime:\n      title: Runtime\n      level: infrastructure\n      environment: prod\n      targets: [eks-prod]\n",
       }),
     },
     check: ({ ws }) => {

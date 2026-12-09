@@ -29,7 +29,7 @@ export interface SavedScreen {
   call: { tool: "upsert_view"; arguments: { project: string; id: string; definition: SavedViewDefinition } };
 }
 
-type Level = Exclude<ViewKind, "deployment" | "infrastructure" | "networking">;
+type Level = Exclude<ViewKind, "infrastructure" | "networking">;
 const kindLevel: Record<string, Level> = { person: "c1", system: "c1", service: "c2", component: "c3" };
 const levelDepth: Record<Level, number> = { c1: 1, c2: 2, c3: 3 };
 
@@ -44,7 +44,7 @@ const levelDepth: Record<Level, number> = { c1: 1, c2: 2, c3: 3 };
  * `upstream`/`downstream: all`, a Team Lens `{team}`, Connect to… a path
  * selector) and is kept as `lens:`. Nodes the Lens selector would add beyond
  * the screen are excluded. A Saved View with no picks keeps its own selectors, with the boxes the reader opened or closed.
- * A Deployment View is saved whole, over its Environment, its Lens as `lens:`.
+ * An Infrastructure or Networking View is saved whole, over its Environment, its Lens as `lens:`.
  */
 export function saveAsView(bundle: Bundle, screen: Screen, target: { project: string; id: string; title: string }): SavedScreen {
   const model = new ModelIndex(bundle);
@@ -55,8 +55,8 @@ export function saveAsView(bundle: Bundle, screen: Screen, target: { project: st
   const lens = screen.lens ? { lens: writtenLens(screen.lens) } : {};
 
   let body: Record<string, unknown>;
-  const environmental = view.kind === "deployment" || view.kind === "infrastructure" || view.kind === "networking";
-  if (environmental && screen.picks.length > 0) throw new Error("Save as View keeps a whole Deployment, Infrastructure or Networking View; clear the picks first.");
+  const environmental = view.kind === "infrastructure" || view.kind === "networking";
+  if (environmental && screen.picks.length > 0) throw new Error("Save as View keeps a whole Infrastructure or Networking View; clear the picks first.");
   if (environmental && !own) {
     const ref = parseViewId(screen.view);
     body = { level: view.kind, environment: ref?.form === view.kind ? ref.environment : "" };

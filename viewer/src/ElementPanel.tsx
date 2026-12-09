@@ -29,7 +29,7 @@ export interface ElementPanelProps {
   onFocus: (id: string) => void;
   onOpenView: (id: string) => void;
   onOpenAdr: (id: string) => void;
-  /** Opens an Environment's Deployment View with these nodes marked. */
+  /** Opens an Environment's Infrastructure View with these nodes marked. */
   onDeployed: (view: string, nodes: string[]) => void;
   timeline: Timeline;
   comparison: Comparison | undefined;
@@ -251,7 +251,7 @@ function repositoryLabel(url: string): string {
   return url.replace(/^[a-z+]+:\/\//i, "").replace(/\.git$/, "").replace(/\/$/, "");
 }
 
-/** "Where is it deployed?": one button per Environment the Service runs in, opening its Deployment View with the Service's Deployments marked. */
+/** "Where is it deployed?": one button per Environment the Service runs in, opening its Infrastructure View with the Service's Deployments marked. */
 function WhereDeployed({ workspace, id, onDeployed }: { workspace: Workspace; id: string; onDeployed: (view: string, nodes: string[]) => void }) {
   const places = useMemo(() => workspace.deployedIn(id), [workspace, id]);
   return (

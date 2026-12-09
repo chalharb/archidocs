@@ -79,7 +79,7 @@ test.describe("the Logical / Networking / Infrastructure switch", () => {
     await open(page, "#/view/c1");
     await page.getByRole("button", { name: "Views" }).click();
     const tree = page.getByRole("dialog", { name: "Views" }).getByRole("tree");
-    await expect(tree.getByRole("treeitem", { level: 1 })).toHaveText([/^Logical/, /^Networking/, /^Infrastructure/, /^Deployment/]);
+    await expect(tree.getByRole("treeitem", { level: 1 })).toHaveText([/^Logical/, /^Networking/, /^Infrastructure/]);
     await tree.getByRole("button", { name: "Expand Networking" }).click();
     await expect(tree.getByRole("button", { name: "Production (Networking)" })).toBeVisible();
   });

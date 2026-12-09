@@ -30,7 +30,7 @@ targets:
     targets:
       # The production cluster.
       eks-prod:
-        name: EKS prod # shown on Deployment Views
+        name: EKS prod # shown on Infrastructure Views
         kind: cluster
         category: hosting
   on-prem:
@@ -79,7 +79,7 @@ targets:
     targets:
       # The production cluster.
       eks-prod:
-        name: EKS prod # shown on Deployment Views
+        name: EKS prod # shown on Infrastructure Views
         kind: cluster
         category: hosting
         description: Runs prod workloads.
@@ -104,7 +104,7 @@ targets:
     targets:
       # The production cluster.
       eks-prod:
-        name: EKS prod # shown on Deployment Views
+        name: EKS prod # shown on Infrastructure Views
         kind: cluster
         category: hosting
       eks-staging:
@@ -197,7 +197,7 @@ targets:
     targets:
       # The production cluster.
       eks-prod:
-        name: EKS prod # shown on Deployment Views
+        name: EKS prod # shown on Infrastructure Views
         kind: cluster
         category: hosting
 `);

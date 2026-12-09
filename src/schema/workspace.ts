@@ -376,9 +376,9 @@ export function lensSchemaFor(value: unknown): z.ZodType | undefined {
 }
 
 /** The levels of a View of one Environment: they need `environment` and take `targets`. */
-export const isEnvironmentLevel = (level: unknown): level is "deployment" | "infrastructure" | "networking" => level === "deployment" || level === "infrastructure" || level === "networking";
+export const isEnvironmentLevel = (level: unknown): level is "infrastructure" | "networking" => level === "infrastructure" || level === "networking";
 
-export const levels = ["c1", "c2", "c3", "deployment", "infrastructure", "networking"] as const;
+export const levels = ["c1", "c2", "c3", "infrastructure", "networking"] as const;
 
 /** A View's folder: `/`-separated segments, none empty or padded with spaces. */
 export const FolderPath = z
@@ -392,35 +392,35 @@ const viewFields = {
   description: z.string().optional().describe("What the View shows, or the question it answers."),
   tags: z.array(z.string()).optional().describe("Free-form labels for the View."),
   level: z
-    .enum(levels)
+    .enum(levels, { error: (issue) => (issue.input === "deployment" ? "`deployment` is no longer a level; use `infrastructure` for where Deployments run, or `networking` for the subnets they attach to" : undefined) })
     .describe(
-      "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`.",
+      "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`.",
     ),
   expand: z
     .array(Ref)
     .optional()
-    .describe("Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it."),
+    .describe("Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. An Infrastructure or Networking View ignores it."),
   collapse: z
     .array(Ref)
     .optional()
-    .describe("Elements to close, hiding everything inside them. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it."),
+    .describe("Elements to close, hiding everything inside them. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. An Infrastructure or Networking View ignores it."),
   direction: z
     .enum(["TB", "BT", "LR", "RL"])
     .optional()
-    .describe("The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for a Deployment View."),
-  environment: Id.optional().describe("For a Deployment, Infrastructure or Networking View (`level: deployment`, `infrastructure` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`."),
+    .describe("The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for an Infrastructure or Networking View."),
+  environment: Id.optional().describe("For an Infrastructure or Networking View (`level: infrastructure` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`."),
   targets: z
     .array(Ref)
     .optional()
     .describe(
-      "For a Deployment, Infrastructure or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
+      "For an Infrastructure or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
     ),
 };
 
 /**
- * A Saved structural or Deployment View: `include` selectors (every Element
- * when absent) less `exclude`, collapsed to `level`, then `expand` and
- * `collapse` applied. A Deployment View also names its `environment`.
+ * A Saved structural View: `include` selectors (every Element when absent)
+ * less `exclude`, collapsed to `level`, then `expand` and `collapse` applied.
+ * An Infrastructure or Networking View also names its `environment`.
  */
 export const StructuralView = z
   .strictObject({
@@ -429,7 +429,7 @@ export const StructuralView = z
     exclude: z.array(Selector).optional().describe("Selectors for the Elements to leave out of what `include` picked. An excluded Element takes everything inside it with it."),
     lens: Lens.optional(),
   })
-  .describe("A structural Saved View: the Elements its selectors pick, drawn at one `level`. With `level: deployment` it is a Deployment View. Its key is the View's id, unique among the Project's Saved Views.");
+  .describe("A structural Saved View: the Elements its selectors pick, drawn at one `level`. With `level: infrastructure` or `networking` it is an Infrastructure or Networking View of one Environment. Its key is the View's id, unique among the Project's Saved Views.");
 
 /** Shallow form used by Load: selectors and the Lens are checked one by one against the form each is written in. */
 export const shallowView = z.strictObject({
@@ -597,10 +597,10 @@ export const shallowDynamicView = z.strictObject({ ...dynamicViewFields, steps: 
 
 export const Views = z
   .strictObject({
-    structural: z.record(Id, StructuralView).optional().describe("Structural Views and Deployment Views, keyed by id. Other Projects name a View as `project:id`."),
+    structural: z.record(Id, StructuralView).optional().describe("Structural Views, Infrastructure and Networking Views among them, keyed by id. Other Projects name a View as `project:id`."),
     dynamic: z.record(Id, DynamicView).optional().describe("Dynamic Views, keyed by id. Other Projects name a View as `project:id`."),
   })
-  .describe("The Project's Saved Views: `structural` ones, which include Deployment Views, and `dynamic` ones.");
+  .describe("The Project's Saved Views: `structural` ones, which include Infrastructure and Networking Views, and `dynamic` ones.");
 
 /**
  * Any other `*.yaml` in a Project: `people`, `systems > services > components`,

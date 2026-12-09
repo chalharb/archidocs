@@ -40,8 +40,8 @@ export const WORKED_LINKS: readonly WorkedLink[] = [
   {
     who: "Solutions Architect",
     question: "Where is a Service deployed?",
-    place: placeOn("deployment/prod", { selected: "payments:payments-service@platform:eks-prod" }),
-    shows: "The Production Deployment View, with the Payments Service's Deployment on EKS prod selected.",
+    place: placeOn("infrastructure/prod", { selected: "payments:payments-service@platform:eks-prod" }),
+    shows: "The Production Infrastructure View, with the Payments Service's Deployment on EKS prod selected.",
     viewer: "Where is it deployed?",
     tools: ["get_deployments"],
   },

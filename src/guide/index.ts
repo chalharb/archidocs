@@ -9,7 +9,7 @@ export const topics = [
   { id: "relationships", summary: "Declare a dependency, including async ones through a broker (`via`, `channel`) and cross-Project ones." },
   { id: "deployments", summary: "Add Deployment Targets and Deployments, with their URLs, per Environment." },
   { id: "dynamic-view", summary: "Draft a scenario as Steps over existing Relationships, adding missing ones." },
-  { id: "saved-view", summary: "Save a structural or Deployment View with selectors and a Lens." },
+  { id: "saved-view", summary: "Save a structural, Infrastructure or Networking View with selectors and a Lens." },
   { id: "propose-adr", summary: "Propose an ADR linked to the Elements and Views it affects." },
   { id: "change", summary: "Rename, move or remove, working through refused removals by their references." },
   { id: "rules", summary: "Every `check` rule id: what it means, a failing example and the fix." },

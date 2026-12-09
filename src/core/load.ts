@@ -234,13 +234,14 @@ function readViews(file: SourceFile, ws: LoadedWorkspace, data: Record<string, u
       if (schema) file.findings.push(...checkSchema(schema, view.data.lens, file.parsed, [...path, "lens"]));
       else file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf([...path, "lens"]), message: 'Invalid value for "lens": a Lens is a map with `impact`, `team` or `path`' });
     }
-    const deployment = isEnvironmentLevel(view.data.level);
-    if (deployment && view.data.environment === undefined) {
-      file.findings.push({ rule: "missing-field", ...file.parsed.positionOf(path, { key: true }), message: 'Missing required field "environment": a Deployment, Infrastructure or Networking View names its Environment' });
+    const environmental = isEnvironmentLevel(view.data.level);
+    if (environmental && view.data.environment === undefined) {
+      file.findings.push({ rule: "missing-field", ...file.parsed.positionOf(path, { key: true }), message: 'Missing required field "environment": an Infrastructure or Networking View names its Environment' });
     }
+    // The retired `level: deployment` gets its own hint from the schema; its `environment` and `targets` carry over to `infrastructure`.
     for (const key of ["environment", "targets"] as const) {
-      if (!deployment && view.data[key] !== undefined) {
-        file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf([...path, key], { key: true }), message: `Invalid value for "${key}": only a \`level: deployment\`, \`infrastructure\` or \`networking\` View takes \`${key}\`` });
+      if (!environmental && view.data.level !== "deployment" && view.data[key] !== undefined) {
+        file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf([...path, key], { key: true }), message: `Invalid value for "${key}": only a \`level: infrastructure\` or \`networking\` View takes \`${key}\`` });
       }
     }
   }

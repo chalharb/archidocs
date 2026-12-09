@@ -230,7 +230,7 @@ export const commands = {
       "export --all-saved --out <dir> [--format svg|png] [--direction TB|BT|LR|RL] [--theme light|dark] [--label <text>] [--brokers|--no-brokers]",
     ],
     description: "Render a View, or every Saved View, to an SVG or PNG picture.",
-    arguments: [{ name: "<view-id>", description: "The View: c1, c2, c2/<system>, c3/<service>, deployment/<environment>, networking/<environment>, or a Saved View as project:view-id." }],
+    arguments: [{ name: "<view-id>", description: "The View: c1, c2, c2/<system>, c3/<service>, infrastructure/<environment>, networking/<environment>, or a Saved View as project:view-id." }],
     flags: {
       format: { type: "string", value: "svg|png", default: "svg", description: "The picture format." },
       out: { type: "string", value: "<file>", defaultText: "<view-id>.<format> in the current folder", description: "The file to write; with `--all-saved`, the folder to write each picture into." },
@@ -250,7 +250,7 @@ export const commands = {
       { command: "archidocs export payments:make-a-payment --format png --out make-a-payment.png", description: "Write a Saved View, here a Dynamic View, as a PNG." },
       { command: "archidocs export payments:make-a-payment --brokers", description: "Draw a Dynamic View's event Steps through their brokers; `--no-brokers` draws them direct. Left out, the Workspace's `viewer: brokers` decides." },
       { command: "archidocs export --all-saved --out views", description: "Write every Saved View into `views/`, one picture each, named by its id." },
-      { command: 'archidocs export deployment/prod --label "Big Bank · v1.2.0"', description: "Write an Environment's Deployment View with a line of your own under the title, in place of the commit and date." },
+      { command: 'archidocs export infrastructure/prod --label "Big Bank · v1.2.0"', description: "Write an Environment's Infrastructure View with a line of your own under the title, in place of the commit and date." },
     ],
     exitCodes: [
       { code: EXIT.ok, meaning: "Each picture was written, and its path printed." },

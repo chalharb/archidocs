@@ -19,10 +19,10 @@ views:
         - from: customer
           to: identity:auth-service
       direction: LR
-    #region prod-deployment
-    prod-deployment:
+    #region prod-infrastructure
+    prod-infrastructure:
       title: Internet banking in production
-      level: deployment
+      level: infrastructure
       environment: prod
       include:
         - element: internet-banking

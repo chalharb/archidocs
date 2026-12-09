@@ -34,7 +34,7 @@ The diagrams are generated from the validated Model at a commit, never drawn by 
 - The viewer is a static site built by `archidocs build` and published from CI (GitHub Action or GitLab template), with past Revisions for history and comparison.
 - Visitors arrive by deep link (`#/view/…?sel=…&impact=…`), use Find (`/`), the Model, Teams and Views trees, and lenses (Impact, Connect to…, Team, Where is it deployed?).
 - Diagrams export to SVG or PNG for docs and slide decks; Save as View produces YAML to commit, not a server-side save.
-- Workspaces range from a handful of Elements to hundreds of boxes on a production Deployment View.
+- Workspaces range from a handful of Elements to hundreds of boxes on a production Infrastructure View.
 
 ## Capabilities and Constraints
 

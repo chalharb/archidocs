@@ -89,7 +89,7 @@ describe("parsing and formatting", () => {
 
   it("formats the route from VIEW_ROUTE, keeping `/`, `:` and `@` in ids", () => {
     expect(formatPlace({ ...HOME, view: "c2/shop:checkout" })).toBe(`${VIEW_ROUTE.prefix}c2/shop:checkout`);
-    expect(formatPlace({ ...HOME, view: "deployment/prod", picks: ["shop:cart@platform:eks-prod"] })).toBe(`${VIEW_ROUTE.prefix}deployment/prod?picks=shop:cart@platform:eks-prod`);
+    expect(formatPlace({ ...HOME, view: "infrastructure/prod", picks: ["shop:cart@platform:eks-prod"] })).toBe(`${VIEW_ROUTE.prefix}infrastructure/prod?picks=shop:cart@platform:eks-prod`);
     expect(VIEW_ROUTE.syntax).toBe(`${VIEW_ROUTE.prefix}<view-id>`);
   });
 });

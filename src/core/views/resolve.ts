@@ -11,7 +11,7 @@ export type AnyView = ResolvedView | ResolvedDynamicView;
 
 /**
  * Resolves any View by its id: a Generated View (`c1`, `c2`, `c2/<system>`,
- * `c3/<service>`, only for a Service with Components, `deployment/<env>` or `infrastructure/<env>`)
+ * `c3/<service>`, only for a Service with Components, `infrastructure/<env>` or `networking/<env>`)
  * or a Saved View (`project:view-id`), structural or dynamic. The two are
  * told apart by `kind`; the options apply to a Structural View only. Returns
  * undefined for an unknown id.
@@ -68,7 +68,8 @@ export function pickedView(view: ResolvedView, picks: readonly string[]): Resolv
 
 /**
  * Every Generated View, in the order `c1`, `c2`, then `c2/<system>` and
- * `c3/<service>` by id, then `deployment/<env>` by Environment id, then every
+ * `c3/<service>` by id, then `infrastructure/<env>` and `networking/<env>` by
+ * Environment id, then every
  * Saved View by id. `kind` keeps one kind; `element` keeps the Views that
  * show that Element as a node or a Deployment, and the
  * Dynamic Views it takes part in (including as the broker of an event Step).

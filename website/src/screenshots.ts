@@ -23,7 +23,7 @@ export const SHOTS: readonly Shot[] = [
   { id: "viewer-team-lens", example: "big-bank", url: "#/view/c2?team=payments", viewport: DOCS },
   { id: "viewer-impact-lens", example: "big-bank", url: "#/view/c2?impact=core:mainframe&way=upstream", viewport: DOCS },
   { id: "viewer-connect-lens", example: "big-bank", url: "#/view/c2?from=digital:spa&to=core:mainframe", viewport: DOCS },
-  { id: "viewer-deployment-view", example: "big-bank", url: "#/view/deployment/staging?picks=payments:payments-service@platform:eks-staging", viewport: DOCS },
+  { id: "viewer-infrastructure-view", example: "big-bank", url: "#/view/infrastructure/staging?picks=payments:payments-service@platform:eks-staging", viewport: DOCS },
   { id: "viewer-compare", example: "big-bank", url: "#/view/c2?vs=2025-07-21", viewport: DOCS },
   { id: "viewer-adr-reader", example: "big-bank", url: "#/view/c2?adr=digital:0002", viewport: DOCS },
   { id: "viewer-picks", example: "big-bank", url: "#/view/c2/payments:payments?picks=payments:payments-service,payments:fraud-detection", viewport: DOCS },

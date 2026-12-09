@@ -111,7 +111,7 @@ export const BundleLens = z.union([
 ]);
 
 /**
- * A Saved structural or Deployment View's definition, every id qualified; not
+ * A Saved structural View's definition, every id qualified; not
  * its resolved nodes. `include` is null when absent (every Element).
  */
 export const BundleStructuralView = z.object({
@@ -122,7 +122,7 @@ export const BundleStructuralView = z.object({
   folder: z.string().nullable().default(null),
   description: z.string().nullable(),
   tags: z.array(z.string()),
-  level: z.enum(["c1", "c2", "c3", "deployment", "infrastructure", "networking"]),
+  level: z.enum(["c1", "c2", "c3", "infrastructure", "networking"]),
   include: z.array(BundleSelector).nullable(),
   exclude: z.array(BundleSelector),
   expand: z.array(z.string()),
@@ -172,7 +172,7 @@ export const BundleDynamicView = z.object({
   source: Source,
 });
 
-/** A Saved View's definition: structural (including Deployment Views) or dynamic. */
+/** A Saved View's definition: structural (including Infrastructure and Networking Views) or dynamic. */
 export const BundleView = z.discriminatedUnion("kind", [BundleStructuralView, BundleDynamicView]);
 
 /**

@@ -316,7 +316,7 @@ owner: platform-team
  * The landscape the viewer's Playwright suite serves: the landscape Workspace
  * with a staging Environment and URLs on Cart's Deployments, so a URL can be
  * found and copied, a Saved View carrying an Impact Lens, and a Saved
- * Deployment View of staging with no direction of its own. Payments API
+ * Infrastructure View of staging with no direction of its own. Payments API
  * runs on one Target in both Environments, with a URL only in staging.
  */
 export const viewerWorkspace: Files = {
@@ -377,9 +377,9 @@ deployments:
       level: c2
       include: [shopper, web, { element: checkout, with: children }]
       lens: { impact: cart, direction: upstream }
-    staging-deployment:
-      title: Staging deployment
-      level: deployment
+    staging-infrastructure:
+      title: Staging infrastructure
+      level: infrastructure
       environment: staging
 `,
 };
@@ -656,11 +656,11 @@ ${fullCheckoutSteps.map(stepYaml).join("\n")}
 
 /**
  * A prod Environment over nested Targets (region › cluster › namespace in
- * two regions, plus a separate data-centre), for Deployment Views: Web and
+ * two regions, plus a separate data-centre), for Infrastructure Views: Web and
  * Cart run in both regions, Payments API in its own namespace and in the US,
  * Analytics only in the data-centre, Search nowhere, and Stripe is External.
  */
-export const deploymentViewWorkspace: Files = {
+export const infrastructureWorkspace: Files = {
   "workspace.yaml": `teams:
   storefront-team:
     name: Storefront

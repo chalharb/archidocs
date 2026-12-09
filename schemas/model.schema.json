@@ -165,7 +165,7 @@
       "type": "object",
       "properties": {
         "structural": {
-          "description": "Structural Views and Deployment Views, keyed by id. Other Projects name a View as `project:id`.",
+          "description": "Structural Views, Infrastructure and Networking Views among them, keyed by id. Other Projects name a View as `project:id`.",
           "type": "object",
           "propertyNames": {
             "type": "string",
@@ -200,14 +200,13 @@
                   "c1",
                   "c2",
                   "c3",
-                  "deployment",
                   "infrastructure",
                   "networking"
                 ],
-                "description": "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`."
+                "description": "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`."
               },
               "expand": {
-                "description": "Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it.",
+                "description": "Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. An Infrastructure or Networking View ignores it.",
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -216,7 +215,7 @@
                 }
               },
               "collapse": {
-                "description": "Elements to close, hiding everything inside them. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it.",
+                "description": "Elements to close, hiding everything inside them. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. An Infrastructure or Networking View ignores it.",
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -225,7 +224,7 @@
                 }
               },
               "direction": {
-                "description": "The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for a Deployment View.",
+                "description": "The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for an Infrastructure or Networking View.",
                 "type": "string",
                 "enum": [
                   "TB",
@@ -235,12 +234,12 @@
                 ]
               },
               "environment": {
-                "description": "For a Deployment, Infrastructure or Networking View (`level: deployment`, `infrastructure` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`.",
+                "description": "For an Infrastructure or Networking View (`level: infrastructure` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`.",
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9-]*$"
               },
               "targets": {
-                "description": "For a Deployment, Infrastructure or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
+                "description": "For an Infrastructure or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -271,7 +270,7 @@
               "level"
             ],
             "additionalProperties": false,
-            "description": "A structural Saved View: the Elements its selectors pick, drawn at one `level`. With `level: deployment` it is a Deployment View. Its key is the View's id, unique among the Project's Saved Views."
+            "description": "A structural Saved View: the Elements its selectors pick, drawn at one `level`. With `level: infrastructure` or `networking` it is an Infrastructure or Networking View of one Environment. Its key is the View's id, unique among the Project's Saved Views."
           }
         },
         "dynamic": {
@@ -331,7 +330,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "The Project's Saved Views: `structural` ones, which include Deployment Views, and `dynamic` ones."
+      "description": "The Project's Saved Views: `structural` ones, which include Infrastructure and Networking Views, and `dynamic` ones."
     }
   },
   "additionalProperties": false,
