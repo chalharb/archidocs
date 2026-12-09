@@ -230,7 +230,7 @@ export const commands = {
       "export --all-saved --out <dir> [--format svg|png] [--direction TB|BT|LR|RL] [--theme light|dark] [--label <text>] [--brokers|--no-brokers]",
     ],
     description: "Render a View, or every Saved View, to an SVG or PNG picture.",
-    arguments: [{ name: "<view-id>", description: "The View: c1, c2, c2/<system>, c3/<service>, deployment/<environment>, or a Saved View as project:view-id." }],
+    arguments: [{ name: "<view-id>", description: "The View: c1, c2, c2/<system>, c3/<service>, deployment/<environment>, networking/<environment>, or a Saved View as project:view-id." }],
     flags: {
       format: { type: "string", value: "svg|png", default: "svg", description: "The picture format." },
       out: { type: "string", value: "<file>", defaultText: "<view-id>.<format> in the current folder", description: "The file to write; with `--all-saved`, the folder to write each picture into." },

@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { issueMessage, listViews } from "../../src/core/index.ts";
+import { networkingWorkspace } from "../support/networking.ts";
+import { structuralView } from "../support/views.ts";
+import { loadWorkspace, type Files } from "../support/workspace.ts";
+
+describe("the Networking View of an Environment", () => {
+  it("draws Locations and Network Targets with each Deployment inside every subnet it lists, and no edges", async () => {
+    const { bundle, issues } = await loadWorkspace(networkingWorkspace);
+    expect(issues.filter((i) => i.severity === "error")).toEqual([]);
+    const view = structuralView(bundle, "networking/prod");
+
+    expect(view).toMatchObject({ id: "networking/prod", kind: "networking", title: "Production (Networking)", direction: "TB", environment: "prod" });
+    expect(view?.nodes.map((n) => [n.id, n.kind, n.parent])).toEqual([
+      ["platform:eu", "target", null],
+      ["platform:global", "target", null],
+      ["platform:snet-app", "target", "platform:vnet-eu"],
+      ["platform:snet-data", "target", "platform:vnet-eu"],
+      ["platform:snet-edge", "target", "platform:global"],
+      ["platform:us", "target", null],
+      ["platform:vnet-eu", "target", "platform:eu"],
+      ["platform:vnet-us", "target", "platform:us"],
+      ["shop:api@platform:snet-app", "deployment", "platform:snet-app"],
+      ["shop:web@platform:snet-app", "deployment", "platform:snet-app"],
+      ["shop:web@platform:snet-data", "deployment", "platform:snet-data"],
+    ]);
+    expect(view?.nodes.find((n) => n.id === "platform:snet-app")?.address).toBe("10.0.1.0/24");
+    expect(view?.nodes.find((n) => n.id === "platform:snet-edge")?.address).toBeUndefined();
+    expect(view?.edges).toEqual([]);
+  });
+
+  it("is a Generated View per Environment, and a Saved View may use `level: networking`", async () => {
+    const files: Files = { ...networkingWorkspace, "shop/views.yaml": "views:\n  structural:\n    net:\n      title: Net\n      level: networking\n      environment: prod\n      targets: [platform:snet-data]\n" };
+    const { bundle, issues } = await loadWorkspace(files);
+    expect(issues.filter((i) => i.severity === "error")).toEqual([]);
+
+    expect(listViews(bundle).map((v) => v.id)).toContain("networking/prod");
+    expect(listViews(bundle).find((v) => v.id === "networking/prod")).toMatchObject({ kind: "networking", title: "Production (Networking)" });
+    expect(structuralView(bundle, "shop:net")?.nodes.map((n) => n.id)).toEqual(["platform:snet-data", "platform:vnet-eu", "platform:eu", "shop:web@platform:snet-data"].sort());
+    expect(structuralView(bundle, "networking/staging")).toBeUndefined();
+  });
+});
+
+const issuesOf = async (files: Files) => (await loadWorkspace({ ...networkingWorkspace, ...files })).issues.map((i) => [i.file, i.line, i.rule, issueMessage(i)]);
+
+describe("`address` and `networks`", () => {
+  it("reject an address on a Target that is not a Network Target", async () => {
+    const issues = await issuesOf({ "platform/targets.yaml": networkingWorkspace["platform/targets.yaml"]!.replace("    kind: region\n    targets:\n      vnet-eu", "    kind: region\n    address: 10.0.0.0/8\n    targets:\n      vnet-eu") });
+    expect(issues.map((i) => [i[2], i[3]])).toEqual([["address-on-non-network", 'Deployment Target "eu" is a location Target; only a network Target has an `address`']]);
+  });
+
+  it("reject an address that is not a CIDR", async () => {
+    const issues = await issuesOf({ "platform/targets.yaml": networkingWorkspace["platform/targets.yaml"]!.replace("10.0.0.0/16", "10.0.0.0") });
+    expect(issues.map((i) => i[2])).toEqual(["invalid-value"]);
+  });
+
+  it("report a network that is unknown, not a Network Target, or listed twice", async () => {
+    const issues = await issuesOf({
+      "shop/model.yaml": networkingWorkspace["shop/model.yaml"]!.replace("networks: [platform:snet-app, platform:snet-data] }", "networks: [platform:snet-app, platform:plan-eu, platform:snet-ap, platform:snet-app] }"),
+    });
+    expect(issues.map((i) => [i[2], i[3]])).toEqual([
+      ["invalid-network", 'Deployment Target "platform:plan-eu" is a hosting Target, not a Network Target; `networks` lists Network Targets'],
+      ["invalid-network", 'Network Target "platform:snet-app" is listed twice in `networks`'],
+      ["unknown-target", 'Unknown Deployment Target "snet-ap" in Project "platform"; did you mean "snet-app"?'],
+    ]);
+  });
+});

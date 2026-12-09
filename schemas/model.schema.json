@@ -141,6 +141,15 @@
               }
             ],
             "description": "How many interchangeable copies of the Service run on this Deployment Target: a whole number for a fixed count, such as `3`, or `{ min, max }` for an autoscale range, such as `{ min: 2, max: 10 }`. Use it for identical workers on one Target, such as an App Service plan running N instances. When where each copy runs matters, such as one per availability zone or VM, declare separate Deployments on separate Targets instead. Default: 1."
+          },
+          "networks": {
+            "description": "The Network Targets (subnets) it is attached to, each an id in this Project, or `project:id`, with no repeats. The Networking View draws the Deployment inside each; one with no `networks` is left out of it.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$",
+              "description": "An id in this Project, or `project:id` for one in another Project."
+            }
           }
         },
         "required": [
@@ -191,9 +200,10 @@
                   "c1",
                   "c2",
                   "c3",
-                  "deployment"
+                  "deployment",
+                  "networking"
                 ],
-                "description": "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`."
+                "description": "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`."
               },
               "expand": {
                 "description": "Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it.",
@@ -224,12 +234,12 @@
                 ]
               },
               "environment": {
-                "description": "For a Deployment View (`level: deployment`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`.",
+                "description": "For a Deployment or Networking View (`level: deployment` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`.",
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9-]*$"
               },
               "targets": {
-                "description": "For a Deployment View (`level: deployment`) only: shows only the Deployments on these Deployment Targets and on the Targets inside them. Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
+                "description": "For a Deployment or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -735,6 +745,11 @@
         "description": {
           "description": "What the Deployment Target is, in a sentence or two.",
           "type": "string"
+        },
+        "address": {
+          "description": "Only for a `network` Target: its address range as a CIDR, such as `10.0.0.0/16`, shown in its box.",
+          "type": "string",
+          "pattern": "^[0-9a-fA-F:.]+\\/\\d{1,3}$"
         },
         "owner": {
           "description": "The Team that owns the Deployment Target: the id of a Team in `workspace.yaml`. Default: the Project's `owner`.",

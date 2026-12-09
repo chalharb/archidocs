@@ -3,8 +3,8 @@ import type { BundleDeployment, BundleElement, BundleLens, BundleRelationship } 
 /** The most nodes a View may have before `oversized-view` warns. */
 export const MAX_VIEW_NODES = 150;
 
-/** The kinds of Structural View: the three levels, and the Deployment View. */
-export type ViewKind = "c1" | "c2" | "c3" | "deployment";
+/** The kinds of Structural View: the three levels, the Deployment View and the Networking View. */
+export type ViewKind = "c1" | "c2" | "c3" | "deployment" | "networking";
 
 /** How Compare marks a node or edge of a View between two Bundles. */
 export type CompareMark = "added" | "removed" | "changed" | "unchanged";
@@ -23,6 +23,8 @@ export interface ViewNode {
   element?: string;
   /** A Deployment's Deployment Target. */
   target?: string;
+  /** A Network Target's CIDR range, when it has one. */
+  address?: string;
   /** A scaled Deployment's `instances` (a count above 1, or an autoscale range); absent for one instance. */
   instances?: BundleDeployment["instances"];
   /** The nearest ancestor that is itself a node of this View, else null. */

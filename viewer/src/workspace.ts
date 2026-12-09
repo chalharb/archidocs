@@ -146,7 +146,7 @@ export class Workspace {
     const ladder: Crumb[] = [{ label: "C1", view: "c1" }];
     if (view === "c1") return ladder;
     const ref = parseViewId(view);
-    if (ref?.form === "deployment") return [...ladder, { label: this.title(view) ?? view, view }];
+    if (ref?.form === "deployment" || ref?.form === "networking") return [...ladder, { label: this.title(view) ?? view, view }];
     ladder.push({ label: "C2 Landscape", view: "c2" });
     const focus = ref?.form === "focused" ? this.byId.get(ref.element) : undefined;
     if (!focus) return ladder;
@@ -235,9 +235,9 @@ export class Workspace {
       .map((v) => ({ folder: v.folder, row: { key: v.id, label: v.title, view: v.id, glyph: "◇", team: team ? this.teams.get(team) : undefined, children: [] } }));
   }
 
-  /** One row per Environment's Deployment View, which no Team owns. */
+  /** One row per Environment's Deployment and Networking View, which no Team owns. */
   private deploymentRows(): TreeRow[] {
-    return this.views.filter((v) => parseViewId(v.id)?.form === "deployment").map((v) => ({ key: v.id, label: v.title, view: v.id, glyph: "⛁", children: [] }));
+    return this.views.filter((v) => ["deployment", "networking"].includes(parseViewId(v.id)?.form ?? "")).map((v) => ({ key: v.id, label: v.title, view: v.id, glyph: "⛁", children: [] }));
   }
 
   /** The Dynamic Views whose Project a kept Team owns, by title. */

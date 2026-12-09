@@ -6,13 +6,13 @@ A **Deployment Target** is where Services run (a region, a network in it, a clus
 
 1. **Environment.** `list_environments`. Environments are defined once in `workspace.yaml`; add a missing one with `upsert_environment(id, fields: {name})` only after the user confirms it, because every Project shares it.
 2. **Targets.** `upsert_target(project, id, fields, parent?, file?)`:
-   - `fields`: `name`, `category` and `kind` (all required), `description`, `owner`, `tags`, `links`.
+   - `fields`: `name`, `category` and `kind` (all required), `address` (a network Target's CIDR, such as `10.0.0.0/16`; no other category), `description`, `owner`, `tags`, `links`.
    - `category` is `location` (a region or zone), `network` (a network or subnet) or `hosting` (a plan, cluster or node pool). A `location` nests only in a `location`; a `network` in a `location` or `network`; a `hosting` Target in a `location`, `hosting` or `network` Target.
    - `kind` is free text printed as written in the Target's header, so use a short form: `region`, `zone`, `network`, `subnet`, `plan`, `cluster`, `node-pool`.
    - `parent` nests it in the parent's file. A Target can't be moved; remove it and add it again.
    - Target ids share the Project's id namespace with Elements. Reuse a Target from another Project as `project:id`, resolved with `search_elements` or `get_deployments`.
 3. **Deployment.** `upsert_deployment(project, service, environment, target, fields, file?)`:
-   - `fields`: `url` (the Service's main URL in that Environment), `endpoints` (`[{name, url}]` for further named URLs: admin, health, gRPC) and `instances` (see Scaling).
+   - `fields`: `url` (the Service's main URL in that Environment), `endpoints` (`[{name, url}]` for further named URLs: admin, health, gRPC), `instances` (see Scaling) and `networks` (the network Targets, such as subnets, it is attached to, each once; the Networking View `networking/<env>` draws the Deployment in each, and leaves out one with no `networks`).
    - A new Deployment goes beside the Project's other Deployments unless `file` is given.
 4. **Finish** the edit loop.
 

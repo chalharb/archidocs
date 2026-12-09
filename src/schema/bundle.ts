@@ -43,6 +43,8 @@ export const BundleTarget = z.object({
   category: TargetCategory,
   kind: z.string(),
   description: z.string().nullable(),
+  /** A Network Target's CIDR range. */
+  address: z.string().nullable(),
   owner: z.string(),
   tags: z.array(z.string()),
   links: z.array(Link),
@@ -58,6 +60,8 @@ export const BundleDeployment = z.object({
   endpoints: z.array(z.object({ name: z.string(), url: z.string() })),
   /** How many copies run: a fixed count, or an autoscale range. 1 when the Deployment sets none. */
   instances: z.union([z.number(), z.object({ min: z.number(), max: z.number() })]).default(1),
+  /** The Network Targets it is attached to (qualified ids). */
+  networks: z.array(z.string()),
   owner: z.string(),
   source: Source,
 });
@@ -112,7 +116,7 @@ export const BundleStructuralView = z.object({
   folder: z.string().nullable().default(null),
   description: z.string().nullable(),
   tags: z.array(z.string()),
-  level: z.enum(["c1", "c2", "c3", "deployment"]),
+  level: z.enum(["c1", "c2", "c3", "deployment", "networking"]),
   include: z.array(BundleSelector).nullable(),
   exclude: z.array(BundleSelector),
   expand: z.array(z.string()),

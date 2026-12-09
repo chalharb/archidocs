@@ -205,6 +205,12 @@ export function TargetPanel({ workspace, id, onClose }: { workspace: Workspace; 
           <dd>{target.category}</dd>
           <dt>Kind</dt>
           <dd>{target.kind}</dd>
+          {target.address && (
+            <>
+              <dt>Address</dt>
+              <dd>{target.address}</dd>
+            </>
+          )}
           <dt>Owner</dt>
           <dd>{workspace.name(target.owner)}</dd>
         </dl>
