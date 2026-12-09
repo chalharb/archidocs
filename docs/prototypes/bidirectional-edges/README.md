@@ -15,6 +15,7 @@ index.html?combine=1&marker=ends&label=none#/view/c1
 | `combine` | `1`, else off                    | Combines each two-way pair of edges into one. Any value (even `0`) also shows the purple variant bar at the bottom.   |
 | `marker`  | `ends` (default), `mid`          | `ends`: an arrowhead at each end. `mid`: no end arrows, one double-headed mark at the line's midpoint.                |
 | `label`   | `none` (default), `count`, `words`, `stack` | A count badge, "2 relationships", or the first description each way stacked with direction arrows. |
+| `flow`    | `1` (default), `0`               | Animates a hovered or keyboard-focused edge in the direction it flows. Needs `combine` in the URL.                     |
 
 With no `combine` parameter the viewer is unchanged.
 
@@ -41,6 +42,27 @@ To give the prototype a pair to show, Big Bank gains one Relationship: Auth Serv
 
 Closing only Internet Banking on C2 keeps the line combined (Internet Banking ⇄ Auth Service). Both of its Relationships still end at Auth Service, so that is correct.
 
+## Flow on hover and focus
+
+With `combine` in the URL, hovering an edge or focusing it with Tab draws it at 3px, twice the 1.5px default. Gaps then march along it: from source to target on a one-way edge, and outward from the midpoint to both ends on a combined edge.
+
+- **How it's drawn.** The flow is a dashed overlay in the canvas colour over the line (`FlowDash` in `combine.prototype.tsx`). A one-way edge gets one overlay path. A two-way edge is cut at its midpoint into two half-paths that each start there, and both get the same forward dash animation, so they mirror each other without any offset maths. The overlay is hidden until the edge is hovered or `:focus-visible`.
+- **Focus.** React Flow already makes every edge a `tabindex="0"` group, so Tab reaches edges. Focus uses the same selector as hover. Focus does not light the end boxes or fade the other edges, as hover does; that lighting is driven by `mouseover` in `Canvas.tsx`.
+- **Reduced motion.** With `prefers-reduced-motion: reduce`, the overlay is hidden and only the thicker line remains. `flow=0` looks the same.
+- **Arrowheads.** React Flow's markers use `markerUnits="strokeWidth"`, so they grow with the line and still meet it cleanly, as the picked edge's do. They keep the edge grey while a hovered line in light mode is ink, as before this change.
+
+Recordings (cropped, 1×, a 600 ms loop):
+
+| Case | File |
+| --- | --- |
+| One-way edge, hover, light | `flow-oneway-hover-light.gif` |
+| One-way edge, keyboard focus, dark | `flow-oneway-focus-dark.gif` |
+| Two-way edge, hover, light | `flow-twoway-hover-light.gif` |
+| Two-way edge, keyboard focus, dark | `flow-twoway-focus-dark.gif` |
+| Two-way edge, hover, reduced motion: thick line, no flow | `flow-twoway-hover-reduced-motion.png` |
+
+**How it reads.** One-way flow reads at once and needs no legend. Two-way flow from the middle reads as "both ways" better than either static marker variant, because the motion says what the two arrowheads only imply. It helps most on long orthogonal routes, where the ends are far apart and off screen at higher zoom. The thicker line makes the hovered edge easy to follow through bends and crossings, and it gives keyboard focus a visible indicator, which edges had none of before.
+
 ## What reads best
 
 **`marker=ends`, `label=none`: arrowheads at both ends, no label.**
@@ -60,3 +82,7 @@ Closing only Internet Banking on C2 keeps the line combined (Internet Banking �
 4. **URL `rel=`** accepts either order for a combined edge. A real version needs one canonical order (lower id first, as here) and to say so in the URL reference.
 5. **Export.** Should SVG/PNG export combine too? The prototype leaves export alone, so a downloaded picture differs from the screen.
 6. **Labels in the layout.** If edge labels are ever wanted (for any edge, not just two-way ones), they belong in ELK's edge labels so the layout makes room. That is a separate decision.
+7. **Flow outward from the middle** says "both ways", but it doesn't say which Relationship goes which way. Is that enough, or should the two halves flow toward each end in turn?
+8. **Should focus light the end boxes and fade the rest**, as hover does? It needs the focused edge in React state, not only in CSS.
+9. **Should a hovered edge's arrowheads take the line's colour?** React Flow shares one marker per style, so that needs a marker per state.
+10. **Flow without the flag.** One-way flow on hover is independent of combining and could ship on its own.

@@ -77,3 +77,39 @@ span.arc-rel-arrow {
   border-radius: 999px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
 }
+
+/* Hover and keyboard focus look the same: a line twice as thick, and its flow while motion is allowed. */
+.arc-proto .react-flow__edge:is(:focus-visible, :has(.arc-hovered)) .arc-edge:not(.arc-edge-picked) {
+  stroke-width: 3;
+}
+
+.arc-proto .react-flow__edge:focus-visible {
+  outline: none;
+}
+
+.arc-flow-dash {
+  display: none;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--canvas);
+  stroke-width: 3;
+  stroke-dasharray: 5 11;
+  animation: arc-flow 600ms linear infinite;
+}
+
+.react-flow__edge:is(:focus-visible, :has(.arc-hovered)) .arc-flow-dash {
+  display: inline;
+}
+
+@keyframes arc-flow {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-flow-dash {
+    animation: none;
+    visibility: hidden;
+  }
+}

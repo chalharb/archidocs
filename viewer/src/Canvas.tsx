@@ -27,7 +27,7 @@ import { usePanelWidth } from "./panel-width.tsx";
 import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "./place.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
-import { LABEL, MARKER, twoWay } from "./combine.prototype.tsx";
+import { FlowDash, LABEL, MARKER, twoWay } from "./combine.prototype.tsx";
 
 /** The sub-label under a box's name, as the Variant D prototype writes it: "System · 4 Services", "datastore · Postgres", "External System". */
 function describe(node: ViewNode, element: BundleElement | undefined, technology: string | null, holds: string | undefined, deployedAt: string | undefined): string {
@@ -707,9 +707,12 @@ function Route({ data, markerEnd, markerStart }: EdgeProps<Edge<RouteData>>) {
   );
   // A wide, unseen stroke over the line, so a 1.5px edge is easy to hover.
   const hit = (
-    <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
-      <title>{tooltip}</title>
-    </path>
+    <>
+      <FlowDash points={data!.points} both={pair !== undefined} />
+      <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
+        <title>{tooltip}</title>
+      </path>
+    </>
   );
   if (pair)
     return (
