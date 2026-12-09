@@ -19,7 +19,7 @@ One file per lesson, `docs/agents/lessons/<slug>.md`:
 
 ## Writers
 
-- Implementers list candidate lessons in their final report, one line each.
+- Implementers list candidate lessons in their final report, one line each: the paths it applies to, then the trap.
 - The orchestrator writes the ones worth keeping into the same branch, so they ship in the PR that found them.
 - `/retro` and the post-fix follow-up of `/diagnosing-bugs` write lessons too.
 
@@ -27,7 +27,7 @@ One file per lesson, `docs/agents/lessons/<slug>.md`:
 
 - The orchestrator's brief points at each lesson whose Applies to matches the ticket.
 - Reviewers are briefed with the lessons matching the diff, and flag a repeated one; it moves to the top of the promotion queue.
-- A session with no orchestrator greps this folder for the paths it will touch before editing.
+- A session not working from a chief-of-staff brief greps this folder for each path it will touch and its parent folders before editing.
 
 ## Promotion
 

@@ -66,11 +66,11 @@ The other commands, the page templates and the style rules are in [website/READM
 3. Make one change per pull request, with tests for it.
 4. Run the checks above that cover what you changed.
 5. Write commit messages and the pull request title as [Conventional Commits](https://www.conventionalcommits.org/): `fix(cli): …`, `feat(viewer): …`, `docs(guides): …`. Releases and their notes on [GitHub Releases](https://github.com/chalharb/archidocs/releases) are made from them.
-6. To catch up with `beta`, rebase your branch onto `origin/beta` and push with `git push --force-with-lease`; don't merge `beta` in. Never force-push `beta` or `main`.
-7. Pull requests whose files overlap are stacked: the upper one's base is the lower one, and only the bottom one targets `beta`. Pull requests on different files branch from `beta` and aren't stacked. After the bottom one is squashed, rebase the next onto `origin/beta` and retarget it.
-8. Open the pull request against `beta`, and fill in the [template](.github/pull_request_template.md): `Closes #<n>`, What changed, Why, Verification and For reviewers. It is squash-merged, so its title becomes the commit message. `beta` takes squash merges only.
+6. To catch up with `beta`, rebase your branch onto `origin/beta` (a stacked pull request above the bottom one catches up as in step 7) and push with `git push --force-with-lease`; don't merge `beta` in. Never force-push `beta` or `main`.
+7. Pull requests whose files overlap are stacked: the upper one's base is the lower one, and only the bottom one targets `beta`. Pull requests on different files branch from `beta` and aren't stacked. After the bottom one is squashed, run `git rebase --onto origin/beta <lower branch's last commit>` on the next one and push with `--force-with-lease`; GitHub retargets it to `beta` when the merged branch is deleted.
+8. Open the pull request against `beta`, or against the pull request below it when it is stacked (step 7), and fill in the [template](.github/pull_request_template.md): `Closes #<n>`, What changed, Why, Verification and For reviewers. It is squash-merged, so its title becomes the commit message.
 
-Every Vercel check on a pull request fails or is rate-limited, and is ignorable: the sites are hosted on Cloudflare Workers, and the Demos workflow's Worker previews are the real ones.
+The sites are hosted on Cloudflare Workers, and the Demos workflow's Worker previews are the real ones. Every Vercel check on a pull request fails or is rate-limited, and is ignorable until the Vercel projects are disconnected (#48).
 
 ## How releases work
 

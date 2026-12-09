@@ -28,7 +28,7 @@ Three skill packs, one owner each: Matt Pocock's skills orchestrate, ponytail se
 
 Follow `.agents/skills/chief-of-staff/SKILL.md`; its wiki is `docs/wiki/` (start at `index.md`). The main session grills, plans, decides, and relays results. Everything else goes to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content: code, codebase exploration, research, review. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one. Brief each with the `docs/agents/lessons/` files whose Applies to matches the ticket.
 
-No orchestrator in this session? Grep `docs/agents/lessons/` for the paths you'll touch before editing.
+Not working from a chief-of-staff brief? Before editing, grep `docs/agents/lessons/` for each path you'll touch and its parent folders.
 
 ### Worktrees
 
@@ -55,6 +55,8 @@ Start the subagent brief with the worktree's absolute path and "call `EnterWorkt
 
 Rebase a PR branch onto `origin/beta` and push with `git push --force-with-lease`; don't merge `beta` in. Merge only when someone else has unpushed work on the branch, or a rebase would replay many conflicts. Force-push only the PR's own branch, never `--force`, never `beta` or `main`.
 
+Parallel PRs whose files overlap are stacked: plan the stacks before starting workers, and follow `CONTRIBUTING.md` steps 6–8 to catch up and land them.
+
 ### Routing
 
 | Situation                           | Skill                                                               |
@@ -74,7 +76,7 @@ Every code-writing subagent brief starts with: "Read `.agents/skills/ponytail/SK
 
 Before writing a helper, search for an existing one (`nodeFileSystem().writeFile` already writes atomically). When a change alters user-visible output (filenames, CLI text), grep `e2e/` and `website/` for the old output and update those expectations in the same change.
 
-List candidate lessons (traps a later agent would hit again), one line each, in your final report; format in `docs/agents/lessons/README.md`.
+List candidate lessons (traps a later agent would hit again) in your final report, one line each: the paths it applies to, then the trap.
 
 Report exactly once, after every command you started has finished. Subagents stop any dev, preview, or Playwright server and any watcher they started before reporting, so `git worktree remove` doesn't trip on caches.
 
@@ -88,7 +90,7 @@ After `/code-review` and before any PR, run these as subagents on the branch dif
 
 Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip), plus the `docs/agents/lessons/` files matching the diff; a reviewer flags a repeated lesson.
 
-Then `/pr` for the body. After a spec lands, run `/retro` on the session.
+Then `/pr` for the body. After a spec lands, run `/retro` on the session, starting from `docs/agents/lessons/`; drain that inbox there once it holds 10 or more files (see its README).
 
 ### Models
 
