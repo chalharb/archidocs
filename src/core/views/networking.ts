@@ -1,7 +1,7 @@
 import type { Bundle, BundleDeployment } from "../../schema/bundle.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { cmp } from "../sort.ts";
-import { addDeployment, addTargetChain, deploymentsIn, type DeploymentScope } from "./deployment.ts";
+import { addDeployment, addTargetChain, deploymentsIn, usedIn, type DeploymentScope } from "./deployment.ts";
 import type { ResolvedView, ViewEdge, ViewNode } from "./types.ts";
 
 /** What a Networking View draws: the Deployments `deployed` and `keep` accept, in the Network Targets `network` accepts. */
@@ -11,7 +11,7 @@ export interface NetworkingScope extends DeploymentScope {
 
 /**
  * Resolves the Networking View of one Environment:
- * - every Network Target is a container, nested in the Locations and Network
+ * - every Network Target `usedIn` it is a container, nested in the Locations and Network
  *   Targets above it; a Location with no Network Target inside it is left out,
  *   and Hosting Targets are never drawn;
  * - each Deployment is drawn once inside every Network Target it is attached
@@ -23,10 +23,11 @@ export interface NetworkingScope extends DeploymentScope {
  */
 export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id: string; title: string }, environment: string, scope: NetworkingScope = {}): ResolvedView {
   const inScope = scope.network ?? (() => true);
+  const used = usedIn(model, bundle.deployments.flatMap((d) => attachedNetworks(model, d).map((n) => [d.environment, n] as const)), environment);
   const isNetwork = (id: string) => model.targetById.get(id)?.category === "network";
 
   const nodes = new Map<string, ViewNode>();
-  for (const t of bundle.targets) if (isNetwork(t.id) && inScope(t.id)) addTargetChain(model, nodes, t.id, "hosting");
+  for (const t of bundle.targets) if (isNetwork(t.id) && inScope(t.id) && used(t.id)) addTargetChain(model, nodes, t.id, "hosting");
   for (const d of deploymentsIn(bundle, model, environment, scope)) {
     for (const network of attachedNetworks(model, d)) if (isNetwork(network) && inScope(network)) addDeployment(model, nodes, d, network);
   }

@@ -19,7 +19,7 @@ A **Deployment Target** is where Services run (a region, a network in it, a clus
 
 ## Infrastructure View
 
-`infrastructure/<env>` draws each Environment's Locations, every Hosting Target in them (with its size, OS and scaling, and even with nothing deployed) and the Deployments on each, with no edges. A Hosting Target nested in a network is drawn in its nearest Location. A Saved View uses `level: infrastructure` with `environment`, and `targets` to narrow it.
+`infrastructure/<env>` draws each Environment's Locations, the Hosting Targets in them (with their size, OS and scaling) and the Deployments on each, with no edges. It draws a Hosting Target when it or a Target below it runs a Deployment of that Environment, or when no Deployment uses it at all; the Networking View picks its Network Targets the same way. A Hosting Target nested in a network is drawn in its nearest Location. A Saved View uses `level: infrastructure` with `environment`, and `targets` to narrow it.
 
 ## Scaling
 

@@ -47,6 +47,15 @@ describe("the Networking View of an Environment", () => {
     expect(nodes.some((n) => n.id === "platform:pool")).toBe(false);
   });
 
+  it("draws the Network Targets this Environment uses and those no Environment uses, not those only another Environment uses", async () => {
+    const { bundle } = await loadWorkspace(networkingWorkspace);
+    const ids = structuralView(bundle, "networking/staging")!.nodes.map((n) => n.id);
+    // snet-app: used in staging; snet-edge: unused; snet-data: used in prod only.
+    expect(ids).toContain("platform:snet-app");
+    expect(ids).toContain("platform:snet-edge");
+    expect(ids).not.toContain("platform:snet-data");
+  });
+
   it("draws each Network Connection as an edge labeled with its kind, and no Relationship edges", async () => {
     const { bundle } = await loadWorkspace(networkingWorkspace);
     const view = structuralView(bundle, "networking/prod");

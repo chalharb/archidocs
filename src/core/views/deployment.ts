@@ -28,6 +28,18 @@ export function deploymentsIn(bundle: Bundle, model: ModelIndex, environment: st
   return bundle.deployments.filter((d) => d.environment === environment && model.byId.get(d.service)?.kind === "service" && keep(d.service) && deployed(d));
 }
 
+/**
+ * Whether a Target belongs in one Environment's View, given every Deployment's
+ * placements as `[environment, target]`: it does when it, or a Target below it,
+ * places a Deployment of that Environment, or when no Deployment of any
+ * Environment is placed in or below it. Targets have no Environment of their own.
+ */
+export function usedIn(model: ModelIndex, placements: Iterable<readonly [environment: string, target: string]>, environment: string): (target: string) => boolean {
+  const users = new Map<string, Set<string>>();
+  for (const [env, at] of placements) for (const t of model.ancestry(at)) users.set(t, (users.get(t) ?? new Set()).add(env));
+  return (target) => users.get(target)?.has(environment) ?? true;
+}
+
 const plain = { collapsed: false, external: false };
 
 /** Adds a Target and the Targets above it, less those of the `hidden` category, each nested in the nearest one drawn. */

@@ -98,13 +98,13 @@ describe("the Infrastructure View of an Environment", () => {
     expect(view?.edges).toEqual([]);
   });
 
-  it("draws every Hosting Target, with its Locations, even with nothing deployed on it", async () => {
-    const { bundle } = await load();
+  it("draws the Hosting Targets this Environment uses and those no Environment uses, not those only another Environment uses", async () => {
+    const { bundle } = await load({ "platform/spare.yaml": "targets:\n  spare:\n    name: Spare plan\n    category: hosting\n    kind: plan\n" });
+    // plan: used in staging; spare: unused; pool and global-plan: used in prod only.
     expect(structuralView(bundle, "infrastructure/staging")?.nodes.map((n) => [n.id, n.parent])).toEqual([
       ["platform:eu", null],
-      ["platform:global-plan", null],
       ["platform:plan", "platform:eu"],
-      ["platform:pool", "platform:eu"],
+      ["platform:spare", null],
       ["shop:web@platform:plan", "platform:plan"],
     ]);
   });
@@ -185,7 +185,7 @@ describe("the Infrastructure View over nested Hosting Targets", () => {
   it("holds only that Environment's Deployments, and is listed for a Service deployed there", async () => {
     const bundle = await nested();
 
-    expect(structuralView(bundle, "infrastructure/staging")?.nodes.filter((n) => n.kind !== "target").map((n) => n.id)).toEqual(["shop:checkout@platform:eks-eu", "shop:web@platform:eks-eu"]);
+    expect(structuralView(bundle, "infrastructure/staging")?.nodes.map((n) => n.id)).toEqual(["platform:aws-eu", "platform:eks-eu", "shop:checkout@platform:eks-eu", "shop:web@platform:eks-eu"]);
     expect(listViews(bundle, { element: "shop:analytics" }).map((v) => v.id)).toContain("infrastructure/prod");
     expect(listViews(bundle, { element: "shop:analytics" }).map((v) => v.id)).not.toContain("infrastructure/staging");
   });
