@@ -1,9 +1,9 @@
 import type { DynamicProblem } from "../views/index.ts";
-import { generatedViews, MAX_VIEW_NODES, parseViewId } from "../views/index.ts";
+import { attachedNetworks, generatedViews, MAX_VIEW_NODES, parseViewId } from "../views/index.ts";
 import { isEnvironmentLevel } from "../../schema/workspace.ts";
-import type { TargetDecl, ViewDecl } from "../model.ts";
-import { ancestry } from "../model-index.ts";
-import { asList, indexByQualifiedId, qualify } from "../refs.ts";
+import type { ViewDecl } from "../model.ts";
+import { ModelIndex } from "../model-index.ts";
+import { asList, qualify } from "../refs.ts";
 import type { RuleContext } from "./context.ts";
 import { numbered, scenario, viewing, withDeployments, withServices } from "./examples.ts";
 import { at } from "./helpers.ts";
@@ -14,8 +14,6 @@ const dynamicProblems = (rule: DynamicProblem["rule"]) => ({ views }: RuleContex
   views().dynamic.flatMap(({ decl, resolution }) =>
     resolution.problems.filter((p) => p.rule === rule).map((p) => at(decl.file, [...decl.path, ...p.at], p.message)),
   );
-
-const targetAncestry = (t: TargetDecl): TargetDecl[] => ancestry(t, (x) => x.parent);
 
 export const viewsRules: RuleDefinition[] = [
   {
@@ -169,17 +167,16 @@ export const viewsRules: RuleDefinition[] = [
         "shop/views.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n    category: hosting\nviews:\n  structural:\n    runtime:\n      title: Runtime\n      level: infrastructure\n      environment: prod\n      targets: [eks-prod]\n",
       }),
     },
-    check: ({ ws }) => {
-      const targets = indexByQualifiedId(ws.targets);
+    check: ({ ws, bundle }) => {
+      const model = new ModelIndex(bundle);
       return ws.views.flatMap((v) => {
         const env = v.data.environment;
         const networking = v.data.level === "networking";
         if (!isEnvironmentLevel(v.data.level) || typeof env !== "string" || !ws.environments.some((e) => e.id === env)) return [];
         return asList(v.data.targets).flatMap((ref, i) => {
           const id = qualify(ref, v.project);
-          const target = id === undefined ? undefined : targets.get(id);
-          if (!target) return [];
-          const hosts = ws.deployments.some((d) => d.data.environment === env && (networking ? (d.networks ?? []) : d.target ? [d.target] : []).some((t) => targetAncestry(t).includes(target)));
+          if (id === undefined || !model.targetById.has(id)) return [];
+          const hosts = bundle.deployments.some((d) => d.environment === env && (networking ? attachedNetworks(model, d) : [d.target]).some((t) => model.ancestry(t).includes(id)));
           return hosts ? [] : [at(v.file, [...v.path, "targets", i], `Deployment Target "${id}" has no Deployment in Environment "${env}"`)];
         });
       });

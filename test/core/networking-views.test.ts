@@ -95,6 +95,14 @@ describe("the Networking View of an Environment", () => {
     expect(structuralView(bundle, "shop:net")?.edges).toEqual([]);
     expect(structuralView(bundle, "networking/dev")).toBeUndefined();
   });
+
+  it("counts a node-pool Deployment in a subnet for a Saved View's `targets`, though it has no `networks`", async () => {
+    const files: Files = {
+      "shop/model.yaml": networkingWorkspace["shop/model.yaml"]!.replace(/  - \{ service: (web|api), environment: prod.*\n/g, "").concat("  - { service: api, environment: prod, target: platform:pool }\n"),
+      "shop/views.yaml": "views:\n  structural:\n    net:\n      title: Net\n      level: networking\n      environment: prod\n      targets: [platform:snet-data]\n",
+    };
+    expect(await issuesOf(files)).toEqual([]);
+  });
 });
 
 const issuesOf = async (files: Files) => (await loadWorkspace({ ...networkingWorkspace, ...files })).issues.map((i) => [i.file, i.line, i.rule, issueMessage(i)]);
