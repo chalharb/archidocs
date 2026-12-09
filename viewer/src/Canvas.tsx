@@ -27,6 +27,7 @@ import { usePanelWidth } from "./panel-width.tsx";
 import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "./place.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
+import { FlowDash, flowPlan, LABEL, MARKER, twoWay, type RelayLeg } from "./combine.prototype.tsx";
 
 /** The sub-label under a box's name, as the Variant D prototype writes it: "System · 4 Services", "datastore · Postgres", "External System". */
 function describe(node: ViewNode, element: BundleElement | undefined, technology: string | null, holds: string | undefined, deployedAt: string | undefined): string {
@@ -145,6 +146,12 @@ interface RouteData extends Record<string, unknown> {
   to: string;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
+  /** PROTOTYPE (#392): the edge is in a highlighted set (the picked route, a Lens's lit edges), so it flows. */
+  route: boolean;
+  /** PROTOTYPE (#392): this edge's leg of the relay over the picked route. */
+  relay?: RelayLeg;
+  /** PROTOTYPE (#392): a combined two-way edge's Relationships each way. */
+  pair?: { forth: readonly BundleRelationship[]; back: readonly BundleRelationship[] };
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -260,33 +267,46 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const edgeChanges = useMemo(() => new Map(view.edges.map((e) => [`${e.from}>${e.to}`, e.change])), [view]);
   const tooltips = useMemo(() => {
     const names = new Map(view.nodes.map((n) => [n.id, n.name]));
-    return new Map(view.edges.map((e) => [`${e.from}>${e.to}`, edgeTooltip(names.get(e.from) ?? e.from, names.get(e.to) ?? e.to, e.relationships)]));
+    return new Map(
+      view.edges.map((e) => {
+        const [from, to, pair] = [names.get(e.from) ?? e.from, names.get(e.to) ?? e.to, twoWay.get(e)];
+        return [`${e.from}>${e.to}`, pair ? `${edgeTooltip(from, to, pair.forth)}\n${edgeTooltip(to, from, pair.back)}` : edgeTooltip(from, to, e.relationships)];
+      }),
+    );
   }, [view]);
+  const pairs = useMemo(() => new Map(view.edges.flatMap((e) => (twoWay.has(e) ? [[`${e.from}>${e.to}`, twoWay.get(e)!] as const] : []))), [view]);
+  const flow = useMemo(() => flowPlan(layout.edges, picks, ring ? undefined : litEdges, marks, (k) => pairs.has(k)), [layout, picks, ring, litEdges, marks, pairs]);
   const pickedEdge = selectedEdge ? `${selectedEdge.from}>${selectedEdge.to}` : null;
   const drawn = useMemo<Edge<RouteData>[]>(
     () =>
-      layout.edges.map(
-        (e): Edge<RouteData> => ({
+      layout.edges.map((e): Edge<RouteData> => {
+        const pair = pairs.get(`${e.from}>${e.to}`);
+        const arrow = { type: MarkerType.ArrowClosed, width: 16, height: 16 };
+        return {
           id: `${e.from}>${e.to}`,
           source: e.from,
           target: e.to,
           type: "route",
-          markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto" },
+          markerEnd: pair && MARKER === "mid" ? undefined : { ...arrow, orient: "auto" },
+          markerStart: pair && MARKER === "ends" ? { ...arrow, orient: "auto-start-reverse" } : undefined,
           selectable: false,
           zIndex: edgeZ,
           data: {
             points: e.points,
             faded: pickedEdge !== null ? `${e.from}>${e.to}` !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
             picked: `${e.from}>${e.to}` === pickedEdge,
+            route: flow.flows.has(`${e.from}>${e.to}`),
+            relay: flow.relay?.get(`${e.from}>${e.to}`),
             lit: litEdges?.get(`${e.from}>${e.to}`),
             change: edgeChanges.get(`${e.from}>${e.to}`),
             from: e.from,
             to: e.to,
             tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
+            pair,
           },
-        }),
-      ),
-    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ],
+        };
+      }),
+    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ, pairs, flow],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
@@ -674,16 +694,17 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
   );
 });
 
-function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
+function Route({ data, markerEnd, markerStart }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
-  const { faded, picked, lit, hovered, change, from, to, tooltip } = data!;
+  const { faded, picked, lit, hovered, change, from, to, tooltip, pair, route } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
-  const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
+  const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : "", route ? "arc-route" : ""];
   const path = (
     <path
       className={classes.filter(Boolean).join(" ")}
       d={d}
       markerEnd={markerEnd}
+      markerStart={markerStart}
       fill="none"
       data-edge-from={data!.from}
       data-edge-to={data!.to}
@@ -693,10 +714,21 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
   );
   // A wide, unseen stroke over the line, so a 1.5px edge is easy to hover.
   const hit = (
-    <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
-      <title>{tooltip}</title>
-    </path>
+    <>
+      <FlowDash points={data!.points} both={pair !== undefined} relay={data!.relay} />
+      <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
+        <title>{tooltip}</title>
+      </path>
+    </>
   );
+  if (pair)
+    return (
+      <>
+        {path}
+        {hit}
+        <TwoWayMark points={data!.points} pair={pair} />
+      </>
+    );
   if (change !== "added" && change !== "changed")
     return (
       <>
@@ -718,6 +750,49 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
       )}
     </>
   );
+}
+
+/** PROTOTYPE (#392): a combined edge's label at its midpoint (`?label=`), between the heads of `?marker=mid`. */
+function TwoWayMark({ points, pair }: { points: { x: number; y: number }[]; pair: NonNullable<RouteData["pair"]> }) {
+  const mid = midpoint(points);
+  const [a, b] = midSegment(points);
+  const along = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+  const [start, end] = [points[0]!, points.at(-1)!];
+  const [fore, aft] = along ? (end.x >= start.x ? ["→", "←"] : ["←", "→"]) : end.y >= start.y ? ["↓", "↑"] : ["↑", "↓"];
+  const count = pair.forth.length + pair.back.length;
+  const said = (rs: readonly BundleRelationship[]) => {
+    const first = rs[0]?.description ?? `${rs.length} relationships`;
+    const cut = first.length > 34 ? `${first.slice(0, 33)}…` : first;
+    return rs.length > 1 ? `${cut} +${rs.length - 1}` : cut;
+  };
+  const lines = LABEL === "stack" ? [`${fore} ${said(pair.forth)}`, `${aft} ${said(pair.back)}`] : LABEL === "words" ? [`${count} relationships`] : LABEL === "count" ? [String(count)] : [];
+  // Rough text extent at 11px, so the marker's heads sit clear of the label.
+  const w = Math.max(0, ...lines.map((l) => l.length * 6.2)) + (LABEL === "count" ? 12 : 10);
+  const h = lines.length * 14 + 4;
+  const gap = lines.length === 0 ? 0 : (along ? w : h) / 2 + 2;
+  const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  return (
+    <g className="arc-two-way-mark" aria-hidden="true">
+      {MARKER === "mid" && <path transform={`translate(${round(mid.x)} ${round(mid.y)}) rotate(${round(angle)})`} d={`M${gap + 12} 0 L${gap + 2} -5 L${gap + 2} 5Z M${-gap - 12} 0 L${-gap - 2} -5 L${-gap - 2} 5Z`} />}
+      {lines.length > 0 && <rect className={`arc-two-way-${LABEL}`} x={mid.x - w / 2} y={mid.y - h / 2} width={w} height={h} rx={LABEL === "count" ? h / 2 : 0} />}
+      {lines.map((l, i) => (
+        <text key={l} x={mid.x} y={mid.y + (i - (lines.length - 1) / 2) * 14} dy="0.35em" textAnchor="middle">
+          {l}
+        </text>
+      ))}
+    </g>
+  );
+}
+
+/** The segment a polyline's midpoint falls on. */
+function midSegment(points: { x: number; y: number }[]): [{ x: number; y: number }, { x: number; y: number }] {
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y));
+  let left = lengths.reduce((a, b) => a + b, 0) / 2;
+  for (let i = 0; i < lengths.length; i++) {
+    if (left <= lengths[i]! && lengths[i]! > 0) return [points[i]!, points[i + 1]!];
+    left -= lengths[i]!;
+  }
+  return [points[0]!, points.at(-1)!];
 }
 
 /** An edge's tooltip: what each of its Relationships says and runs on, else just which two boxes it joins. */

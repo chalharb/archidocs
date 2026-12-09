@@ -1,0 +1,148 @@
+/* PROTOTYPE (#392), throwaway: a two-way edge's mark and label, its panel sections, and the variant bar. */
+.arc-two-way-mark {
+  pointer-events: none;
+  font: 600 11px var(--sans);
+}
+
+.arc-two-way-mark path {
+  fill: var(--edge);
+}
+
+.arc-two-way-mark rect {
+  fill: var(--canvas);
+}
+
+.arc-two-way-mark .arc-two-way-count {
+  fill: var(--paper);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.arc-two-way-mark text {
+  fill: var(--muted);
+}
+
+.arc-two-way-count + text {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+.react-flow__edge:has(.arc-edge-picked) .arc-two-way-mark path {
+  fill: var(--ink);
+}
+
+.react-flow__edge:has(.arc-edge-picked) .arc-two-way-mark text {
+  fill: var(--ink);
+}
+
+.react-flow__edge:has(.arc-faded) .arc-two-way-mark,
+:where(.arc-hovering) .react-flow__edge:has(.arc-edge:not(.arc-hovered, .arc-edge-picked)) .arc-two-way-mark {
+  opacity: 0.45;
+}
+
+span.arc-rel-arrow {
+  width: auto;
+  height: auto;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.arc-rel-way + .arc-rel-way {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--ink);
+}
+
+.arc-panel-body .arc-rel-way-head {
+  margin: 0 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.arc-proto-bar {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 1000;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 12px;
+  transform: translateX(-50%);
+  font: 12px var(--sans);
+  color: #fff;
+  background: #7a1fa2;
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+}
+
+.arc-proto-bar select {
+  color: #1c2633;
+}
+
+/* Hover and focus look the same: a line twice as thick, and its flow while motion is allowed. A selected edge keeps
+   its own colour and 3px, and flows for as long as it stays selected. So does every edge between two picked boxes. */
+.arc-proto .react-flow__edge:is(:focus, :has(.arc-hovered), :has(.arc-route)) .arc-edge:not(.arc-edge-picked) {
+  stroke-width: 3;
+}
+
+.arc-proto .react-flow__edge:focus {
+  outline: none;
+}
+
+.arc-flowing {
+  display: none;
+  pointer-events: none;
+  fill: none;
+}
+
+.react-flow__edge:is(:focus, :has(.arc-hovered), :has(.arc-edge-picked), :has(.arc-route)) .arc-flowing {
+  display: inline;
+}
+
+/* dash: gaps in the canvas colour march along the line. */
+.arc-flowing-dash {
+  stroke: var(--canvas);
+  stroke-width: 3;
+  stroke-dasharray: 5 11;
+  animation: arc-flowing-dash 600ms linear infinite;
+}
+
+@keyframes arc-flowing-dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+/* dots: circles moved along the line by SMIL (see `Dots`); `?dots=`, `?speed=` and `?ease=` shape them. */
+.arc-flowing-dots {
+  fill: var(--ink);
+}
+
+/* pulse: one stroke sweeps start to end at a fixed speed; `Pulse` sets its length, speed and easing, `?pcolor=` and `?pglow=` its look. */
+.arc-flowing-pulse {
+  stroke: var(--pulse);
+  stroke-linecap: round;
+}
+
+.arc-flowing-pulse path {
+  animation: arc-flowing-pulse 1s linear infinite;
+}
+
+@keyframes arc-flowing-pulse {
+  from {
+    stroke-dashoffset: var(--seg);
+  }
+  to {
+    stroke-dashoffset: calc(-1 * var(--length));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-flowing {
+    animation: none;
+    visibility: hidden;
+  }
+}

@@ -5,6 +5,7 @@ import { diff, type Change } from "../../src/core/diff.ts";
 import { compareView, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { AdrReader } from "./AdrReader.tsx";
 import { Canvas } from "./Canvas.tsx";
+import { combine, PrototypeBar, twoWay } from "./combine.prototype.tsx";
 import { DynamicScreen } from "./DynamicScreen.tsx";
 import { ElementPanel } from "./ElementPanel.tsx";
 import { RelationshipPanel } from "./RelationshipPanel.tsx";
@@ -116,11 +117,12 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const place = usePlace();
   const openKey = `${place.open.join(",")}|${place.closed.join(",")}`;
   const boxes = { expand: place.open, collapse: place.closed };
-  const view = useMemo(
+  const unpaired = useMemo(
     () => (comparison ? compareView(comparison.before, comparison.after, place.view, { ...boxes, lens: "none" }) : structuralView(workspace.bundle, place.view, { ...boxes, lens: "none" })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- openKey stands for place.open and place.closed, so the View is only resolved again when they change.
     [workspace, comparison, place.view, openKey],
   );
+  const view = useMemo(() => combine(unpaired), [unpaired]);
   const dynamic = useMemo(() => {
     const resolved = resolveView(plain.bundle, place.view);
     return resolved?.kind === "dynamic" ? resolved : undefined;
@@ -140,7 +142,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const lensKey = place.lens ? JSON.stringify(place.lens) : "";
   // The Lens is drawn over the Layout of the plain View, so turning it on never moves a node.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- openKey and lensKey stand for place.open, place.closed and place.lens.
-  const lensed = useMemo(() => (place.lens ? structuralView(workspace.bundle, place.view, { ...boxes, lens: place.lens }) : undefined), [workspace, place.view, openKey, lensKey]);
+  const unpairedLensed = useMemo(() => (place.lens ? structuralView(workspace.bundle, place.view, { ...boxes, lens: place.lens }) : undefined), [workspace, place.view, openKey, lensKey]);
+  const lensed = useMemo(() => combine(unpairedLensed), [unpairedLensed]);
   const [finding, setFinding] = useState(false);
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
 
@@ -238,12 +241,12 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const [exportFailure, runExport] = useExport(place.view);
   const exportPicture = useCallback(
     (what: "view" | "picks", format: ExportFormat) => {
-      const shown = lensed ?? view;
+      const shown = unpairedLensed ?? unpaired;
       if (!shown) return;
       const drawn = what === "picks" ? pickedView(shown, place.picks) : shown;
       runExport(picture(workspace, drawn, direction, format), fileName(place.view, format, what === "picks"));
     },
-    [workspace, lensed, view, place.picks, place.view, direction, runExport],
+    [workspace, unpairedLensed, unpaired, place.picks, place.view, direction, runExport],
   );
 
   const openStepView = useCallback((target: string, step: ResolvedStep) => go(stepViewPlace(workspace, place, target, step)), [workspace, place]);
@@ -268,7 +271,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const selectedElement = place.selected === null ? undefined : (view?.nodes.find((n) => n.id === place.selected)?.element ?? place.selected);
   const panelFor = useOpensAfterDoubleClick(selectedElement !== undefined && workspace.byId.has(selectedElement) ? selectedElement : undefined);
   // The selected edge, while the View on screen still draws it.
-  const edge = place.edge === null ? undefined : view?.edges.find((e) => e.from === place.edge!.from && e.to === place.edge!.to);
+  const edge = place.edge === null ? undefined : view?.edges.find((e) => (e.from === place.edge!.from && e.to === place.edge!.to) || (twoWay.has(e) && e.from === place.edge!.to && e.to === place.edge!.from));
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
 
   if (dynamic) {
@@ -313,6 +316,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   return (
     <div className="arc-app">
+      <PrototypeBar />
       {rail}
       {finding && (
         <Find
@@ -365,7 +369,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 workspace={workspace}
                 laidOut={laidOut}
                 selected={place.selected}
-                selectedEdge={edge ? place.edge : null}
+                selectedEdge={edge ? { from: edge.from, to: edge.to } : null}
                 open={closable}
                 fitKey={fitKey!}
                 lensed={lensed}

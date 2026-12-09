@@ -2,6 +2,7 @@ import type { ViewEdge } from "../../src/core/views/index.ts";
 import { PanelResizer } from "./panel-width.tsx";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import { Icon } from "./Icon.tsx";
+import { twoWay } from "./combine.prototype.tsx";
 import type { Workspace } from "./workspace.ts";
 
 export interface RelationshipPanelProps {
@@ -27,6 +28,8 @@ export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectN
   const count = edge.relationships.length;
   // A single Relationship drawn between its own two Elements needs no ends of its own: the title already names them.
   const direct = count === 1 && edge.relationships[0]!.from === edge.from && edge.relationships[0]!.to === edge.to;
+  const pair = twoWay.get(edge);
+  const ends = [edge.from, edge.to];
   return (
     <aside className="arc-panel arc-rel-panel" aria-label="Relationship">
       <PanelResizer />
@@ -36,13 +39,20 @@ export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectN
             <button type="button" className="arc-rel-end" title={`Select ${fromName}`} onClick={() => onSelectNode(edge.from)}>
               {fromName}
             </button>
-            <Icon name="arrow" className="arc-rel-arrow" />
+            {pair ? (
+              <span className="arc-rel-arrow" aria-label="and back">
+                ⇄
+              </span>
+            ) : (
+              <Icon name="arrow" className="arc-rel-arrow" />
+            )}
             <button type="button" className="arc-rel-end" title={`Select ${toName}`} onClick={() => onSelectNode(edge.to)}>
               {toName}
             </button>
           </h2>
           <p className="arc-panel-kind">
-            Relationship{count === 1 ? "" : ` · ${count} declared`}
+            {pair ? "Two-way relationship" : "Relationship"}
+            {count === 1 ? "" : ` · ${count} declared`}
           </p>
         </div>
         <button type="button" className="arc-flyout-close" aria-label="Close panel" onClick={onClose}>
@@ -51,15 +61,37 @@ export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectN
       </header>
       <div className="arc-panel-body">
         {edge.change && edge.change !== "unchanged" && <p className={`arc-rel-change arc-${edge.change}`}>{CHANGE_LABEL[edge.change]}</p>}
-        {!direct && count > 0 && <p className="arc-muted arc-rel-note">This edge stands for every Relationship between what these two boxes hold.</p>}
-        {count === 0 && <p className="arc-empty">No Relationships are declared beneath this edge.</p>}
-        <ul className="arc-rel-list">
-          {edge.relationships.map((r, i) => (
-            <li key={r.id ?? `${r.source.file}:${r.source.line}:${i}`}>
-              <Relationship workspace={workspace} relationship={r} showEnds={!direct} onFocus={onFocus} />
-            </li>
+        {pair &&
+          (
+            [
+              [fromName, toName, pair.forth],
+              [toName, fromName, pair.back],
+            ] as const
+          ).map(([a, b, rs]) => (
+            <section key={a} className="arc-rel-way" aria-label={`${a} to ${b}`}>
+              <h3 className="arc-rel-way-head">
+                {a} → {b}
+              </h3>
+              <ul className="arc-rel-list">
+                {rs.map((r, i) => (
+                  <li key={r.id ?? `${r.source.file}:${r.source.line}:${i}`}>
+                    <Relationship workspace={workspace} relationship={r} showEnds={!ends.includes(r.from) || !ends.includes(r.to)} onFocus={onFocus} />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        {!pair && !direct && count > 0 && <p className="arc-muted arc-rel-note">This edge stands for every Relationship between what these two boxes hold.</p>}
+        {count === 0 && <p className="arc-empty">No Relationships are declared beneath this edge.</p>}
+        {!pair && (
+          <ul className="arc-rel-list">
+            {edge.relationships.map((r, i) => (
+              <li key={r.id ?? `${r.source.file}:${r.source.line}:${i}`}>
+                <Relationship workspace={workspace} relationship={r} showEnds={!direct} onFocus={onFocus} />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </aside>
   );
