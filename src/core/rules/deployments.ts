@@ -1,6 +1,6 @@
 import type { BundleTarget } from "../../schema/bundle.ts";
 import type { IssueDraft } from "../model.ts";
-import { asList, indexByQualifiedId, qualify } from "../refs.ts";
+import { asList, asRecord, indexByQualifiedId, qualify } from "../refs.ts";
 import { didYouMean } from "../suggest.ts";
 import { withDeployments, withServices } from "./examples.ts";
 import { at, qualifiedIds, unknownIn, wellFormedButUnknown } from "./helpers.ts";
@@ -191,9 +191,9 @@ export const deploymentsRules: RuleDefinition[] = [
     severity: "error",
     area: "deployments",
     since: "1.8.0",
-    summary: "A Network Connection's `to` names a Target that is not a `network` Target.",
-    why: "A Network Connection joins two networks, and the Networking View draws it as a line between them. A hosting Target or a location is not one end of a network link.",
-    fix: "Point `to` at a Network Target, or remove the connection.",
+    summary: "A Network Connection's `to` names a Target that is not a `network` Target, or the Target that declares it.",
+    why: "A Network Connection joins two networks, and the Networking View draws it as a line between them. A hosting Target or a location is not one end of a network link, and a network joined to itself draws a loop that says nothing.",
+    fix: "Point `to` at another Network Target, or remove the connection.",
     related: ["unknown-target", "connections-on-non-network"],
     example: {
       failing: withServices("targets:\n  vnet:\n    name: VNet\n    category: network\n    kind: network\n    connections:\n      - { to: eks-prod, kind: peering }\n  eks-prod:\n    name: EKS prod\n    category: hosting\n    kind: cluster\n"),
@@ -203,10 +203,12 @@ export const deploymentsRules: RuleDefinition[] = [
       const targets = indexByQualifiedId(ws.targets);
       return ws.targets.flatMap((t) =>
         asList(t.data.connections).flatMap((c, i) => {
-          const id = qualify((c as { to?: unknown } | null)?.to, t.project);
+          const id = qualify(asRecord(c).to, t.project);
+          const where = [...t.path, "connections", i, "to"];
+          if (id !== undefined && id === `${t.project.id}:${t.id}`) return [at(t.file, where, `Deployment Target "${id}" has a connection to itself; \`connections\` join two Network Targets`)];
           const category = id === undefined ? undefined : targets.get(id)?.data.category;
           if (typeof category !== "string" || category === "network") return [];
-          return [at(t.file, [...t.path, "connections", i, "to"], `Deployment Target "${id}" is a ${category} Target, not a Network Target; \`connections\` join Network Targets`)];
+          return [at(t.file, where, `Deployment Target "${id}" is a ${category} Target, not a Network Target; \`connections\` join Network Targets`)];
         }),
       );
     },
@@ -267,7 +269,7 @@ export const deploymentsRules: RuleDefinition[] = [
       );
       const connections = ws.targets.flatMap((t) =>
         asList(t.data.connections).flatMap((c, i) => {
-          const ref = qualify((c as { to?: unknown } | null)?.to, t.project);
+          const ref = qualify(asRecord(c).to, t.project);
           return ref === undefined || known.has(ref) ? [] : [at(t.file, [...t.path, "connections", i, "to"], unknownIn("Deployment Target", ref, ws.targets))];
         }),
       );

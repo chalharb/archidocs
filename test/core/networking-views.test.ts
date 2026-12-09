@@ -142,6 +142,11 @@ describe("`connections`", () => {
     expect(issues.map((i) => [i[2], i[3]])).toEqual([["invalid-connection", 'Deployment Target "platform:plan-eu" is a hosting Target, not a Network Target; `connections` join Network Targets']]);
   });
 
+  it("reject a connection to the Target that declares it", async () => {
+    const issues = await issuesOf({ "platform/targets.yaml": withConnection("vnet-eu") });
+    expect(issues.map((i) => [i[2], i[3]])).toEqual([["invalid-connection", 'Deployment Target "platform:vnet-eu" has a connection to itself; `connections` join two Network Targets']]);
+  });
+
   it("report a connection to an unknown Target", async () => {
     const issues = await issuesOf({ "platform/targets.yaml": withConnection("vnet-uk") });
     expect(issues.map((i) => [i[2], i[3]])).toEqual([["unknown-target", 'Unknown Deployment Target "vnet-uk" in Project "platform"; did you mean "vnet-us"?']]);
