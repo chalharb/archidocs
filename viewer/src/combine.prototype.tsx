@@ -1,5 +1,5 @@
 // PROTOTYPE (#392), throwaway: draws a pair of edges that run both ways as one line.
-// Read from the page's query string, before the `#`: `?combine=1&marker=ends|mid&label=none|count|words|stack&flow=dash|dots|pulse|0&dots=1..5&speed=slow|normal|fast&ease=linear|ease-in|ease-out|ease-in-out&psize=s|m|l&pcolor=yellow|ink|accent|white&pglow=none|soft|strong`.
+// Read from the page's query string, before the `#`: `?combine=1&marker=ends|mid&label=none|count|words|stack&flow=dash|dots|pulse|0&dots=1..5&speed=slow|normal|fast&ease=linear|ease-in|ease-out|ease-in-out&psize=s|m|l&pcolor=yellow|ink|accent|white&pglow=none|soft|strong&relay=1|0`.
 import type { ResolvedView, ViewEdge } from "../../src/core/views/index.ts";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import type { CSSProperties } from "react";
@@ -27,6 +27,9 @@ const PCOLOR = pick("pcolor", Object.keys(PCOLORS) as (keyof typeof PCOLORS)[]);
 const PGLOWS = { soft: "drop-shadow(0 0 2px var(--pulse))", none: "none", strong: "drop-shadow(0 0 3px var(--pulse)) drop-shadow(0 0 8px var(--pulse))" } as const;
 const PGLOW = pick("pglow", Object.keys(PGLOWS) as (keyof typeof PGLOWS)[]);
 const SPEED = pick("speed", Object.keys(SPEEDS) as (keyof typeof SPEEDS)[]);
+const RELAY = pick("relay", ["1", "0"]) === "1" && (FLOW === "pulse" || FLOW === "dots");
+/** The rest after a relay reaches the last box, before it starts again. */
+const RELAY_PAUSE = 600;
 const EASES = ["linear", "ease-in", "ease-out", "ease-in-out"] as const;
 const EASE = pick("ease", EASES);
 /** Each easing as SMIL spline attributes, the same curves CSS uses for these keywords. */
@@ -63,12 +66,105 @@ function halves(points: readonly Point[]): [Point[], Point[]] {
  * Moving gaps over a hovered or focused edge, the way it flows: source to target, or out from the middle of a
  * two-way edge to both ends. Hidden until then by `combine.prototype.css`, and never drawn with reduced motion.
  */
-export function FlowDash({ points, both }: { points: readonly Point[]; both: boolean }) {
+export function FlowDash({ points, both, relay }: { points: readonly Point[]; both: boolean; relay?: RelayLeg }) {
   if (FLOW === "0") return null;
   return (
     <g className={`arc-flowing arc-flowing-${FLOW}`} style={FLOW === "pulse" ? ({ "--pulse": `var(${PCOLORS[PCOLOR]})`, strokeWidth: PSIZES[PSIZE][1], filter: PGLOWS[PGLOW] } as CSSProperties) : undefined} aria-hidden="true">
-      {(both ? halves(points) : [points]).map((ps, i) => (FLOW === "dots" ? <Dots key={i} points={ps} /> : FLOW === "pulse" ? <Pulse key={i} points={ps} /> : <path key={i} d={path(ps)} />))}
+      {relay ? <Relay leg={relay} /> : (both ? halves(points) : [points]).map((ps, i) => (FLOW === "dots" ? <Dots key={i} points={ps} /> : FLOW === "pulse" ? <Pulse key={i} points={ps} /> : <path key={i} d={path(ps)} />))}
     </g>
+  );
+}
+
+/** One edge's part in a relay: its points the way the relay runs, when its head leaves the start, and the whole relay's length, in ms. */
+export interface RelayLeg {
+  points: readonly Point[];
+  start: number;
+  period: number;
+}
+
+interface RouteEdge {
+  from: string;
+  to: string;
+  points: readonly Point[];
+}
+
+const relaySpeed = () => SPEEDS[SPEED] * (FLOW === "pulse" ? PULSE_SPEED : 1);
+
+/**
+ * A relay over the picked route: one pulse (or dot) per edge, each leaving a box when the pulse reaches it. It walks
+ * from the route's sources (picked boxes no route edge enters, a two-way edge entering both its ends), splitting at branches and, where branches
+ * merge, waiting for the latest arrival. A two-way edge runs away from the box the relay reaches first. With no
+ * source (a cycle), it starts at the first pick. Each edge is visited once. Undefined when relays are off.
+ */
+export function relayPlan(edges: readonly RouteEdge[], isTwoWay: (key: `${string}>${string}`) => boolean, picks: readonly string[]): Map<string, RelayLeg> | undefined {
+  if (!RELAY || edges.length === 0) return undefined;
+  const key = (e: RouteEdge): `${string}>${string}` => `${e.from}>${e.to}`;
+  const oneWayInto = (n: string, left: Set<RouteEdge>) => [...left].filter((e) => e.to === n && !isTwoWay(key(e)));
+  const speed = relaySpeed() / 1000;
+  const left = new Set(edges);
+  const arrive = new Map<string, number>();
+  const legs = new Map<string, Omit<RelayLeg, "period">>();
+  const nodes = [...new Set(edges.flatMap((e) => [e.from, e.to]))];
+  // A source has no edge into it: no one-way edge ends there and no two-way edge touches it.
+  for (const n of nodes) if (oneWayInto(n, left).length === 0 && !edges.some((e) => isTwoWay(key(e)) && (e.from === n || e.to === n))) arrive.set(n, 0);
+  const done = new Set<string>();
+  while (left.size > 0) {
+    const reached = [...arrive.keys()].filter((n) => !done.has(n));
+    if (reached.length === 0) {
+      // Nothing reached is left to leave from: a cycle, or edges cut off from every source. Start again at the first pick.
+      const fresh = picks.find((p) => [...left].some((e) => e.from === p || (isTwoWay(key(e)) && e.to === p)))!;
+      arrive.set(fresh, Math.max(0, ...arrive.values()));
+      done.delete(fresh);
+      continue;
+    }
+    // Leave first from a box no other live branch can still reach, so merges wait for their latest arrival; else the earliest.
+    const ready = reached.filter((n) => {
+      const live = new Set(reached.filter((m) => m !== n));
+      for (const m of live) for (const e of left) if (e.from === m && e.to !== n) live.add(e.to);
+      return oneWayInto(n, left).every((e) => !live.has(e.from));
+    });
+    const n = (ready.length > 0 ? ready : reached).sort((a, b) => arrive.get(a)! - arrive.get(b)!)[0]!;
+    done.add(n);
+    for (const e of [...left]) {
+      const forth = e.from === n;
+      if (!forth && !(isTwoWay(key(e)) && e.to === n)) continue;
+      left.delete(e);
+      const points = forth ? e.points : [...e.points].reverse();
+      const start = arrive.get(n)!;
+      legs.set(key(e), { points, start });
+      const other = forth ? e.to : e.from;
+      const end = start + lengthOf(points) / speed;
+      arrive.set(other, Math.max(arrive.get(other) ?? 0, end));
+    }
+  }
+  const tail = FLOW === "pulse" ? PSIZES[PSIZE][0] / speed : 0;
+  const period = Math.max(...[...legs.values()].map((l) => l.start + lengthOf(l.points) / speed)) + tail + RELAY_PAUSE;
+  return new Map([...legs].map(([k, l]) => [k, { ...l, period }]));
+}
+
+/** Holds still, moves once over [start, end] with the chosen easing, then holds again, on a loop of `period` ms. */
+function timing(start: number, end: number, period: number) {
+  const [a, b] = [Math.max(start / period, 0.0001), Math.min(end / period, 0.9999)];
+  const ease = (SPLINE[EASE] as { keySplines?: string }).keySplines ?? "0 0 1 1";
+  return { dur: `${period}ms`, repeatCount: "indefinite", keyTimes: `0;${a};${b};1`, calcMode: "spline", keySplines: `0 0 1 1;${ease};0 0 1 1` };
+}
+
+/** A relay leg: the pulse sweeps once, or one dot travels once, then waits for the rest of the relay. */
+function Relay({ leg: { points, start, period } }: { leg: RelayLeg }) {
+  const length = lengthOf(points);
+  const speed = relaySpeed() / 1000;
+  if (FLOW === "dots")
+    return (
+      <circle r={3.5} opacity={0}>
+        <animateMotion path={path(points)} keyPoints="0;0;1;1" {...timing(start, start + length / speed, period)} />
+        <animate attributeName="opacity" values="0;1;0" keyTimes={`0;${start / period};${(start + length / speed) / period}`} calcMode="discrete" dur={`${period}ms`} repeatCount="indefinite" />
+      </circle>
+    );
+  const seg = Math.min(PSIZES[PSIZE][0], length / 2);
+  return (
+    <path d={path(points)} style={{ strokeDasharray: `${seg} ${length + seg}`, strokeDashoffset: seg, animation: "none" }}>
+      <animate attributeName="stroke-dashoffset" values={`${seg};${seg};${-length};${-length}`} {...timing(start, start + (length + seg) / speed, period)} />
+    </path>
   );
 }
 
@@ -158,6 +254,7 @@ export function PrototypeBar() {
       {FLOW === "pulse" && choice("pcolor", "colour", Object.keys(PCOLORS), PCOLOR)}
       {FLOW === "pulse" && choice("pglow", "glow", Object.keys(PGLOWS), PGLOW)}
       {FLOW !== "0" && FLOW !== "dash" && choice("ease", "ease", EASES, EASE)}
+      {(FLOW === "dots" || FLOW === "pulse") && choice("relay", "relay", ["1", "0"], RELAY ? "1" : "0")}
     </div>
   );
 }

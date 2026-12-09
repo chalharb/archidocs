@@ -21,6 +21,7 @@ index.html?combine=1&marker=ends&label=none#/view/c1
 | `psize`   | `m` (default), `s`, `l`          | With `flow=pulse`: the stroke's length and width: 24×3, 56×5 or 110×8px. The length is capped at half the line.        |
 | `pcolor`  | `yellow` (default), `ink`, `accent`, `white` | With `flow=pulse`: `--here`, `--ink`, `--path` (the purple of picks and path Lenses) or `--on-plate`. |
 | `pglow`   | `soft` (default), `none`, `strong` | With `flow=pulse`: a glow in the pulse's colour.                                                                    |
+| `relay`   | `1` (default), `0`               | With `flow=pulse` or `dots` and boxes picked: the route plays as a relay, one edge after another. `0` runs every route edge at once. |
 | `ease`    | `linear` (default), `ease-in`, `ease-out`, `ease-in-out` | With `flow=dots` or `pulse`: the easing of each dot's trip, or of the sweep. `dash` ignores it.          |
 
 With no `combine` parameter the viewer is unchanged.
@@ -56,6 +57,16 @@ With `combine` in the URL, hovering an edge or focusing it with Tab draws it at 
 - **Focus.** React Flow already makes every edge a `tabindex="0"` group, so Tab reaches edges. Focus uses the same selector as hover. Focus does not light the end boxes or fade the other edges, as hover does; that lighting is driven by `mouseover` in `Canvas.tsx`.
 - **Selected.** A clicked edge, the one shown in the Relationship panel, keeps its selected ink colour and 3px. It also flows for as long as it stays selected, after the pointer leaves, and so does any edge with mouse focus (`:focus`, not only `:focus-visible`). Closing the panel or clicking the canvas stops it. Esc doesn't close the Relationship panel in this viewer, so it doesn't stop the flow either. Hovering another edge while one is selected animates both. Recording: `flow-selected-twoway-light.gif`, taken with the pointer moved off the edge.
 - **Picked route.** When boxes are picked (Shift-click, the purple corner checks), every edge between two picked boxes flows continuously, with no hover needed, and draws at 3px. Each flows its own way: source to target, or out from the midpoint on a two-way edge. They use the current `flow`, `dots`, `speed` and `ease` settings. Edges off the route flow only on hover or focus, as before, and clearing the picks stops the route. Recordings: `flow-route-light.gif` and `flow-route-dark.gif`, with Personal Banking Customer, Internet Banking System, Identity Platform and E-mail System picked, at `flow=dots`. An open question: a route here means "both ends picked", not a path search, so two picks with nothing between them show nothing.
+- **Relay on the picked route.** With `flow=pulse` (or `dots`, as a single dot) the route plays as a relay, so you can follow one pulse through it.
+  - **Order.** One pulse leaves each source, a picked box no route edge enters (a two-way edge enters both its ends). When it reaches a box, the next edges leave that box.
+  - **Branches and merges.** At a branch both edges start together. Where branches merge, the next edge waits for the latest arrival.
+  - **Two-way edges and cycles.** A two-way edge runs away from the box the relay reaches first; walked from its far end, its points are reversed. With no source (a two-way chain or a cycle), the relay starts at the first-picked box. Each edge runs once per loop.
+  - **Timing.** Each edge takes its length / `speed`. The loop rests 600ms after the last arrival, then repeats.
+  - **Easing.** `ease` applies per edge, not to the whole journey, so each hop speeds up and settles at its box.
+  - **Drawing.** Each edge holds still, then moves, on one shared SMIL clock, so the legs stay in step.
+  - **Recordings.** `flow-relay-light.gif` and `flow-relay-dark.gif` show your case: Personal Banking Customer → Internet Banking System → Payments → Card Network. `flow-relay-branch-light.gif` adds Identity Platform and E-mail System: Internet Banking branches three ways, crosses the two-way Internet Banking ⇄ Identity edge from the Internet Banking end, and merges at E-mail System.
+  - **How it reads.** It works: one pulse reads as one request moving through the system. Dots relay too, but at dot speed (120px/s) a long route takes about 10s a loop.
+  - **Open question.** On a long branch, the short branches finish early and sit idle while the long one runs. Should each branch loop on its own?
 - **Reduced motion.** With `prefers-reduced-motion: reduce`, the overlay is hidden and only the thicker line remains. `flow=0` looks the same.
 - **Arrowheads.** React Flow's markers use `markerUnits="strokeWidth"`, so they grow with the line and still meet it cleanly, as the picked edge's do. They keep the edge grey while a hovered line in light mode is ink, as before this change.
 
