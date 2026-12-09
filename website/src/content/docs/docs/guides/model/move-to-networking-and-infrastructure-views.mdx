@@ -1,0 +1,95 @@
+---
+title: Move to the Networking and Infrastructure Views
+description: Update a Workspace written for the Deployment View, which the Networking and Infrastructure Views replace.
+sidebar:
+  order: 10
+---
+
+The Deployment View is gone. Each Environment now has a [Networking View](/docs/concepts/views/#networking-and-infrastructure-views), `networking/<environment>`, and an [Infrastructure View](/docs/concepts/views/#networking-and-infrastructure-views), `infrastructure/<environment>`. To draw them, Archidocs needs to know what each Deployment Target is. Follow these steps to update a Workspace that still uses the Deployment View.
+
+## Before you start
+
+- Your Workspace passed `archidocs check` before you upgraded.
+- You know which of your Targets are places (regions, zones), which are networks (virtual networks, subnets) and which run Services (clusters, node pools, hosting plans).
+
+## 1. Add `category` to every Target
+
+Every Target now needs a `category`:
+
+- `location`: a region or a zone.
+- `network`: a virtual network or a subnet.
+- `hosting`: what runs Services, such as a cluster, a node pool or a hosting plan.
+
+`kind` stays free text and still says what the Target is, such as `region` or `cluster`. A `location` nests only in a `location`. A `network` nests in a `location` or a `network`. A `hosting` Target nests in a `location`, a `network` or another `hosting` Target, as a node pool sits in a subnet.
+
+```yaml file="examples/kitchen-sink/archidocs/sink/deployments.yaml" region="targets"
+```
+
+A Target nested where its category isn't allowed is reported as [`invalid-target-nesting`](/docs/reference/rules/invalid-target-nesting/).
+
+## 2. Move subnets into `networks`
+
+A Deployment's `target` must now be a `hosting` Target. If you nested a cluster or a plan inside a subnet only to show the subnet, take the subnet out of that chain:
+
+1. Give the subnet `category: network`, and nest it in its network.
+2. Point the Deployment's `target` at the cluster or plan that runs it.
+3. List the subnets the Deployment is attached to under its `networks`.
+
+```yaml file="examples/kitchen-sink/archidocs/sink/deployments.yaml" region="deployments"
+```
+
+A Deployment can be attached to several subnets, as an app on a hosting plan with VNet integration and a private endpoint is. The Networking View draws it inside each one. A `target` that names a `location` or a `network` is reported as [`target-not-hosting`](/docs/reference/rules/target-not-hosting/).
+
+## 3. Change `level: deployment` to `level: infrastructure`
+
+A Saved View at `level: deployment` becomes `level: infrastructure`. Its `environment`, `targets`, `include` and `exclude` stay as they are. Use `level: networking` instead for a View of the networks.
+
+```yaml file="examples/big-bank/archidocs/digital/views.yaml" region="prod-infrastructure"
+```
+
+## 4. Update your links
+
+Change every `deployment/<environment>` you wrote down to `infrastructure/<environment>`: viewer links in your docs, and `archidocs export` commands in scripts and CI. An `archidocs export` of a `deployment/<environment>` View now fails with `Unknown View`.
+
+## Check it worked
+
+```bash
+archidocs check
+```
+
+```text
+0 errors, 0 warnings
+```
+
+Run `archidocs dev`, select a Service and use **Where is it deployed?**. The viewer opens the Environment's Infrastructure View, with the Service's Deployments picked inside their Hosting Targets.
+
+## If it didn't
+
+`check` reports a View still at `level: deployment`:
+
+```yaml file="website/samples/level-deployment/archidocs/shop/views.yaml" fails="invalid-value"
+```
+
+```text
+archidocs/shop/views.yaml:5:14  error  invalid-value  Invalid value for "level": `deployment` is no longer a level; use `infrastructure` for where Deployments run, or `networking` for the subnets they attach to
+
+1 error, 0 warnings
+
+Rule docs:
+  invalid-value  https://archidocs.dev/docs/reference/rules/invalid-value/
+```
+
+That is [`invalid-value`](/docs/reference/rules/invalid-value/): change the `level` as in step 3.
+
+`check` reports a Target with no `category` as [`missing-field`](/docs/reference/rules/missing-field/). Add one as in step 1.
+
+## With an agent
+
+Ask your agent to "add a category to every Deployment Target, and move the subnets into the Deployments' networks". [`upsert_target`](/docs/reference/mcp/write-tools/#upsert_target) takes `category`, [`upsert_deployment`](/docs/reference/mcp/write-tools/#upsert_deployment) takes `networks`, and [`upsert_view`](/docs/reference/mcp/write-tools/#upsert_view) rewrites a View's `level`.
+
+## Related
+
+- [Deployments](/docs/concepts/deployments/)
+- [Views](/docs/concepts/views/)
+- [Deployment Targets and Deployments reference](/docs/reference/model/deployments-yaml/)
+- [Upgrading](/docs/help/upgrading/)
