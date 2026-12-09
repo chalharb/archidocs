@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { flowPlan, type FlowEdge } from "../../viewer/src/flow.ts";
+import { flowPlan, RELAY_PAUSE, type FlowEdge } from "../../viewer/src/flow.ts";
 
 /** A straight edge `length` px long, from x = 0. */
 const edge = (from: string, to: string, length: number, twoWay = false): FlowEdge => ({ from, to, twoWay, points: [{ x: 0, y: 0 }, { x: length, y: 0 }] });
 /** At 1000 px/s, a pixel takes a millisecond. */
 const motion = { relay: true, speed: 1000, tail: 0 };
-/** Each leg as `[key, start ms, whether it runs from the edge's `to` end]`. */
+/** Each leg as `[key, start ms, reversed]`, where reversed means it runs from the edge's `to` end. */
 const legs = (plan: ReturnType<typeof flowPlan>) => [...(plan.relay ?? [])].map(([key, leg]) => [key, leg.start, leg.points[0]!.x !== 0]);
 
 describe("flowPlan", () => {
@@ -20,8 +20,7 @@ describe("flowPlan", () => {
       ["a>b", 0, false],
       ["b>c", 100, false],
     ]);
-    // The loop rests 600ms after the last arrival.
-    expect(plan.relay?.get("a>b")?.period).toBe(750);
+    expect(plan.relay?.get("a>b")?.period).toBe(150 + RELAY_PAUSE);
   });
 
   it("flows every highlighted edge at once when relay is off", () => {
@@ -79,6 +78,27 @@ describe("flowPlan", () => {
       ["a>b", 0, false],
       ["b>c", 100, false],
     ]);
-    expect(plan.relay?.get("b>c")?.period).toBe(200 + 50 + 600);
+    expect(plan.relay?.get("b>c")?.period).toBe(200 + 50 + RELAY_PAUSE);
+  });
+
+  it("gives every lit edge of an impact Lens a leg, even one that joins its upstream side to its downstream side", () => {
+    const edges = [edge("x", "o", 100), edge("o", "w", 100), edge("x", "w", 100)];
+    const lit = new Map(edges.map((e) => [`${e.from}>${e.to}`, true]));
+    const sides = new Map([["o", "origin"], ["x", "upstream"], ["w", "downstream"]] as const);
+    const plan = flowPlan(edges, { picks: [], lit, sides }, motion);
+    expect([...plan.relay!.keys()].sort()).toEqual([...plan.flows].sort());
+  });
+
+  it("plans a large layered route in linear time", () => {
+    const layers = 20;
+    const width = 50;
+    const id = (l: number, i: number) => `n${l}-${i}`;
+    const edges = Array.from({ length: layers - 1 }, (_, l) => Array.from({ length: width }, (_, i) => [edge(id(l, i), id(l + 1, i), 100), edge(id(l, i), id(l + 1, (i + 1) % width), 100), edge(id(l, i), id(l + 1, (i + 7) % width), 100)])).flat(2);
+    const picks = Array.from({ length: layers }, (_, l) => Array.from({ length: width }, (_, i) => id(l, i))).flat();
+    const started = performance.now();
+    const plan = flowPlan(edges, { picks }, motion);
+    expect(performance.now() - started).toBeLessThan(100);
+    expect(plan.relay?.size).toBe(edges.length);
+    expect(plan.relay?.get(`${id(layers - 2, 0)}>${id(layers - 1, 0)}`)?.start).toBe((layers - 2) * 100);
   });
 });

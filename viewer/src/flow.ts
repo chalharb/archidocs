@@ -14,7 +14,7 @@ export interface FlowEdge {
 export interface Highlight {
   /** The picked boxes, in the order they were picked; every edge between two of them is a route edge. */
   picks: readonly string[];
-  /** The edges a Lens with a direction lights. A Team Lens's lit edges carry no direction, so the caller leaves them out. */
+  /** The edges a Lens with a direction lights. */
   lit?: ReadonlyMap<string, boolean>;
   /** An impact Lens's side of each node, the origin's `origin`. */
   sides?: ReadonlyMap<string, ImpactSide | undefined>;
@@ -54,7 +54,8 @@ const keyOf = (e: { from: string; to: string }) => `${e.from}>${e.to}`;
  * relays from its own sources.
  */
 export function flowPlan(edges: readonly FlowEdge[], { picks, lit, sides }: Highlight, motion: Motion): FlowPlan {
-  const route = edges.filter((e) => picks.includes(e.from) && picks.includes(e.to));
+  const picked = new Set(picks);
+  const route = edges.filter((e) => picked.has(e.from) && picked.has(e.to));
   const lens = edges.filter((e) => lit?.get(keyOf(e)) === true);
   const flows = new Set([...route, ...lens].map(keyOf));
   if (!motion.relay || flows.size === 0) return { flows };
@@ -68,6 +69,8 @@ export function flowPlan(edges: readonly FlowEdge[], { picks, lit, sides }: High
     const lag = arrival(up, ms);
     for (const [k, l] of up) legs.set(k, l);
     for (const [k, l] of schedule(on("downstream"), [origin], ms, [origin])) legs.set(k, { ...l, start: l.start + lag });
+    // A lit edge from one side to the other relays after the upstream side arrives.
+    for (const [k, l] of schedule(lens.filter((e) => !legs.has(keyOf(e))), [origin], ms)) legs.set(k, { ...l, start: l.start + lag });
   }
   const period = arrival(legs, ms) + (motion.tail / motion.speed) * 1000 + RELAY_PAUSE;
   return { flows, relay: new Map([...legs].map(([k, l]) => [k, { ...l, period }])) };
@@ -77,44 +80,52 @@ const arrival = (legs: Legs, ms: (points: readonly Point[]) => number) => Math.m
 
 /**
  * When each edge leaves: when the relay reaches its box. It walks from `sources`, else from the boxes no
- * edge enters (a two-way edge enters both its ends), splitting at branches and, where branches merge,
- * waiting for the latest arrival. A two-way edge runs away from the box the relay reaches first. With
- * nothing to start from, as in a cycle, it starts at the first of `order` that has an edge to leave by.
+ * edge enters (a two-way edge enters both its ends), splitting at branches. A box leaves once every one-way
+ * edge into it has arrived, so a merge waits for its latest arrival. A two-way edge runs away from the box
+ * the relay reaches first. In a cycle, the earliest box reached goes on anyway; with nothing reached, the
+ * first of `order` with an edge to leave by starts. Each edge runs once. O(V + E), bar cycles.
  */
 function schedule(edges: readonly FlowEdge[], order: readonly string[], ms: (points: readonly Point[]) => number, sources?: readonly string[]): Legs {
-  const left = new Set(edges);
-  const oneWayInto = (n: string) => [...left].filter((e) => e.to === n && !e.twoWay);
-  const leaves = (n: string, e: FlowEdge) => e.from === n || (e.twoWay && e.to === n);
-  const arrive = new Map<string, number>();
-  const legs: Legs = new Map();
+  const leaving = new Map<string, FlowEdge[]>();
+  const waiting = new Map<string, number>();
+  const touched = new Set<string>();
+  for (const e of edges) {
+    for (const n of e.twoWay ? [e.from, e.to] : [e.from]) leaving.set(n, leaving.get(n) ?? []).get(n)!.push(e);
+    if (e.twoWay) touched.add(e.from).add(e.to);
+    else waiting.set(e.to, (waiting.get(e.to) ?? 0) + 1);
+  }
   const nodes = [...new Set(edges.flatMap((e) => [e.from, e.to]))];
-  for (const n of sources ?? nodes.filter((n) => oneWayInto(n).length === 0 && !edges.some((e) => e.twoWay && (e.from === n || e.to === n)))) arrive.set(n, 0);
+  const arrive = new Map<string, number>();
   const done = new Set<string>();
-  while (left.size > 0) {
-    const reached = [...arrive.keys()].filter((n) => !done.has(n));
-    if (reached.length === 0) {
-      const fresh = [...order, ...nodes].find((n) => [...left].some((e) => leaves(n, e)))!;
-      arrive.set(fresh, Math.max(0, ...arrive.values()));
-      done.delete(fresh);
-      continue;
+  const queue: string[] = [];
+  const queued = new Set<string>();
+  const reach = (n: string, at: number) => {
+    arrive.set(n, Math.max(arrive.get(n) ?? 0, at));
+    if (done.has(n) || queued.has(n) || waiting.get(n)) return;
+    queue.push(n);
+    queued.add(n);
+  };
+  for (const n of sources ?? nodes.filter((n) => !waiting.get(n) && !touched.has(n))) reach(n, 0);
+  const legs: Legs = new Map();
+  for (let left = edges.length, next = 0; left > 0; ) {
+    let n = next < queue.length ? queue[next++] : undefined;
+    if (n === undefined) {
+      const blocked = [...arrive.keys()].filter((m) => !done.has(m)).sort((a, b) => arrive.get(a)! - arrive.get(b)!)[0];
+      n = blocked ?? [...order, ...nodes].find((m) => leaving.get(m)?.some((e) => !legs.has(keyOf(e))))!;
+      if (blocked === undefined) arrive.set(n, Math.max(0, ...arrive.values()));
     }
-    // Leave first from a box no other live branch can still reach, so a merge waits for its latest arrival; else the earliest.
-    const ready = reached.filter((n) => {
-      const live = new Set(reached.filter((m) => m !== n));
-      for (const m of live) for (const e of left) if (e.from === m && e.to !== n) live.add(e.to);
-      return oneWayInto(n).every((e) => !live.has(e.from));
-    });
-    const n = (ready.length > 0 ? ready : reached).sort((a, b) => arrive.get(a)! - arrive.get(b)!)[0]!;
+    if (done.has(n)) continue;
     done.add(n);
-    for (const e of [...left]) {
-      if (!leaves(n, e)) continue;
-      left.delete(e);
+    for (const e of leaving.get(n) ?? []) {
+      if (legs.has(keyOf(e))) continue;
+      left--;
       const forth = e.from === n;
       const points = forth ? e.points : [...e.points].reverse();
       const start = arrive.get(n)!;
       legs.set(keyOf(e), { points, start });
       const other = forth ? e.to : e.from;
-      arrive.set(other, Math.max(arrive.get(other) ?? 0, start + ms(points)));
+      if (!e.twoWay) waiting.set(other, waiting.get(other)! - 1);
+      reach(other, start + ms(points));
     }
   }
   return legs;
