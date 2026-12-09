@@ -247,7 +247,7 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
     `<g>`,
     `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="${fill}" stroke="${frame}" stroke-width="${FRAME}"${dash}/>`,
     ...(target ? [] : [`<rect x="${fmt(x - FRAME / 2)}" y="${fmt(y - FRAME / 2)}" width="${EDGE}" height="${fmt(h + FRAME)}" fill="${frame}"/>`]),
-    text(left, y + 22, cut(`${n.name} · ${targetKind ?? kindName(n)}`, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: dimmed ? c.faint : c.ink, weight: 700 }),
+    text(left, y + 22, cut(`${n.name} · ${targetKind ?? kindName(n)}${n.address ? ` · ${n.address}` : ""}`, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: dimmed ? c.faint : c.ink, weight: 700 }),
     ...(team ? [codeTile(c, team, x + w - 10, y + 9)] : []),
     ...badge(c, n, box),
     `</g>`,

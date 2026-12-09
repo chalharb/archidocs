@@ -236,11 +236,11 @@ function readViews(file: SourceFile, ws: LoadedWorkspace, data: Record<string, u
     }
     const deployment = isEnvironmentLevel(view.data.level);
     if (deployment && view.data.environment === undefined) {
-      file.findings.push({ rule: "missing-field", ...file.parsed.positionOf(path, { key: true }), message: 'Missing required field "environment": a Deployment or Infrastructure View names its Environment' });
+      file.findings.push({ rule: "missing-field", ...file.parsed.positionOf(path, { key: true }), message: 'Missing required field "environment": a Deployment, Infrastructure or Networking View names its Environment' });
     }
     for (const key of ["environment", "targets"] as const) {
       if (!deployment && view.data[key] !== undefined) {
-        file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf([...path, key], { key: true }), message: `Invalid value for "${key}": only a \`level: deployment\` or \`level: infrastructure\` View takes \`${key}\`` });
+        file.findings.push({ rule: "invalid-value", ...file.parsed.positionOf([...path, key], { key: true }), message: `Invalid value for "${key}": only a \`level: deployment\`, \`infrastructure\` or \`networking\` View takes \`${key}\`` });
       }
     }
   }
@@ -281,6 +281,7 @@ function resolveDeployments(ws: LoadedWorkspace) {
     const target = qualify(d.data.target, d.project);
     d.service = service === undefined ? undefined : elements.get(service);
     d.target = target === undefined ? undefined : targets.get(target);
+    d.networks = Array.isArray(d.data.networks) ? d.data.networks.flatMap((n) => targets.get(qualify(n, d.project) ?? "") ?? []) : [];
   }
 }
 
@@ -427,6 +428,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     os: str(t.data.os),
     scaling: scalingOf(t.data.scaling),
     description: str(t.data.description),
+    address: str(t.data.address),
     owner: ownerOf(t),
     tags: Array.isArray(t.data.tags) ? t.data.tags.map(String) : [],
     links: links(t.data.links),
@@ -440,6 +442,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     url: str(d.data.url),
     endpoints: Array.isArray(d.data.endpoints) ? d.data.endpoints.map(asRecord).map((e) => ({ name: String(e.name ?? ""), url: String(e.url ?? "") })) : [],
     instances: instancesOf(d.data.instances),
+    networks: Array.isArray(d.data.networks) ? d.data.networks.flatMap((n) => qualify(n, d.project) ?? []) : [],
     owner: d.service ? ownerOf(d.service) : (d.project.owner ?? ""),
     source: source(d),
   }));

@@ -13,6 +13,17 @@ targets:
         name: Managed services
         kind: paas
         category: hosting
+  network:
+    name: Sink network
+    kind: network
+    category: network
+    address: 10.0.0.0/16
+    targets:
+      subnet:
+        name: App subnet
+        kind: subnet
+        category: network
+        address: 10.0.1.0/24
 #endregion
 
 #region deployments
@@ -20,10 +31,12 @@ deployments:
   - service: web
     environment: prod
     target: cluster
+    networks: [subnet]
     url: https://shop.sink.example
   - service: api
     environment: prod
     target: cluster
+    networks: [subnet]
     url: https://api.sink.example
     instances: 3
     endpoints:

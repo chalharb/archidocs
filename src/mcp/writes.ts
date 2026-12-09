@@ -123,9 +123,9 @@ export function registerWriteTools(host: ToolHost): void {
     {
       title: "Add or update a Deployment Target",
       description: [
-        "Adds a Deployment Target, or updates the fields of an existing one (name, category, kind, size, os, scaling, description, owner, tags, links); comments and formatting are kept.",
+        "Adds a Deployment Target, or updates the fields of an existing one (name, category, kind, address, size, os, scaling, description, owner, tags, links); comments and formatting are kept.",
         "A new Target nests under `parent` in the parent's file. A new top-level one goes into `file` (relative to the Project's folder), else `model.yaml`.",
-        "`category` (required for a new Target) is `location`, `network` or `hosting`; a location nests only in a location, a network in a location or network, a hosting Target in a location, hosting Target or network. `kind` is free text printed as written in the Target's header, so keep it short: `region`, `zone`, `network`, `subnet`, `plan`, `cluster`, `node-pool`.",
+        "`category` (required for a new Target) is `location`, `network` or `hosting`; a location nests only in a location, a network in a location or network, a hosting Target in a location, hosting Target or network. A network Target may have an `address` (a CIDR, such as 10.0.0.0/16), shown in its box; no other category may. `kind` is free text printed as written in the Target's header, so keep it short: `region`, `zone`, `network`, `subnet`, `plan`, `cluster`, `node-pool`.",
         "A `hosting` Target, and no other, may have `size` (such as `P1v3`), `os` and `scaling`: a whole number, or {min, max, rules?} for an autoscale range, with `rules` saying what drives it. A Deployment's `target` must be a `hosting` Target.",
       ].join(" "),
       input: z.object({
@@ -162,9 +162,9 @@ export function registerWriteTools(host: ToolHost): void {
     {
       title: "Add or update a Deployment",
       description: [
-        "Adds a Deployment, or updates the fields (url, endpoints, instances) of the one its (service, environment, target) triple names, in this Project's YAML; comments and formatting are kept.",
+        "Adds a Deployment, or updates the fields (url, endpoints, instances, networks) of the one its (service, environment, target) triple names, in this Project's YAML; comments and formatting are kept.",
         "`instances` is a whole number for a fixed count, such as 3, or {min, max} for an autoscale range, such as {min: 2, max: 10}; leave it out for one instance.",
-        "Use it for interchangeable copies on one Target (an App Service plan running N workers); when placement matters (one per availability zone or VM), add separate Deployments on separate Targets instead.",
+        "`networks` lists the Network Targets (subnets) the Deployment is attached to, each once, as ids in this Project or project:id; the Networking View draws the Deployment in each. Use it for interchangeable copies on one Target (an App Service plan running N workers); when placement matters (one per availability zone or VM), add separate Deployments on separate Targets instead.",
         "A new one goes into `file` (relative to the Project's folder), else beside the Project's other Deployments, else into `model.yaml`.",
       ].join(" "),
       input: z.object({

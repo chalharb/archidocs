@@ -10,7 +10,7 @@ export const QualifiedId = z.string().min(1).describe("A qualified id, project:i
 
 export const ElementKind = z.enum(["person", "system", "service", "component"]);
 export const OwnedKind = z.enum([...ElementKind.options, "target"]);
-export const ViewKind = z.enum(["c1", "c2", "c3", "deployment", "infrastructure", "dynamic"]);
+export const ViewKind = z.enum(["c1", "c2", "c3", "deployment", "infrastructure", "networking", "dynamic"]);
 export const ScopeKind = z.enum(["element", "team", "project"]).describe("What `scope` names, when a Team and a Project share the id");
 export const ChangeKind = z.enum(changeKinds);
 

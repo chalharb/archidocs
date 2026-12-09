@@ -27,7 +27,7 @@ export function compareView(before: Bundle, after: Bundle, id: string, options: 
       if (c.kind === "element" || c.kind === "target") return [c.id];
       if (c.kind !== "deployment") return [];
       const d = (c.after ?? c.before) as BundleDeployment;
-      return d.environment === view.environment ? [deploymentNodeId(d)] : [];
+      return d.environment !== view.environment ? [] : view.kind === "networking" ? d.networks.map((n) => `${d.service}@${n}`) : [deploymentNodeId(d)];
     }),
   );
   const holdsChange = (nodeId: string) => [...changedIds].some((c) => c !== nodeId && model.ancestry(c).includes(nodeId));

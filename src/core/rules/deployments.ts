@@ -112,6 +112,58 @@ export const deploymentsRules: RuleDefinition[] = [
       }),
   },
   {
+    id: "address-on-non-network",
+    severity: "error",
+    area: "deployments",
+    since: "1.8.0",
+    summary: "A Deployment Target that is not a `network` Target has an `address`.",
+    why: "An `address` is the CIDR range of a network or subnet, and the Networking View prints it in that Target's box. On a location or a hosting Target it describes nothing, and no View would show it.",
+    fix: "Remove the `address`, or change the Target's `category` to `network` if it is one.",
+    related: ["invalid-target-nesting"],
+    example: {
+      failing: withServices("targets:\n  eu:\n    name: EU\n    category: location\n    kind: region\n    address: 10.0.0.0/16\n"),
+      passing: withServices("targets:\n  vnet:\n    name: VNet\n    category: network\n    kind: network\n    address: 10.0.0.0/16\n"),
+    },
+    check: ({ ws }) =>
+      ws.targets.flatMap((t) => {
+        const category = t.data.category;
+        if (t.data.address === undefined || typeof category !== "string" || category === "network") return [];
+        return [at(t.file, [...t.path, "address"], `Deployment Target "${t.id}" is a ${category} Target; only a network Target has an \`address\``, true)];
+      }),
+  },
+  {
+    id: "invalid-network",
+    severity: "error",
+    area: "deployments",
+    since: "1.8.0",
+    summary: "A Deployment's `networks` names a Target that is not a `network` Target, or names one twice.",
+    why: "`networks` says which subnets a Deployment is attached to, and the Networking View draws the Deployment inside each. A hosting Target or a location is not a place on a network, and a repeat would draw the Deployment twice in one subnet.",
+    fix: "List each Network Target once, or remove the entry; put the Target a Deployment runs on in `target`.",
+    related: ["unknown-target", "invalid-target-nesting"],
+    example: {
+      failing: withDeployments("  - { service: web, environment: prod, target: eks-prod, networks: [eks-prod] }\n"),
+      passing: withDeployments("  - { service: web, environment: prod, target: eks-prod, networks: [snet] }\n", {
+        "shop/net.yaml": "targets:\n  snet:\n    name: Subnet\n    category: network\n    kind: subnet\n",
+      }),
+    },
+    check: ({ ws }) =>
+      ws.deployments.flatMap((d) => {
+        const seen = new Set<string>();
+        return asList(d.data.networks).flatMap((ref, i) => {
+          const target = d.networks?.find((t) => qualify(ref, d.project) === `${t.project.id}:${t.id}`);
+          const id = qualify(ref, d.project);
+          if (!target || id === undefined) return [];
+          const category = target.data.category;
+          if (typeof category === "string" && category !== "network") {
+            return [at(d.file, [...d.path, "networks", i], `Deployment Target "${id}" is a ${category} Target, not a Network Target; \`networks\` lists Network Targets`)];
+          }
+          if (seen.has(id)) return [at(d.file, [...d.path, "networks", i], `Network Target "${id}" is listed twice in \`networks\``)];
+          seen.add(id);
+          return [];
+        });
+      }),
+  },
+  {
     id: "unknown-environment",
     severity: "error",
     area: "deployments",
@@ -138,7 +190,7 @@ export const deploymentsRules: RuleDefinition[] = [
     severity: "error",
     area: "deployments",
     since: "1.0.0",
-    summary: "A Deployment, or a Saved Deployment View's `targets`, names no Deployment Target.",
+    summary: "A Deployment, its `networks`, or a Saved Deployment View's `targets`, names no Deployment Target.",
     why: "A Deployment says where a Service runs. If its `target` names no Deployment Target, the Deployment has nowhere to be placed in a Deployment View; a Saved Deployment View that names one narrows to a Target that doesn't exist.",
     fix: "Use the id of a Target declared in the Project, or `project:id` for one declared in another Project.",
     related: ["unknown-environment", "target-outside-environment", "wrong-kind"],
@@ -159,7 +211,13 @@ export const deploymentsRules: RuleDefinition[] = [
           return ref === undefined || known.has(ref) ? [] : [at(v.file, [...v.path, "targets", i], unknownIn("Deployment Target", ref, ws.targets))];
         }),
       );
-      return [...deployments, ...views];
+      const networks = ws.deployments.flatMap((d) =>
+        asList(d.data.networks).flatMap((target, i) => {
+          const ref = qualify(target, d.project);
+          return ref === undefined || known.has(ref) ? [] : [at(d.file, [...d.path, "networks", i], unknownIn("Deployment Target", ref, ws.targets))];
+        }),
+      );
+      return [...deployments, ...networks, ...views];
     },
   },
 ];

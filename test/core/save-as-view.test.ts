@@ -151,7 +151,7 @@ describe("Save as View", () => {
   it("refuses picks on a Deployment View, which a Saved View can't keep node by node", async () => {
     const { bundle } = await loadWorkspace(deploymentViewWorkspace);
     expect(() => saveAsView(bundle, screen({ view: "deployment/prod", picks: ["shop:web@platform:ns-shop"] }), { project: "shop", id: "saved", title: "Saved" })).toThrow(
-      "Save as View keeps a whole Deployment View; clear the picks first.",
+      "Save as View keeps a whole Deployment or Networking View; clear the picks first.",
     );
   });
 });

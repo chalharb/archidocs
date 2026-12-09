@@ -202,6 +202,11 @@ const targetFields = {
   os: z.string().optional().describe("For a `hosting` Target only: the operating system it runs, such as `linux` or `windows`."),
   scaling: Scaling.optional(),
   description: z.string().optional().describe("What the Deployment Target is, in a sentence or two."),
+  address: z
+    .string()
+    .refine((a) => /^[0-9a-fA-F:.]+\/\d{1,3}$/.test(a), "must be a CIDR range, such as `10.0.0.0/16`")
+    .optional()
+    .describe("Only for a `network` Target: its address range as a CIDR, such as `10.0.0.0/16`, shown in its box."),
   owner: Id.optional().describe("The Team that owns the Deployment Target: the id of a Team in `workspace.yaml`. Default: the Project's `owner`."),
   tags: z.array(z.string()).optional().describe("Free-form labels for the Deployment Target."),
   links: z.array(Link).optional().describe("Links to pages about the Deployment Target, such as a dashboard."),
@@ -229,6 +234,7 @@ export interface TargetInput {
   os?: string;
   scaling?: z.infer<typeof Scaling>;
   description?: string;
+  address?: string;
   owner?: string;
   tags?: string[];
   links?: z.infer<typeof Link>[];
@@ -275,6 +281,7 @@ export const Deployment = z
     url: httpUrl().optional().describe("The Service's main URL in this Environment. A full web URL, such as `https://cart.example.com`."),
     endpoints: z.array(Endpoint).optional().describe("Further named URLs of the Service in this Environment, such as a health check or an admin console."),
     instances: Instances.optional(),
+    networks: z.array(Ref).optional().describe("The Network Targets (subnets) it is attached to, each an id in this Project, or `project:id`, with no repeats. The Networking View draws the Deployment inside each; one with no `networks` is left out of it."),
   })
   .describe("A Deployment: one Service running in one Environment on one Deployment Target. The three together name it, so the same three can appear only once.");
 
@@ -358,10 +365,10 @@ export function lensSchemaFor(value: unknown): z.ZodType | undefined {
   return undefined;
 }
 
-export const levels = ["c1", "c2", "c3", "deployment", "infrastructure"] as const;
-
 /** The levels of a View of one Environment: they need `environment` and take `targets`. */
-export const isEnvironmentLevel = (level: unknown): boolean => level === "deployment" || level === "infrastructure";
+export const isEnvironmentLevel = (level: unknown): level is "deployment" | "infrastructure" | "networking" => level === "deployment" || level === "infrastructure" || level === "networking";
+
+export const levels = ["c1", "c2", "c3", "deployment", "infrastructure", "networking"] as const;
 
 /** A View's folder: `/`-separated segments, none empty or padded with spaces. */
 export const FolderPath = z
@@ -377,7 +384,7 @@ const viewFields = {
   level: z
     .enum(levels)
     .describe(
-      "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`.",
+      "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`.",
     ),
   expand: z
     .array(Ref)
@@ -391,12 +398,12 @@ const viewFields = {
     .enum(["TB", "BT", "LR", "RL"])
     .optional()
     .describe("The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for a Deployment View."),
-  environment: Id.optional().describe("For a Deployment or Infrastructure View (`level: deployment` or `infrastructure`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`."),
+  environment: Id.optional().describe("For a Deployment, Infrastructure or Networking View (`level: deployment`, `infrastructure` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`."),
   targets: z
     .array(Ref)
     .optional()
     .describe(
-      "For a Deployment or Infrastructure View only: shows only the Deployments on these Deployment Targets and on the Targets inside them. Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
+      "For a Deployment, Infrastructure or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
     ),
 };
 

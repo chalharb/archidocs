@@ -226,6 +226,12 @@ export function TargetPanel({ workspace, id, onClose }: { workspace: Workspace; 
               <dd>{scalingLabel(target.scaling)}</dd>
             </>
           )}
+          {target.address && (
+            <>
+              <dt>Address</dt>
+              <dd>{target.address}</dd>
+            </>
+          )}
           <dt>Owner</dt>
           <dd>{workspace.name(target.owner)}</dd>
         </dl>

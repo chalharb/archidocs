@@ -200,7 +200,7 @@ export function registerModelTools(host: ToolHost): void {
     {
       title: "Get Deployments",
       description:
-        "Where a Service runs: each Deployment's Environment, its full Deployment Target chain (outermost first), main url, named endpoints and `instances` (a count, or {min, max} for autoscale). Pass `environment` for one Environment, e.g. a Service's URL in staging.",
+        "Where a Service runs: each Deployment's Environment, its full Deployment Target chain (outermost first), main url, named endpoints, `instances` (a count, or {min, max} for autoscale) and the `networks` (Network Target ids) it is attached to; `targetPath` is its hosting placement, `networks` its network placements. Pass `environment` for one Environment, e.g. a Service's URL in staging.",
       input: z.object({
         service: QualifiedId.describe("The Service's qualified id, project:id"),
         environment: z.string().min(1).optional().describe("An Environment id, such as prod or staging"),
@@ -233,7 +233,7 @@ export function registerModelTools(host: ToolHost): void {
           ...items.map((d) => {
             const chain = d.targetPath.length ? d.targetPath.map((t) => t.id).join(" › ") : d.target;
             const urls = [d.url ?? "no URL", ...d.endpoints.map((e) => `${e.name}: ${e.url}`)].join("; ");
-            return `- ${d.environment} on ${chain}${instancesLabel(d.instances)}: ${urls}`;
+            return `- ${d.environment} on ${chain}${instancesLabel(d.instances)}${d.networks.length ? `, in ${d.networks.join(", ")}` : ""}: ${urls}`;
           }),
         ].join("\n"),
       );

@@ -173,12 +173,13 @@ export const viewsRules: RuleDefinition[] = [
       const targets = indexByQualifiedId(ws.targets);
       return ws.views.flatMap((v) => {
         const env = v.data.environment;
+        const networking = v.data.level === "networking";
         if (!isEnvironmentLevel(v.data.level) || typeof env !== "string" || !ws.environments.some((e) => e.id === env)) return [];
         return asList(v.data.targets).flatMap((ref, i) => {
           const id = qualify(ref, v.project);
           const target = id === undefined ? undefined : targets.get(id);
           if (!target) return [];
-          const hosts = ws.deployments.some((d) => d.data.environment === env && d.target && targetAncestry(d.target).includes(target));
+          const hosts = ws.deployments.some((d) => d.data.environment === env && (networking ? (d.networks ?? []) : d.target ? [d.target] : []).some((t) => targetAncestry(t).includes(target)));
           return hosts ? [] : [at(v.file, [...v.path, "targets", i], `Deployment Target "${id}" has no Deployment in Environment "${env}"`)];
         });
       });
