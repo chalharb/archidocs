@@ -193,11 +193,10 @@ export class Workspace {
   /** The Views tree by kind: Landscapes, then Systems with the C3 Views of their Services nested. */
   viewsByKind(): TreeRow[] {
     return [
-      { key: "views:landscapes", label: "Landscapes", children: this.landscapeRows() },
-      ...this.systemViewGroup("Systems", () => true),
-      { key: "views:deployment", label: "Deployment", children: this.deploymentRows() },
-      { key: "views:infrastructure", label: "Infrastructure", children: this.deploymentRows("infrastructure") },
+      { key: "views:logical", label: "Logical", children: [{ key: "views:landscapes", label: "Landscapes", children: this.landscapeRows() }, ...this.systemViewGroup("Systems", () => true)].filter((g) => g.children.length > 0) },
       { key: "views:networking", label: "Networking", children: this.deploymentRows("networking") },
+      { key: "views:infrastructure", label: "Infrastructure", children: this.deploymentRows("infrastructure") },
+      { key: "views:deployment", label: "Deployment", children: this.deploymentRows() },
       { key: "views:dynamic", label: "Dynamic Views", children: inFolders("views:dynamic", this.dynamicRows(() => true)) },
       { key: "views:saved", label: "Saved Views", children: this.savedByProject() },
     ].filter((g) => g.children.length > 0);

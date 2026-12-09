@@ -11,7 +11,7 @@ import { RelationshipPanel } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
-import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, togglePick, viewFromRail, viewOf } from "./navigate.ts";
+import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
 import { HOME, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens } from "./place.ts";
@@ -131,6 +131,9 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     const systems = (view?.nodes ?? []).filter((n) => !n.collapsed && closesIntoClosed(workspace, place.view, n.id) && workspace.children(n.id).length > 0).map((n) => n.id);
     return [...new Set([...place.open, ...systems])];
   }, [view, workspace, place.view, place.open]);
+  // The last Environment a View was of, for the switch to land on when it leaves Logical.
+  const [lastEnvironment, setLastEnvironment] = useState<string>();
+  if (view?.environment && view.environment !== lastEnvironment) setLastEnvironment(view.environment);
   if (view) resolvedFor.set(view, `${place.view}|${openKey}|${place.at ?? ""}|${place.vs ?? ""}`);
   // Keyed by what its Layout was made for, not the place now, so a Layout still in flight never takes the new place's key.
   const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}`;
@@ -339,6 +342,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           onPicks={(picks) => go({ ...place, picks }, { replace: true })}
           onExport={exportPicture}
           onSaveAsView={() => setSaving(true)}
+          environment={view.environment}
+          lastEnvironment={lastEnvironment}
           onTime={(time) => go({ ...place, ...time })}
         />
         {saving && (
@@ -386,6 +391,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 id={panelFor}
                 timeline={timeline}
                 comparison={comparison}
+                logical={switchOf(workspace, place.view) === "logical"}
                 onLens={setLens}
                 onConnect={setConnectFrom}
                 onFocus={focus}

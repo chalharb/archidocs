@@ -22,6 +22,8 @@ const TABS: readonly Tab[] = ["Overview", "URLs", "ADRs", "Links", "History"];
 export interface ElementPanelProps {
   workspace: Workspace;
   id: string;
+  /** Whether the View on screen is a Logical View: only there are the impact and path Lenses offered. */
+  logical: boolean;
   onLens: (lens: Lens) => void;
   onConnect: (from: string) => void;
   onFocus: (id: string) => void;
@@ -37,7 +39,7 @@ export interface ElementPanelProps {
 }
 
 /** Everything about the selected Element: Overview with the persona actions, URLs per Environment, its ADRs, Links and its History. */
-export function ElementPanel({ workspace, id, onLens, onConnect, onFocus, onOpenView, onOpenAdr, onDeployed, timeline, comparison, onTime, onClose }: ElementPanelProps) {
+export function ElementPanel({ workspace, id, logical, onLens, onConnect, onFocus, onOpenView, onOpenAdr, onDeployed, timeline, comparison, onTime, onClose }: ElementPanelProps) {
   const [tab, setTab] = useState<Tab>("Overview");
   // Counts beside the ADRs and Links tabs, as the prototype shows them.
   const counts = useMemo<Partial<Record<Tab, number>>>(
@@ -149,14 +151,18 @@ export function ElementPanel({ workspace, id, onLens, onConnect, onFocus, onOpen
               </section>
             )}
             <section className="arc-actions" aria-label="Ask">
-              <button type="button" className="arc-action" aria-label="Both ways impact" onClick={() => onLens({ impact: id, direction: "both" })}>
-                <Icon name="impact" />
-                Upstream &amp; downstream
-              </button>
-              <button type="button" className="arc-action" title="Lights the paths to the node you pick next, and picks every node on them" onClick={() => onConnect(id)}>
-                <Icon name="connect" />
-                Connect to…
-              </button>
+              {logical && (
+                <>
+                  <button type="button" className="arc-action" aria-label="Both ways impact" onClick={() => onLens({ impact: id, direction: "both" })}>
+                    <Icon name="impact" />
+                    Upstream &amp; downstream
+                  </button>
+                  <button type="button" className="arc-action" title="Lights the paths to the node you pick next, and picks every node on them" onClick={() => onConnect(id)}>
+                    <Icon name="connect" />
+                    Connect to…
+                  </button>
+                </>
+              )}
               {ownViewId(workspace.bundle, id) !== undefined && (
                 <button type="button" className="arc-action" onClick={() => onOpenView(id)}>
                   <Icon name="open" />

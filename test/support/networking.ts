@@ -6,7 +6,7 @@ import type { Files } from "./workspace.ts";
  * Deployments on a plan attached to two subnets, one subnet, and none.
  */
 export const networkingWorkspace: Files = {
-  "workspace.yaml": "teams:\n  core:\n    name: Core\nenvironments:\n  prod:\n    name: Production\n",
+  "workspace.yaml": "teams:\n  core:\n    name: Core\nenvironments:\n  prod:\n    name: Production\n  staging:\n    name: Staging\n",
   "platform/project.yaml": "id: platform\nname: Platform\nowner: core\n",
   "platform/targets.yaml": `targets:
   eu:
@@ -73,5 +73,6 @@ deployments:
   - { service: web, environment: prod, target: platform:plan-eu, networks: [platform:snet-app, platform:snet-data] }
   - { service: api, environment: prod, target: platform:plan-eu, networks: [platform:snet-app] }
   - { service: worker, environment: prod, target: platform:plan-eu }
+  - { service: web, environment: staging, target: platform:plan-eu, networks: [platform:snet-app] }
 `,
 };

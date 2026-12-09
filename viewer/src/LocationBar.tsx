@@ -6,6 +6,7 @@ import { readRecent, type RecentPlace } from "./recent.ts";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
 import { useMediaQuery } from "./motion.ts";
+import { LENSES, switchOf, switchTo, type ViewSwitch } from "./navigate.ts";
 import { RevisionsMenu } from "./History.tsx";
 import { pointLabel, type Timeline } from "./revisions.ts";
 
@@ -25,10 +26,13 @@ export interface LocationBarProps {
   /** Exports the whole View, or only the picks, as SVG or PNG. */
   onExport: (what: "view" | "picks", format: ExportFormat) => void;
   onSaveAsView: () => void;
+  /** The Environment the View on screen is of, and the last one any View was of. */
+  environment: string | undefined;
+  lastEnvironment: string | undefined;
 }
 
 /** Where am I: breadcrumbs up the scope ladder, chips for open boxes, the Lens and picks, then direction, Recent and Copy link. */
-export function LocationBar({ workspace, place, direction, compare, timeline, onCollapse, onDirection, onLens, onPicks, onTime, onExport, onSaveAsView }: LocationBarProps) {
+export function LocationBar({ workspace, place, direction, compare, timeline, onCollapse, onDirection, onLens, onPicks, onTime, onExport, onSaveAsView, environment, lastEnvironment }: LocationBarProps) {
   const crumbs = workspace.crumbs(place.view);
   const compact = useMediaQuery(COMPACT_TOOLS);
   const name = (id: string) => workspace.byId.get(id)?.name ?? id;
@@ -62,6 +66,7 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
         </ol>
       </nav>
       <DeeperMenu workspace={workspace} place={place} />
+      <ViewSwitchMenu workspace={workspace} place={place} environment={environment} lastEnvironment={lastEnvironment} />
       </div>
       <DeploymentLinks workspace={workspace} place={place} />
       <div className="arc-tools">
@@ -231,6 +236,35 @@ function DeeperMenu({ workspace, place }: { workspace: Workspace; place: Place }
               {d.label}
             </a>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const SWITCH_LABEL: Record<ViewSwitch, string> = { logical: "Logical", networking: "Networking", infrastructure: "Infrastructure" };
+
+/** Logical / Networking / Infrastructure: the three ways of looking at the architecture, each opening where the switch lands. */
+function ViewSwitchMenu({ workspace, place, environment, lastEnvironment }: { workspace: Workspace; place: Place; environment: string | undefined; lastEnvironment: string | undefined }) {
+  const [open, setOpen] = useState(false);
+  const root = useDismiss(open, () => setOpen(false));
+  const current = switchOf(workspace, place.view);
+  const name = `View: ${current ? SWITCH_LABEL[current] : "Deployment"}`;
+  return (
+    <div className="arc-menu-root" ref={root}>
+      <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} aria-label={name} title="Switch between Logical, Networking and Infrastructure" onClick={() => setOpen(!open)}>
+        {current ? SWITCH_LABEL[current] : "Deployment"}
+      </button>
+      {open && (
+        <div className="arc-menu arc-menu-start" role="menu" aria-label="View">
+          {LENSES.map((to) => {
+            const target = switchTo(workspace, place, to, environment, lastEnvironment);
+            return target && (
+              <a key={to} role="menuitemradio" aria-checked={to === current} href={formatPlace(target)} onClick={() => setOpen(false)}>
+                {SWITCH_LABEL[to]}
+              </a>
+            );
+          })}
         </div>
       )}
     </div>

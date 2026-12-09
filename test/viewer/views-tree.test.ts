@@ -18,6 +18,14 @@ async function workspace() {
   return new Workspace(bundle);
 }
 
+describe("the Views tree by kind", () => {
+  it("groups the Landscapes and Systems under Logical, ahead of Networking and Infrastructure", async () => {
+    const rows = (await workspace()).viewsByKind();
+    expect(rows.map((r) => r.label).slice(0, 1)).toEqual(["Logical"]);
+    expect(find(rows, "Logical").children.map((r) => r.label)).toEqual(["Landscapes", "Systems"]);
+  });
+});
+
 describe("the Views tree with folders", () => {
   it("nests folders in the Dynamic Views group, folders first and loose Views after, each by name", async () => {
     const dyn = find((await workspace()).viewsByKind(), "Dynamic Views");

@@ -37,7 +37,7 @@ describe("the Networking View of an Environment", () => {
     expect(listViews(bundle).map((v) => v.id)).toContain("networking/prod");
     expect(listViews(bundle).find((v) => v.id === "networking/prod")).toMatchObject({ kind: "networking", title: "Production (Networking)" });
     expect(structuralView(bundle, "shop:net")?.nodes.map((n) => n.id)).toEqual(["platform:snet-data", "platform:vnet-eu", "platform:eu", "shop:web@platform:snet-data"].sort());
-    expect(structuralView(bundle, "networking/staging")).toBeUndefined();
+    expect(structuralView(bundle, "networking/dev")).toBeUndefined();
   });
 });
 
