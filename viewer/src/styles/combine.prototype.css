@@ -87,28 +87,66 @@ span.arc-rel-arrow {
   outline: none;
 }
 
-.arc-flow-dash {
+.arc-flowing {
   display: none;
   pointer-events: none;
   fill: none;
-  stroke: var(--canvas);
-  stroke-width: 3;
-  stroke-dasharray: 5 11;
-  animation: arc-flow 600ms linear infinite;
 }
 
-.react-flow__edge:is(:focus-visible, :has(.arc-hovered)) .arc-flow-dash {
+.react-flow__edge:is(:focus-visible, :has(.arc-hovered)) .arc-flowing {
   display: inline;
 }
 
-@keyframes arc-flow {
+/* dash: gaps in the canvas colour march along the line. */
+.arc-flowing-dash {
+  stroke: var(--canvas);
+  stroke-width: 3;
+  stroke-dasharray: 5 11;
+  animation: arc-flowing-dash 600ms linear infinite;
+}
+
+@keyframes arc-flowing-dash {
   to {
     stroke-dashoffset: -16;
   }
 }
 
+/* dots: round caps on zero-length dashes, travelling on the line. */
+.arc-flowing-dots {
+  stroke: var(--ink);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 0 36;
+  animation: arc-flowing-dots 900ms linear infinite;
+}
+
+@keyframes arc-flowing-dots {
+  to {
+    stroke-dashoffset: -36;
+  }
+}
+
+/* pulse: one bright stroke, a fifth of the line, sweeps from start to end once a cycle. */
+.arc-flowing-pulse {
+  stroke: var(--here);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 20 200;
+  filter: drop-shadow(0 0 2px var(--here));
+  animation: arc-flowing-pulse 1100ms cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes arc-flowing-pulse {
+  from {
+    stroke-dashoffset: 20;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .arc-flow-dash {
+  .arc-flowing {
     animation: none;
     visibility: hidden;
   }

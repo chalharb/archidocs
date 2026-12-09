@@ -15,7 +15,7 @@ index.html?combine=1&marker=ends&label=none#/view/c1
 | `combine` | `1`, else off                    | Combines each two-way pair of edges into one. Any value (even `0`) also shows the purple variant bar at the bottom.   |
 | `marker`  | `ends` (default), `mid`          | `ends`: an arrowhead at each end. `mid`: no end arrows, one double-headed mark at the line's midpoint.                |
 | `label`   | `none` (default), `count`, `words`, `stack` | A count badge, "2 relationships", or the first description each way stacked with direction arrows. |
-| `flow`    | `1` (default), `0`               | Animates a hovered or keyboard-focused edge in the direction it flows. Needs `combine` in the URL.                     |
+| `flow`    | `dash` (default, also `1`), `dots`, `pulse`, `0` | Animates a hovered or keyboard-focused edge in the direction it flows, in this style. Needs `combine` in the URL. |
 
 With no `combine` parameter the viewer is unchanged.
 
@@ -61,6 +61,24 @@ Recordings (cropped, 1×, a 600 ms loop):
 | Two-way edge, keyboard focus, dark | `flow-twoway-focus-dark.gif` |
 | Two-way edge, hover, reduced motion: thick line, no flow | `flow-twoway-hover-reduced-motion.png` |
 
+### Flow styles
+
+`?flow=` picks the style; the variant bar has a select for it. Every style follows the same direction rules and draws on the same overlay paths (the whole line, or the two half-paths of a two-way edge). Reduced motion hides all of them.
+
+| Style | What moves | Recordings (light) |
+| --- | --- | --- |
+| `dash` | Canvas-coloured gaps march along the line, 16px apart. | `flow-oneway-hover-light.gif`, `flow-twoway-hover-light.gif` |
+| `dots` | Ink dots, 7px, round caps on zero-length dashes, 36px apart. | `flow-dots-oneway-light.gif`, `flow-dots-twoway-light.gif`; dark: `flow-dots-oneway-dark.gif`, `flow-dots-twoway-dark.gif` |
+| `pulse` | One bright stroke in the `--here` yellow, a fifth of the line long with a soft glow, sweeps from start to end once every 1.1s. On a two-way edge two strokes leave the middle together. | `flow-pulse-oneway-light.gif`, `flow-pulse-twoway-light.gif` |
+
+I also tried `ripple`: wide, translucent bands of the edge colour. At 35% opacity it read as a faint dashed underlay, not as motion, and stronger it looked like `dash`. I dropped it.
+
+**Pick: `dots`.**
+- It reads at every length, because the dots keep a fixed spacing.
+- It stays in the line's own colour, in light and dark alike.
+- It reads as travel, not as a broken line. `dash` shows the same motion, but gaps look like a dashed line at a glance, and a dashed line already means something in a diagram.
+- `pulse` is the most striking on a long two-way edge, since the two strokes leaving the middle say "both ways" outright. But on a short edge the stroke is a few pixels long, the gap between sweeps reads as a pause, and `--here` yellow already means "where you are" in this viewer.
+
 **How it reads.** One-way flow reads at once and needs no legend. Two-way flow from the middle reads as "both ways" better than either static marker variant, because the motion says what the two arrowheads only imply. It helps most on long orthogonal routes, where the ends are far apart and off screen at higher zoom. The thicker line makes the hovered edge easy to follow through bends and crossings, and it gives keyboard focus a visible indicator, which edges had none of before.
 
 ## What reads best
@@ -86,3 +104,4 @@ Recordings (cropped, 1×, a 600 ms loop):
 8. **Should focus light the end boxes and fade the rest**, as hover does? It needs the focused edge in React state, not only in CSS.
 9. **Should a hovered edge's arrowheads take the line's colour?** React Flow shares one marker per style, so that needs a marker per state.
 10. **Flow without the flag.** One-way flow on hover is independent of combining and could ship on its own.
+11. **Pulse speed.** If `pulse` wins anyway, should it move at a fixed speed in pixels, not a fixed time? That needs the path length in JS.

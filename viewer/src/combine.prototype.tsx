@@ -1,5 +1,5 @@
 // PROTOTYPE (#392), throwaway: draws a pair of edges that run both ways as one line.
-// Read from the page's query string, before the `#`: `?combine=1&marker=ends|mid&label=none|count|words|stack&flow=1|0`.
+// Read from the page's query string, before the `#`: `?combine=1&marker=ends|mid&label=none|count|words|stack&flow=dash|dots|pulse|0`.
 import type { ResolvedView, ViewEdge } from "../../src/core/views/index.ts";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import "./styles/combine.prototype.css";
@@ -11,7 +11,9 @@ const LABELS = ["none", "count", "words", "stack"] as const;
 export const COMBINE = params.get("combine") === "1";
 export const MARKER = pick("marker", MARKERS);
 export const LABEL = pick("label", LABELS);
-const FLOW = params.has("combine") && params.get("flow") !== "0";
+const FLOWS = ["dash", "dots", "pulse", "0"] as const;
+const FLOW = params.has("combine") ? pick("flow", FLOWS) : "0";
+
 // Scopes the prototype's hover and focus styles to pages that name `combine`.
 document.documentElement.classList.toggle("arc-proto", params.has("combine"));
 
@@ -39,11 +41,11 @@ function halves(points: readonly Point[]): [Point[], Point[]] {
  * two-way edge to both ends. Hidden until then by `combine.prototype.css`, and never drawn with reduced motion.
  */
 export function FlowDash({ points, both }: { points: readonly Point[]; both: boolean }) {
-  if (!FLOW) return null;
+  if (FLOW === "0") return null;
   return (
-    <g className="arc-flow-dash" aria-hidden="true">
+    <g className={`arc-flowing arc-flowing-${FLOW}`} aria-hidden="true">
       {(both ? halves(points) : [points]).map((ps, i) => (
-        <path key={i} d={path(ps)} />
+        <path key={i} d={path(ps)} pathLength={FLOW === "pulse" ? 100 : undefined} />
       ))}
     </g>
   );
@@ -98,7 +100,7 @@ export function PrototypeBar() {
       {choice("combine", "combine", ["0", "1"], COMBINE ? "1" : "0")}
       {choice("marker", "marker", MARKERS, MARKER)}
       {choice("label", "label", LABELS, LABEL)}
-      {choice("flow", "flow", ["1", "0"], FLOW ? "1" : "0")}
+      {choice("flow", "flow", FLOWS, FLOW)}
     </div>
   );
 }
