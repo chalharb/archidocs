@@ -146,6 +146,8 @@ interface RouteData extends Record<string, unknown> {
   to: string;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
+  /** PROTOTYPE (#392): both ends are picked, so the edge is on the picked route and flows. */
+  route: boolean;
   /** PROTOTYPE (#392): a combined two-way edge's Relationships each way. */
   pair?: { forth: readonly BundleRelationship[]; back: readonly BundleRelationship[] };
 }
@@ -290,6 +292,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             points: e.points,
             faded: pickedEdge !== null ? `${e.from}>${e.to}` !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
             picked: `${e.from}>${e.to}` === pickedEdge,
+            route: picks.includes(e.from) && picks.includes(e.to),
             lit: litEdges?.get(`${e.from}>${e.to}`),
             change: edgeChanges.get(`${e.from}>${e.to}`),
             from: e.from,
@@ -299,7 +302,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           },
         };
       }),
-    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ, pairs],
+    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ, pairs, picks],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
@@ -689,9 +692,9 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
 
 function Route({ data, markerEnd, markerStart }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
-  const { faded, picked, lit, hovered, change, from, to, tooltip, pair } = data!;
+  const { faded, picked, lit, hovered, change, from, to, tooltip, pair, route } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
-  const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
+  const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : "", route ? "arc-route" : ""];
   const path = (
     <path
       className={classes.filter(Boolean).join(" ")}

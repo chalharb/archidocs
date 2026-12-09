@@ -78,9 +78,13 @@ span.arc-rel-arrow {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
 }
 
+.arc-proto-bar select {
+  color: #1c2633;
+}
+
 /* Hover and focus look the same: a line twice as thick, and its flow while motion is allowed. A selected edge keeps
-   its own colour and 3px, and flows for as long as it stays selected. */
-.arc-proto .react-flow__edge:is(:focus, :has(.arc-hovered)) .arc-edge:not(.arc-edge-picked) {
+   its own colour and 3px, and flows for as long as it stays selected. So does every edge between two picked boxes. */
+.arc-proto .react-flow__edge:is(:focus, :has(.arc-hovered), :has(.arc-route)) .arc-edge:not(.arc-edge-picked) {
   stroke-width: 3;
 }
 
@@ -94,7 +98,7 @@ span.arc-rel-arrow {
   fill: none;
 }
 
-.react-flow__edge:is(:focus, :has(.arc-hovered), :has(.arc-edge-picked)) .arc-flowing {
+.react-flow__edge:is(:focus, :has(.arc-hovered), :has(.arc-edge-picked), :has(.arc-route)) .arc-flowing {
   display: inline;
 }
 
