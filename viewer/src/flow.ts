@@ -1,5 +1,5 @@
 import type { ImpactSide } from "../../src/core/views/index.ts";
-import { lengthOf, type Point } from "../../src/render/two-way.ts";
+import { lengthOf, type Point } from "../../src/render/polyline.ts";
 import type { Flow } from "../../src/schema/bundle.ts";
 
 /** An edge as laid out: a two-way one runs from either end. */

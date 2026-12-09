@@ -271,16 +271,15 @@ function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge
   const [stroke, width, head] = edge.lit ? [c.ink, 2.5, "arrow-lit"] : edge.lit === false ? [c["edge-faint"], FRAME, "arrow-faint"] : [c.edge, FRAME, "arrow"];
   if (!edge.back || !twoWay) return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" marker-end="url(#${head})"/>`;
   const ends = twoWay.marker === "ends" ? ` marker-start="url(#${head}-start)" marker-end="url(#${head})"` : "";
-  const mark = twoWayMark(edge, points, twoWay);
-  const { at, lines } = mark;
+  const { at, angle, lines, width: w, height: h, gap, bold } = twoWayMark(edge, points, twoWay);
   return [
     `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}"${ends}/>`,
-    ...(twoWay.marker === "mid" ? [`<path transform="translate(${fmt(at.x)} ${fmt(at.y)}) rotate(${fmt(mark.angle)})" d="${midHeads(mark.gap)}" fill="${stroke}"/>`] : []),
+    ...(twoWay.marker === "mid" ? [`<path transform="translate(${fmt(at.x)} ${fmt(at.y)}) rotate(${fmt(angle)})" d="${midHeads(gap)}" fill="${stroke}"/>`] : []),
     ...(lines.length === 0
       ? []
       : [
-          `<rect x="${fmt(at.x - mark.width / 2)}" y="${fmt(at.y - mark.height / 2)}" width="${fmt(mark.width)}" height="${fmt(mark.height)}"${mark.bold ? ` rx="${fmt(mark.height / 2)}" fill="${c.paper}" stroke="${stroke}" stroke-width="${FRAME}"` : ` fill="${c.ground}"`}/>`,
-          ...lines.map((l, i) => text(at.x, at.y + lineOffset(i, lines.length) + 4, l, { size: LABEL_SIZE, fill: mark.bold ? c.ink : c.muted, anchor: "middle", weight: mark.bold ? 700 : 400 })),
+          `<rect x="${fmt(at.x - w / 2)}" y="${fmt(at.y - h / 2)}" width="${fmt(w)}" height="${fmt(h)}"${bold ? ` rx="${fmt(h / 2)}" fill="${c.paper}" stroke="${stroke}" stroke-width="${FRAME}"` : ` fill="${c.ground}"`}/>`,
+          ...lines.map((l, i) => text(at.x, at.y + lineOffset(i, lines.length) + 4, l, { size: LABEL_SIZE, fill: bold ? c.ink : c.muted, anchor: "middle", weight: bold ? 700 : 400 })),
         ]),
   ].join("");
 }

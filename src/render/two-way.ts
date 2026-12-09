@@ -1,42 +1,9 @@
 import type { ViewEdge } from "../core/views/index.ts";
 import type { BundleRelationship, TwoWay } from "../schema/bundle.ts";
+import { middle, type Point } from "./polyline.ts";
 import { textWidth } from "./text.ts";
 
-export interface Point {
-  x: number;
-  y: number;
-}
-
-/** A polyline's length. */
-export const lengthOf = (points: readonly Point[]) => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y), 0);
-
-/** The point halfway along a polyline, the index of the segment it falls on, and how far along that segment. */
-function middle(points: readonly Point[]): { at: Point; segment: number } {
-  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y));
-  let left = lengths.reduce((a, b) => a + b, 0) / 2;
-  for (let i = 0; i < lengths.length; i++) {
-    if (left <= lengths[i]! && lengths[i]! > 0) {
-      const t = left / lengths[i]!;
-      return { at: { x: points[i]!.x + t * (points[i + 1]!.x - points[i]!.x), y: points[i]!.y + t * (points[i + 1]!.y - points[i]!.y) }, segment: i };
-    }
-    left -= lengths[i]!;
-  }
-  return { at: points[0] ?? { x: 0, y: 0 }, segment: 0 };
-}
-
-/** The point halfway along a polyline. */
-export const midpoint = (points: readonly Point[]): Point => middle(points).at;
-
-/** The polyline cut at its midpoint into two halves that each start there: one back to the start, one on to the end. */
-export function halves(points: readonly Point[]): [Point[], Point[]] {
-  const { at, segment } = middle(points);
-  return [
-    [at, ...points.slice(0, segment + 1).reverse()],
-    [at, ...points.slice(segment + 1)],
-  ];
-}
-
-/** The label text's size; a count badge is bold. */
+/** The label's font size, in px. */
 export const LABEL_SIZE = 11;
 const LINE = 14;
 

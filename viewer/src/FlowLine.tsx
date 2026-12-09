@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { halves, lengthOf, type Point } from "../../src/render/two-way.ts";
+import { halves, lengthOf, type Point } from "../../src/render/polyline.ts";
 import type { Flow } from "../../src/schema/bundle.ts";
 import { PULSE_SIZES, speedOf, type Moving, type RelayLeg } from "./flow.ts";
 
