@@ -270,6 +270,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // The panel shows the selected node's Element: a Deployment's is its Service.
   const selectedElement = place.selected === null ? undefined : (view?.nodes.find((n) => n.id === place.selected)?.element ?? place.selected);
   const panelFor = useOpensAfterDoubleClick(selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined);
+  const panelTarget = panelFor === undefined ? undefined : workspace.targets.get(panelFor);
   // The selected edge, while the View on screen still draws it.
   const edge = place.edge === null ? undefined : view?.edges.find((e) => e.from === place.edge!.from && e.to === place.edge!.to);
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
@@ -384,23 +385,26 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 onSettled={setSettled}
               />
             )}
-            {panelFor !== undefined && workspace.targets.has(panelFor) && <TargetPanel workspace={workspace} id={panelFor} onClose={() => select(null)} />}
-            {panelFor !== undefined && !workspace.targets.has(panelFor) && (
-              <ElementPanel
-                workspace={workspace}
-                id={panelFor}
-                timeline={timeline}
-                comparison={comparison}
-                logical={switchOf(workspace, place.view) === "logical"}
-                onLens={setLens}
-                onConnect={setConnectFrom}
-                onFocus={focus}
-                onOpenView={openView}
-                onOpenAdr={openAdr}
-                onTime={(time) => go({ ...place, ...time })}
-                onDeployed={(target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes })}
-                onClose={() => select(null)}
-              />
+            {panelTarget ? (
+              <TargetPanel workspace={workspace} target={panelTarget} onClose={() => select(null)} />
+            ) : (
+              panelFor !== undefined && (
+                <ElementPanel
+                  workspace={workspace}
+                  id={panelFor}
+                  timeline={timeline}
+                  comparison={comparison}
+                  logical={switchOf(workspace, place.view) === "logical"}
+                  onLens={setLens}
+                  onConnect={setConnectFrom}
+                  onFocus={focus}
+                  onOpenView={openView}
+                  onOpenAdr={openAdr}
+                  onTime={(time) => go({ ...place, ...time })}
+                  onDeployed={(target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes })}
+                  onClose={() => select(null)}
+                />
+              )
             )}
             {edge && panelFor === undefined && (
               <RelationshipPanel

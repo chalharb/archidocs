@@ -106,8 +106,7 @@ export function switchTo(workspace: Workspace, place: Place, to: ViewSwitch, env
   const env = environment ?? last ?? workspace.bundle.environments[0]?.id;
   if (env === undefined) return undefined;
   const view = formatViewId({ form: to, environment: env });
-  const kept = (nodes: ViewNode[], picks: string[]) => nodes.filter((n) => picks.includes(n.id));
-  const from = kept(structuralView(workspace.bundle, place.view, { lens: "none" })?.nodes ?? [], place.picks);
+  const from = (structuralView(workspace.bundle, place.view, { lens: "none" })?.nodes ?? []).filter((n) => place.picks.includes(n.id));
   const deployment = (n: ViewNode) => deploymentNodeId(n.element!, n.target!);
   const drawn = new Set(from.filter((n) => n.kind === "deployment").map(deployment));
   const picks = (structuralView(workspace.bundle, view, { lens: "none" })?.nodes ?? []).filter((n) => (n.kind === "deployment" ? drawn.has(deployment(n)) : from.some((f) => f.id === n.id))).map((n) => n.id);

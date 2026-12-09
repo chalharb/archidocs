@@ -186,9 +186,7 @@ export function ElementPanel({ workspace, id, logical, onLens, onConnect, onFocu
 const scalingLabel = (s: NonNullable<BundleTarget["scaling"]>) => (typeof s === "number" ? `${s}` : `${s.min}–${s.max}${s.rules ? ` (${s.rules})` : ""}`);
 
 /** The selected Deployment Target: its category and kind, and its Owner. */
-export function TargetPanel({ workspace, id, onClose }: { workspace: Workspace; id: string; onClose: () => void }) {
-  const target = workspace.targets.get(id);
-  if (!target) return null;
+export function TargetPanel({ workspace, target, onClose }: { workspace: Workspace; target: BundleTarget; onClose: () => void }) {
   return (
     <aside className="arc-panel" aria-label="Deployment Target">
       <PanelResizer />
