@@ -10,6 +10,7 @@ export const ADR_FILENAME = /^(\d{4})-[a-z0-9][a-z0-9-]*\.md$/;
 /** A reference to an ADR: its number in this Project, or `project:NNNN`. */
 export const AdrRef = z
   .string()
+  // eslint-disable-next-line no-restricted-syntax -- named in PATTERNS
   .regex(/^([a-z0-9][a-z0-9-]*:)?\d{4}$/, "must be an ADR number (NNNN), or `project:NNNN` for one in another Project")
   .describe("An ADR number in this Project, or `project:NNNN` for one in another Project.");
 
