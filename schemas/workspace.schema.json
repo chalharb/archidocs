@@ -73,6 +73,126 @@
         "brokers": {
           "description": "Whether a Dynamic View opens with its event Steps drawn as publish and deliver legs through their broker. A reader can still switch it per visit. Default: `false`.",
           "type": "boolean"
+        },
+        "twoWay": {
+          "type": "object",
+          "properties": {
+            "combine": {
+              "description": "Whether two boxes with Relationships both ways get one line instead of two. Opening either box splits the line again. Default: `false`.",
+              "type": "boolean"
+            },
+            "marker": {
+              "description": "How a combined line shows it runs both ways. `ends`: an arrowhead at each end. `mid`: one double-headed mark at the middle of the line. Default: `ends`.",
+              "type": "string",
+              "enum": [
+                "ends",
+                "mid"
+              ]
+            },
+            "label": {
+              "description": "The label at the middle of a combined line. `none`: no label. `count`: a badge with the number of Relationships. `words`: the words `N relationships`. `stack`: the first description each way, one above the other. Default: `none`.",
+              "type": "string",
+              "enum": [
+                "none",
+                "count",
+                "words",
+                "stack"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "description": "How the viewer, and `archidocs export`, draw two boxes with Relationships both ways."
+        },
+        "flow": {
+          "type": "object",
+          "properties": {
+            "style": {
+              "description": "How a highlighted line moves in the direction it flows. `off`: it doesn't move. `dash`: gaps march along it. `dots`: dots travel along it. `pulse`: one bright stroke sweeps along it. Default: `off`.",
+              "type": "string",
+              "enum": [
+                "off",
+                "dash",
+                "dots",
+                "pulse"
+              ]
+            },
+            "speed": {
+              "description": "How fast the flow moves: `slow`, `normal` or `fast`, or a number of pixels a second. Default: `normal`.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "slow",
+                    "normal",
+                    "fast"
+                  ]
+                },
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                }
+              ]
+            },
+            "ease": {
+              "description": "The easing of each dot's trip, or of each pulse's sweep. `linear`: a steady speed. `ease-in`: slow, then fast. `ease-out`: fast, then slow. `ease-in-out`: slow at both ends. `dash` is always `linear`. Default: `linear`.",
+              "type": "string",
+              "enum": [
+                "linear",
+                "ease-in",
+                "ease-out",
+                "ease-in-out"
+              ]
+            },
+            "relay": {
+              "description": "Whether a picked route or a Lens plays as a relay: one dot or pulse travels the lit lines in order, instead of every line at once. Default: `true`.",
+              "type": "boolean"
+            },
+            "dots": {
+              "description": "Settings for the `dots` style.",
+              "type": "object",
+              "properties": {
+                "rate": {
+                  "description": "How many dots leave the start of a line each second, from 1 to 5. Default: `3`.",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                }
+              },
+              "additionalProperties": false
+            },
+            "pulse": {
+              "description": "Settings for the `pulse` style.",
+              "type": "object",
+              "properties": {
+                "size": {
+                  "description": "The pulse's length and width. `s`: 24 by 3 pixels. `m`: 56 by 5 pixels. `l`: 110 by 8 pixels. Default: `m`.",
+                  "type": "string",
+                  "enum": [
+                    "s",
+                    "m",
+                    "l"
+                  ]
+                },
+                "color": {
+                  "description": "The pulse's colour: a hex colour such as `#7c3aed`, or an `rgb()` or `rgba()` value. Default: the theme's path colour, the purple of picks and path Lenses.",
+                  "type": "string",
+                  "pattern": "^(?:#(?:[\\da-f]{3,4}|[\\da-f]{6}|[\\da-f]{8})|rgba?\\(\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*,\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*,\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*(?:,\\s*(?:0|1|0?\\.\\d+|1\\.0+|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*)?\\)|rgba?\\(\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s+(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s+(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*(?:\\/\\s*(?:0|1|0?\\.\\d+|1\\.0+|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*)?\\))$"
+                },
+                "glow": {
+                  "description": "The glow around the pulse, in its own colour. `none`: no glow. `soft`: a small glow. `strong`: a wide glow. Default: `soft`.",
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "soft",
+                    "strong"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "description": "How the viewer animates highlighted lines in the direction they flow: on hover, keyboard focus, the selected line, a picked route and the Impact and Connect to… Lenses. Never with reduced motion, and never in `archidocs export`."
         }
       },
       "additionalProperties": false,

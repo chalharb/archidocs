@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
-import { DynamicView, Instances, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
+import { DynamicView, Instances, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, ViewerSettings, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
@@ -187,7 +187,13 @@ function readWorkspaceFile(file: SourceFile, ws: LoadedWorkspace) {
       list.push({ id, file, data: asRecord(value), ...file.parsed.positionOf([key, id], { key: true }) });
     }
   }
-  ws.viewer.brokers = asRecord(data.viewer).brokers === true;
+  const viewer = asRecord(data.viewer);
+  ws.viewer.brokers = viewer.brokers === true;
+  // A setting `check` rejects is left out, so the viewer falls back to its defaults.
+  for (const key of ["twoWay", "flow"] as const) {
+    const parsed = ViewerSettings.shape[key].safeParse(viewer[key]);
+    if (parsed.success && parsed.data) ws.viewer[key] = parsed.data;
+  }
 }
 
 function readProjectFile(file: SourceFile, folder: string): Project {

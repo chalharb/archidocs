@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AdrStatus } from "./adr.ts";
-import { fragmentOperators, type FragmentOperator } from "./workspace.ts";
+import { Color, DotRate, FlowEase, FlowSpeed, FlowStyle, fragmentOperators, PulseGlow, PulseSize, TwoWayLabel, TwoWayMarker, type FragmentOperator } from "./workspace.ts";
 
 export const SCHEMA_VERSION = 1;
 
@@ -189,6 +189,22 @@ export const BundleAdr = z.object({
   source: Source,
 });
 
+/** `viewer:` with its defaults filled in; `twoWay` and `flow` only when `workspace.yaml` sets them, so a Bundle without them stays as it was. */
+const BundleViewer = z.object({
+  brokers: z.boolean(),
+  twoWay: z.object({ combine: z.boolean().default(false), marker: TwoWayMarker.default("ends"), label: TwoWayLabel.default("none") }).optional(),
+  flow: z
+    .object({
+      style: FlowStyle.default("off"),
+      speed: FlowSpeed.default("normal"),
+      ease: FlowEase.default("linear"),
+      relay: z.boolean().default(true),
+      dots: z.object({ rate: DotRate.default(3) }).default({ rate: 3 }),
+      pulse: z.object({ size: PulseSize.default("m"), color: Color.optional(), glow: PulseGlow.default("soft") }).default({ size: "m", glow: "soft" }),
+    })
+    .optional(),
+});
+
 /**
  * The Workspace Bundle. Parsing through this schema also fixes key order,
  * since zod emits object keys in shape order.
@@ -204,7 +220,7 @@ export const Bundle = z.object({
     z.object({ id: z.string(), name: z.string(), description: z.string().nullable(), source: Source }),
   ),
   /** `workspace.yaml`'s `viewer:` settings; an older Bundle has none. */
-  viewer: z.object({ brokers: z.boolean() }).default({ brokers: false }),
+  viewer: BundleViewer.default({ brokers: false }),
   projects: z.array(
     z.object({ id: z.string(), name: z.string(), owner: z.string(), folder: z.string(), source: Source }),
   ),
@@ -228,3 +244,6 @@ export type BundleDynamicView = z.infer<typeof BundleDynamicView>;
 export type BundleStep = z.infer<typeof BundleStep>;
 export type BundleSelector = z.infer<typeof BundleSelector>;
 export type BundleLens = z.infer<typeof BundleLens>;
+export type BundleViewer = z.infer<typeof BundleViewer>;
+export type TwoWay = NonNullable<BundleViewer["twoWay"]>;
+export type Flow = NonNullable<BundleViewer["flow"]>;

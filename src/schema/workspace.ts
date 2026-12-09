@@ -40,10 +40,68 @@ export const Environment = z
   })
   .describe("An Environment: a named stage that Services run in, such as prod or staging. Its key is the Environment's id.");
 
+const BYTE = String.raw`(?:25[0-5]|2[0-4]\d|1?\d?\d)`;
+const PERCENT = String.raw`(?:100|\d?\d)(?:\.\d+)?%`;
+const CHANNEL = `(?:${BYTE}|${PERCENT})`;
+const ALPHA = String.raw`(?:0|1|0?\.\d+|1\.0+|${PERCENT})`;
+const COLOR = new RegExp(
+  String.raw`^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})` +
+    String.raw`|rgba?\(\s*${CHANNEL}\s*,\s*${CHANNEL}\s*,\s*${CHANNEL}\s*(?:,\s*${ALPHA}\s*)?\)` +
+    String.raw`|rgba?\(\s*${CHANNEL}\s+${CHANNEL}\s+${CHANNEL}\s*(?:\/\s*${ALPHA}\s*)?\))$`,
+  "i",
+);
+
+/** A colour the viewer puts straight into CSS, so only these forms pass. */
+export const Color = z.string().regex(COLOR, "must be a hex colour (#rgb, #rgba, #rrggbb or #rrggbbaa) or an rgb() or rgba() value");
+
+export const TwoWayMarker = z.enum(["ends", "mid"]);
+export const TwoWayLabel = z.enum(["none", "count", "words", "stack"]);
+export const FlowStyle = z.enum(["off", "dash", "dots", "pulse"]);
+export const FlowSpeed = z.union([z.enum(["slow", "normal", "fast"]), z.number().positive()]);
+export const FlowEase = z.enum(["linear", "ease-in", "ease-out", "ease-in-out"]);
+export const DotRate = z.int().min(1).max(5);
+export const PulseSize = z.enum(["s", "m", "l"]);
+export const PulseGlow = z.enum(["none", "soft", "strong"]);
+
+export const TwoWaySettings = z
+  .strictObject({
+    combine: z.boolean().optional().describe("Whether two boxes with Relationships both ways get one line instead of two. Opening either box splits the line again. Default: `false`."),
+    marker: TwoWayMarker.optional().describe("How a combined line shows it runs both ways. `ends`: an arrowhead at each end. `mid`: one double-headed mark at the middle of the line. Default: `ends`."),
+    label: TwoWayLabel.optional()
+      .describe("The label at the middle of a combined line. `none`: no label. `count`: a badge with the number of Relationships. `words`: the words `N relationships`. `stack`: the first description each way, one above the other. Default: `none`."),
+  })
+  .describe("How the viewer, and `archidocs export`, draw two boxes with Relationships both ways.");
+
+export const FlowSettings = z
+  .strictObject({
+    style: FlowStyle.optional()
+      .describe("How a highlighted line moves in the direction it flows. `off`: it doesn't move. `dash`: gaps march along it. `dots`: dots travel along it. `pulse`: one bright stroke sweeps along it. Default: `off`."),
+    speed: FlowSpeed.optional()
+      .describe("How fast the flow moves: `slow`, `normal` or `fast`, or a number of pixels a second. Default: `normal`."),
+    ease: FlowEase.optional()
+      .describe("The easing of each dot's trip, or of each pulse's sweep. `linear`: a steady speed. `ease-in`: slow, then fast. `ease-out`: fast, then slow. `ease-in-out`: slow at both ends. `dash` is always `linear`. Default: `linear`."),
+    relay: z.boolean().optional().describe("Whether a picked route or a Lens plays as a relay: one dot or pulse travels the lit lines in order, instead of every line at once. Default: `true`."),
+    dots: z
+      .strictObject({ rate: DotRate.optional().describe("How many dots leave the start of a line each second, from 1 to 5. Default: `3`.") })
+      .optional()
+      .describe("Settings for the `dots` style."),
+    pulse: z
+      .strictObject({
+        size: PulseSize.optional().describe("The pulse's length and width. `s`: 24 by 3 pixels. `m`: 56 by 5 pixels. `l`: 110 by 8 pixels. Default: `m`."),
+        color: Color.optional().describe("The pulse's colour: a hex colour such as `#7c3aed`, or an `rgb()` or `rgba()` value. Default: the theme's path colour, the purple of picks and path Lenses."),
+        glow: PulseGlow.optional().describe("The glow around the pulse, in its own colour. `none`: no glow. `soft`: a small glow. `strong`: a wide glow. Default: `soft`."),
+      })
+      .optional()
+      .describe("Settings for the `pulse` style."),
+  })
+  .describe("How the viewer animates highlighted lines in the direction they flow: on hover, keyboard focus, the selected line, a picked route and the Impact and Connect to… Lenses. Never with reduced motion, and never in `archidocs export`.");
+
 /** The viewer's workspace-wide defaults. */
 export const ViewerSettings = z
   .strictObject({
     brokers: z.boolean().optional().describe("Whether a Dynamic View opens with its event Steps drawn as publish and deliver legs through their broker. A reader can still switch it per visit. Default: `false`."),
+    twoWay: TwoWaySettings.optional(),
+    flow: FlowSettings.optional(),
   })
   .describe("Settings for how the viewer, and `archidocs export`, show the Workspace.");
 

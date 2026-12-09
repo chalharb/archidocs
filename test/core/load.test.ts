@@ -167,4 +167,46 @@ describe("the Workspace's viewer settings", () => {
     const { issues } = await loadWorkspace(files("viewer:\n  brokrs: true\n"));
     expect(issues.map((i) => i.rule)).toEqual(["unknown-field"]);
   });
+
+  it("fill in the defaults of `twoWay` and `flow` when they are given, and leave them out when not", async () => {
+    const on = await loadWorkspace(files("viewer:\n  twoWay:\n    combine: true\n  flow:\n    style: dots\n"));
+    expect(on.issues).toEqual([]);
+    expect(on.bundle.viewer).toEqual({
+      brokers: false,
+      twoWay: { combine: true, marker: "ends", label: "none" },
+      flow: { style: "dots", speed: "normal", ease: "linear", relay: true, dots: { rate: 3 }, pulse: { size: "m", glow: "soft" } },
+    });
+  });
+
+  it("read every `twoWay` and `flow` setting", async () => {
+    const all = await loadWorkspace(
+      files(
+        "viewer:\n  twoWay:\n    combine: true\n    marker: mid\n    label: stack\n  flow:\n    style: pulse\n    speed: 300\n    ease: ease-out\n    relay: false\n    dots:\n      rate: 5\n    pulse:\n      size: l\n      color: '#7c3aed'\n      glow: strong\n",
+      ),
+    );
+    expect(all.issues).toEqual([]);
+    expect(all.bundle.viewer).toEqual({
+      brokers: false,
+      twoWay: { combine: true, marker: "mid", label: "stack" },
+      flow: { style: "pulse", speed: 300, ease: "ease-out", relay: false, dots: { rate: 5 }, pulse: { size: "l", color: "#7c3aed", glow: "strong" } },
+    });
+  });
+
+  it.each(["#abc", "#abcd", "#7C3AED", "#7c3aed80", "rgb(124, 58, 237)", "rgba(124,58,237,0.5)", "rgb(124 58 237 / 50%)", "rgba(100%, 0%, 50%, 1)"])("accept the pulse colour %s", async (color) => {
+    const { issues, bundle } = await loadWorkspace(files(`viewer:\n  flow:\n    pulse:\n      color: '${color}'\n`));
+    expect(issues).toEqual([]);
+    expect(bundle.viewer.flow?.pulse.color).toBe(color);
+  });
+
+  it.each(["purple", "#abcde", "#ggg", "7c3aed", "rgb(300, 0, 0)", "rgb(1, 2)", "hsl(0, 0%, 0%)", "rgb(1,2,3);background:red"])("reject the pulse colour %s with a clear message", async (color) => {
+    const { issues } = await loadWorkspace(files(`viewer:\n  flow:\n    pulse:\n      color: '${color}'\n`));
+    expect(issues.map((i) => [i.rule, i.message])).toEqual([
+      ["invalid-value", 'Invalid value for "viewer.flow.pulse.color": must be a hex colour (#rgb, #rgba, #rrggbb or #rrggbbaa) or an rgb() or rgba() value'],
+    ]);
+  });
+
+  it("reject a dot rate outside 1 to 5, an unknown style and a speed that isn't positive", async () => {
+    const { issues } = await loadWorkspace(files("viewer:\n  flow:\n    style: ripple\n    speed: 0\n    dots:\n      rate: 6\n"));
+    expect(issues.map((i) => i.rule)).toEqual(["invalid-value", "invalid-value", "invalid-value"]);
+  });
 });
