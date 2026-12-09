@@ -86,9 +86,13 @@ describe("`address` and `networks`", () => {
     expect(issues.map((i) => [i[2], i[3]])).toEqual([["address-on-non-network", 'Deployment Target "eu" is a location Target; only a network Target has an `address`']]);
   });
 
-  it("reject an address that is not a CIDR", async () => {
-    const issues = await issuesOf({ "platform/targets.yaml": networkingWorkspace["platform/targets.yaml"]!.replace("10.0.0.0/16", "10.0.0.0") });
+  it.each(["10.0.0.0", "10.0.0.0/33", "256.0.0.0/8", "10.0.0/8", "abc/8", "fd00::/129", "fd00:::1/64", "10.0.0.0/016"])("reject %s, which is not a CIDR", async (address) => {
+    const issues = await issuesOf({ "platform/targets.yaml": networkingWorkspace["platform/targets.yaml"]!.replace("10.0.0.0/16", address) });
     expect(issues.map((i) => i[2])).toEqual(["invalid-value"]);
+  });
+
+  it.each(["0.0.0.0/0", "10.0.0.0/32", "fd00::/8", "2001:db8::/128", "::ffff:10.0.0.0/104"])("accept %s", async (address) => {
+    expect(await issuesOf({ "platform/targets.yaml": networkingWorkspace["platform/targets.yaml"]!.replace("10.0.0.0/16", address) })).toEqual([]);
   });
 
   it("report a network that is unknown, not a Network Target, or listed twice", async () => {

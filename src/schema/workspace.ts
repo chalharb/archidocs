@@ -202,6 +202,25 @@ export const Scaling = z
   )
   .describe("How many instances a Hosting Target runs, such as the workers of an App Service plan or the nodes of a node pool: a whole number for a fixed count, or `{ min, max, rules? }` for an autoscale range. It applies to every Deployment on the Target. Only a `hosting` Target takes it.");
 
+const isIPv4 = (s: string) => /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/.test(s);
+
+/** An IPv6 address: eight groups, or fewer around one `::`, the last two of which may be written as an IPv4 address. */
+function isIPv6(s: string): boolean {
+  const halves = s.split("::");
+  if (halves.length > 2) return false;
+  const groups = halves.flatMap((h) => (h === "" ? [] : h.split(":")));
+  const embedded = groups.length > 0 && isIPv4(groups.at(-1)!);
+  const words = groups.length + (embedded ? 1 : 0);
+  return groups.every((g, i) => /^[0-9a-f]{1,4}$/i.test(g) || (embedded && i === groups.length - 1)) && (halves.length === 2 ? words < 8 : words === 8);
+}
+
+/** A CIDR range: an IPv4 address with a prefix of 0 to 32, or an IPv6 address with one of 0 to 128. Not `node:net`: the viewer bundles this file. */
+function isCidr(a: string): boolean {
+  const [ip = "", prefix = "", ...rest] = a.split("/");
+  if (rest.length > 0 || !/^(0|[1-9]\d{0,2})$/.test(prefix)) return false;
+  return isIPv4(ip) ? Number(prefix) <= 32 : isIPv6(ip) && Number(prefix) <= 128;
+}
+
 const targetFields = {
   name: z.string().describe("The Deployment Target's display name."),
   category: TargetCategory.describe("What the Deployment Target is for. `location`: a place, such as a region or a zone. `network`: a network or a subnet. `hosting`: what runs Services, such as a plan, a cluster or a node pool."),
@@ -212,7 +231,7 @@ const targetFields = {
   description: z.string().optional().describe("What the Deployment Target is, in a sentence or two."),
   address: z
     .string()
-    .refine((a) => /^[0-9a-fA-F:.]+\/\d{1,3}$/.test(a), "must be a CIDR range, such as `10.0.0.0/16`")
+    .refine(isCidr, "must be a CIDR range, such as `10.0.0.0/16`")
     .optional()
     .describe("Only for a `network` Target: its address range as a CIDR, such as `10.0.0.0/16`, shown in its box."),
   connections: z.array(Connection).optional().describe("Only for a `network` Target: its Network Connections to other Network Targets, drawn as lines in the Networking View, owned by this Target's Owner."),
