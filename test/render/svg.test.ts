@@ -180,6 +180,11 @@ describe("an Infrastructure View", () => {
     await expect(await renderInfrastructure()).toMatchFileSnapshot("golden/infrastructure-prod.svg");
   });
 
+  it("heads a Hosting Target with its size, OS and scaling after its kind", async () => {
+    const sized = { ...infrastructureWorkspace, "platform/targets.yaml": infrastructureWorkspace["platform/targets.yaml"]!.replace("        name: EKS eu\n        kind: cluster\n        category: hosting\n", "        name: EKS eu\n        kind: cluster\n        category: hosting\n        size: m5.large\n        os: linux\n        scaling: { min: 2, max: 10 }\n") };
+    expect(texts(await render(sized, "infrastructure/prod"))).toContain("EKS eu · cluster · m5.large · linux · 2–10");
+  });
+
   it("fills each Target with the Target Depth ground of its nesting level, capped at the last step", async () => {
     const files: Files = {
       ...infrastructureWorkspace,

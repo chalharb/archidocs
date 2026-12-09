@@ -1,4 +1,4 @@
-import { describeLens, instancesChip, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
+import { describeLens, instancesChip, targetLabel, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleElement, BundleLens } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
 import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutNode } from "./layout.ts";
@@ -83,7 +83,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
     const element = elements.get(n.element ?? n.id);
     const target = n.kind === "target" ? targets.get(n.id) : undefined;
     const team = teams.get(element?.owner ?? target?.owner ?? "");
-    return containers.has(n.id) ? drawContainer(c, n, box, team, groundOf(n), n.kind === "target" ? targetGround(n) : undefined, target?.kind) : drawNode(c, n, box, element, team, ring, `clip-${clips++}`);
+    return containers.has(n.id) ? drawContainer(c, n, box, team, groundOf(n), n.kind === "target" ? targetGround(n) : undefined, target && targetLabel(target)) : drawNode(c, n, box, element, team, ring, `clip-${clips++}`);
   };
 
   return [
@@ -232,9 +232,9 @@ function countChip(c: Palette, l: Look, chip: string, right: number, top: number
 /**
  * An open box: a quiet line frame on the open-box tint (flattened onto `under`,
  * what it sits on), its head row at the top. A Deployment Target is a quiet
- * frame on its Target Depth ground, headed by its name and kind alone.
+ * frame on its Target Depth ground, headed by its name and `targetLabel`.
  */
-function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyle | undefined, under: string, targetGround: string | undefined, targetKind?: string): string {
+function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyle | undefined, under: string, targetGround: string | undefined, targetHead?: string): string {
   const { x, y, width: w, height: h } = box;
   const target = n.kind === "target";
   const dimmed = n.mark && !n.mark.hit;
@@ -247,7 +247,7 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
     `<g>`,
     `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="${fill}" stroke="${frame}" stroke-width="${FRAME}"${dash}/>`,
     ...(target ? [] : [`<rect x="${fmt(x - FRAME / 2)}" y="${fmt(y - FRAME / 2)}" width="${EDGE}" height="${fmt(h + FRAME)}" fill="${frame}"/>`]),
-    text(left, y + 22, cut(`${n.name} · ${targetKind ?? kindName(n)}${n.address ? ` · ${n.address}` : ""}`, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: dimmed ? c.faint : c.ink, weight: 700 }),
+    text(left, y + 22, cut(`${n.name} · ${targetHead ?? kindName(n)}`, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: dimmed ? c.faint : c.ink, weight: 700 }),
     ...(team ? [codeTile(c, team, x + w - 10, y + 9)] : []),
     ...badge(c, n, box),
     `</g>`,

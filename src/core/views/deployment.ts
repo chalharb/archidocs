@@ -19,8 +19,8 @@ export const instancesChip = (instances: BundleDeployment["instances"]): string 
 /** A Deployment's node id: its Service and the Target it is drawn in (its `target`, or a Network Target it is attached to), as `<service>@<target>`. */
 export const deploymentNodeId = (service: string, target: string): string => `${service}@${target}`;
 
-/** What a Target's header shows after its kind: a Network Target's address, or a Hosting Target's size, OS and scaling, such as `P1v3 · linux · 2–10`. */
-export const targetFacts = (t: BundleTarget): string[] => [t.address, t.size, t.os, t.scaling === null ? null : instancesChip(t.scaling)].filter((f): f is string => !!f);
+/** A Target's header after its name: its kind, then a Network Target's address or a Hosting Target's size, OS and scaling, such as `plan · P1v3 · linux · 2–10`. */
+export const targetLabel = (t: BundleTarget): string => [t.kind, t.address, t.size, t.os, t.scaling === null ? null : instancesChip(t.scaling)].filter(Boolean).join(" · ");
 
 /** The Deployments of one Environment a View draws: each of a Service that `scope` keeps and deploys. */
 export function deploymentsIn(bundle: Bundle, model: ModelIndex, environment: string, scope: DeploymentScope): BundleDeployment[] {

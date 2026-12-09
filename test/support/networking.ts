@@ -2,7 +2,7 @@ import type { Files } from "./workspace.ts";
 
 /**
  * A Networking fixture: a peered pair of regional networks (and a hub attachment to the global one) with subnets, a
- * network that spans regions (top level), a node pool in a subnet, and
+ * network that spans regions (top level), a sized node pool in a subnet with nothing on it, and
  * Deployments on a plan attached to two subnets, one subnet, and none.
  */
 export const networkingWorkspace: Files = {
@@ -37,6 +37,9 @@ export const networkingWorkspace: Files = {
                 name: Pool
                 category: hosting
                 kind: node-pool
+                size: Standard_D4s_v5
+                os: linux
+                scaling: { min: 2, max: 6 }
       plan-eu:
         name: Plan EU
         category: hosting

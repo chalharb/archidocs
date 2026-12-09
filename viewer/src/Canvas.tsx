@@ -15,7 +15,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { instancesChip, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
+import { instancesChip, targetLabel, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
@@ -227,7 +227,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           node,
           type: element?.kind === "service" && element.type !== "app" ? element.type : undefined,
           sublabel: target
-            ? [target.kind, node.address].filter(Boolean).join(" · ")
+            ? targetLabel(target)
             : describe(node, element, technology, containers.has(box.id) ? undefined : countInside(workspace, element?.id), node.kind === "deployment" ? deployedAt(workspace, deployments.get(deploymentKey(node.element, node.target)), node) : undefined),
           team: workspace.teams.get(element?.owner ?? target?.owner ?? ""),
           container: containers.has(box.id),
