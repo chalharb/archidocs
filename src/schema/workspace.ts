@@ -178,7 +178,7 @@ const targetFields = {
   description: z.string().optional().describe("What the Deployment Target is, in a sentence or two."),
   address: z
     .string()
-    .regex(/^[0-9a-fA-F:.]+\/\d{1,3}$/, "must be a CIDR range, such as `10.0.0.0/16`")
+    .refine((a) => /^[0-9a-fA-F:.]+\/\d{1,3}$/.test(a), "must be a CIDR range, such as `10.0.0.0/16`")
     .optional()
     .describe("Only for a `network` Target: its address range as a CIDR, such as `10.0.0.0/16`, shown in its box."),
   owner: Id.optional().describe("The Team that owns the Deployment Target: the id of a Team in `workspace.yaml`. Default: the Project's `owner`."),
