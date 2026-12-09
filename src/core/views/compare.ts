@@ -2,7 +2,7 @@ import type { Bundle, BundleDeployment } from "../../schema/bundle.ts";
 import { unionBundle, withoutSource } from "../compare.ts";
 import { diff } from "../diff.ts";
 import { ModelIndex } from "../model-index.ts";
-import { deploymentNodeId } from "./deployment.ts";
+import { deploymentNodeId } from "./environment.ts";
 import { attachedNetworks } from "./networking.ts";
 import { resolveStructural } from "./resolve.ts";
 import type { CompareMark, ResolveOptions, ResolvedView } from "./types.ts";

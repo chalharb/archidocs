@@ -1,7 +1,7 @@
 import type { Bundle } from "../../schema/bundle.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { cmp } from "../sort.ts";
-import { addDeployment, addTargetChain, deploymentsIn, usedIn, type DeploymentScope } from "./deployment.ts";
+import { addDeployment, addTargetChain, deploymentsIn, usedIn, type DeploymentScope } from "./environment.ts";
 import type { ResolvedView, ViewNode } from "./types.ts";
 
 /** What an Infrastructure View draws: the Deployments `deployed` and `keep` accept, on the Hosting Targets `hosting` accepts. */

@@ -1,7 +1,7 @@
 import type { Bundle, BundleDeployment } from "../../schema/bundle.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { cmp } from "../sort.ts";
-import { addDeployment, addTargetChain, deploymentsIn, usedIn, type DeploymentScope } from "./deployment.ts";
+import { addDeployment, addTargetChain, deploymentsIn, usedIn, type DeploymentScope } from "./environment.ts";
 import type { ResolvedView, ViewEdge, ViewNode } from "./types.ts";
 
 /** What a Networking View draws: the Deployments `deployed` and `keep` accept, in the Network Targets `network` accepts. */
