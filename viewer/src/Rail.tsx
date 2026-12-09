@@ -296,7 +296,7 @@ function viewTag(row: TreeRow): string | undefined {
   if (row.glyph === "▶") return "Dyn";
   if (row.glyph === "◇") return "Saved";
   const ref = parseViewId(row.view);
-  if (row.glyph === "⛁" || ref?.form === "deployment") return "Env";
+  if (row.glyph === "⛁" || ref?.form === "deployment" || ref?.form === "infrastructure") return "Env";
   if (ref?.form === "landscape" || ref?.form === "focused") return ref.level.toUpperCase();
   return undefined;
 }

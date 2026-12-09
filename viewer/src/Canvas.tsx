@@ -207,7 +207,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       const element = workspace.byId.get(node.element ?? box.id);
       const target = node.kind === "target" ? workspace.targets.get(box.id) : undefined;
       const technology = element && "technology" in element ? element.technology : null;
-      const canOpen = view.kind !== "c1" && view.kind !== "deployment" && node.collapsed && (node.kind === "system" || node.kind === "service");
+      const canOpen = view.kind !== "c1" && view.kind !== "deployment" && view.kind !== "infrastructure" && node.collapsed && (node.kind === "system" || node.kind === "service");
       const wayIn = element && workspace.wayIn(element.id);
       return {
         id: box.id,

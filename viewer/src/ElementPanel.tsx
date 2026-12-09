@@ -6,7 +6,7 @@ import { scopeMatcher } from "../../src/core/history-scope.ts";
 import { getImpact, type ImpactRing } from "../../src/core/impact.ts";
 import { ownViewId } from "../../src/core/views/index.ts";
 import { touching } from "../../src/revisions/index.ts";
-import type { BundleRelationship } from "../../src/schema/bundle.ts";
+import type { BundleRelationship, BundleTarget } from "../../src/schema/bundle.ts";
 import type { Comparison } from "./App.tsx";
 import { AdrStatusBadge } from "./AdrReader.tsx";
 import { RevisionSummary } from "./History.tsx";
@@ -176,6 +176,9 @@ export function ElementPanel({ workspace, id, onLens, onConnect, onFocus, onOpen
   );
 }
 
+/** A Hosting Target's scaling in words: `3`, or `2–6 (CPU above 70%)`. */
+const scalingLabel = (s: NonNullable<BundleTarget["scaling"]>) => (typeof s === "number" ? `${s}` : `${s.min}–${s.max}${s.rules ? ` (${s.rules})` : ""}`);
+
 /** The selected Deployment Target: its category and kind, and its Owner. */
 export function TargetPanel({ workspace, id, onClose }: { workspace: Workspace; id: string; onClose: () => void }) {
   const target = workspace.targets.get(id);
@@ -205,6 +208,24 @@ export function TargetPanel({ workspace, id, onClose }: { workspace: Workspace; 
           <dd>{target.category}</dd>
           <dt>Kind</dt>
           <dd>{target.kind}</dd>
+          {target.size && (
+            <>
+              <dt>Size</dt>
+              <dd>{target.size}</dd>
+            </>
+          )}
+          {target.os && (
+            <>
+              <dt>OS</dt>
+              <dd>{target.os}</dd>
+            </>
+          )}
+          {target.scaling !== null && (
+            <>
+              <dt>Scaling</dt>
+              <dd>{scalingLabel(target.scaling)}</dd>
+            </>
+          )}
           <dt>Owner</dt>
           <dd>{workspace.name(target.owner)}</dd>
         </dl>

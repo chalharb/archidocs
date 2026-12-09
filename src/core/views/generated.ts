@@ -1,6 +1,7 @@
 import type { Bundle, BundleElement, BundleRelationship } from "../../schema/bundle.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { resolveDeployment } from "./deployment.ts";
+import { resolveInfrastructure } from "./infrastructure.ts";
 import { formatViewId, parseViewId } from "./ids.ts";
 import { build, shallowestFirst } from "./model.ts";
 import type { ResolvedView, ViewKind, ViewSummary } from "./types.ts";
@@ -20,6 +21,10 @@ export function resolveGenerated(bundle: Bundle, model: ModelIndex, id: string, 
     const env = bundle.environments.find((e) => e.id === ref.environment);
     return env ? resolveDeployment(bundle, model, { id, title: `${env.name} (Deployment)` }, env.id) : undefined;
   }
+  if (ref.form === "infrastructure") {
+    const env = bundle.environments.find((e) => e.id === ref.environment);
+    return env ? resolveInfrastructure(bundle, model, { id, title: `${env.name} (Infrastructure)` }, env.id) : undefined;
+  }
   const focus = model.byId.get(ref.element);
   if (!focus) return undefined;
   if (ref.level === "c2" && focus.kind === "system") return focused(model, { id, kind: "c2", title: `${focus.name} (C2)` }, focus, expand);
@@ -29,13 +34,14 @@ export function resolveGenerated(bundle: Bundle, model: ModelIndex, id: string, 
 
 /**
  * Every Generated View's id, in the order `c1`, `c2`, then `c2/<system>` and
- * `c3/<service>` by id, then `deployment/<env>` by Environment id.
+ * `c3/<service>` by id, then `deployment/<env>` and `infrastructure/<env>` by Environment id.
  */
 export function generatedViewIds(bundle: Bundle): string[] {
   const parents = new Set(bundle.elements.map((e) => e.parent));
   const ids = (level: "c2" | "c3", keep: (e: BundleElement) => boolean) => [...new Set(bundle.elements.filter(keep).map((e) => formatViewId({ form: "focused", level, element: e.id })))].sort();
   const deployment = bundle.environments.map((e) => formatViewId({ form: "deployment", environment: e.id })).sort();
-  return ["c1", "c2", ...ids("c2", (e) => e.kind === "system"), ...ids("c3", (e) => e.kind === "service" && parents.has(e.id)), ...deployment];
+  const infrastructure = bundle.environments.map((e) => formatViewId({ form: "infrastructure", environment: e.id })).sort();
+  return ["c1", "c2", ...ids("c2", (e) => e.kind === "system"), ...ids("c3", (e) => e.kind === "service" && parents.has(e.id)), ...deployment, ...infrastructure];
 }
 
 /** A Generated View's id, kind and title without resolving it; `id` must be one `generatedViewIds` gave. */
@@ -43,6 +49,7 @@ export function summarise(id: string, bundle: Bundle): ViewSummary & { kind: Vie
   const ref = parseViewId(id)!;
   if (ref.form === "landscape") return { id, kind: ref.level, title: ref.level === "c1" ? "C1 Landscape" : "C2 Landscape" };
   if (ref.form === "deployment") return { id, kind: "deployment", title: `${bundle.environments.find((e) => e.id === ref.environment)!.name} (Deployment)` };
+  if (ref.form === "infrastructure") return { id, kind: "infrastructure", title: `${bundle.environments.find((e) => e.id === ref.environment)!.name} (Infrastructure)` };
   if (ref.form === "saved") throw new Error(`"${id}" is not a Generated View id`);
   return { id, kind: ref.level, title: `${bundle.elements.find((e) => e.id === ref.element)!.name} (${ref.level.toUpperCase()})` };
 }

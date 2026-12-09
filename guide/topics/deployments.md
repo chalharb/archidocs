@@ -8,6 +8,7 @@ A **Deployment Target** is where Services run (a region, a network in it, a clus
 2. **Targets.** `upsert_target(project, id, fields, parent?, file?)`:
    - `fields`: `name`, `category` and `kind` (all required), `description`, `owner`, `tags`, `links`.
    - `category` is `location` (a region or zone), `network` (a network or subnet) or `hosting` (a plan, cluster or node pool). A `location` nests only in a `location`; a `network` in a `location` or `network`; a `hosting` Target in a `location`, `hosting` or `network` Target.
+   - A `hosting` Target, and no other, may have `size` (such as `P1v3`), `os` and `scaling` (a whole number, or `{min, max, rules?}` for an autoscale range). Scaling at the Target applies to every Deployment on it. A Deployment's `target` must be a `hosting` Target.
    - `kind` is free text printed as written in the Target's header, so use a short form: `region`, `zone`, `network`, `subnet`, `plan`, `cluster`, `node-pool`.
    - `parent` nests it in the parent's file. A Target can't be moved; remove it and add it again.
    - Target ids share the Project's id namespace with Elements. Reuse a Target from another Project as `project:id`, resolved with `search_elements` or `get_deployments`.
@@ -15,6 +16,10 @@ A **Deployment Target** is where Services run (a region, a network in it, a clus
    - `fields`: `url` (the Service's main URL in that Environment), `endpoints` (`[{name, url}]` for further named URLs: admin, health, gRPC) and `instances` (see Scaling).
    - A new Deployment goes beside the Project's other Deployments unless `file` is given.
 4. **Finish** the edit loop.
+
+## Infrastructure View
+
+`infrastructure/<env>` draws each Environment's Locations, the Hosting Targets in them and the Deployments on each, with no edges. A Hosting Target nested in a network is drawn in its nearest Location. A Saved View uses `level: infrastructure` with `environment`, and `targets` to narrow it.
 
 ## Scaling
 

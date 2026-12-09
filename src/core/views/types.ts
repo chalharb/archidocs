@@ -4,7 +4,7 @@ import type { BundleDeployment, BundleElement, BundleLens, BundleRelationship } 
 export const MAX_VIEW_NODES = 150;
 
 /** The kinds of Structural View: the three levels, and the Deployment View. */
-export type ViewKind = "c1" | "c2" | "c3" | "deployment";
+export type ViewKind = "c1" | "c2" | "c3" | "deployment" | "infrastructure";
 
 /** How Compare marks a node or edge of a View between two Bundles. */
 export type CompareMark = "added" | "removed" | "changed" | "unchanged";

@@ -191,9 +191,10 @@
                   "c1",
                   "c2",
                   "c3",
-                  "deployment"
+                  "deployment",
+                  "infrastructure"
                 ],
-                "description": "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`."
+                "description": "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`."
               },
               "expand": {
                 "description": "Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it.",
@@ -224,12 +225,12 @@
                 ]
               },
               "environment": {
-                "description": "For a Deployment View (`level: deployment`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`.",
+                "description": "For a Deployment or Infrastructure View (`level: deployment` or `infrastructure`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`.",
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9-]*$"
               },
               "targets": {
-                "description": "For a Deployment View (`level: deployment`) only: shows only the Deployments on these Deployment Targets and on the Targets inside them. Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
+                "description": "For a Deployment or Infrastructure View only: shows only the Deployments on these Deployment Targets and on the Targets inside them. Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -731,6 +732,52 @@
         "kind": {
           "type": "string",
           "description": "What the Deployment Target is, in a short word you choose, printed as written in its header, such as `region`, `zone`, `network`, `subnet`, `plan`, `cluster` or `node-pool`."
+        },
+        "size": {
+          "description": "For a `hosting` Target only: its size or SKU as the platform names it, such as `P1v3` or `Standard_D4s_v5`.",
+          "type": "string"
+        },
+        "os": {
+          "description": "For a `hosting` Target only: the operating system it runs, such as `linux` or `windows`.",
+          "type": "string"
+        },
+        "scaling": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "A fixed number of instances, such as `3`."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "The fewest instances the Hosting Target runs."
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "The most instances the Hosting Target runs. At least `min`."
+                },
+                "rules": {
+                  "description": "What drives the scaling, in a sentence, such as `CPU above 70% for 5 minutes`.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ],
+              "additionalProperties": false,
+              "description": "An autoscale range, such as `{ min: 2, max: 10 }`."
+            }
+          ],
+          "description": "How many instances a Hosting Target runs, such as the workers of an App Service plan or the nodes of a node pool: a whole number for a fixed count, or `{ min, max, rules? }` for an autoscale range. It applies to every Deployment on the Target. Only a `hosting` Target takes it."
         },
         "description": {
           "description": "What the Deployment Target is, in a sentence or two.",

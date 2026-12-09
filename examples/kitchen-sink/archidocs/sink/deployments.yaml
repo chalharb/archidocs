@@ -9,6 +9,10 @@ targets:
         name: Kubernetes cluster
         kind: k8s
         category: hosting
+      managed:
+        name: Managed services
+        kind: paas
+        category: hosting
 #endregion
 
 #region deployments
@@ -27,14 +31,14 @@ deployments:
         url: https://api.sink.example/healthz
   - service: orders-db
     environment: prod
-    target: cloud
+    target: managed
   - service: events
     environment: prod
-    target: cloud
+    target: managed
   - service: mailer
     environment: prod
     target: cluster
   - service: search
     environment: prod
-    target: cloud
+    target: managed
 #endregion
