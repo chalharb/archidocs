@@ -12,6 +12,7 @@ export {
   listViews,
   pickedView,
   compareView,
+  combineTwoWay,
   saveAsView,
   stepViews,
   dynamicViewsUsing,

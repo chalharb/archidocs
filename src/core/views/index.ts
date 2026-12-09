@@ -5,6 +5,7 @@
  */
 export { resolveView, checkView, listViews, generatedViews, pickedView, type AnyView } from "./resolve.ts";
 export { compareView } from "./compare.ts";
+export { combineTwoWay } from "./two-way.ts";
 export { saveAsView, type Screen, type SavedScreen, type SavedViewDefinition } from "./save-as-view.ts";
 export { parseViewId, formatViewId, ownViewId, viewFileName, type ViewRef } from "./ids.ts";
 export { describeLens } from "./lens.ts";

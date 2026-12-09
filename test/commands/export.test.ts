@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import { exportViews, type ExportOptions } from "../../src/commands/index.ts";
-import { checkoutScenarioWorkspace, landscapeWorkspace, viewerWorkspace } from "../support/fixtures.ts";
+import { checkoutScenarioWorkspace, landscapeWorkspace, twoWayWorkspace, viewerWorkspace } from "../support/fixtures.ts";
 import { brokenWorkspace, checkoutOf } from "./support.ts";
 
 const tempDir = () => mkdtemp(join(tmpdir(), "archidocs-export-"));
@@ -58,6 +58,31 @@ describe("exportViews", () => {
     expect(viaBrokers).not.toBe(direct);
     expect(await draw(on, { brokers: false })).toBe(direct);
     expect(await draw(checkoutScenarioWorkspace, { brokers: true })).toBe(viaBrokers);
+  });
+
+  it("draws a two-way pair as one line when the Workspace's `viewer: twoWay: combine` is on", async () => {
+    const draw = async (twoWay: string) => {
+      const out = await tempDir();
+      const files = { ...twoWayWorkspace, "workspace.yaml": `${twoWayWorkspace["workspace.yaml"]}${twoWay}` };
+      await exportViews((await checkoutOf(files)).checkout, options(out, { label: "x" }));
+      return readFile(join(out, "c1.svg"), "utf8");
+    };
+    const lines = (svg: string) => svg.match(/<path d="M[^"]*" fill="none" stroke="[^"]*" stroke-width="1.5"[^>]*>/g) ?? [];
+
+    const plain = await draw("");
+    expect(lines(plain)).toHaveLength(2);
+    expect(plain).not.toContain("marker-start");
+    expect(await draw("viewer:\n  twoWay:\n    combine: false\n    label: count\n")).toBe(plain);
+
+    const ends = lines(await draw("viewer:\n  twoWay:\n    combine: true\n"));
+    expect(ends).toHaveLength(1);
+    expect(ends[0]).toContain('marker-start="url(#arrow-start)"');
+    expect(ends[0]).toContain('marker-end="url(#arrow)"');
+
+    const mid = await draw("viewer:\n  twoWay:\n    combine: true\n    marker: mid\n    label: count\n");
+    expect(lines(mid)).toHaveLength(1);
+    expect(lines(mid)[0]).not.toContain("marker-");
+    expect(mid).toMatch(/<text [^>]*>3<\/text>/);
   });
 
   it("draws every Saved View into the folder, creating it", async () => {

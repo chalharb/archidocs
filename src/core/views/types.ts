@@ -55,6 +55,8 @@ export interface ViewEdge {
   from: string;
   to: string;
   relationships: BundleRelationship[];
+  /** Set on a two-way edge drawn as one line (`combineTwoWay`): the Relationships from `to` back to `from`, while `relationships` holds those from `from` to `to`. */
+  back?: BundleRelationship[];
   /** Set on every edge of a View with a Lens: whether the Lens lights it. */
   lit?: boolean;
   /** Set on every edge of a View drawn for Compare (`compareView`). */

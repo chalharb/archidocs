@@ -819,3 +819,33 @@ export const fragmentsScenarioWorkspace: Files = {
         - { from: payments:payments-api, to: checkout-api, return: true, relationship: authorize }
 `,
 };
+
+/** Web calls Identity's Auth twice, and Auth sends signed-in customers back to Web's App. */
+export const twoWayWorkspace: Files = {
+  "workspace.yaml": "teams:\n  core:\n    name: Core\n",
+  "bank/project.yaml": "id: bank\nname: Bank\nowner: core\n",
+  "bank/model.yaml": `systems:
+  web:
+    name: Web
+    services:
+      app:
+        name: App
+        relationships:
+          - to: api
+      api:
+        name: API
+        relationships:
+          - { to: auth, id: sign-in, description: Signs customers in with }
+          - { to: auth, id: refresh, description: Refreshes tokens with }
+  identity:
+    name: Identity
+    services:
+      auth:
+        name: Auth
+        relationships:
+          - { to: app, description: Returns signed-in customers to }
+          - to: dir
+      dir:
+        name: Directory
+`,
+};
