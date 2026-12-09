@@ -1,0 +1,123 @@
+---
+title: Draw two-way lines and show flow
+description: Draw two-way Relationships as one line, and animate highlighted lines in the direction they flow.
+sidebar:
+  order: 6
+---
+
+Set how the viewer draws a pair of [Relationships](/docs/reference/glossary/#term-relationship) that run both ways, and how highlighted lines move. Both settings go under `viewer:` in `workspace.yaml` and apply to the whole Workspace. With neither set, the viewer looks and behaves as it always has.
+
+## Before you start
+
+- You can edit the Workspace's `workspace.yaml`. See [Workspace and Projects](/docs/concepts/workspace-and-projects/).
+
+## 1. Draw two-way pairs as one line
+
+When two boxes have Relationships both ways, the viewer draws two lines between them. Set `twoWay: combine` to draw one line instead:
+
+```yaml
+viewer:
+  twoWay:
+    combine: true
+```
+
+The line gets an arrowhead at each end. Open either box, or go a level down, and the line splits back into the Relationships beneath it. Close the box and the line combines again. `archidocs export` draws the same picture.
+
+## 2. Choose the marker and the label
+
+`marker` and `label` change how a combined line says that it runs both ways:
+
+```yaml
+viewer:
+  twoWay:
+    combine: true
+    marker: mid
+    label: count
+```
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `twoWay.combine` | `true`, `false` | `false` |
+| `twoWay.marker` | `ends`: an arrowhead at each end. `mid`: one double-headed mark at the middle of the line. | `ends` |
+| `twoWay.label` | `none`. `count`: a badge with the number of Relationships. `words`: `N relationships`. `stack`: the first description each way, one above the other. | `none` |
+
+The label sits on the line. The Layout leaves it no room, so a long `stack` label can overlap a box or another line.
+
+## 3. Turn on flow
+
+Set a `flow` style to animate a line in the direction it flows:
+
+```yaml
+viewer:
+  flow:
+    style: dots
+```
+
+A line moves when you hover it, focus it with the keyboard or select it. The lines of a picked route, an Impact Lens and a Connect to… Lens move without hover. A combined line moves outward from its middle, to both ends. The Team Lens and Compare marks don't move: they say nothing about direction.
+
+These lines also draw at twice the stroke, and a focused line lights its two ends and fades the rest, as a hovered one does.
+
+| Style | What moves |
+| --- | --- |
+| `off` | Nothing. The default. |
+| `dash` | Gaps march along the line. |
+| `dots` | Dots travel along the line. |
+| `pulse` | One bright stroke sweeps along the line. |
+
+## 4. Tune the flow
+
+These settings change how the flow moves and looks:
+
+```yaml
+viewer:
+  flow:
+    style: pulse
+    speed: fast
+    ease: ease-out
+    relay: true
+    dots:
+      rate: 3
+    pulse:
+      size: l
+      color: "#7c3aed"
+      glow: strong
+```
+
+| Setting | Values | Default |
+| --- | --- | --- |
+| `flow.style` | `off`, `dash`, `dots`, `pulse` | `off` |
+| `flow.speed` | `slow`, `normal`, `fast`, or a number of pixels a second | `normal` |
+| `flow.ease` | `linear`, `ease-in`, `ease-out`, `ease-in-out`. `dash` is always `linear`. | `linear` |
+| `flow.relay` | `true`, `false` | `true` |
+| `flow.dots.rate` | A whole number of dots a second, from 1 to 5 | `3` |
+| `flow.pulse.size` | `s`: 24 by 3 pixels. `m`: 56 by 5 pixels. `l`: 110 by 8 pixels. | `m` |
+| `flow.pulse.color` | A hex colour (`#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`), or an `rgb()` or `rgba()` value | The theme's path colour |
+| `flow.pulse.glow` | `none`, `soft`, `strong` | `soft` |
+
+The named speeds depend on the style:
+
+| Style | `slow` | `normal` | `fast` |
+| --- | --- | --- | --- |
+| `dash` | 13 px/s | 27 px/s | 53 px/s |
+| `dots` | 60 px/s | 120 px/s | 240 px/s |
+| `pulse` | 180 px/s | 360 px/s | 720 px/s |
+
+With `relay: true`, a picked route or a Lens plays as a relay with `dots` or `pulse`: one dot or pulse travels the lit lines in order, from box to box. Branches start together, and a merge waits for the last branch to arrive. An Impact Lens converges on its origin from upstream, then leaves it downstream. `dash` ignores `relay`.
+
+A pulse colour is the same in the light and the dark theme. Choose one with a contrast ratio of at least 3:1 against both canvases: `#f3f4f1` in the light theme and `#10151c` in the dark one. `#7c3aed` has 5.2:1 and 3.2:1. Leave `color` out to use the theme's own path colour, which has more than 7:1 in both themes.
+
+## Check it worked
+
+Run `archidocs check`. It reports a value it doesn't accept, such as `color: purple`, as [`invalid-value`](/docs/reference/rules/invalid-value/). Then open the viewer and hover a line.
+
+The [Big Bank demo ↗](https://big-bank.archidocs.dev/#/view/c1) combines two-way lines and uses `dots`. On the C1 Landscape, Internet Banking System and Identity Platform share one line. Select it to see each direction's Relationships in the Relationship panel.
+
+## Reduced motion
+
+When the system asks for reduced motion, nothing moves. Hovered, focused, selected and highlighted lines still draw at twice the stroke.
+
+## Related
+
+- [Relationships](/docs/concepts/relationships/)
+- [`workspace.yaml` reference](/docs/reference/model/workspace-yaml/)
+- [Trace impact and paths](/docs/guides/viewer/trace-impact-and-paths/)

@@ -26,7 +26,13 @@ A [Workspace](/docs/reference/glossary/#term-workspace) is the whole architectur
 
 `workspace.yaml` marks the Workspace's folder, `archidocs/` by default. It defines what every Project shares: the [Teams](/docs/concepts/teams-and-ownership/) that own things and the [Environments](/docs/concepts/deployments/) that Services run in. Each is defined once, so `prod` means the same thing in every Project.
 
-It can also set the viewer's defaults for the whole Workspace. `viewer: brokers: true` opens every Dynamic View with its event Steps drawn through their brokers, in the viewer and in `archidocs export`.
+It can also set the viewer's defaults for the whole Workspace:
+
+- `viewer: brokers: true` opens every Dynamic View with its event Steps drawn through their brokers, in the viewer and in `archidocs export`.
+- `viewer: twoWay` draws two boxes with Relationships both ways as one line, in the viewer and in `archidocs export`.
+- `viewer: flow` animates highlighted lines in the direction they flow, in the viewer only.
+
+[Draw two-way lines and show flow](/docs/guides/viewer/two-way-lines-and-flow/) shows `twoWay` and `flow` with every value.
 
 Elements, Deployments and Views always belong to a Project, never to this file. The [`workspace.yaml` reference](/docs/reference/model/workspace-yaml/) lists its fields.
 

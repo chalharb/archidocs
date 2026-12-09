@@ -24,6 +24,12 @@ Declare a Relationship at the most detailed level you know. If you know which Co
 
 Edges between higher-level Elements are derived from these, never declared. Because the Payments Service calls `core:mainframe`, the C2 landscape draws an edge from Payments Service to Mainframe. The C1 landscape draws one from the Payments System to the Mainframe Banking System. In the viewer, select an edge to see every Relationship it carries.
 
+## Both ways
+
+Two Elements can depend on each other: a web app calls a sign-in service, and the sign-in service sends the customer back to the web app. Each Relationship is declared under its own consumer, and the viewer draws one line each way.
+
+A Workspace that sets `viewer: twoWay: combine: true` gets one line with an arrowhead at each end instead. Select it to see each direction's Relationships in the Relationship panel. Open either box and the line splits into the Relationships beneath it. `archidocs export` draws the same. See [Draw two-way lines and show flow](/docs/guides/viewer/two-way-lines-and-flow/).
+
 ## Between Projects
 
 Each Project declares only its own outbound Relationships. To name a provider in another Project, write its [Qualified id](/docs/reference/glossary/#term-qualified-id), the id with its Project in front, as `core:mainframe` above.
