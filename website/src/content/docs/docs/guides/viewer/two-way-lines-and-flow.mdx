@@ -86,10 +86,10 @@ viewer:
 | Setting | Values | Default |
 | --- | --- | --- |
 | `flow.style` | `off`, `dash`, `dots`, `pulse` | `off` |
-| `flow.speed` | `slow`, `normal`, `fast`, or a number of pixels a second | `normal` |
+| `flow.speed` | `slow`, `normal`, `fast`, or a number of pixels a second from 10 to 2000 | `normal` |
 | `flow.ease` | `linear`, `ease-in`, `ease-out`, `ease-in-out`. `dash` is always `linear`. | `linear` |
 | `flow.relay` | `true`, `false` | `true` |
-| `flow.dots.rate` | A whole number of dots a second, from 1 to 5 | `3` |
+| `flow.dots.rate` | A whole number of dots a second, from 1 to 5. A line carries at most 30 dots, so on a very long line they travel faster. | `3` |
 | `flow.pulse.size` | `s`: 24 by 3 pixels. `m`: 56 by 5 pixels. `l`: 110 by 8 pixels. | `m` |
 | `flow.pulse.color` | A hex colour (`#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`), or an `rgb()` or `rgba()` value | The theme's path colour |
 | `flow.pulse.glow` | `none`, `soft`, `strong` | `soft` |
