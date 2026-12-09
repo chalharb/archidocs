@@ -179,7 +179,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const litEdges = useMemo(() => (lensed ? new Map(lensed.edges.map((e) => [`${e.from}>${e.to}`, e.lit === true])) : undefined), [lensed]);
 
   // The hovered edge, while it is still on screen: it lights over any Lens or selection, which return when it is left.
-  const [pointedId, setHoveredId] = useState<string | null>(null);
+  const [pointedId, setPointedId] = useState<string | null>(null);
   // With a flow style on, a keyboard-focused edge lights its ends and fades the rest, as a hovered one does.
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const hoveredId = pointedId ?? (moving ? focusedId : null);
@@ -187,8 +187,8 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   // Read from what the pointer is over, not each edge's enter and leave: the hovered edge moves to draw last, and a pointer
   // that leaves before the browser re-hits it gets no mouseleave, so the edge would stay lit.
   useEffect(() => {
-    const over = (event: Event) => setHoveredId((event.target as Element).closest?.(".arc-edge-hit")?.getAttribute("data-edge-hit") ?? null);
-    const out = () => setHoveredId(null);
+    const over = (event: Event) => setPointedId((event.target as Element).closest?.(".arc-edge-hit")?.getAttribute("data-edge-hit") ?? null);
+    const out = () => setPointedId(null);
     const focus = (event: Event) => setFocusedId((event.target as Element).closest?.(".react-flow__edge")?.getAttribute("data-id") ?? null);
     const blur = () => setFocusedId(null);
     document.addEventListener("mouseover", over);
