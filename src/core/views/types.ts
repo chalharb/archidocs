@@ -57,6 +57,8 @@ export interface ViewEdge {
   from: string;
   to: string;
   relationships: BundleRelationship[];
+  /** Set on a Network Connection (a Networking View edge): drawn without an arrowhead, labeled with its `kind`. */
+  connection?: { kind: string; description?: string };
   /** Set on every edge of a View with a Lens: whether the Lens lights it. */
   lit?: boolean;
   /** Set on every edge of a View drawn for Compare (`compareView`). */

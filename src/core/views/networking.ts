@@ -2,7 +2,7 @@ import type { Bundle } from "../../schema/bundle.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { cmp } from "../sort.ts";
 import { isScaled, type DeploymentScope } from "./deployment.ts";
-import type { ResolvedView, ViewNode } from "./types.ts";
+import type { ResolvedView, ViewEdge, ViewNode } from "./types.ts";
 
 /** What a Networking View draws: the Deployments `deployed` and `keep` accept, in the Network Targets `network` accepts. */
 export interface NetworkingScope extends DeploymentScope {
@@ -17,7 +17,8 @@ export interface NetworkingScope extends DeploymentScope {
  * - each Deployment is drawn once inside every Network Target in its `networks`
  *   (id `<service>@<network>`), in a System box when its Service has a System;
  *   a Deployment with no `networks` is left out;
- * - there are no edges: Relationships never appear here.
+ * - the edges are the Network Connections between drawn Network Targets, with
+ *   no Relationships: those never appear here.
  * Nodes are sorted by id.
  */
 export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id: string; title: string }, environment: string, scope: NetworkingScope = {}): ResolvedView {
@@ -65,5 +66,16 @@ export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id:
     }
   }
 
-  return { ...head, kind: "networking", direction: "TB", environment, nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)), edges: [] };
+  const edges: ViewEdge[] = [];
+  for (const t of bundle.targets) {
+    for (const c of t.connections) {
+      if (!nodes.has(t.id) || !nodes.has(c.to)) continue;
+      const at = edges.find((e) => e.from === t.id && e.to === c.to);
+      if (at) at.connection = { kind: `${at.connection!.kind}, ${c.kind}` };
+      else edges.push({ from: t.id, to: c.to, relationships: [], connection: { kind: c.kind, ...(c.description === undefined ? {} : { description: c.description }) } });
+    }
+  }
+  edges.sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to));
+
+  return { ...head, kind: "networking", direction: "TB", environment, nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)), edges };
 }

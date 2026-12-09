@@ -45,6 +45,8 @@ export const BundleTarget = z.object({
   description: z.string().nullable(),
   /** A Network Target's CIDR range. */
   address: z.string().nullable(),
+  /** A Network Target's Network Connections (`to` a qualified id); each is owned by this Target's `owner`. */
+  connections: z.array(z.object({ to: z.string(), kind: z.string(), description: z.string().optional() })),
   owner: z.string(),
   tags: z.array(z.string()),
   links: z.array(Link),

@@ -394,6 +394,13 @@
     stroke 150ms var(--ease);
 }
 
+/* A Network Connection's kind, written on its line. */
+.arc-edge-label {
+  fill: var(--muted);
+  font-size: 11px;
+  pointer-events: none;
+}
+
 /* An edge's hover target: a wide, unseen stroke over the line. */
 .arc-edge-hit {
   fill: none;

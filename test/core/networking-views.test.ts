@@ -26,7 +26,18 @@ describe("the Networking View of an Environment", () => {
     ]);
     expect(view?.nodes.find((n) => n.id === "platform:snet-app")?.address).toBe("10.0.1.0/24");
     expect(view?.nodes.find((n) => n.id === "platform:snet-edge")?.address).toBeUndefined();
-    expect(view?.edges).toEqual([]);
+    expect(view?.edges.every((e) => e.relationships.length === 0)).toBe(true);
+  });
+
+  it("draws each Network Connection as an edge labeled with its kind, and no Relationship edges", async () => {
+    const { bundle } = await loadWorkspace(networkingWorkspace);
+    const view = structuralView(bundle, "networking/prod");
+    expect(view?.edges.map((e) => [e.from, e.to, e.connection])).toEqual([
+      ["platform:vnet-eu", "platform:vnet-us", { kind: "peering", description: "Cross-region" }],
+      ["platform:vnet-us", "platform:global", { kind: "hub" }],
+    ]);
+    expect(view?.edges.every((e) => e.relationships.length === 0)).toBe(true);
+    expect(bundle.targets.find((t) => t.id === "platform:vnet-eu")?.connections).toEqual([{ to: "platform:vnet-us", kind: "peering", description: "Cross-region" }]);
   });
 
   it("is a Generated View per Environment, and a Saved View may use `level: networking`", async () => {
@@ -37,6 +48,7 @@ describe("the Networking View of an Environment", () => {
     expect(listViews(bundle).map((v) => v.id)).toContain("networking/prod");
     expect(listViews(bundle).find((v) => v.id === "networking/prod")).toMatchObject({ kind: "networking", title: "Production (Networking)" });
     expect(structuralView(bundle, "shop:net")?.nodes.map((n) => n.id)).toEqual(["platform:snet-data", "platform:vnet-eu", "platform:eu", "shop:web@platform:snet-data"].sort());
+    expect(structuralView(bundle, "shop:net")?.edges).toEqual([]);
     expect(structuralView(bundle, "networking/staging")).toBeUndefined();
   });
 });
@@ -63,5 +75,24 @@ describe("`address` and `networks`", () => {
       ["invalid-network", 'Network Target "platform:snet-app" is listed twice in `networks`'],
       ["unknown-target", 'Unknown Deployment Target "snet-ap" in Project "platform"; did you mean "snet-app"?'],
     ]);
+  });
+});
+
+describe("`connections`", () => {
+  const withConnection = (to: string) => networkingWorkspace["platform/targets.yaml"]!.replace("to: vnet-us", `to: ${to}`);
+
+  it("reject a connection whose `to` is not a Network Target", async () => {
+    const issues = await issuesOf({ "platform/targets.yaml": withConnection("plan-eu") });
+    expect(issues.map((i) => [i[2], i[3]])).toEqual([["invalid-connection", 'Deployment Target "platform:plan-eu" is a hosting Target, not a Network Target; `connections` join Network Targets']]);
+  });
+
+  it("report a connection to an unknown Target", async () => {
+    const issues = await issuesOf({ "platform/targets.yaml": withConnection("vnet-uk") });
+    expect(issues.map((i) => [i[2], i[3]])).toEqual([["unknown-target", 'Unknown Deployment Target "vnet-uk" in Project "platform"; did you mean "vnet-us"?']]);
+  });
+
+  it("reject connections on a Target that is not a Network Target", async () => {
+    const issues = await issuesOf({ "platform/targets.yaml": networkingWorkspace["platform/targets.yaml"]!.replace("      plan-eu:\n        name: Plan EU\n", "      plan-eu:\n        name: Plan EU\n        connections: [{ to: vnet-us, kind: peering }]\n") });
+    expect(issues.map((i) => i[2])).toEqual(["connections-on-non-network"]);
   });
 });

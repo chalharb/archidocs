@@ -14,12 +14,21 @@ targets:
     kind: network
     category: network
     address: 10.0.0.0/16
+    connections:
+      - to: network-dr
+        kind: peering
+        description: Replication to the recovery region
     targets:
       subnet:
         name: App subnet
         kind: subnet
         category: network
         address: 10.0.1.0/24
+  network-dr:
+    name: Recovery network
+    kind: network
+    category: network
+    address: 10.1.0.0/16
 #endregion
 
 #region deployments

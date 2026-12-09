@@ -17,6 +17,7 @@ describe("Deployment Targets", () => {
         kind: "region",
         description: null,
         address: null,
+        connections: [],
         owner: "platform-team",
         tags: ["aws"],
         links: [],

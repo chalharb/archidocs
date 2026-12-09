@@ -15,11 +15,11 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { instancesChip, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
+import { instancesChip, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
-import { NODE_SIZES } from "../../src/render/layout.ts";
+import { midpoint, NODE_SIZES } from "../../src/render/layout.ts";
 import { targetStep } from "../../src/render/tokens.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { useReducedMotion } from "./motion.ts";
@@ -145,6 +145,8 @@ interface RouteData extends Record<string, unknown> {
   to: string;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
+  /** A Network Connection's kind, written on its line. */
+  label?: string;
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -260,8 +262,9 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const edgeChanges = useMemo(() => new Map(view.edges.map((e) => [`${e.from}>${e.to}`, e.change])), [view]);
   const tooltips = useMemo(() => {
     const names = new Map(view.nodes.map((n) => [n.id, n.name]));
-    return new Map(view.edges.map((e) => [`${e.from}>${e.to}`, edgeTooltip(names.get(e.from) ?? e.from, names.get(e.to) ?? e.to, e.relationships)]));
+    return new Map(view.edges.map((e) => [`${e.from}>${e.to}`, edgeTooltip(names.get(e.from) ?? e.from, names.get(e.to) ?? e.to, e.relationships, e.connection)]));
   }, [view]);
+  const connections = useMemo(() => new Map(view.edges.flatMap((e) => (e.connection ? [[`${e.from}>${e.to}`, e.connection.kind] as const] : []))), [view]);
   const pickedEdge = selectedEdge ? `${selectedEdge.from}>${selectedEdge.to}` : null;
   const drawn = useMemo<Edge<RouteData>[]>(
     () =>
@@ -271,7 +274,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           source: e.from,
           target: e.to,
           type: "route",
-          markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto" },
+          ...(connections.has(`${e.from}>${e.to}`) ? {} : { markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto" } }),
           selectable: false,
           zIndex: edgeZ,
           data: {
@@ -283,10 +286,11 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             from: e.from,
             to: e.to,
             tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
+            label: connections.get(`${e.from}>${e.to}`),
           },
         }),
       ),
-    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ],
+    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, connections, edgeZ],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
@@ -697,18 +701,25 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
       <title>{tooltip}</title>
     </path>
   );
+  const mid = midpoint(data!.points);
+  const label = data!.label && (
+    <text className="arc-edge-label" x={mid.x} y={mid.y} dy="-0.4em" textAnchor="middle">
+      {data!.label}
+    </text>
+  );
   if (change !== "added" && change !== "changed")
     return (
       <>
         {path}
         {hit}
+        {label}
       </>
     );
-  const mid = midpoint(data!.points);
   return (
     <>
       {path}
       {hit}
+      {label}
       {change === "added" ? (
         <text className="arc-edge-added" x={mid.x} y={mid.y} dy="0.35em" textAnchor="middle" aria-hidden="true">
           +
@@ -721,23 +732,10 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
 }
 
 /** An edge's tooltip: what each of its Relationships says and runs on, else just which two boxes it joins. */
-function edgeTooltip(from: string, to: string, relationships: readonly BundleRelationship[]): string {
+function edgeTooltip(from: string, to: string, relationships: readonly BundleRelationship[], connection?: ViewEdge["connection"]): string {
+  if (connection) return [`${from} — ${to}`, [connection.kind, connection.description].filter(Boolean).join(": ")].join("\n");
   const lines = relationships.map((r) => [r.description, r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean);
   return [`${from} → ${to}`, ...lines].join("\n");
-}
-
-/** The point halfway along a polyline. */
-function midpoint(points: { x: number; y: number }[]): { x: number; y: number } {
-  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y));
-  let left = lengths.reduce((a, b) => a + b, 0) / 2;
-  for (let i = 0; i < lengths.length; i++) {
-    if (left <= lengths[i]! && lengths[i]! > 0) {
-      const t = left / lengths[i]!;
-      return { x: points[i]!.x + t * (points[i + 1]!.x - points[i]!.x), y: points[i]!.y + t * (points[i + 1]!.y - points[i]!.y) };
-    }
-    left -= lengths[i]!;
-  }
-  return points[0] ?? { x: 0, y: 0 };
 }
 
 const round = (n: number) => Math.round(n * 100) / 100;
