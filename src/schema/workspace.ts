@@ -179,10 +179,8 @@ const Connection = z
     description: z.string().optional().describe("What the connection is for, in a sentence or two."),
   })
   .meta({ id: "NetworkConnection", title: "Network Connection", description: "A Network Connection: a line between two Network Targets, owned by the Target that declares it." });
-const ScaleCount = z
-  .number({ error: "must be a whole number of at least 1" })
-  .int({ error: "must be a whole number of at least 1" })
-  .min(1, { error: "must be a whole number of at least 1" });
+const WHOLE = "must be a whole number of at least 1";
+const ScaleCount = z.number({ error: WHOLE }).int({ error: WHOLE }).min(1, { error: WHOLE });
 
 /** How a Hosting Target scales: a fixed count, or an autoscale range with the rules that drive it. */
 export const Scaling = z
@@ -263,7 +261,7 @@ export interface TargetInput {
   scaling?: z.infer<typeof Scaling>;
   description?: string;
   address?: string;
-  connections?: { to: string; kind: string; description?: string }[];
+  connections?: z.infer<typeof Connection>[];
   owner?: string;
   tags?: string[];
   links?: z.infer<typeof Link>[];
@@ -395,7 +393,8 @@ export function lensSchemaFor(value: unknown): z.ZodType | undefined {
 }
 
 /** The levels of a View of one Environment: they need `environment` and take `targets`. */
-export const isEnvironmentLevel = (level: unknown): level is "infrastructure" | "networking" => level === "infrastructure" || level === "networking";
+export type EnvironmentLevel = "infrastructure" | "networking";
+export const isEnvironmentLevel = (level: unknown): level is EnvironmentLevel => level === "infrastructure" || level === "networking";
 
 export const levels = ["c1", "c2", "c3", "infrastructure", "networking"] as const;
 

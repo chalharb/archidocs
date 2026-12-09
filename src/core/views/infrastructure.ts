@@ -4,11 +4,6 @@ import { cmp } from "../sort.ts";
 import { addDeployment, addTargetChain, deploymentsIn, usedIn, type DeploymentScope } from "./environment.ts";
 import type { ResolvedView, ViewNode } from "./types.ts";
 
-/** What an Infrastructure View draws: the Deployments `deployed` and `keep` accept, on the Hosting Targets `hosting` accepts. */
-export interface InfrastructureScope extends DeploymentScope {
-  hosting?: (target: string) => boolean;
-}
-
 /**
  * Resolves the Infrastructure View of one Environment: every Hosting Target
  * `usedIn` it is a container, nested in the Locations and Hosting Targets above it, with each
@@ -17,8 +12,8 @@ export interface InfrastructureScope extends DeploymentScope {
  * Target above it, and Network Targets are never drawn. There are no edges:
  * Relationships play no part.
  */
-export function resolveInfrastructure(bundle: Bundle, model: ModelIndex, head: { id: string; title: string }, environment: string, scope: InfrastructureScope = {}): ResolvedView {
-  const inScope = scope.hosting ?? (() => true);
+export function resolveInfrastructure(bundle: Bundle, model: ModelIndex, head: { id: string; title: string }, environment: string, scope: DeploymentScope = {}): ResolvedView {
+  const inScope = scope.target ?? (() => true);
   const used = usedIn(model, bundle.deployments.map((d) => [d.environment, d.target] as const), environment);
   const isHosting = (id: string) => model.targetById.get(id)?.category === "hosting";
 

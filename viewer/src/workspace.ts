@@ -1,6 +1,6 @@
 import { formatViewId, listViews, ownViewId, parseViewId, resolveView, type ResolvedView, type ResolveOptions, type ViewSummary } from "../../src/core/views/index.ts";
 import { teamStyles, type TeamStyle } from "../../src/render/teams.ts";
-import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
+import { isEnvironmentLevel, type EnvironmentLevel } from "../../src/schema/workspace.ts";
 import type { Bundle, BundleElement, BundleTarget } from "../../src/schema/bundle.ts";
 
 export interface Crumb {
@@ -211,7 +211,7 @@ export class Workspace {
       const folders = views.filter((r) => r.view === undefined);
       return [{ ...group!, children: [...folders, ...group!.children, ...views.filter((r) => r.view !== undefined)] }];
     });
-    return [{ key: "views:workspace", label: "Workspace", children: [...this.landscapeRows(), ...this.environmentRows("infrastructure"), ...this.environmentRows("networking")] }, ...teams].filter((g) => g.children.length > 0);
+    return [{ key: "views:workspace", label: "Workspace", children: [...this.landscapeRows(), ...this.environmentRows("networking"), ...this.environmentRows("infrastructure")] }, ...teams].filter((g) => g.children.length > 0);
   }
 
   private landscapeRows(): TreeRow[] {
@@ -237,7 +237,7 @@ export class Workspace {
   }
 
   /** One row per Environment's Infrastructure or Networking View, which no Team owns. */
-  private environmentRows(form: "infrastructure" | "networking"): TreeRow[] {
+  private environmentRows(form: EnvironmentLevel): TreeRow[] {
     return this.views.filter((v) => parseViewId(v.id)?.form === form).map((v) => ({ key: v.id, label: v.title, view: v.id, glyph: "⛁", children: [] }));
   }
 

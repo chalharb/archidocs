@@ -1,11 +1,10 @@
 import type { Bundle, BundleDeployment, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
-import { isEnvironmentLevel } from "../../schema/workspace.ts";
+import { isEnvironmentLevel, type EnvironmentLevel } from "../../schema/workspace.ts";
 import { getImpact } from "../impact.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { pathsBetween } from "../paths.ts";
 import { lifter, type Level } from "../query.ts";
-import { resolveInfrastructure } from "./infrastructure.ts";
-import { resolveNetworking } from "./networking.ts";
+import { environmentViews } from "./generated.ts";
 import { applyLens, nodesOn } from "./lens.ts";
 import { build, shallowestFirst } from "./model.ts";
 import type { LogicalViewKind, ResolvedView } from "./types.ts";
@@ -46,7 +45,7 @@ const levelOf: Record<LogicalViewKind, Level> = { c1: "system", c2: "service", c
  * An Infrastructure or Networking View is resolved by `savedEnvironment` instead.
  */
 export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStructuralView): SavedResolution {
-  if (isEnvironmentLevel(def.level)) return savedEnvironment(bundle, model, def);
+  if (isEnvironmentLevel(def.level)) return savedEnvironment(bundle, model, def, def.level);
   const kind = def.level;
   const unresolvedPaths: UnresolvedPath[] = [];
   const select = (selectors: BundleSelector[], field: string) => {
@@ -97,7 +96,7 @@ export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStruc
  * Service is left out altogether.
  * `expand` and `collapse` don't apply to either.
  */
-function savedEnvironment(bundle: Bundle, model: ModelIndex, def: BundleStructuralView): SavedResolution {
+function savedEnvironment(bundle: Bundle, model: ModelIndex, def: BundleStructuralView, level: EnvironmentLevel): SavedResolution {
   const unresolvedPaths: UnresolvedPath[] = [];
   const services = (selectors: BundleSelector[], field: string) => {
     const ids = new Set<string>();
@@ -117,10 +116,7 @@ function savedEnvironment(bundle: Bundle, model: ModelIndex, def: BundleStructur
   const head = { id: def.id, title: def.title };
   const deployed = (d: BundleDeployment) => included === undefined || included.has(d.service);
   const inTargets = (t: string) => def.targets.length === 0 || under(t);
-  const view =
-    def.level === "networking"
-      ? resolveNetworking(bundle, model, head, def.environment ?? "", { keep, deployed, network: inTargets })
-      : resolveInfrastructure(bundle, model, head, def.environment ?? "", { keep, deployed, hosting: inTargets });
+  const view = environmentViews[level].resolve(bundle, model, head, def.environment ?? "", { keep, deployed, target: inTargets });
   if (def.direction !== null) view.direction = def.direction;
   if (def.lens !== null) {
     const lensed = applyLens(bundle, model, view, def.lens);

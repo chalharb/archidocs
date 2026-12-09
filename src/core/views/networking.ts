@@ -4,11 +4,6 @@ import { cmp } from "../sort.ts";
 import { addDeployment, addTargetChain, deploymentsIn, usedIn, type DeploymentScope } from "./environment.ts";
 import type { ResolvedView, ViewEdge, ViewNode } from "./types.ts";
 
-/** What a Networking View draws: the Deployments `deployed` and `keep` accept, in the Network Targets `network` accepts. */
-export interface NetworkingScope extends DeploymentScope {
-  network?: (target: string) => boolean;
-}
-
 /**
  * Resolves the Networking View of one Environment:
  * - every Network Target `usedIn` it is a container, nested in the Locations and Network
@@ -20,8 +15,8 @@ export interface NetworkingScope extends DeploymentScope {
  * - the edges are the Network Connections between drawn Network Targets, with
  *   no Relationships: those never appear here.
  */
-export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id: string; title: string }, environment: string, scope: NetworkingScope = {}): ResolvedView {
-  const inScope = scope.network ?? (() => true);
+export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id: string; title: string }, environment: string, scope: DeploymentScope = {}): ResolvedView {
+  const inScope = scope.target ?? (() => true);
   const used = usedIn(model, bundle.deployments.flatMap((d) => attachedNetworks(model, d).map((n) => [d.environment, n] as const)), environment);
   const isNetwork = (id: string) => model.targetById.get(id)?.category === "network";
 

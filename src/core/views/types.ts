@@ -1,13 +1,14 @@
 import type { BundleDeployment, BundleElement, BundleLens, BundleRelationship } from "../../schema/bundle.ts";
+import type { EnvironmentLevel } from "../../schema/workspace.ts";
 
 /** The most nodes a View may have before `oversized-view` warns. */
 export const MAX_VIEW_NODES = 150;
 
 /** The kinds of Structural View: the three levels, the Infrastructure and Networking Views. */
-export type ViewKind = "c1" | "c2" | "c3" | "infrastructure" | "networking";
+export type ViewKind = "c1" | "c2" | "c3" | EnvironmentLevel;
 
 /** The kinds of Logical View: the three levels. */
-export type LogicalViewKind = Exclude<ViewKind, "infrastructure" | "networking">;
+export type LogicalViewKind = Exclude<ViewKind, EnvironmentLevel>;
 
 /** How Compare marks a node or edge of a View between two Bundles. */
 export type CompareMark = "added" | "removed" | "changed" | "unchanged";

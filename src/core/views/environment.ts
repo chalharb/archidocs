@@ -2,12 +2,14 @@ import type { Bundle, BundleDeployment, BundleTarget } from "../../schema/bundle
 import type { ModelIndex } from "../model-index.ts";
 import type { ViewNode } from "./types.ts";
 
-/** Which Deployments an Infrastructure or Networking View draws, and which Services it leaves out altogether. */
+/** Which Deployments and Targets an Infrastructure or Networking View draws, and which Services it leaves out altogether. */
 export interface DeploymentScope {
   /** A Deployment of the Environment is drawn when this accepts it; one that isn't counts as absent from the View. */
   deployed?: (d: BundleDeployment) => boolean;
   /** A Service this rejects is left out, with its Relationships. */
   keep?: (service: string) => boolean;
+  /** A Target of the category the View draws (Hosting or Network) is drawn when this accepts it, with its Deployments. */
+  target?: (target: string) => boolean;
 }
 
 /** True when a Deployment runs, or may run, more than one instance. */

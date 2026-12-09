@@ -31,7 +31,7 @@ export function resolveGenerated(bundle: Bundle, model: ModelIndex, id: string, 
 
 /**
  * Every Generated View's id, in the order `c1`, `c2`, then `c2/<system>` and
- * `c3/<service>` by id, then `infrastructure/<env>` and `networking/<env>` by Environment id.
+ * `c3/<service>` by id, then `networking/<env>` and `infrastructure/<env>` by Environment id.
  */
 export function generatedViewIds(bundle: Bundle): string[] {
   const parents = new Set(bundle.elements.map((e) => e.parent));
@@ -50,9 +50,9 @@ export function summarise(id: string, bundle: Bundle): ViewSummary & { kind: Vie
 }
 
 /** How each View of an Environment resolves, and the label its title ends in; `generatedViewIds` lists them in this order. */
-const environmentViews = {
-  infrastructure: { resolve: resolveInfrastructure, label: "Infrastructure" },
+export const environmentViews = {
   networking: { resolve: resolveNetworking, label: "Networking" },
+  infrastructure: { resolve: resolveInfrastructure, label: "Infrastructure" },
 };
 
 /** Every System not in `collapse`: the boxes the C2 Landscape opens before its `expand`. */
