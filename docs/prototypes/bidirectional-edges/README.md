@@ -16,6 +16,9 @@ index.html?combine=1&marker=ends&label=none#/view/c1
 | `marker`  | `ends` (default), `mid`          | `ends`: an arrowhead at each end. `mid`: no end arrows, one double-headed mark at the line's midpoint.                |
 | `label`   | `none` (default), `count`, `words`, `stack` | A count badge, "2 relationships", or the first description each way stacked with direction arrows. |
 | `flow`    | `dash` (default, also `1`), `dots`, `pulse`, `0` | Animates a hovered or keyboard-focused edge in the direction it flows, in this style. Needs `combine` in the URL. |
+| `dots`    | `1`–`5` (default `3`)            | With `flow=dots`: dots leaving the start, or the midpoint, each second.                                                |
+| `speed`   | `slow` (60px/s), `normal` (120px/s, default), `fast` (240px/s) | With `flow=dots`: how fast each dot travels.                                      |
+| `ease`    | `linear` (default), `ease-in`, `ease-out`, `ease-in-out` | With `flow=dots` or `pulse`: the easing of each dot's trip, or of the sweep. `dash` ignores it.          |
 
 With no `combine` parameter the viewer is unchanged.
 
@@ -68,8 +71,24 @@ Recordings (cropped, 1×, a 600 ms loop):
 | Style | What moves | Recordings (light) |
 | --- | --- | --- |
 | `dash` | Canvas-coloured gaps march along the line, 16px apart. | `flow-oneway-hover-light.gif`, `flow-twoway-hover-light.gif` |
-| `dots` | Ink dots, 7px, round caps on zero-length dashes, 36px apart. | `flow-dots-oneway-light.gif`, `flow-dots-twoway-light.gif`; dark: `flow-dots-oneway-dark.gif`, `flow-dots-twoway-dark.gif` |
+| `dots` | Ink dots, 7px across, each an SVG circle moved along the line (or along each half-path) by `<animateMotion>`. `?dots=`, `?speed=` and `?ease=` shape them. | `flow-dots-oneway-light.gif`, `flow-dots-twoway-light.gif`; dark: `flow-dots-oneway-dark.gif`, `flow-dots-twoway-dark.gif` |
 | `pulse` | One bright stroke in the `--here` yellow, a fifth of the line long with a soft glow, sweeps from start to end once every 1.1s. On a two-way edge two strokes leave the middle together. | `flow-pulse-oneway-light.gif`, `flow-pulse-twoway-light.gif` |
+
+**Dot rate and speed.** One dot leaves every 1/N s, so `dots=N` emits exactly N dots a second at any line length and any speed. Spacing is speed / N: 40px at the defaults (3/s, 120px/s). The earlier `dots` look was 36px apart at 40px/s, which `dots=3` keeps close to in spacing, at three times the speed.
+
+To keep the rate exact, each trip is rounded to a whole number of 1/N s intervals. The speed is therefore within half a gap per trip of the chosen px/s; on a very short edge at `dots=1` it can be slower. The `dots/s` and `speed` selects appear in the variant bar only when `flow=dots`.
+
+| Rate | Recordings (light) |
+| --- | --- |
+| 1/s | `flow-dots-1ps-twoway-light.gif`, `flow-dots-1ps-oneway-light.gif` |
+| 3/s | `flow-dots-3ps-twoway-light.gif` |
+| 5/s | `flow-dots-5ps-twoway-light.gif` |
+
+`dots=3` reads best. At 1/s a long route carries only a few dots, far apart, so the eye loses them. On a short one-way edge one dot crosses at a time, which reads as a message being sent but feels slow to start. At 5/s the dots are 24px apart and the line reads as a beaded, dotted line before it reads as motion.
+
+**Speed.** `flow-dots-speed-slow-vs-fast.gif` shows slow (60px/s, 20px apart) next to fast (240px/s, 80px apart), both at 3/s. Slow reads as a dotted line that creeps. Fast reads as quick but sparse, and on long routes the dots are far apart. **Normal speed at 3/s reads best**: dots 40px apart, moving fast enough to read as motion at a glance.
+
+**Easing.** `ease` shapes each dot's whole trip, start to end, with SMIL `keySplines` (the CSS curves for those keywords). It doesn't change the rate: one dot still leaves every 1/N s. On `pulse` it eases the sweep. `dash` stays linear: easing a looping 16px dash pattern only makes the line stutter. `flow-dots-ease-linear-vs-ease-in-out.gif` compares linear and ease-in-out at 2 dots/s on the two-way edge. **Linear reads best.** With ease-in-out, dots bunch where they slow down (the midpoint and the ends), so the line looks dense at the middle and sparse in each half, and the steady "N per second" stops reading. `ease-out` (not recorded) may be worth a look: dots would leave the midpoint fast and slow into the box.
 
 I also tried `ripple`: wide, translucent bands of the edge colour. At 35% opacity it read as a faint dashed underlay, not as motion, and stronger it looked like `dash`. I dropped it.
 

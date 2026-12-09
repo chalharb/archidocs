@@ -1,5 +1,5 @@
 // PROTOTYPE (#392), throwaway: draws a pair of edges that run both ways as one line.
-// Read from the page's query string, before the `#`: `?combine=1&marker=ends|mid&label=none|count|words|stack&flow=dash|dots|pulse|0`.
+// Read from the page's query string, before the `#`: `?combine=1&marker=ends|mid&label=none|count|words|stack&flow=dash|dots|pulse|0&dots=1..5&speed=slow|normal|fast&ease=linear|ease-in|ease-out|ease-in-out`.
 import type { ResolvedView, ViewEdge } from "../../src/core/views/index.ts";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import "./styles/combine.prototype.css";
@@ -13,6 +13,19 @@ export const MARKER = pick("marker", MARKERS);
 export const LABEL = pick("label", LABELS);
 const FLOWS = ["dash", "dots", "pulse", "0"] as const;
 const FLOW = params.has("combine") ? pick("flow", FLOWS) : "0";
+const RATES = ["3", "1", "2", "4", "5"] as const;
+const DOTS = Number(pick("dots", RATES));
+const SPEEDS = { normal: 120, slow: 60, fast: 240 } as const;
+const SPEED = pick("speed", Object.keys(SPEEDS) as (keyof typeof SPEEDS)[]);
+const EASES = ["linear", "ease-in", "ease-out", "ease-in-out"] as const;
+const EASE = pick("ease", EASES);
+/** Each easing as SMIL spline attributes, the same curves CSS uses for these keywords. */
+const SPLINE: Record<(typeof EASES)[number], object> = {
+  linear: { calcMode: "linear" },
+  "ease-in": { calcMode: "spline", keyTimes: "0;1", keySplines: "0.42 0 1 1" },
+  "ease-out": { calcMode: "spline", keyTimes: "0;1", keySplines: "0 0 0.58 1" },
+  "ease-in-out": { calcMode: "spline", keyTimes: "0;1", keySplines: "0.42 0 0.58 1" },
+};
 
 // Scopes the prototype's hover and focus styles to pages that name `combine`.
 document.documentElement.classList.toggle("arc-proto", params.has("combine"));
@@ -43,12 +56,24 @@ function halves(points: readonly Point[]): [Point[], Point[]] {
 export function FlowDash({ points, both }: { points: readonly Point[]; both: boolean }) {
   if (FLOW === "0") return null;
   return (
-    <g className={`arc-flowing arc-flowing-${FLOW}`} aria-hidden="true">
-      {(both ? halves(points) : [points]).map((ps, i) => (
-        <path key={i} d={path(ps)} pathLength={FLOW === "pulse" ? 100 : undefined} />
-      ))}
+    <g className={`arc-flowing arc-flowing-${FLOW}`} style={FLOW === "pulse" ? { animationTimingFunction: EASE } : undefined} aria-hidden="true">
+      {(both ? halves(points) : [points]).map((ps, i) => (FLOW === "dots" ? <Dots key={i} points={ps} /> : <path key={i} d={path(ps)} pathLength={FLOW === "pulse" ? 100 : undefined} />))}
     </g>
   );
+}
+
+/**
+ * Dots that each travel the whole line, eased start to end, one leaving every 1/DOTS s. The trip is rounded to a
+ * whole number of those intervals, so the rate is exact and the speed is SPEEDS[SPEED] give or take half a gap per trip.
+ */
+function Dots({ points }: { points: readonly Point[] }) {
+  const length = points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y), 0);
+  const count = Math.max(1, Math.round((length / SPEEDS[SPEED]) * DOTS));
+  return Array.from({ length: count }, (_, i) => (
+    <circle key={i} r={3.5}>
+      <animateMotion path={path(points)} dur={`${count / DOTS}s`} begin={`${-i / DOTS}s`} repeatCount="indefinite" {...SPLINE[EASE]} />
+    </circle>
+  ));
 }
 
 /** A combined edge's Relationships each way: `from` to `to`, then back. */
@@ -101,6 +126,9 @@ export function PrototypeBar() {
       {choice("marker", "marker", MARKERS, MARKER)}
       {choice("label", "label", LABELS, LABEL)}
       {choice("flow", "flow", FLOWS, FLOW)}
+      {FLOW === "dots" && choice("dots", "dots/s", RATES.toSorted(), String(DOTS))}
+      {FLOW === "dots" && choice("speed", "speed", Object.keys(SPEEDS), SPEED)}
+      {FLOW !== "0" && FLOW !== "dash" && choice("ease", "ease", EASES, EASE)}
     </div>
   );
 }
