@@ -12,15 +12,11 @@ export default tseslint.config(
     files: ["src/revisions/**/*.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^node:", message: "src/revisions/ is browser-safe; keep node: imports in src/history/." }] }] },
   },
-  // The viewer bundles the schema (through src/core/views/saved.ts), and the generated reference renders a `.regex()` as "Must match pattern".
+  // The viewer bundles the schema (through src/core/views/saved.ts).
   {
     files: ["src/schema/**/*.ts"],
     rules: {
       "no-restricted-imports": ["error", { patterns: [{ regex: "^node:", message: "The viewer bundles src/schema/; write the check as plain code." }] }],
-      "no-restricted-syntax": [
-        "error",
-        { selector: "CallExpression > MemberExpression.callee > Identifier.property[name='regex']", message: "Use .refine(): the reference renders .regex() as \"Must match pattern\". A pattern named in PATTERNS (website/src/reference/model.ts) may disable this line." },
-      ],
     },
   },
 );

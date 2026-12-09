@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 /** An author-chosen slug: Team, Environment, Project and Element ids. */
-// eslint-disable-next-line no-restricted-syntax -- named in PATTERNS
 export const Id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "must be a lowercase slug (a-z, 0-9 and -)");
 
 /*
@@ -26,7 +25,6 @@ export const Team = z
     name: z.string().describe("The Team's display name."),
     code: z
       .string()
-      // eslint-disable-next-line no-restricted-syntax -- named in PATTERNS
       .regex(/^[A-Z0-9]{1,3}$/, "must be 1 to 3 uppercase letters or digits")
       .optional()
       .describe("The short tag shown beside the Team's Elements on diagrams: 1 to 3 uppercase letters or digits, such as `PAY`. Default: the initials of a name of two or more words, else its first three letters, uppercased."),
@@ -70,7 +68,6 @@ export const ProjectFile = z
 /** A reference to an Element or Deployment Target: a bare id in its own Project, or `project:id`. */
 export const Ref = z
   .string()
-  // eslint-disable-next-line no-restricted-syntax -- named in PATTERNS
   .regex(/^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$/, "must be an id, or `project:id` for one in another Project")
   .describe("An id in this Project, or `project:id` for one in another Project.");
 
@@ -404,7 +401,6 @@ export const levels = ["c1", "c2", "c3", "infrastructure", "networking"] as cons
 /** A View's folder: `/`-separated segments, none empty or padded with spaces. */
 export const FolderPath = z
   .string()
-  // eslint-disable-next-line no-restricted-syntax -- named in PATTERNS
   .regex(/^[^/\s](?:[^/]*[^/\s])?(?:\/[^/\s](?:[^/]*[^/\s])?)*$/, "must be folder names separated by `/`, none empty or starting or ending with a space")
   .describe("The folder the viewer lists the View in, such as `Providers`. `/` nests folders: `Providers/Sync`. Each name is non-empty with no space at either end. Default: no folder, so the View is listed at the top level.");
 
