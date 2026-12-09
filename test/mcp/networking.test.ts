@@ -15,7 +15,7 @@ describe("Networking over MCP", () => {
     const view = await call("get_view", { id: "networking/prod" });
     expect(view.structuredContent).toMatchObject({ kind: "networking", title: "Production (Networking)" });
     const nodes = (view.structuredContent as { nodes: { id: string; address?: string }[] }).nodes;
-    expect(nodes.map((n) => n.id)).toContain("shop:worker@platform:snet-data");
+    expect(nodes.map((n) => n.id)).toContain("shop:worker@platform:plan-eu@platform:snet-data");
     expect(nodes.find((n) => n.id === "platform:snet-data")?.address).toBe("10.0.2.0/24");
   });
 

@@ -28,7 +28,7 @@ export function compareView(before: Bundle, after: Bundle, id: string, options: 
       if (c.kind === "element" || c.kind === "target") return [c.id];
       if (c.kind !== "deployment") return [];
       const d = (c.after ?? c.before) as BundleDeployment;
-      return d.environment !== view.environment ? [] : (view.kind === "networking" ? attachedNetworks(model, d) : [d.target]).map((at) => deploymentNodeId(d.service, at));
+      return d.environment !== view.environment ? [] : view.kind === "networking" ? attachedNetworks(model, d).map((n) => deploymentNodeId(d.service, d.target, n)) : [deploymentNodeId(d.service, d.target)];
     }),
   );
   const holdsChange = (nodeId: string) => [...changedIds].some((c) => c !== nodeId && model.ancestry(c).includes(nodeId));

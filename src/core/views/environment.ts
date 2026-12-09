@@ -16,8 +16,8 @@ export const isScaled = (instances: BundleDeployment["instances"]): boolean => (
 /** A scaled Deployment's chip text: `×3` for a fixed count, `2–10` for an autoscale range. */
 export const instancesChip = (instances: BundleDeployment["instances"]): string => (typeof instances === "number" ? `×${instances}` : `${instances.min}–${instances.max}`);
 
-/** A Deployment's node id: its Service and the Target it is drawn in (its `target`, or a Network Target it is attached to), as `<service>@<target>`. */
-export const deploymentNodeId = (service: string, target: string): string => `${service}@${target}`;
+/** A Deployment's node id: `<service>@<target>`, or `<service>@<target>@<network>` when drawn in a Network Target it is attached to. */
+export const deploymentNodeId = (service: string, target: string, network?: string): string => (network === undefined ? `${service}@${target}` : `${service}@${target}@${network}`);
 
 /** A Target's header after its name: its kind, then a Network Target's address or a Hosting Target's size, OS and scaling, such as `plan · P1v3 · linux · 2–10`. */
 export const targetLabel = (t: BundleTarget): string => [t.kind, t.address, t.size, t.os, t.scaling === null ? null : instancesChip(t.scaling)].filter(Boolean).join(" · ");
@@ -52,8 +52,9 @@ export function addTargetChain(model: ModelIndex, nodes: Map<string, ViewNode>, 
   });
 }
 
-/** Adds a Deployment inside the Target node `at`, in a `<system>@<at>` box when its Service has a System. */
-export function addDeployment(model: ModelIndex, nodes: Map<string, ViewNode>, d: BundleDeployment, at: string): void {
+/** Adds a Deployment inside its Target node, or the `network` node, in a `<system>@<that node>` box when its Service has a System. */
+export function addDeployment(model: ModelIndex, nodes: Map<string, ViewNode>, d: BundleDeployment, network?: string): void {
+  const at = network ?? d.target;
   const system = model.ancestry(d.service).find((a) => model.byId.get(a)?.kind === "system");
   let parent = at;
   if (system !== undefined) {
@@ -62,6 +63,6 @@ export function addDeployment(model: ModelIndex, nodes: Map<string, ViewNode>, d
     nodes.set(parent, { id: parent, kind: "system", name: s.name, parent: at, element: system, collapsed: false, external: "external" in s && s.external });
   }
   const service = model.byId.get(d.service)!;
-  const id = deploymentNodeId(d.service, at);
+  const id = deploymentNodeId(d.service, d.target, network);
   nodes.set(id, { id, kind: "deployment", name: service.name, parent, element: d.service, target: d.target, ...(isScaled(d.instances) ? { instances: d.instances } : {}), collapsed: false, external: "external" in service && service.external });
 }

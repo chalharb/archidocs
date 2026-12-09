@@ -24,7 +24,7 @@ export function resolveInfrastructure(bundle: Bundle, model: ModelIndex, head: {
 
   const nodes = new Map<string, ViewNode>();
   for (const t of bundle.targets) if (isHosting(t.id) && inScope(t.id) && used(t.id)) addTargetChain(model, nodes, t.id, "network");
-  for (const d of deploymentsIn(bundle, model, environment, scope)) if (isHosting(d.target) && inScope(d.target)) addDeployment(model, nodes, d, d.target);
+  for (const d of deploymentsIn(bundle, model, environment, scope)) if (isHosting(d.target) && inScope(d.target)) addDeployment(model, nodes, d);
 
   return { ...head, kind: "infrastructure", direction: "TB", environment, nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)), edges: [] };
 }

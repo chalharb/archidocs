@@ -15,7 +15,7 @@ export interface NetworkingScope extends DeploymentScope {
  *   Targets above it; a Location with no Network Target inside it is left out,
  *   and Hosting Targets are never drawn;
  * - each Deployment is drawn once inside every Network Target it is attached
- *   to (`attachedNetworks`, id `<service>@<network>`), in a System box when its
+ *   to (`attachedNetworks`, id `<service>@<target>@<network>`), in a System box when its
  *   Service has a System; a Deployment attached to none is left out;
  * - the edges are the Network Connections between drawn Network Targets, with
  *   no Relationships: those never appear here.

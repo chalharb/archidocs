@@ -15,7 +15,7 @@ async function switchTo(page: Page, to: "Logical" | "Networking" | "Infrastructu
 
 test.describe("the Logical / Networking / Infrastructure switch", () => {
   test("moves between Networking and Infrastructure keeping the Environment and the picks on a Deployment drawn in both", async ({ page }) => {
-    await open(page, "#/view/networking/staging?picks=shop:web@platform:snet-app,platform:eu");
+    await open(page, "#/view/networking/staging?picks=shop:web@platform:plan-eu@platform:snet-app,platform:eu");
     await expect(page.getByRole("button", { name: "View: Networking" })).toBeVisible();
 
     await switchTo(page, "Infrastructure");
@@ -23,7 +23,7 @@ test.describe("the Logical / Networking / Infrastructure switch", () => {
     expect(await picked(page)).toEqual(["platform:eu", "shop:web@platform:plan-eu"]);
 
     await switchTo(page, "Networking");
-    expect(hash(page)).toBe("#/view/networking/staging?picks=platform:eu,shop:web@platform:snet-app");
+    expect(hash(page)).toBe("#/view/networking/staging?picks=platform:eu,shop:web@platform:plan-eu@platform:snet-app");
     await expect(page.getByRole("button", { name: "View: Networking" })).toBeVisible();
   });
 

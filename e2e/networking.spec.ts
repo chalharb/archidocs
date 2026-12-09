@@ -13,8 +13,8 @@ test.describe("Network Engineer: the Networking View", () => {
 
     const boxes = new Map((await renderedGeometry(page)).nodes.map((n) => [n.id, n]));
     for (const [deployment, subnet, network, location] of [
-      ["shop:web@platform:snet-app", "platform:snet-app", "platform:vnet-eu", "platform:eu"],
-      ["shop:web@platform:snet-data", "platform:snet-data", "platform:vnet-eu", "platform:eu"],
+      ["shop:web@platform:plan-eu@platform:snet-app", "platform:snet-app", "platform:vnet-eu", "platform:eu"],
+      ["shop:web@platform:plan-eu@platform:snet-data", "platform:snet-data", "platform:vnet-eu", "platform:eu"],
     ] as const) {
       const chain = [deployment, subnet, network, location];
       for (let i = 0; i + 1 < chain.length; i++) expect(inside(boxes.get(chain[i]!)!, boxes.get(chain[i + 1]!)!), `${chain[i]} in ${chain[i + 1]}`).toBe(true);

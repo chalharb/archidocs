@@ -20,9 +20,9 @@ describe("the Networking View of an Environment", () => {
       ["platform:us", "target", null],
       ["platform:vnet-eu", "target", "platform:eu"],
       ["platform:vnet-us", "target", "platform:us"],
-      ["shop:api@platform:snet-app", "deployment", "platform:snet-app"],
-      ["shop:web@platform:snet-app", "deployment", "platform:snet-app"],
-      ["shop:web@platform:snet-data", "deployment", "platform:snet-data"],
+      ["shop:api@platform:plan-eu@platform:snet-app", "deployment", "platform:snet-app"],
+      ["shop:web@platform:plan-eu@platform:snet-app", "deployment", "platform:snet-app"],
+      ["shop:web@platform:plan-eu@platform:snet-data", "deployment", "platform:snet-data"],
     ]);
     expect(view?.nodes.find((n) => n.id === "platform:snet-app")?.address).toBe("10.0.1.0/24");
     expect(view?.nodes.find((n) => n.id === "platform:snet-edge")?.address).toBeUndefined();
@@ -38,13 +38,23 @@ describe("the Networking View of an Environment", () => {
     const nodes = structuralView(bundle, "networking/prod")!.nodes;
 
     expect(nodes.filter((n) => n.kind === "deployment").map((n) => [n.id, n.parent, n.target])).toEqual([
-      ["shop:api@platform:snet-app", "platform:snet-app", "platform:plan-eu"],
-      ["shop:api@platform:snet-data", "platform:snet-data", "platform:pool"],
-      ["shop:cache@platform:snet-data", "platform:snet-data", "platform:pool"],
-      ["shop:web@platform:snet-app", "platform:snet-app", "platform:plan-eu"],
-      ["shop:web@platform:snet-data", "platform:snet-data", "platform:plan-eu"],
+      ["shop:api@platform:plan-eu@platform:snet-app", "platform:snet-app", "platform:plan-eu"],
+      ["shop:api@platform:pool@platform:snet-data", "platform:snet-data", "platform:pool"],
+      ["shop:cache@platform:pool@platform:snet-data", "platform:snet-data", "platform:pool"],
+      ["shop:web@platform:plan-eu@platform:snet-app", "platform:snet-app", "platform:plan-eu"],
+      ["shop:web@platform:plan-eu@platform:snet-data", "platform:snet-data", "platform:plan-eu"],
     ]);
     expect(nodes.some((n) => n.id === "platform:pool")).toBe(false);
+  });
+
+  it("draws two Deployments of one Service in one subnet, on different Hosting Targets, as two nodes", async () => {
+    const model = networkingWorkspace["shop/model.yaml"]!.concat("  - { service: web, environment: prod, target: platform:pool }\n");
+    const { bundle } = await loadWorkspace({ ...networkingWorkspace, "shop/model.yaml": model });
+    const nodes = structuralView(bundle, "networking/prod")!.nodes.filter((n) => n.parent === "platform:snet-data");
+    expect(nodes.map((n) => [n.id, n.target])).toEqual([
+      ["shop:web@platform:plan-eu@platform:snet-data", "platform:plan-eu"],
+      ["shop:web@platform:pool@platform:snet-data", "platform:pool"],
+    ]);
   });
 
   it("draws the Network Targets this Environment uses and those no Environment uses, not those only another Environment uses", async () => {
@@ -81,7 +91,7 @@ describe("the Networking View of an Environment", () => {
 
     expect(listViews(bundle).map((v) => v.id)).toContain("networking/prod");
     expect(listViews(bundle).find((v) => v.id === "networking/prod")).toMatchObject({ kind: "networking", title: "Production (Networking)" });
-    expect(structuralView(bundle, "shop:net")?.nodes.map((n) => n.id)).toEqual(["platform:snet-data", "platform:vnet-eu", "platform:eu", "shop:web@platform:snet-data"].sort());
+    expect(structuralView(bundle, "shop:net")?.nodes.map((n) => n.id)).toEqual(["platform:snet-data", "platform:vnet-eu", "platform:eu", "shop:web@platform:plan-eu@platform:snet-data"].sort());
     expect(structuralView(bundle, "shop:net")?.edges).toEqual([]);
     expect(structuralView(bundle, "networking/dev")).toBeUndefined();
   });
