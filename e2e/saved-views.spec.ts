@@ -190,7 +190,7 @@ test.describe("Save as View", () => {
     await open(page, "#/view/deployment/prod?picks=shop:cart@platform:eks-prod");
     await page.getByRole("button", { name: "Save as View" }).click();
     const dialog = page.getByRole("dialog", { name: "Save as View" });
-    await expect(dialog.getByRole("alert")).toHaveText("Save as View keeps a whole Deployment or Networking View; clear the picks first.");
+    await expect(dialog.getByRole("alert")).toHaveText("Save as View keeps a whole Deployment, Infrastructure or Networking View; clear the picks first.");
     await expect(dialog.getByLabel("YAML", { exact: true })).toHaveCount(0);
   });
 });

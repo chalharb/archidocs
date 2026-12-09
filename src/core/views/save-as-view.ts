@@ -56,7 +56,7 @@ export function saveAsView(bundle: Bundle, screen: Screen, target: { project: st
 
   let body: Record<string, unknown>;
   const environmental = view.kind === "deployment" || view.kind === "infrastructure" || view.kind === "networking";
-  if (environmental && screen.picks.length > 0) throw new Error(`Save as View keeps a whole ${{ deployment: "Deployment", infrastructure: "Infrastructure", networking: "Networking" }[view.kind as string]} View; clear the picks first.`);
+  if (environmental && screen.picks.length > 0) throw new Error("Save as View keeps a whole Deployment, Infrastructure or Networking View; clear the picks first.");
   if (environmental && !own) {
     const ref = parseViewId(screen.view);
     body = { level: view.kind, environment: ref?.form === view.kind ? ref.environment : "" };
