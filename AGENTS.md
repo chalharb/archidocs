@@ -26,7 +26,9 @@ Three skill packs, one owner each: Matt Pocock's skills orchestrate, ponytail se
 
 ### Main session is the chief of staff
 
-Follow `.agents/skills/chief-of-staff/SKILL.md`; its wiki is `docs/wiki/` (start at `index.md`). The main session grills, plans, decides, and relays results. Everything else goes to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content: code, codebase exploration, research, review. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one.
+Follow `.agents/skills/chief-of-staff/SKILL.md`; its wiki is `docs/wiki/` (start at `index.md`). The main session grills, plans, decides, and relays results. Everything else goes to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content: code, codebase exploration, research, review. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one. Brief each with the `docs/agents/lessons/` files whose Applies to matches the ticket.
+
+No orchestrator in this session? Grep `docs/agents/lessons/` for the paths you'll touch before editing.
 
 ### Worktrees
 
@@ -72,6 +74,8 @@ Every code-writing subagent brief starts with: "Read `.agents/skills/ponytail/SK
 
 Before writing a helper, search for an existing one (`nodeFileSystem().writeFile` already writes atomically). When a change alters user-visible output (filenames, CLI text), grep `e2e/` and `website/` for the old output and update those expectations in the same change.
 
+List candidate lessons (traps a later agent would hit again), one line each, in your final report; format in `docs/agents/lessons/README.md`.
+
 Report exactly once, after every command you started has finished. Subagents stop any dev, preview, or Playwright server and any watcher they started before reporting, so `git worktree remove` doesn't trip on caches.
 
 ### Review gate
@@ -82,7 +86,7 @@ After `/code-review` and before any PR, run these as subagents on the branch dif
 2. `ponytail-review`, always: correctness, load, and whether every line earns its place.
 3. `pstack:thermos` when the diff touches auth, data, money, or more than ~300 lines.
 
-Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip).
+Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip), plus the `docs/agents/lessons/` files matching the diff; a reviewer flags a repeated lesson.
 
 Then `/pr` for the body. After a spec lands, run `/retro` on the session.
 
