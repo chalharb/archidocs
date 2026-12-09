@@ -84,6 +84,16 @@ describe("the Networking View of an Environment", () => {
     expect(pair?.map((e) => [e.from, e.to, e.connection?.kind])).toEqual([["platform:vnet-eu", "platform:vnet-us", "peering, vpn"]]);
   });
 
+  it("keeps each side's description of a connection declared on both sides, once each", async () => {
+    const targets = networkingWorkspace["platform/targets.yaml"]!.replace(
+      "          - { to: global, kind: hub }\n",
+      "          - { to: global, kind: hub }\n          - { to: vnet-eu, kind: peering, description: Backup }\n          - { to: vnet-eu, kind: peering, description: Cross-region }\n",
+    );
+    const { bundle } = await loadWorkspace({ ...networkingWorkspace, "platform/targets.yaml": targets });
+    const pair = structuralView(bundle, "networking/prod")?.edges.filter((e) => [e.from, e.to].includes("platform:vnet-eu"));
+    expect(pair?.map((e) => e.connection)).toEqual([{ kind: "peering", description: "Cross-region, Backup" }]);
+  });
+
   it("is a Generated View per Environment, and a Saved View may use `level: networking`", async () => {
     const files: Files = { ...networkingWorkspace, "shop/views.yaml": "views:\n  structural:\n    net:\n      title: Net\n      level: networking\n      environment: prod\n      targets: [platform:snet-data]\n" };
     const { bundle, issues } = await loadWorkspace(files);

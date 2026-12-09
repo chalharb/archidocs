@@ -19,7 +19,6 @@ export interface NetworkingScope extends DeploymentScope {
  *   Service has a System; a Deployment attached to none is left out;
  * - the edges are the Network Connections between drawn Network Targets, with
  *   no Relationships: those never appear here.
- * Nodes are sorted by id.
  */
 export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id: string; title: string }, environment: string, scope: NetworkingScope = {}): ResolvedView {
   const inScope = scope.network ?? (() => true);
@@ -32,17 +31,23 @@ export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id:
     for (const network of attachedNetworks(model, d)) if (isNetwork(network) && inScope(network)) addDeployment(model, nodes, d, network);
   }
 
-  // A connection has no direction: one line per pair, however many sides declare it, with its kinds merged.
-  const pairs: { from: string; to: string; kinds: string[]; description?: string }[] = [];
+  // A connection has no direction: one line per pair, however many sides declare it, with its kinds and descriptions merged.
+  const pairs = new Map<string, { from: string; to: string; kinds: Set<string>; descriptions: Set<string> }>();
   for (const t of bundle.targets) {
     for (const c of t.connections) {
       if (!nodes.has(t.id) || !nodes.has(c.to)) continue;
-      const at = pairs.find((e) => (e.from === t.id && e.to === c.to) || (e.from === c.to && e.to === t.id));
-      if (!at) pairs.push({ from: t.id, to: c.to, kinds: [c.kind], ...(c.description === undefined ? {} : { description: c.description }) });
-      else if (!at.kinds.includes(c.kind)) at.kinds.push(c.kind);
+      const key = [t.id, c.to].sort().join("\0");
+      const pair = pairs.get(key) ?? pairs.set(key, { from: t.id, to: c.to, kinds: new Set(), descriptions: new Set() }).get(key)!;
+      pair.kinds.add(c.kind);
+      if (c.description !== undefined) pair.descriptions.add(c.description);
     }
   }
-  const edges: ViewEdge[] = pairs.map(({ from, to, kinds, description }) => ({ from, to, relationships: [], connection: { kind: kinds.join(", "), ...(description === undefined ? {} : { description }) } }));
+  const edges: ViewEdge[] = [...pairs.values()].map(({ from, to, kinds, descriptions }) => ({
+    from,
+    to,
+    relationships: [],
+    connection: { kind: [...kinds].join(", "), ...(descriptions.size === 0 ? {} : { description: [...descriptions].join(", ") }) },
+  }));
   edges.sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to));
 
   return { ...head, kind: "networking", direction: "TB", environment, nodes: [...nodes.values()].sort((a, b) => cmp(a.id, b.id)), edges };

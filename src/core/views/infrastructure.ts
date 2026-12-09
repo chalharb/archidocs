@@ -15,7 +15,7 @@ export interface InfrastructureScope extends DeploymentScope {
  * Deployment inside its Target (in a box for its System). A Hosting Target
  * nested in a Network Target is drawn in the nearest Location or Hosting
  * Target above it, and Network Targets are never drawn. There are no edges:
- * Relationships play no part. Nodes are sorted by id.
+ * Relationships play no part.
  */
 export function resolveInfrastructure(bundle: Bundle, model: ModelIndex, head: { id: string; title: string }, environment: string, scope: InfrastructureScope = {}): ResolvedView {
   const inScope = scope.hosting ?? (() => true);
