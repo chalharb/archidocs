@@ -75,8 +75,8 @@ export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectN
               [fromName, toName, edge.relationships],
               [toName, fromName, edge.back],
             ] as const
-          ).map(([a, b, relationships]) => (
-            <section key={a} className="arc-rel-way" aria-label={`${a} to ${b}`}>
+          ).map(([a, b, relationships], i) => (
+            <section key={i} className="arc-rel-way" aria-label={`${a} to ${b}${i === 0 ? "" : ", back"}`}>
               <h3 className="arc-rel-way-head">
                 {a} → {b}
               </h3>
