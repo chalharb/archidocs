@@ -92,8 +92,8 @@ export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStruc
 /**
  * Resolves a Saved Infrastructure or Networking View over its `environment`: `include` and
  * `exclude` select Services (a System or Component selects the Services in
- * it or holding it), and `targets` keeps the Deployments in those Target
- * subtrees (for a Networking View, the Network Targets in them). An excluded
+ * it or holding it), and `targets` keeps the Hosting Targets (for a Networking
+ * View, the Network Targets) in those Target subtrees, with their Deployments. An excluded
  * Service is left out altogether.
  * `expand` and `collapse` don't apply to either.
  */
@@ -115,11 +115,12 @@ function savedEnvironment(bundle: Bundle, model: ModelIndex, def: BundleStructur
   const under = (target: string) => model.ancestry(target).some((t) => def.targets.includes(t));
   const keep = (s: string) => !excluded.has(s);
   const head = { id: def.id, title: def.title };
-  const deployed = (d: BundleDeployment) => (included === undefined || included.has(d.service)) && (def.targets.length === 0 || under(d.target));
+  const deployed = (d: BundleDeployment) => included === undefined || included.has(d.service);
+  const inTargets = (t: string) => def.targets.length === 0 || under(t);
   const view =
     def.level === "networking"
-      ? resolveNetworking(bundle, model, head, def.environment ?? "", { keep, deployed: (d) => included === undefined || included.has(d.service), network: (n) => def.targets.length === 0 || under(n) })
-      : resolveInfrastructure(bundle, model, head, def.environment ?? "", { keep, deployed });
+      ? resolveNetworking(bundle, model, head, def.environment ?? "", { keep, deployed, network: inTargets })
+      : resolveInfrastructure(bundle, model, head, def.environment ?? "", { keep, deployed, hosting: inTargets });
   if (def.direction !== null) view.direction = def.direction;
   if (def.lens !== null) {
     const lensed = applyLens(bundle, model, view, def.lens);

@@ -29,6 +29,24 @@ describe("the Networking View of an Environment", () => {
     expect(view?.edges.every((e) => e.relationships.length === 0)).toBe(true);
   });
 
+  it("attaches a Deployment on a Hosting Target inside a subnet to that subnet, once, and leaves the Hosting Target undrawn", async () => {
+    const model = networkingWorkspace["shop/model.yaml"]!
+      .replace("  worker:\n    name: Worker\n", "  worker:\n    name: Worker\n  cache:\n    name: Cache\n")
+      .concat("  - { service: cache, environment: prod, target: platform:pool }\n  - { service: api, environment: prod, target: platform:pool, networks: [platform:snet-data] }\n");
+    const { bundle, issues } = await loadWorkspace({ ...networkingWorkspace, "shop/model.yaml": model });
+    expect(issues.filter((i) => i.severity === "error")).toEqual([]);
+    const nodes = structuralView(bundle, "networking/prod")!.nodes;
+
+    expect(nodes.filter((n) => n.kind === "deployment").map((n) => [n.id, n.parent, n.target])).toEqual([
+      ["shop:api@platform:snet-app", "platform:snet-app", "platform:plan-eu"],
+      ["shop:api@platform:snet-data", "platform:snet-data", "platform:pool"],
+      ["shop:cache@platform:snet-data", "platform:snet-data", "platform:pool"],
+      ["shop:web@platform:snet-app", "platform:snet-app", "platform:plan-eu"],
+      ["shop:web@platform:snet-data", "platform:snet-data", "platform:plan-eu"],
+    ]);
+    expect(nodes.some((n) => n.id === "platform:pool")).toBe(false);
+  });
+
   it("draws each Network Connection as an edge labeled with its kind, and no Relationship edges", async () => {
     const { bundle } = await loadWorkspace(networkingWorkspace);
     const view = structuralView(bundle, "networking/prod");

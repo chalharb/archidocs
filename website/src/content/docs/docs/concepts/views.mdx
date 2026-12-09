@@ -55,8 +55,8 @@ The viewer turns Lenses on and off. A Saved View can open with one, as `mainfram
 
 Each Environment has two more Generated Views, one per question about where Services run:
 
-- The **Networking View**, `networking/<environment>`, draws the Locations and Network Targets, nested, with each Deployment inside every subnet it is attached to. Its lines are the Network Connections between networks, such as peering, labeled with their kind.
-- The **Infrastructure View**, `infrastructure/<environment>`, draws the Locations and Hosting Targets, nested, with each Deployment inside the Target that runs it. It has no lines.
+- The **Networking View**, `networking/<environment>`, draws the Locations and Network Targets, nested, with each Deployment inside every subnet it is attached to, through its `networks` or through the subnet its Hosting Target sits in. Its lines are the Network Connections between networks, such as peering, labeled with their kind.
+- The **Infrastructure View**, `infrastructure/<environment>`, draws the Locations and every Hosting Target, nested, each with its size, OS and scaling, and each Deployment inside the Target that runs it. It has no lines.
 
 Neither View draws Relationships. A Saved View at `level: networking` or `level: infrastructure` narrows one to some Services or Targets. The viewer's location bar switches between Logical, Networking and Infrastructure. See [Deployments](/docs/concepts/deployments/#networking-and-infrastructure-views).
 

@@ -46,7 +46,7 @@ Agents can go the other way too. [`search_elements`](/docs/reference/mcp/search_
 
 ## Networking and Infrastructure Views
 
-Each Environment has a Networking View and an Infrastructure View. The Infrastructure View places every Deployment on its Hosting Target, inside its Location. The Networking View draws every Deployment inside each subnet in its `networks`, with the Network Connections between networks. A Saved View can narrow either one down, as Big Bank's view of internet banking in production does:
+Each Environment has a Networking View and an Infrastructure View. The Infrastructure View draws every Hosting Target, inside its Location, with the Deployments on it. The Networking View draws every Deployment inside each subnet in its `networks`, and inside the subnet its Hosting Target sits in, such as a node pool's, with the Network Connections between networks. A Saved View can narrow either one down, as Big Bank's view of internet banking in production does:
 
 <Diagram view="big-bank/digital:prod-infrastructure" alt="Big Bank's internet banking Services in production, placed on the EKS prod cluster inside the AWS London region." />
 

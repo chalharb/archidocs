@@ -3,6 +3,7 @@ import { unionBundle, withoutSource } from "../compare.ts";
 import { diff } from "../diff.ts";
 import { ModelIndex } from "../model-index.ts";
 import { deploymentNodeId } from "./deployment.ts";
+import { attachedNetworks } from "./networking.ts";
 import { resolveStructural } from "./resolve.ts";
 import type { CompareMark, ResolveOptions, ResolvedView } from "./types.ts";
 
@@ -27,7 +28,7 @@ export function compareView(before: Bundle, after: Bundle, id: string, options: 
       if (c.kind === "element" || c.kind === "target") return [c.id];
       if (c.kind !== "deployment") return [];
       const d = (c.after ?? c.before) as BundleDeployment;
-      return d.environment !== view.environment ? [] : view.kind === "networking" ? d.networks.map((n) => `${d.service}@${n}`) : [deploymentNodeId(d)];
+      return d.environment !== view.environment ? [] : (view.kind === "networking" ? attachedNetworks(model, d) : [d.target]).map((at) => deploymentNodeId(d.service, at));
     }),
   );
   const holdsChange = (nodeId: string) => [...changedIds].some((c) => c !== nodeId && model.ancestry(c).includes(nodeId));

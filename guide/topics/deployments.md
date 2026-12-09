@@ -13,13 +13,13 @@ A **Deployment Target** is where Services run (a region, a network in it, a clus
    - `parent` nests it in the parent's file. A Target can't be moved; remove it and add it again.
    - Target ids share the Project's id namespace with Elements. Reuse a Target from another Project as `project:id`, resolved with `search_elements` or `get_deployments`.
 3. **Deployment.** `upsert_deployment(project, service, environment, target, fields, file?)`:
-   - `fields`: `url` (the Service's main URL in that Environment), `endpoints` (`[{name, url}]` for further named URLs: admin, health, gRPC), `instances` (see Scaling) and `networks` (the network Targets, such as subnets, it is attached to, each once; the Networking View `networking/<env>` draws the Deployment in each, and leaves out one with no `networks`).
+   - `fields`: `url` (the Service's main URL in that Environment), `endpoints` (`[{name, url}]` for further named URLs: admin, health, gRPC), `instances` (see Scaling) and `networks` (the network Targets, such as subnets, it is attached to, each once; the Networking View `networking/<env>` draws the Deployment in each, and in the nearest network Target above its `target`, such as the subnet its node pool sits in; it leaves out a Deployment attached to neither).
    - A new Deployment goes beside the Project's other Deployments unless `file` is given.
 4. **Finish** the edit loop.
 
 ## Infrastructure View
 
-`infrastructure/<env>` draws each Environment's Locations, the Hosting Targets in them and the Deployments on each, with no edges. A Hosting Target nested in a network is drawn in its nearest Location. A Saved View uses `level: infrastructure` with `environment`, and `targets` to narrow it.
+`infrastructure/<env>` draws each Environment's Locations, every Hosting Target in them (with its size, OS and scaling, and even with nothing deployed) and the Deployments on each, with no edges. A Hosting Target nested in a network is drawn in its nearest Location. A Saved View uses `level: infrastructure` with `environment`, and `targets` to narrow it.
 
 ## Scaling
 

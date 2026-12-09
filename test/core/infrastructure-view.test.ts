@@ -98,6 +98,17 @@ describe("the Infrastructure View of an Environment", () => {
     expect(view?.edges).toEqual([]);
   });
 
+  it("draws every Hosting Target, with its Locations, even with nothing deployed on it", async () => {
+    const { bundle } = await load();
+    expect(structuralView(bundle, "infrastructure/staging")?.nodes.map((n) => [n.id, n.parent])).toEqual([
+      ["platform:eu", null],
+      ["platform:global-plan", null],
+      ["platform:plan", "platform:eu"],
+      ["platform:pool", "platform:eu"],
+      ["shop:web@platform:plan", "platform:plan"],
+    ]);
+  });
+
   it("is listed for every Environment and resolves by id", async () => {
     const { bundle } = await load();
     expect(listViews(bundle).filter((v) => v.id.startsWith("infrastructure/"))).toEqual([
@@ -174,7 +185,7 @@ describe("the Infrastructure View over nested Hosting Targets", () => {
   it("holds only that Environment's Deployments, and is listed for a Service deployed there", async () => {
     const bundle = await nested();
 
-    expect(structuralView(bundle, "infrastructure/staging")?.nodes.map((n) => n.id)).toEqual(["platform:aws-eu", "platform:eks-eu", "shop:checkout@platform:eks-eu", "shop:web@platform:eks-eu"]);
+    expect(structuralView(bundle, "infrastructure/staging")?.nodes.filter((n) => n.kind !== "target").map((n) => n.id)).toEqual(["shop:checkout@platform:eks-eu", "shop:web@platform:eks-eu"]);
     expect(listViews(bundle, { element: "shop:analytics" }).map((v) => v.id)).toContain("infrastructure/prod");
     expect(listViews(bundle, { element: "shop:analytics" }).map((v) => v.id)).not.toContain("infrastructure/staging");
   });
