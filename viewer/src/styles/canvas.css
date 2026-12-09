@@ -475,13 +475,9 @@
   opacity: 0.45;
 }
 
-/* With a `flow` style on, a hovered, focused or highlighted line draws at twice the stroke; a selected one already does. The thick line is the focus indicator. */
+/* With a `flow` style on, a hovered, focused or highlighted line draws at twice the stroke; a selected one already does. */
 .arc-flow-on .arc-edge:is(.arc-hovered, .arc-route) {
   stroke-width: 3;
-}
-
-.arc-flow-on .react-flow__edge:focus {
-  outline: none;
 }
 
 /* A line's flow, drawn over it while it moves: see FlowLine.tsx. */
@@ -531,12 +527,6 @@
   }
 }
 
-/* The viewer draws no flow with reduced motion; this keeps it still if one is drawn anyway. */
-@media (prefers-reduced-motion: reduce) {
-  .arc-flowing {
-    display: none;
-  }
-}
 
 /* Below 45% zoom, sub-labels and Team codes hide. */
 .arc-zoomed-out .arc-sublabel,

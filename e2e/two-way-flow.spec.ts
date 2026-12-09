@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { node, open, settled } from "./support.ts";
+import { hash, node, open, settled } from "./support.ts";
 
 // Big Bank's workspace.yaml sets `viewer: twoWay: combine: true` and `flow: style: dots`.
 test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.bigBank}` });
@@ -40,6 +40,12 @@ test("draws a two-way pair as one line, lists it by direction, and splits it whe
   await expect(line(page, "identity:identity", "digital:web-app")).toHaveCount(1);
 });
 
+test("rewrites a link to a two-way line with its ends reversed in the line's own order", async ({ page }) => {
+  await open(page, "#/view/c1?rel=identity:identity,digital:internet-banking");
+  await expect(page.getByRole("complementary", { name: "Relationship" })).toContainText("Two-way relationship");
+  await expect.poll(() => hash(page)).toBe("#/view/c1?rel=digital:internet-banking,identity:identity");
+});
+
 test("moves a hovered line the way it flows, and keeps it still with reduced motion", async ({ page }) => {
   await open(page, "#/view/c1");
   const middle = await middleOf(page, "digital:customer", "digital:internet-banking");
@@ -52,6 +58,26 @@ test("moves a hovered line the way it flows, and keeps it still with reduced mot
   await page.mouse.move(middle.x, middle.y);
   await expect(line(page, "digital:customer", "digital:internet-banking")).toHaveClass(/arc-hovered/);
   await expect(page.locator(".arc-flowing")).toHaveCount(0);
+});
+
+test("keeps keyboard focus on a line it lights, while the pointer rests on another", async ({ page }) => {
+  await open(page, "#/view/c1");
+  const rest = await middleOf(page, "digital:customer", "digital:internet-banking");
+  await page.mouse.move(rest.x, rest.y);
+  await expect(line(page, "digital:customer", "digital:internet-banking")).toHaveClass(/arc-hovered/);
+  await page.locator('.react-flow__edge[data-id="digital:internet-banking>core:mainframe-banking"]').focus();
+  await page.keyboard.press("Tab");
+  const focused = () => page.evaluate(() => document.activeElement?.getAttribute("data-id"));
+  await expect.poll(focused).toBe("digital:internet-banking>identity:identity");
+  await expect(line(page, "digital:internet-banking", "identity:identity")).toHaveClass(/arc-hovered/);
+  await expect(line(page, "digital:customer", "digital:internet-banking")).toHaveClass(/arc-hovered/);
+  await page.waitForTimeout(300);
+  expect(await focused()).toBe("digital:internet-banking>identity:identity");
+
+  await page.mouse.move(2, 2);
+  await expect(line(page, "digital:customer", "digital:internet-banking")).not.toHaveClass(/arc-hovered/);
+  expect(await focused()).toBe("digital:internet-banking>identity:identity");
+  await expect(line(page, "digital:internet-banking", "identity:identity")).toHaveClass(/arc-hovered/);
 });
 
 test("relays a dot along a picked route without hover", async ({ page }) => {
