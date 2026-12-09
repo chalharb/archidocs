@@ -91,7 +91,7 @@ viewer:
 | `flow.relay` | `true`, `false` | `true` |
 | `flow.dots.rate` | A whole number of dots a second, from 1 to 5. A line carries at most 30 dots, so on a very long line they travel faster. | `3` |
 | `flow.pulse.size` | `s`: 24 by 3 pixels. `m`: 56 by 5 pixels. `l`: 110 by 8 pixels. | `m` |
-| `flow.pulse.color` | A hex colour (`#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`), or an `rgb()` or `rgba()` value | The theme's path colour |
+| `flow.pulse.color` | A hex color (`#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`), or an `rgb()` or `rgba()` value | The theme's path color |
 | `flow.pulse.glow` | `none`, `soft`, `strong` | `soft` |
 
 The named speeds depend on the style:
@@ -104,7 +104,7 @@ The named speeds depend on the style:
 
 With `relay: true`, a picked route or a Lens plays as a relay with `dots` or `pulse`: one dot or pulse travels the lit lines in order, from box to box. Branches start together, and a merge waits for the last branch to arrive. An Impact Lens converges on its origin from upstream, then leaves it downstream. `dash` ignores `relay`.
 
-A pulse colour is the same in the light and the dark theme. Choose one with a contrast ratio of at least 3:1 against both canvases: `#f3f4f1` in the light theme and `#10151c` in the dark one. `#7c3aed` has 5.2:1 and 3.2:1. Leave `color` out to use the theme's own path colour, which has more than 7:1 in both themes.
+A pulse color is the same in the light and the dark theme. Choose one with a contrast ratio of at least 3:1 against both canvases: `#f3f4f1` in the light theme and `#10151c` in the dark one. `#7c3aed` has 5.2:1 and 3.2:1. Leave `color` out to use the theme's own path color, which has more than 7:1 in both themes.
 
 ## Check it worked
 

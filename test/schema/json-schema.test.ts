@@ -39,7 +39,7 @@ describe("shipped JSON Schemas", () => {
     expect(validate(parse("deployments:\n  - { service: web, environment: prod, target: eks, url: not-a-url }\n"))).toBe(false);
   });
 
-  it("accept and reject the same pulse colours as `check`", async () => {
+  it("accept and reject the same pulse colors as `check`", async () => {
     const validate = await validator("workspace");
     const accepts = (color: string) => validate({ viewer: { flow: { pulse: { color } } } });
     expect(acceptedColors.filter((c) => !accepts(c))).toEqual([]);

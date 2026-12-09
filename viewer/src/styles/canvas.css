@@ -486,7 +486,7 @@
   fill: none;
 }
 
-/* dash: gaps in the canvas colour march along the line. */
+/* dash: gaps in the canvas color march along the line. */
 .arc-flowing-dash {
   stroke: var(--canvas);
   stroke-width: 3;

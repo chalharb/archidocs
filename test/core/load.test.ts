@@ -192,16 +192,16 @@ describe("the Workspace's viewer settings", () => {
     });
   });
 
-  it.each(acceptedColors)("accept the pulse colour %s", async (color) => {
+  it.each(acceptedColors)("accept the pulse color %s", async (color) => {
     const { issues, bundle } = await loadWorkspace(files(`viewer:\n  flow:\n    pulse:\n      color: '${color}'\n`));
     expect(issues).toEqual([]);
     expect(bundle.viewer.flow?.pulse.color).toBe(color);
   });
 
-  it.each(rejectedColors)("reject the pulse colour %s with a clear message", async (color) => {
+  it.each(rejectedColors)("reject the pulse color %s with a clear message", async (color) => {
     const { issues } = await loadWorkspace(files(`viewer:\n  flow:\n    pulse:\n      color: '${color}'\n`));
     expect(issues.map((i) => [i.rule, i.message])).toEqual([
-      ["invalid-value", 'Invalid value for "viewer.flow.pulse.color": must be a hex colour (#rgb, #rgba, #rrggbb or #rrggbbaa) or an rgb() or rgba() value'],
+      ["invalid-value", 'Invalid value for "viewer.flow.pulse.color": must be a hex color (#rgb, #rgba, #rrggbb or #rrggbbaa) or an rgb() or rgba() value'],
     ]);
   });
 

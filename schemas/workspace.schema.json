@@ -175,12 +175,12 @@
                   ]
                 },
                 "color": {
-                  "description": "The pulse's colour: a hex colour such as `#7c3aed`, or an `rgb()` or `rgba()` value. Default: the theme's path colour, the purple of picks and path Lenses.",
+                  "description": "The pulse's color: a hex color such as `#7c3aed`, or an `rgb()` or `rgba()` value. Default: the theme's path color, the purple of picks and path Lenses.",
                   "type": "string",
                   "pattern": "^(?:#(?:[\\da-fA-F]{3,4}|[\\da-fA-F]{6}|[\\da-fA-F]{8})|[rR][gG][bB][aA]?\\(\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\s*,\\s*(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\s*,\\s*(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%\\s*,\\s*(?:100|\\d?\\d)(?:\\.\\d+)?%\\s*,\\s*(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*(?:,\\s*(?:0|1|0?\\.\\d+|1\\.0+|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*)?\\)|[rR][gG][bB][aA]?\\(\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\s+(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\s+(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%\\s+(?:100|\\d?\\d)(?:\\.\\d+)?%\\s+(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*(?:\\/\\s*(?:0|1|0?\\.\\d+|1\\.0+|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*)?\\))$"
                 },
                 "glow": {
-                  "description": "The glow around the pulse, in its own colour. `none`: no glow. `soft`: a small glow. `strong`: a wide glow. Default: `soft`.",
+                  "description": "The glow around the pulse, in its own color. `none`: no glow. `soft`: a small glow. `strong`: a wide glow. Default: `soft`.",
                   "type": "string",
                   "enum": [
                     "none",

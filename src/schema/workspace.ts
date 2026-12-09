@@ -46,14 +46,14 @@ const ALPHA = String.raw`(?:0|1|0?\.\d+|1\.0+|${PERCENT})`;
 /** Three channels, all numbers or all percentages, as CSS asks. */
 const channels = (gap: string) => `(?:${BYTE}${gap}${BYTE}${gap}${BYTE}|${PERCENT}${gap}${PERCENT}${gap}${PERCENT})`;
 // No `i` flag: JSON Schema's `pattern` drops it, so the case is spelled out and editors accept what `check` does.
-const COLOR = new RegExp(
+export const COLOR = new RegExp(
   String.raw`^(?:#(?:[\da-fA-F]{3,4}|[\da-fA-F]{6}|[\da-fA-F]{8})` +
     String.raw`|[rR][gG][bB][aA]?\(\s*${channels(String.raw`\s*,\s*`)}\s*(?:,\s*${ALPHA}\s*)?\)` +
     String.raw`|[rR][gG][bB][aA]?\(\s*${channels(String.raw`\s+`)}\s*(?:\/\s*${ALPHA}\s*)?\))$`,
 );
 
-/** A colour the viewer puts straight into CSS, so only these forms pass. */
-export const Color = z.string().regex(COLOR, "must be a hex colour (#rgb, #rgba, #rrggbb or #rrggbbaa) or an rgb() or rgba() value");
+/** A color the viewer puts straight into CSS, so only these forms pass. */
+export const Color = z.string().regex(COLOR, "must be a hex color (#rgb, #rgba, #rrggbb or #rrggbbaa) or an rgb() or rgba() value");
 
 export const TwoWayMarker = z.enum(["ends", "mid"]);
 export const TwoWayLabel = z.enum(["none", "count", "words", "stack"]);
@@ -89,8 +89,8 @@ export const FlowSettings = z
     pulse: z
       .strictObject({
         size: PulseSize.optional().describe("The pulse's length and width. `s`: 24 by 3 pixels. `m`: 56 by 5 pixels. `l`: 110 by 8 pixels. Default: `m`."),
-        color: Color.optional().describe("The pulse's colour: a hex colour such as `#7c3aed`, or an `rgb()` or `rgba()` value. Default: the theme's path colour, the purple of picks and path Lenses."),
-        glow: PulseGlow.optional().describe("The glow around the pulse, in its own colour. `none`: no glow. `soft`: a small glow. `strong`: a wide glow. Default: `soft`."),
+        color: Color.optional().describe("The pulse's color: a hex color such as `#7c3aed`, or an `rgb()` or `rgba()` value. Default: the theme's path color, the purple of picks and path Lenses."),
+        glow: PulseGlow.optional().describe("The glow around the pulse, in its own color. `none`: no glow. `soft`: a small glow. `strong`: a wide glow. Default: `soft`."),
       })
       .optional()
       .describe("Settings for the `pulse` style."),
