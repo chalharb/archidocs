@@ -1,5 +1,7 @@
 # init registers the MCP server, and the server says it is up
 
+> This number is shared with [0002-beta-branch-with-semantic-release.md](0002-beta-branch-with-semantic-release.md). Both files keep their names because code and docs link to them; "ADR 0002" in `src/cli/init.ts` and ADR 0009 means this one.
+
 Setting up the MCP server was manual and silent: `init` printed a command to register by hand, and over stdio the server wrote nothing until a tool was called, so neither the person nor the agent's MCP log could tell whether it had found the Workspace.
 
 **init writes the agent config.** This narrows ADR 0001's "init writes Workspace files only": `init` adds or replaces the `archidocs` entry in the repo-root `.mcp.json` (`mcpServers`), which Claude Code, VS Code and Copilot all read. It also updates `.cursor/mcp.json` (`mcpServers`) and `.vscode/mcp.json` (`servers`, with `type: stdio`) when that file already exists, and creates neither. Other servers are kept, and the file is rewritten as 2-space JSON; a file that is not plain JSON (such as JSONC with comments) is left alone and the entry is printed to paste. The entry runs the command ADR 0001 picks. `init --skill` writes config only when `--workspace` names the checkout. User-level configs are out of scope: `init` writes only inside the repo.
