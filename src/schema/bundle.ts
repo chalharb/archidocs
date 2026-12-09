@@ -199,8 +199,8 @@ const BundleViewer = z.object({
       speed: FlowSpeed.default("normal"),
       ease: FlowEase.default("linear"),
       relay: z.boolean().default(true),
-      dots: z.object({ rate: DotRate.default(3) }).default({ rate: 3 }),
-      pulse: z.object({ size: PulseSize.default("m"), color: Color.optional(), glow: PulseGlow.default("soft") }).default({ size: "m", glow: "soft" }),
+      dots: z.object({ rate: DotRate.default(3) }).prefault({}),
+      pulse: z.object({ size: PulseSize.default("m"), color: Color.optional(), glow: PulseGlow.default("soft") }).prefault({}),
     })
     .optional(),
 });

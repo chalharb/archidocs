@@ -117,7 +117,7 @@
               ]
             },
             "speed": {
-              "description": "How fast the flow moves: `slow`, `normal` or `fast`, or a number of pixels a second. Default: `normal`.",
+              "description": "How fast the flow moves: `slow`, `normal` or `fast`, or a number of pixels a second, from 10 to 2000. Default: `normal`.",
               "anyOf": [
                 {
                   "type": "string",
@@ -129,7 +129,8 @@
                 },
                 {
                   "type": "number",
-                  "exclusiveMinimum": 0
+                  "minimum": 10,
+                  "maximum": 2000
                 }
               ]
             },
@@ -176,7 +177,7 @@
                 "color": {
                   "description": "The pulse's colour: a hex colour such as `#7c3aed`, or an `rgb()` or `rgba()` value. Default: the theme's path colour, the purple of picks and path Lenses.",
                   "type": "string",
-                  "pattern": "^(?:#(?:[\\da-f]{3,4}|[\\da-f]{6}|[\\da-f]{8})|rgba?\\(\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*,\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*,\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*(?:,\\s*(?:0|1|0?\\.\\d+|1\\.0+|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*)?\\)|rgba?\\(\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s+(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s+(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*(?:\\/\\s*(?:0|1|0?\\.\\d+|1\\.0+|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*)?\\))$"
+                  "pattern": "^(?:#(?:[\\da-fA-F]{3,4}|[\\da-fA-F]{6}|[\\da-fA-F]{8})|[rR][gG][bB][aA]?\\(\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\s*,\\s*(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\s*,\\s*(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%\\s*,\\s*(?:100|\\d?\\d)(?:\\.\\d+)?%\\s*,\\s*(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*(?:,\\s*(?:0|1|0?\\.\\d+|1\\.0+|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*)?\\)|[rR][gG][bB][aA]?\\(\\s*(?:(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\s+(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)\\s+(?:25[0-5]|2[0-4]\\d|1?\\d?\\d)|(?:100|\\d?\\d)(?:\\.\\d+)?%\\s+(?:100|\\d?\\d)(?:\\.\\d+)?%\\s+(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*(?:\\/\\s*(?:0|1|0?\\.\\d+|1\\.0+|(?:100|\\d?\\d)(?:\\.\\d+)?%)\\s*)?\\))$"
                 },
                 "glow": {
                   "description": "The glow around the pulse, in its own colour. `none`: no glow. `soft`: a small glow. `strong`: a wide glow. Default: `soft`.",

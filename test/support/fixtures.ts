@@ -849,3 +849,8 @@ export const twoWayWorkspace: Files = {
         name: Directory
 `,
 };
+
+/** Pulse colours `check` and the shipped JSON Schema accept. */
+export const acceptedColors = ["#abc", "#abcd", "#7C3AED", "#7c3aed80", "rgb(124, 58, 237)", "RGB(124, 58, 237)", "rgba(124,58,237,0.5)", "rgb(124 58 237 / 50%)", "rgba(100%, 0%, 50%, 1)"];
+/** Pulse colours both reject, including mixed number and percent channels, which CSS rejects. */
+export const rejectedColors = ["purple", "#abcde", "#ggg", "7c3aed", "rgb(300, 0, 0)", "rgb(1, 2)", "hsl(0, 0%, 0%)", "rgb(1,2,3);background:red", "rgb(100%, 0, 0)", "rgb(0 50% 0)"];

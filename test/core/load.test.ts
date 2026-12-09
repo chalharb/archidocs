@@ -6,7 +6,7 @@ import { nodeFileSystem } from "../../src/core/index.ts";
 import type { ParsedYaml } from "../../src/core/yaml.ts";
 import { serializeBundle } from "../../src/revisions/index.ts";
 import { loadWorkspace, writeWorkspace } from "../support/workspace.ts";
-import { validWorkspace } from "../support/fixtures.ts";
+import { acceptedColors, rejectedColors, validWorkspace } from "../support/fixtures.ts";
 
 describe("Load of a valid Workspace", () => {
   it("builds a Bundle with qualified ids and source locations, and no issues", async () => {
@@ -192,21 +192,23 @@ describe("the Workspace's viewer settings", () => {
     });
   });
 
-  it.each(["#abc", "#abcd", "#7C3AED", "#7c3aed80", "rgb(124, 58, 237)", "rgba(124,58,237,0.5)", "rgb(124 58 237 / 50%)", "rgba(100%, 0%, 50%, 1)"])("accept the pulse colour %s", async (color) => {
+  it.each(acceptedColors)("accept the pulse colour %s", async (color) => {
     const { issues, bundle } = await loadWorkspace(files(`viewer:\n  flow:\n    pulse:\n      color: '${color}'\n`));
     expect(issues).toEqual([]);
     expect(bundle.viewer.flow?.pulse.color).toBe(color);
   });
 
-  it.each(["purple", "#abcde", "#ggg", "7c3aed", "rgb(300, 0, 0)", "rgb(1, 2)", "hsl(0, 0%, 0%)", "rgb(1,2,3);background:red"])("reject the pulse colour %s with a clear message", async (color) => {
+  it.each(rejectedColors)("reject the pulse colour %s with a clear message", async (color) => {
     const { issues } = await loadWorkspace(files(`viewer:\n  flow:\n    pulse:\n      color: '${color}'\n`));
     expect(issues.map((i) => [i.rule, i.message])).toEqual([
       ["invalid-value", 'Invalid value for "viewer.flow.pulse.color": must be a hex colour (#rgb, #rgba, #rrggbb or #rrggbbaa) or an rgb() or rgba() value'],
     ]);
   });
 
-  it("reject a dot rate outside 1 to 5, an unknown style and a speed that isn't positive", async () => {
-    const { issues } = await loadWorkspace(files("viewer:\n  flow:\n    style: ripple\n    speed: 0\n    dots:\n      rate: 6\n"));
+  it("reject a dot rate outside 1 to 5, an unknown style and a speed outside 10 to 2000 px/s", async () => {
+    const { issues } = await loadWorkspace(files("viewer:\n  flow:\n    style: ripple\n    speed: 5\n    dots:\n      rate: 6\n"));
     expect(issues.map((i) => i.rule)).toEqual(["invalid-value", "invalid-value", "invalid-value"]);
+    expect((await loadWorkspace(files("viewer:\n  flow:\n    speed: 2001\n"))).issues.map((i) => i.rule)).toEqual(["invalid-value"]);
+    expect((await loadWorkspace(files("viewer:\n  flow:\n    speed: 2000\n"))).issues).toEqual([]);
   });
 });

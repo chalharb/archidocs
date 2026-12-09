@@ -42,13 +42,14 @@ export const Environment = z
 
 const BYTE = String.raw`(?:25[0-5]|2[0-4]\d|1?\d?\d)`;
 const PERCENT = String.raw`(?:100|\d?\d)(?:\.\d+)?%`;
-const CHANNEL = `(?:${BYTE}|${PERCENT})`;
 const ALPHA = String.raw`(?:0|1|0?\.\d+|1\.0+|${PERCENT})`;
+/** Three channels, all numbers or all percentages, as CSS asks. */
+const channels = (gap: string) => `(?:${BYTE}${gap}${BYTE}${gap}${BYTE}|${PERCENT}${gap}${PERCENT}${gap}${PERCENT})`;
+// No `i` flag: JSON Schema's `pattern` drops it, so the case is spelled out and editors accept what `check` does.
 const COLOR = new RegExp(
-  String.raw`^(?:#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})` +
-    String.raw`|rgba?\(\s*${CHANNEL}\s*,\s*${CHANNEL}\s*,\s*${CHANNEL}\s*(?:,\s*${ALPHA}\s*)?\)` +
-    String.raw`|rgba?\(\s*${CHANNEL}\s+${CHANNEL}\s+${CHANNEL}\s*(?:\/\s*${ALPHA}\s*)?\))$`,
-  "i",
+  String.raw`^(?:#(?:[\da-fA-F]{3,4}|[\da-fA-F]{6}|[\da-fA-F]{8})` +
+    String.raw`|[rR][gG][bB][aA]?\(\s*${channels(String.raw`\s*,\s*`)}\s*(?:,\s*${ALPHA}\s*)?\)` +
+    String.raw`|[rR][gG][bB][aA]?\(\s*${channels(String.raw`\s+`)}\s*(?:\/\s*${ALPHA}\s*)?\))$`,
 );
 
 /** A colour the viewer puts straight into CSS, so only these forms pass. */
@@ -57,7 +58,7 @@ export const Color = z.string().regex(COLOR, "must be a hex colour (#rgb, #rgba,
 export const TwoWayMarker = z.enum(["ends", "mid"]);
 export const TwoWayLabel = z.enum(["none", "count", "words", "stack"]);
 export const FlowStyle = z.enum(["off", "dash", "dots", "pulse"]);
-export const FlowSpeed = z.union([z.enum(["slow", "normal", "fast"]), z.number().positive()]);
+export const FlowSpeed = z.union([z.enum(["slow", "normal", "fast"]), z.number().min(10).max(2000)]);
 export const FlowEase = z.enum(["linear", "ease-in", "ease-out", "ease-in-out"]);
 export const DotRate = z.int().min(1).max(5);
 export const PulseSize = z.enum(["s", "m", "l"]);
@@ -77,7 +78,7 @@ export const FlowSettings = z
     style: FlowStyle.optional()
       .describe("How a highlighted line moves in the direction it flows. `off`: it doesn't move. `dash`: gaps march along it. `dots`: dots travel along it. `pulse`: one bright stroke sweeps along it. Default: `off`."),
     speed: FlowSpeed.optional()
-      .describe("How fast the flow moves: `slow`, `normal` or `fast`, or a number of pixels a second. Default: `normal`."),
+      .describe("How fast the flow moves: `slow`, `normal` or `fast`, or a number of pixels a second, from 10 to 2000. Default: `normal`."),
     ease: FlowEase.optional()
       .describe("The easing of each dot's trip, or of each pulse's sweep. `linear`: a steady speed. `ease-in`: slow, then fast. `ease-out`: fast, then slow. `ease-in-out`: slow at both ends. `dash` is always `linear`. Default: `linear`."),
     relay: z.boolean().optional().describe("Whether a picked route or a Lens plays as a relay: one dot or pulse travels the lit lines in order, instead of every line at once. Default: `true`."),
