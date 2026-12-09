@@ -1,12 +1,13 @@
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { halves, lengthOf, type Point } from "../../src/render/polyline.ts";
 import type { Flow } from "../../src/schema/bundle.ts";
 import { PULSE_SIZES, speedOf, type Moving, type RelayLeg } from "./flow.ts";
 
-
 /** The dash pattern's period: a 5px dash and an 11px gap. */
 const DASH = 16;
 const DOT_RADIUS = 3.5;
+/** The most dots on one line; a longer line's dots travel faster instead. */
+const MAX_DOTS = 30;
 
 /** Each easing as SMIL spline attributes, the curves CSS uses for the same keywords. */
 const SPLINES: Record<Flow["ease"], string> = { linear: "0 0 1 1", "ease-in": "0.42 0 1 1", "ease-out": "0 0 0.58 1", "ease-in-out": "0.42 0 0.58 1" };
@@ -55,7 +56,7 @@ function Pulse({ points, speed, size, ease }: { points: readonly Point[]; speed:
  * those intervals, so the rate is exact and the speed is within half a gap of `speed`.
  */
 function Dots({ points, speed, rate, ease }: { points: readonly Point[]; speed: number; rate: number; ease: Flow["ease"] }) {
-  const count = Math.max(1, Math.round((lengthOf(points) / speed) * rate));
+  const count = Math.min(MAX_DOTS, Math.max(1, Math.round((lengthOf(points) / speed) * rate)));
   const easing = ease === "linear" ? { calcMode: "linear" } : { calcMode: "spline", keyTimes: "0;1", keySplines: SPLINES[ease] };
   return Array.from({ length: count }, (_, i) => (
     <circle key={i} r={DOT_RADIUS}>
@@ -64,26 +65,44 @@ function Dots({ points, speed, rate, ease }: { points: readonly Point[]; speed: 
   ));
 }
 
+/**
+ * When a relay plan's loop starts, on the drawing's SMIL clock: the moment the plan is shown, so it starts at its
+ * first leg. Every leg of a plan is shown in one commit, so they agree. A time, not `beginElement()`, so a leg
+ * whose line moves to draw last keeps its place in the loop.
+ */
+function useBegin(leg: RelayLeg) {
+  const ref = useRef<SVGGElement>(null);
+  const [begin, setBegin] = useState<string>("indefinite");
+  useLayoutEffect(() => setBegin(`${ref.current?.ownerSVGElement?.getCurrentTime() ?? 0}s`), [leg]);
+  return [ref, begin] as const;
+}
+
 /** A relay leg: one dot travels the line, or the pulse sweeps it, at its turn, then waits for the rest of the loop. */
-function Leg({ leg: { points, start, period }, flow, speed, pulse }: { leg: RelayLeg; flow: Moving; speed: number; pulse: number }) {
+function Leg({ leg, flow, speed, pulse }: { leg: RelayLeg; flow: Moving; speed: number; pulse: number }) {
+  const { points, start, period } = leg;
+  const [ref, begin] = useBegin(leg);
   const length = lengthOf(points);
   const timing = (end: number) => {
     const [a, b] = [Math.max(start / period, 0.0001), Math.min(end / period, 0.9999)];
-    return { dur: `${period}ms`, repeatCount: "indefinite", keyTimes: `0;${a};${b};1`, calcMode: "spline", keySplines: `0 0 1 1;${SPLINES[flow.ease]};0 0 1 1` };
+    return { begin, dur: `${period}ms`, repeatCount: "indefinite", keyTimes: `0;${a};${b};1`, calcMode: "spline", keySplines: `0 0 1 1;${SPLINES[flow.ease]};0 0 1 1` };
   };
   if (flow.style === "dots") {
     const end = start + (length / speed) * 1000;
     return (
-      <circle r={DOT_RADIUS} opacity={0}>
-        <animateMotion path={path(points)} keyPoints="0;0;1;1" {...timing(end)} />
-        <animate attributeName="opacity" values="0;1;0" keyTimes={`0;${start / period};${end / period}`} calcMode="discrete" dur={`${period}ms`} repeatCount="indefinite" />
-      </circle>
+      <g ref={ref}>
+        <circle r={DOT_RADIUS} opacity={0}>
+          <animateMotion path={path(points)} keyPoints="0;0;1;1" {...timing(end)} />
+          <animate attributeName="opacity" values="0;1;0" keyTimes={`0;${start / period};${end / period}`} calcMode="discrete" begin={begin} dur={`${period}ms`} repeatCount="indefinite" />
+        </circle>
+      </g>
     );
   }
   const seg = Math.min(pulse, length / 2);
   return (
-    <path d={path(points)} style={{ strokeDasharray: `${seg} ${length + seg}`, strokeDashoffset: seg, animation: "none" }}>
-      <animate attributeName="stroke-dashoffset" values={`${seg};${seg};${-length};${-length}`} {...timing(start + ((length + seg) / speed) * 1000)} />
-    </path>
+    <g ref={ref}>
+      <path d={path(points)} style={{ strokeDasharray: `${seg} ${length + seg}`, strokeDashoffset: seg, animation: "none" }}>
+        <animate attributeName="stroke-dashoffset" values={`${seg};${seg};${-length};${-length}`} {...timing(start + ((length + seg) / speed) * 1000)} />
+      </path>
+    </g>
   );
 }
