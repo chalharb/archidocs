@@ -90,29 +90,31 @@ interface RouteEdge {
 
 const relaySpeed = () => SPEEDS[SPEED] * (FLOW === "pulse" ? PULSE_SPEED : 1);
 
+type Key = `${string}>${string}`;
+type Legs = Map<Key, { points: readonly Point[]; start: number }>;
+const keyOf = (e: RouteEdge): Key => `${e.from}>${e.to}`;
+
 /**
- * A relay over the picked route: one pulse (or dot) per edge, each leaving a box when the pulse reaches it. It walks
- * from the route's sources (picked boxes no route edge enters, a two-way edge entering both its ends), splitting at branches and, where branches
- * merge, waiting for the latest arrival. A two-way edge runs away from the box the relay reaches first. With no
- * source (a cycle), it starts at the first pick. Each edge is visited once. Undefined when relays are off.
+ * When each edge's pulse (or dot) leaves, in ms: each leaves a box when the relay reaches it. It walks from
+ * `sources`, or else from the boxes no edge enters (a two-way edge enters both its ends), splitting at branches
+ * and, where branches merge, waiting for the latest arrival. A two-way edge runs away from the box the relay reaches
+ * first. With nothing to start from (a cycle), it starts at the first of `order`. Each edge is visited once.
  */
-export function relayPlan(edges: readonly RouteEdge[], isTwoWay: (key: `${string}>${string}`) => boolean, picks: readonly string[]): Map<string, RelayLeg> | undefined {
-  if (!RELAY || edges.length === 0) return undefined;
-  const key = (e: RouteEdge): `${string}>${string}` => `${e.from}>${e.to}`;
-  const oneWayInto = (n: string, left: Set<RouteEdge>) => [...left].filter((e) => e.to === n && !isTwoWay(key(e)));
+function schedule(edges: readonly RouteEdge[], isTwoWay: (key: Key) => boolean, order: readonly string[], sources?: readonly string[]): Legs {
+  const oneWayInto = (n: string, left: Set<RouteEdge>) => [...left].filter((e) => e.to === n && !isTwoWay(keyOf(e)));
   const speed = relaySpeed() / 1000;
   const left = new Set(edges);
   const arrive = new Map<string, number>();
-  const legs = new Map<string, Omit<RelayLeg, "period">>();
+  const legs: Legs = new Map();
   const nodes = [...new Set(edges.flatMap((e) => [e.from, e.to]))];
-  // A source has no edge into it: no one-way edge ends there and no two-way edge touches it.
-  for (const n of nodes) if (oneWayInto(n, left).length === 0 && !edges.some((e) => isTwoWay(key(e)) && (e.from === n || e.to === n))) arrive.set(n, 0);
+  for (const n of sources ?? nodes.filter((n) => oneWayInto(n, left).length === 0 && !edges.some((e) => isTwoWay(keyOf(e)) && (e.from === n || e.to === n)))) arrive.set(n, 0);
   const done = new Set<string>();
   while (left.size > 0) {
     const reached = [...arrive.keys()].filter((n) => !done.has(n));
     if (reached.length === 0) {
-      // Nothing reached is left to leave from: a cycle, or edges cut off from every source. Start again at the first pick.
-      const fresh = picks.find((p) => [...left].some((e) => e.from === p || (isTwoWay(key(e)) && e.to === p)))!;
+      // Nothing reached is left to leave from: a cycle, or edges cut off from every source. Start again at the first in order.
+      const leaves = (p: string) => [...left].some((e) => e.from === p || (isTwoWay(keyOf(e)) && e.to === p));
+      const fresh = [...order, ...nodes].find(leaves)!;
       arrive.set(fresh, Math.max(0, ...arrive.values()));
       done.delete(fresh);
       continue;
@@ -127,19 +129,61 @@ export function relayPlan(edges: readonly RouteEdge[], isTwoWay: (key: `${string
     done.add(n);
     for (const e of [...left]) {
       const forth = e.from === n;
-      if (!forth && !(isTwoWay(key(e)) && e.to === n)) continue;
+      if (!forth && !(isTwoWay(keyOf(e)) && e.to === n)) continue;
       left.delete(e);
       const points = forth ? e.points : [...e.points].reverse();
       const start = arrive.get(n)!;
-      legs.set(key(e), { points, start });
+      legs.set(keyOf(e), { points, start });
       const other = forth ? e.to : e.from;
-      const end = start + lengthOf(points) / speed;
-      arrive.set(other, Math.max(arrive.get(other) ?? 0, end));
+      arrive.set(other, Math.max(arrive.get(other) ?? 0, start + lengthOf(points) / speed));
     }
   }
-  const tail = FLOW === "pulse" ? PSIZES[PSIZE][0] / speed : 0;
-  const period = Math.max(...[...legs.values()].map((l) => l.start + lengthOf(l.points) / speed)) + tail + RELAY_PAUSE;
-  return new Map([...legs].map(([k, l]) => [k, { ...l, period }]));
+  return legs;
+}
+
+const travel = (points: readonly Point[]) => lengthOf(points) / (relaySpeed() / 1000);
+const arrival = (legs: Legs) => Math.max(0, ...[...legs.values()].map((l) => l.start + travel(l.points)));
+
+/** The same relay run backwards: every edge flows toward `anchor`, timed so all branches arrive there together. */
+function converging(edges: readonly RouteEdge[], isTwoWay: (key: Key) => boolean, anchor: string): Legs {
+  const flipped = new Map(edges.map((e) => [keyOf({ ...e, from: e.to, to: e.from }), e]));
+  const back = schedule([...flipped.values()].map((e) => ({ from: e.to, to: e.from, points: [...e.points].reverse() })), (k) => isTwoWay(keyOf(flipped.get(k)!)), [anchor], [anchor]);
+  const end = arrival(back);
+  return new Map([...back].map(([k, l]) => [keyOf(flipped.get(k)!), { points: [...l.points].reverse(), start: end - l.start - travel(l.points) }]));
+}
+
+/** Each edge in a highlighted set flows, so the set can be played as a relay. */
+export interface FlowPlan {
+  flows: Set<string>;
+  relay?: Map<string, RelayLeg>;
+}
+
+/**
+ * Which edges flow on their own, without hover: one shared rule for every highlighted set. The picked route, and the
+ * edges a Lens lights, each flow; with `relay` on, each plays as a relay. An impact Lens has an anchor, its origin:
+ * the upstream side flows toward it and arrives together, then the downstream side flows out of it. Any other set
+ * relays from its own sources. A Team Lens (`lit` left out by the caller) and Compare marks don't flow: they don't say
+ * which way anything goes.
+ */
+export function flowPlan(edges: readonly RouteEdge[], picks: readonly string[], lit: ReadonlyMap<string, boolean> | undefined, sides: ReadonlyMap<string, { side?: string } | undefined>, isTwoWay: (key: Key) => boolean): FlowPlan {
+  const route = edges.filter((e) => picks.includes(e.from) && picks.includes(e.to));
+  const lens = edges.filter((e) => lit?.get(keyOf(e)) === true);
+  const flows = new Set([...route, ...lens].map(keyOf));
+  if (!RELAY || flows.size === 0) return { flows };
+  const legs: Legs = schedule(route, isTwoWay, picks);
+  const origin = [...sides].find(([, m]) => m?.side === "origin")?.[0];
+  if (origin === undefined) for (const [k, l] of schedule(lens, isTwoWay, [])) legs.set(k, l);
+  else {
+    const on = (side: string) => lens.filter((e) => [e.from, e.to].every((n) => n === origin || sides.get(n)?.side === side));
+    const up = converging(on("upstream"), isTwoWay, origin);
+    const lag = arrival(up);
+    const down = schedule(on("downstream"), isTwoWay, [origin], [origin]);
+    for (const [k, l] of up) legs.set(k, l);
+    for (const [k, l] of down) legs.set(k, { ...l, start: l.start + lag });
+  }
+  const tail = FLOW === "pulse" ? PSIZES[PSIZE][0] / (relaySpeed() / 1000) : 0;
+  const period = arrival(legs) + tail + RELAY_PAUSE;
+  return { flows, relay: new Map([...legs].map(([k, l]) => [k, { ...l, period }])) };
 }
 
 /** Holds still, moves once over [start, end] with the chosen easing, then holds again, on a loop of `period` ms. */

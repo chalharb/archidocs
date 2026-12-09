@@ -67,6 +67,16 @@ With `combine` in the URL, hovering an edge or focusing it with Tab draws it at 
   - **Recordings.** `flow-relay-light.gif` and `flow-relay-dark.gif` show your case: Personal Banking Customer → Internet Banking System → Payments → Card Network. `flow-relay-branch-light.gif` adds Identity Platform and E-mail System: Internet Banking branches three ways, crosses the two-way Internet Banking ⇄ Identity edge from the Internet Banking end, and merges at E-mail System.
   - **How it reads.** It works: one pulse reads as one request moving through the system. Dots relay too, but at dot speed (120px/s) a long route takes about 10s a loop.
   - **Open question.** On a long branch, the short branches finish early and sit idle while the long one runs. Should each branch loop on its own?
+- **Every highlighted set flows.** One rule in `flowPlan`: an edge in a highlighted set flows continuously, and with `relay=1` the set plays as a relay. Where the set has an anchor, the relay starts from it.
+  - **Picked route:** relays from its sources, as above.
+  - **Impact Lens, downstream:** relays out of the origin along the lit edges. `flow-downstream-light.gif`, `flow-downstream-dark.gif`.
+  - **Impact Lens, upstream:** flows toward the origin, in each Relationship's own direction. It is the relay run backwards from the origin, then timed so every branch arrives together. `flow-upstream-light.gif`.
+  - **Impact Lens, both ways:** the upstream side converges on the origin first, then the downstream side leaves it, as one loop.
+  - **Connect to… (path) Lens:** relays from its sources along the lit path, in Relationship direction, without anchoring on its `from` box.
+  - **Selected edge, hover and focus:** flow on their own, as before.
+  - **Off: Team Lens.** Its lit edges only mean "both ends are this Team's"; they carry no direction, so flow would be noise.
+  - **Off: Compare.** Added and changed marks are about the Revision, not the traffic, so flow is noise there too.
+  - **Not highlighting edges:** Find and the Element panel's Relationship list highlight no edges on the canvas, so there is nothing to flow.
 - **Reduced motion.** With `prefers-reduced-motion: reduce`, the overlay is hidden and only the thicker line remains. `flow=0` looks the same.
 - **Arrowheads.** React Flow's markers use `markerUnits="strokeWidth"`, so they grow with the line and still meet it cleanly, as the picked edge's do. They keep the edge grey while a hovered line in light mode is ink, as before this change.
 

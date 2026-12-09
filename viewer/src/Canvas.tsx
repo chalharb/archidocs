@@ -27,7 +27,7 @@ import { usePanelWidth } from "./panel-width.tsx";
 import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "./place.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
-import { FlowDash, LABEL, MARKER, relayPlan, twoWay, type RelayLeg } from "./combine.prototype.tsx";
+import { FlowDash, flowPlan, LABEL, MARKER, twoWay, type RelayLeg } from "./combine.prototype.tsx";
 
 /** The sub-label under a box's name, as the Variant D prototype writes it: "System · 4 Services", "datastore · Postgres", "External System". */
 function describe(node: ViewNode, element: BundleElement | undefined, technology: string | null, holds: string | undefined, deployedAt: string | undefined): string {
@@ -146,7 +146,7 @@ interface RouteData extends Record<string, unknown> {
   to: string;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
-  /** PROTOTYPE (#392): both ends are picked, so the edge is on the picked route and flows. */
+  /** PROTOTYPE (#392): the edge is in a highlighted set (the picked route, a Lens's lit edges), so it flows. */
   route: boolean;
   /** PROTOTYPE (#392): this edge's leg of the relay over the picked route. */
   relay?: RelayLeg;
@@ -275,7 +275,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     );
   }, [view]);
   const pairs = useMemo(() => new Map(view.edges.flatMap((e) => (twoWay.has(e) ? [[`${e.from}>${e.to}`, twoWay.get(e)!] as const] : []))), [view]);
-  const relay = useMemo(() => relayPlan(layout.edges.filter((e) => picks.includes(e.from) && picks.includes(e.to)), (k) => pairs.has(k), picks), [layout, picks, pairs]);
+  const flow = useMemo(() => flowPlan(layout.edges, picks, ring ? undefined : litEdges, marks, (k) => pairs.has(k)), [layout, picks, ring, litEdges, marks, pairs]);
   const pickedEdge = selectedEdge ? `${selectedEdge.from}>${selectedEdge.to}` : null;
   const drawn = useMemo<Edge<RouteData>[]>(
     () =>
@@ -295,8 +295,8 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             points: e.points,
             faded: pickedEdge !== null ? `${e.from}>${e.to}` !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
             picked: `${e.from}>${e.to}` === pickedEdge,
-            route: picks.includes(e.from) && picks.includes(e.to),
-            relay: relay?.get(`${e.from}>${e.to}`),
+            route: flow.flows.has(`${e.from}>${e.to}`),
+            relay: flow.relay?.get(`${e.from}>${e.to}`),
             lit: litEdges?.get(`${e.from}>${e.to}`),
             change: edgeChanges.get(`${e.from}>${e.to}`),
             from: e.from,
@@ -306,7 +306,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           },
         };
       }),
-    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ, pairs, picks, relay],
+    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ, pairs, flow],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
