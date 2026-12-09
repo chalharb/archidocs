@@ -1,5 +1,5 @@
 import type { BundleTarget } from "../../schema/bundle.ts";
-import type { IssueDraft } from "../model.ts";
+import type { IssueDraft, LoadedWorkspace } from "../model.ts";
 import { asList, asRecord, indexByQualifiedId, qualify } from "../refs.ts";
 import { didYouMean } from "../suggest.ts";
 import { withDeployments, withServices } from "./examples.ts";
@@ -14,6 +14,17 @@ const nestsIn: Record<BundleTarget["category"], readonly BundleTarget["category"
 };
 
 const isCategory = (c: unknown): c is BundleTarget["category"] => typeof c === "string" && Object.hasOwn(nestsIn, c);
+
+/** The Target fields only one category takes. */
+const fieldCategory = { size: "hosting", os: "hosting", scaling: "hosting", address: "network", connections: "network" } as const;
+
+/** An issue at each of `fields` a Target has when its category isn't the one that takes the field. */
+const misplaced = (ws: LoadedWorkspace, fields: (keyof typeof fieldCategory)[], message: (id: string, field: string, category: string) => string): IssueDraft[] =>
+  ws.targets.flatMap((t) => {
+    const category = t.data.category;
+    if (typeof category !== "string") return [];
+    return fields.filter((f) => t.data[f] !== undefined && category !== fieldCategory[f]).map((f) => at(t.file, [...t.path, f], message(t.id, f, category), true));
+  });
 
 export const deploymentsRules: RuleDefinition[] = [
   {
@@ -84,12 +95,7 @@ export const deploymentsRules: RuleDefinition[] = [
       failing: withServices("targets:\n  eu:\n    name: EU\n    category: location\n    kind: region\n    size: P1v3\n"),
       passing: withServices("targets:\n  plan:\n    name: Plan\n    category: hosting\n    kind: plan\n    size: P1v3\n"),
     },
-    check: ({ ws }) =>
-      ws.targets.flatMap((t) =>
-        t.data.category === "hosting" || typeof t.data.category !== "string"
-          ? []
-          : (["size", "os", "scaling"] as const).filter((f) => t.data[f] !== undefined).map((f) => at(t.file, [...t.path, f], `Invalid value for "${f}": only a hosting Target takes it, and "${t.id}" is a ${t.data.category} Target`, true)),
-      ),
+    check: ({ ws }) => misplaced(ws, ["size", "os", "scaling"], (id, f, category) => `Invalid value for "${f}": only a hosting Target takes it, and "${id}" is a ${category} Target`),
   },
   {
     id: "target-not-hosting",
@@ -127,12 +133,7 @@ export const deploymentsRules: RuleDefinition[] = [
       failing: withServices("targets:\n  eu:\n    name: EU\n    category: location\n    kind: region\n    address: 10.0.0.0/16\n"),
       passing: withServices("targets:\n  vnet:\n    name: VNet\n    category: network\n    kind: network\n    address: 10.0.0.0/16\n"),
     },
-    check: ({ ws }) =>
-      ws.targets.flatMap((t) => {
-        const category = t.data.category;
-        if (t.data.address === undefined || typeof category !== "string" || category === "network") return [];
-        return [at(t.file, [...t.path, "address"], `Deployment Target "${t.id}" is a ${category} Target; only a network Target has an \`address\``, true)];
-      }),
+    check: ({ ws }) => misplaced(ws, ["address"], (id, _, category) => `Deployment Target "${id}" is a ${category} Target; only a network Target has an \`address\``),
   },
   {
     id: "invalid-network",
@@ -153,9 +154,9 @@ export const deploymentsRules: RuleDefinition[] = [
       ws.deployments.flatMap((d) => {
         const seen = new Set<string>();
         return asList(d.data.networks).flatMap((ref, i) => {
-          const target = d.networks?.find((t) => qualify(ref, d.project) === `${t.project.id}:${t.id}`);
-          const id = qualify(ref, d.project);
-          if (!target || id === undefined) return [];
+          const id = qualify(ref, d.project) ?? "";
+          const target = d.networks?.find((t) => id === `${t.project.id}:${t.id}`);
+          if (!target) return [];
           const category = target.data.category;
           if (typeof category === "string" && category !== "network") {
             return [at(d.file, [...d.path, "networks", i], `Deployment Target "${id}" is a ${category} Target, not a Network Target; \`networks\` lists Network Targets`)];
@@ -179,12 +180,7 @@ export const deploymentsRules: RuleDefinition[] = [
       failing: withServices("targets:\n  eu:\n    name: EU\n    category: location\n    kind: region\n    connections:\n      - { to: vnet, kind: peering }\n  vnet:\n    name: VNet\n    category: network\n    kind: network\n"),
       passing: withServices("targets:\n  vnet-eu:\n    name: VNet EU\n    category: network\n    kind: network\n    connections:\n      - { to: vnet, kind: peering }\n  vnet:\n    name: VNet\n    category: network\n    kind: network\n"),
     },
-    check: ({ ws }) =>
-      ws.targets.flatMap((t) => {
-        const category = t.data.category;
-        if (t.data.connections === undefined || typeof category !== "string" || category === "network") return [];
-        return [at(t.file, [...t.path, "connections"], `Deployment Target "${t.id}" is a ${category} Target; only a network Target has \`connections\``, true)];
-      }),
+    check: ({ ws }) => misplaced(ws, ["connections"], (id, _, category) => `Deployment Target "${id}" is a ${category} Target; only a network Target has \`connections\``),
   },
   {
     id: "invalid-connection",
