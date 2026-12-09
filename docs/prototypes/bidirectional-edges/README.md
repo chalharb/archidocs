@@ -17,7 +17,10 @@ index.html?combine=1&marker=ends&label=none#/view/c1
 | `label`   | `none` (default), `count`, `words`, `stack` | A count badge, "2 relationships", or the first description each way stacked with direction arrows. |
 | `flow`    | `dash` (default, also `1`), `dots`, `pulse`, `0` | Animates a hovered or keyboard-focused edge in the direction it flows, in this style. Needs `combine` in the URL. |
 | `dots`    | `1`–`5` (default `3`)            | With `flow=dots`: dots leaving the start, or the midpoint, each second.                                                |
-| `speed`   | `slow` (60px/s), `normal` (120px/s, default), `fast` (240px/s) | With `flow=dots`: how fast each dot travels.                                      |
+| `speed`   | `slow`, `normal` (default), `fast` | With `flow=dots`: 60, 120 or 240px/s. With `flow=pulse`: three times that, 180, 360 or 720px/s.                       |
+| `psize`   | `m` (default), `s`, `l`          | With `flow=pulse`: the stroke's length and width: 24×3, 56×5 or 110×8px. The length is capped at half the line.        |
+| `pcolor`  | `yellow` (default), `ink`, `accent`, `white` | With `flow=pulse`: `--here`, `--ink`, `--path` (the purple of picks and path Lenses) or `--on-plate`. |
+| `pglow`   | `soft` (default), `none`, `strong` | With `flow=pulse`: a glow in the pulse's colour.                                                                    |
 | `ease`    | `linear` (default), `ease-in`, `ease-out`, `ease-in-out` | With `flow=dots` or `pulse`: the easing of each dot's trip, or of the sweep. `dash` ignores it.          |
 
 With no `combine` parameter the viewer is unchanged.
@@ -74,7 +77,7 @@ Recordings (cropped, 1×, a 600 ms loop):
 | --- | --- | --- |
 | `dash` | Canvas-coloured gaps march along the line, 16px apart. | `flow-oneway-hover-light.gif`, `flow-twoway-hover-light.gif` |
 | `dots` | Ink dots, 7px across, each an SVG circle moved along the line (or along each half-path) by `<animateMotion>`. `?dots=`, `?speed=` and `?ease=` shape them. | `flow-dots-oneway-light.gif`, `flow-dots-twoway-light.gif`; dark: `flow-dots-oneway-dark.gif`, `flow-dots-twoway-dark.gif` |
-| `pulse` | One bright stroke in the `--here` yellow, a fifth of the line long with a soft glow, sweeps from start to end once every 1.1s. On a two-way edge two strokes leave the middle together. | `flow-pulse-oneway-light.gif`, `flow-pulse-twoway-light.gif` |
+| `pulse` | One bright stroke with a soft glow sweeps from start to end at a fixed speed, then starts again. On a two-way edge two strokes leave the middle together. `?speed=`, `?psize=`, `?pcolor=`, `?pglow=` and `?ease=` shape it. | `flow-pulse-oneway-light.gif`, `flow-pulse-twoway-light.gif` |
 
 **Dot rate and speed.** One dot leaves every 1/N s, so `dots=N` emits exactly N dots a second at any line length and any speed. Spacing is speed / N: 40px at the defaults (3/s, 120px/s). The earlier `dots` look was 36px apart at 40px/s, which `dots=3` keeps close to in spacing, at three times the speed.
 
@@ -91,6 +94,26 @@ To keep the rate exact, each trip is rounded to a whole number of 1/N s interval
 **Speed.** `flow-dots-speed-slow-vs-fast.gif` shows slow (60px/s, 20px apart) next to fast (240px/s, 80px apart), both at 3/s. Slow reads as a dotted line that creeps. Fast reads as quick but sparse, and on long routes the dots are far apart. **Normal speed at 3/s reads best**: dots 40px apart, moving fast enough to read as motion at a glance.
 
 **Easing.** `ease` shapes each dot's whole trip, start to end, with SMIL `keySplines` (the CSS curves for those keywords). It doesn't change the rate: one dot still leaves every 1/N s. On `pulse` it eases the sweep. `dash` stays linear: easing a looping 16px dash pattern only makes the line stutter. `flow-dots-ease-linear-vs-ease-in-out.gif` compares linear and ease-in-out at 2 dots/s on the two-way edge. **Linear reads best.** With ease-in-out, dots bunch where they slow down (the midpoint and the ends), so the line looks dense at the middle and sparse in each half, and the steady "N per second" stops reading. `ease-out` (not recorded) may be worth a look: dots would leave the midpoint fast and slow into the box.
+
+**Pulse options.** The pulse now moves at a fixed px/s, so long and short lines sweep at the same speed (this settles open question 11). `normal`, 360px/s, keeps the earlier 1.1s sweep of the Internet Banking ⇄ Identity half-edge (about 330px). The catch: a 72px edge now sweeps in 0.3s, a quick flick rather than a sweep. Its stroke is capped at half the line, so it stays visible. The size, colour and glow selects appear in the variant bar when `flow=pulse`, and `speed` appears for both `dots` and `pulse`. They apply on hover, focus, a selected edge and the picked route.
+
+Recordings, all on the two-way edge:
+
+| Comparison | File |
+| --- | --- |
+| Size: s vs l | `flow-pulse-size-s-vs-l.gif` |
+| Speed: slow vs fast | `flow-pulse-speed-slow-vs-fast.gif` |
+| Colours, light | `flow-pulse-colours-light.gif` |
+| Colours, dark | `flow-pulse-colours-dark.gif` |
+| Glow: none vs strong (accent) | `flow-pulse-glow-none-vs-strong.gif` |
+
+How the colours read:
+- `ink` vanishes into a hovered or selected line, which is ink too, in both themes; only the extra width shows.
+- `white` vanishes on the light ground and reads like `ink` in dark.
+- `yellow` has the strongest contrast in both themes.
+- `accent` (`--path` purple) is clear in both.
+
+**Pulse pick: `accent`, `m`, `normal` speed, `soft` glow.** Purple ties the moving stroke to the purple of picks and the path Lens, and the picked route is where the pulse runs longest. Yellow already means "you are here". In light, strong glow blurs the stroke and no glow is crisp but thin (dark not recorded). Size `s` is easy to miss on a long edge; `l` is heavy next to a 1.5px line. Even so, `dots` stays my overall flow pick.
 
 I also tried `ripple`: wide, translucent bands of the edge colour. At 35% opacity it read as a faint dashed underlay, not as motion, and stronger it looked like `dash`. I dropped it.
 
@@ -125,4 +148,4 @@ I also tried `ripple`: wide, translucent bands of the edge colour. At 35% opacit
 8. **Should focus light the end boxes and fade the rest**, as hover does? It needs the focused edge in React state, not only in CSS.
 9. **Should a hovered edge's arrowheads take the line's colour?** React Flow shares one marker per style, so that needs a marker per state.
 10. **Flow without the flag.** One-way flow on hover is independent of combining and could ship on its own.
-11. **Pulse speed.** If `pulse` wins anyway, should it move at a fixed speed in pixels, not a fixed time? That needs the path length in JS.
+11. **Pulse speed.** Settled: the pulse now moves at a fixed px/s (see Pulse options).

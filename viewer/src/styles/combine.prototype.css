@@ -121,22 +121,22 @@ span.arc-rel-arrow {
   fill: var(--ink);
 }
 
-/* pulse: one bright stroke, a fifth of the line, sweeps from start to end once a cycle. */
+/* pulse: one stroke sweeps start to end at a fixed speed; `Pulse` sets its length, speed and easing, `?pcolor=` and `?pglow=` its look. */
 .arc-flowing-pulse {
-  stroke: var(--here);
-  stroke-width: 5;
+  stroke: var(--pulse);
   stroke-linecap: round;
-  stroke-dasharray: 20 200;
-  filter: drop-shadow(0 0 2px var(--here));
-  animation: arc-flowing-pulse 1100ms linear infinite;
+}
+
+.arc-flowing-pulse path {
+  animation: arc-flowing-pulse 1s linear infinite;
 }
 
 @keyframes arc-flowing-pulse {
   from {
-    stroke-dashoffset: 20;
+    stroke-dashoffset: var(--seg);
   }
   to {
-    stroke-dashoffset: -100;
+    stroke-dashoffset: calc(-1 * var(--length));
   }
 }
 
