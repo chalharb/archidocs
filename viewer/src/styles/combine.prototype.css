@@ -78,12 +78,13 @@ span.arc-rel-arrow {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
 }
 
-/* Hover and keyboard focus look the same: a line twice as thick, and its flow while motion is allowed. */
-.arc-proto .react-flow__edge:is(:focus-visible, :has(.arc-hovered)) .arc-edge:not(.arc-edge-picked) {
+/* Hover and focus look the same: a line twice as thick, and its flow while motion is allowed. A selected edge keeps
+   its own colour and 3px, and flows for as long as it stays selected. */
+.arc-proto .react-flow__edge:is(:focus, :has(.arc-hovered)) .arc-edge:not(.arc-edge-picked) {
   stroke-width: 3;
 }
 
-.arc-proto .react-flow__edge:focus-visible {
+.arc-proto .react-flow__edge:focus {
   outline: none;
 }
 
@@ -93,7 +94,7 @@ span.arc-rel-arrow {
   fill: none;
 }
 
-.react-flow__edge:is(:focus-visible, :has(.arc-hovered)) .arc-flowing {
+.react-flow__edge:is(:focus, :has(.arc-hovered), :has(.arc-edge-picked)) .arc-flowing {
   display: inline;
 }
 
