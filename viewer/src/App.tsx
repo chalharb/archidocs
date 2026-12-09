@@ -274,6 +274,10 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const edge =
     place.edge === null ? undefined : view?.edges.find((e) => (e.from === place.edge!.from && e.to === place.edge!.to) || (e.back !== undefined && e.from === place.edge!.to && e.to === place.edge!.from));
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
+  // A link to a two-way line with its ends reversed is rewritten in the line's own order, lower id first.
+  useEffect(() => {
+    if (edge && place.edge && edge.from !== place.edge.from) go({ ...place, edge: { from: edge.from, to: edge.to } }, { replace: true });
+  }, [edge, place]);
 
   if (dynamic) {
     return (
