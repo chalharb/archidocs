@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AdrStatus } from "./adr.ts";
-import { fragmentOperators, type FragmentOperator } from "./workspace.ts";
+import { TargetCategory, fragmentOperators, type FragmentOperator } from "./workspace.ts";
 
 export const SCHEMA_VERSION = 1;
 
@@ -40,6 +40,7 @@ export const BundleTarget = z.object({
   id: z.string(),
   parent: z.string().nullable(),
   name: z.string(),
+  category: TargetCategory,
   kind: z.string(),
   description: z.string().nullable(),
   owner: z.string(),

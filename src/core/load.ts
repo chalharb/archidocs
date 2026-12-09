@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
-import { DynamicView, Instances, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
+import { DynamicView, Instances, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, TargetCategory, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
@@ -421,6 +421,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     id: `${t.project.id}:${t.id}`,
     parent: t.parent ? `${t.project.id}:${t.parent.id}` : null,
     name: str(t.data.name) ?? t.id,
+    category: TargetCategory.catch("hosting").parse(t.data.category),
     kind: str(t.data.kind) ?? "",
     description: str(t.data.description),
     owner: ownerOf(t),

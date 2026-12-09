@@ -81,7 +81,7 @@ describe("View rules", () => {
   });
 
   it("target-outside-environment: a targets entry has no Deployment in the View's Environment", async () => {
-    const extra = { "platform/more.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n" };
+    const extra = { "platform/more.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n    category: hosting\n" };
     const issues = await issuesOf(`d:\n  title: D\n  level: deployment\n  environment: prod\n  targets: [platform:aws-eu, platform:eks-prod, platform:eks-staging]`, extra);
 
     expect(issues).toEqual([
@@ -90,7 +90,7 @@ describe("View rules", () => {
   });
 
   it("target-outside-environment: a duplicate Target id resolves to the same Target as its Deployment", async () => {
-    const extra = { "platform/zz-targets.yaml": "targets:\n  eks-prod:\n    name: EKS prod copy\n    kind: cluster\n" };
+    const extra = { "platform/zz-targets.yaml": "targets:\n  eks-prod:\n    name: EKS prod copy\n    kind: cluster\n    category: hosting\n" };
     const issues = await issuesOf(`d:\n  title: D\n  level: deployment\n  environment: prod\n  targets: [platform:eks-prod]`, extra);
 
     expect(issues.filter((i) => i.rule === "target-outside-environment")).toEqual([]);

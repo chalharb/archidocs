@@ -176,6 +176,43 @@ export function ElementPanel({ workspace, id, onLens, onConnect, onFocus, onOpen
   );
 }
 
+/** The selected Deployment Target: its category and kind, and its Owner. */
+export function TargetPanel({ workspace, id, onClose }: { workspace: Workspace; id: string; onClose: () => void }) {
+  const target = workspace.targets.get(id);
+  if (!target) return null;
+  return (
+    <aside className="arc-panel" aria-label="Element">
+      <PanelResizer />
+      <header className="arc-panel-head">
+        <div className="arc-panel-title">
+          <h2>{target.name}</h2>
+          <p className="arc-panel-kind">
+            Deployment Target · <code className="arc-panel-id">{target.id}</code>
+          </p>
+        </div>
+        <button type="button" className="arc-flyout-close" aria-label="Close panel" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </header>
+      <div className="arc-panel-body">
+        {target.description && (
+          <section className="arc-markdown arc-description" role="region" aria-label="Description">
+            <Markdown source={target.description} shift={2} />
+          </section>
+        )}
+        <dl className="arc-facts" aria-label="Details">
+          <dt>Category</dt>
+          <dd>{target.category}</dd>
+          <dt>Kind</dt>
+          <dd>{target.kind}</dd>
+          <dt>Owner</dt>
+          <dd>{workspace.name(target.owner)}</dd>
+        </dl>
+      </div>
+    </aside>
+  );
+}
+
 /** A repository URL without its scheme, such as `github.com/acme/checkout`: short enough to sit in the panel, long enough to know where it goes. */
 function repositoryLabel(url: string): string {
   return url.replace(/^[a-z+]+:\/\//i, "").replace(/\.git$/, "").replace(/\/$/, "");

@@ -162,10 +162,10 @@ export const viewsRules: RuleDefinition[] = [
     related: ["unknown-target", "unknown-environment", "empty-view"],
     example: {
       failing: withDeployments("  - { service: web, environment: prod, target: eks-prod }\n", {
-        "shop/views.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\nviews:\n  structural:\n    runtime:\n      title: Runtime\n      level: deployment\n      environment: prod\n      targets: [eks-staging]\n",
+        "shop/views.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n    category: hosting\nviews:\n  structural:\n    runtime:\n      title: Runtime\n      level: deployment\n      environment: prod\n      targets: [eks-staging]\n",
       }),
       passing: withDeployments("  - { service: web, environment: prod, target: eks-prod }\n", {
-        "shop/views.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\nviews:\n  structural:\n    runtime:\n      title: Runtime\n      level: deployment\n      environment: prod\n      targets: [eks-prod]\n",
+        "shop/views.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n    category: hosting\nviews:\n  structural:\n    runtime:\n      title: Runtime\n      level: deployment\n      environment: prod\n      targets: [eks-prod]\n",
       }),
     },
     check: ({ ws }) => {

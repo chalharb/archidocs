@@ -24,7 +24,7 @@ describe("get_deployments", () => {
           endpoints: [{ name: "health", url: "https://shop.example.com/healthz" }],
           instances: 1,
           owner: "storefront-team",
-          source: { file: "archidocs/shop/model.yaml", line: 10 },
+          source: { file: "archidocs/shop/model.yaml", line: 11 },
         },
         expect.objectContaining({ environment: "prod", target: "shop:shop-edge", targetPath: [{ id: "shop:shop-edge", name: "Shop edge", kind: "cdn" }], url: null }),
         expect.objectContaining({ environment: "staging", target: "platform:eks-staging", url: "https://staging.shop.example.com" }),

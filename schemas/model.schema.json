@@ -719,9 +719,18 @@
           "type": "string",
           "description": "The Deployment Target's display name."
         },
+        "category": {
+          "type": "string",
+          "enum": [
+            "location",
+            "network",
+            "hosting"
+          ],
+          "description": "What the Deployment Target is for. `location`: a place, such as a region or a zone. `network`: a network or a subnet. `hosting`: what runs Services, such as a plan, a cluster or a node pool."
+        },
         "kind": {
           "type": "string",
-          "description": "What the Deployment Target is, in a short word you choose, printed as written in its header: prefer short forms such as `region`, `az`, `vnet`, `snet`, `vm`, `aks`, `ns` or `asp` over long names like `availability-zone` or `subnet`."
+          "description": "What the Deployment Target is, in a short word you choose, printed as written in its header, such as `region`, `zone`, `network`, `subnet`, `plan`, `cluster` or `node-pool`."
         },
         "description": {
           "description": "What the Deployment Target is, in a sentence or two.",
@@ -760,6 +769,7 @@
       },
       "required": [
         "name",
+        "category",
         "kind"
       ],
       "additionalProperties": false,

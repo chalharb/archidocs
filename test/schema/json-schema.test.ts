@@ -34,7 +34,7 @@ describe("shipped JSON Schemas", () => {
 
   it("reject an unknown key on a nested Deployment Target and a malformed Deployment url", async () => {
     const validate = await validator("model");
-    expect(validate(parse("targets:\n  dc:\n    name: DC\n    kind: datacenter\n    targets:\n      rack:\n        name: Rack\n        knd: rack\n"))).toBe(false);
+    expect(validate(parse("targets:\n  dc:\n    name: DC\n    kind: datacenter\n    category: location\n    targets:\n      rack:\n        name: Rack\n        knd: rack\n"))).toBe(false);
     expect(validate.errors).toContainEqual(expect.objectContaining({ keyword: "additionalProperties", params: { additionalProperty: "knd" } }));
     expect(validate(parse("deployments:\n  - { service: web, environment: prod, target: eks, url: not-a-url }\n"))).toBe(false);
   });

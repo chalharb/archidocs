@@ -168,9 +168,13 @@ export const System = z
   })
   .meta({ id: "System", title: "System", description: "A System: a named grouping of Services that together deliver a business capability. Systems do not nest." });
 
+/** What a Deployment Target is for, which decides how it may nest and which View draws it. */
+export const TargetCategory = z.enum(["location", "network", "hosting"]);
+
 const targetFields = {
   name: z.string().describe("The Deployment Target's display name."),
-  kind: z.string().describe("What the Deployment Target is, in a short word you choose, printed as written in its header: prefer short forms such as `region`, `az`, `vnet`, `snet`, `vm`, `aks`, `ns` or `asp` over long names like `availability-zone` or `subnet`."),
+  category: TargetCategory.describe("What the Deployment Target is for. `location`: a place, such as a region or a zone. `network`: a network or a subnet. `hosting`: what runs Services, such as a plan, a cluster or a node pool."),
+  kind: z.string().describe("What the Deployment Target is, in a short word you choose, printed as written in its header, such as `region`, `zone`, `network`, `subnet`, `plan`, `cluster` or `node-pool`."),
   description: z.string().optional().describe("What the Deployment Target is, in a sentence or two."),
   owner: Id.optional().describe("The Team that owns the Deployment Target: the id of a Team in `workspace.yaml`. Default: the Project's `owner`."),
   tags: z.array(z.string()).optional().describe("Free-form labels for the Deployment Target."),
@@ -193,6 +197,7 @@ export const Target: z.ZodType<TargetInput> = z
 
 export interface TargetInput {
   name: string;
+  category: z.infer<typeof TargetCategory>;
   kind: string;
   description?: string;
   owner?: string;

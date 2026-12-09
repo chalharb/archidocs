@@ -134,14 +134,17 @@ owner: platform-team
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     tags: [aws]
     targets:
       eks-staging:
         name: EKS staging
         kind: cluster
+        category: hosting
       eks-prod:
         name: EKS prod
         kind: cluster
+        category: hosting
         owner: storefront-team
 `,
   "shop/project.yaml": `id: shop
@@ -155,6 +158,7 @@ targets:
   shop-edge:
     name: Shop edge
     kind: cdn
+    category: hosting
 deployments:
   - { service: web, environment: staging, target: platform:eks-staging, url: https://staging.shop.example.com }
   - service: web
@@ -299,10 +303,12 @@ owner: platform-team
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       eks-prod:
         name: EKS prod
         kind: cluster
+        category: hosting
 `,
 };
 
@@ -353,13 +359,16 @@ deployments:
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       eks-prod:
         name: EKS prod
         kind: cluster
+        category: hosting
       eks-staging:
         name: EKS staging
         kind: cluster
+        category: hosting
 `,
   "shop/views.yaml": `views:
   structural:
@@ -673,27 +682,34 @@ owner: platform-team
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       eks-eu:
         name: EKS eu
         kind: cluster
+        category: hosting
         targets:
           ns-shop:
             name: shop namespace
             kind: namespace
+            category: hosting
           ns-pay:
             name: payments namespace
             kind: namespace
+            category: hosting
   aws-us:
     name: AWS us-east-1
     kind: region
+    category: location
     targets:
       eks-us:
         name: EKS us
         kind: cluster
+        category: hosting
   dc:
     name: Data centre
     kind: datacentre
+    category: location
 `,
   "shop/project.yaml": `id: shop
 name: Shop

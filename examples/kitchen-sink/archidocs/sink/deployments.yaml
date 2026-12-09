@@ -3,10 +3,12 @@ targets:
   cloud:
     name: Cloud region
     kind: region
+    category: location
     targets:
       cluster:
         name: Kubernetes cluster
         kind: k8s
+        category: hosting
 #endregion
 
 #region deployments

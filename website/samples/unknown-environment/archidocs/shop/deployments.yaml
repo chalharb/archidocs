@@ -2,6 +2,7 @@ targets:
   eu-west-1:
     name: EU West 1
     kind: region
+    category: location
 deployments:
   - service: web
     environment: production

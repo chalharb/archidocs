@@ -75,10 +75,10 @@ export const EXAMPLES: Readonly<Record<string, ToolExample>> = {
   upsert_relationship: { arguments: { project: "sink", from: "reports", to: "search", fields: { description: "Looks up products in", technology: "HTTPS" }, dry_run: true } },
   remove_element: { arguments: { project: "sink", id: "catalogue", dry_run: true } },
   remove_relationship: { arguments: { project: "sink", from: "reports", to: "orders-db", dry_run: true } },
-  upsert_target: { arguments: { project: "sink", id: "edge-cdn", fields: { name: "Edge CDN", kind: "cdn" }, dry_run: true } },
+  upsert_target: { arguments: { project: "sink", id: "edge-cdn", fields: { name: "Edge CDN", category: "hosting", kind: "cdn" }, dry_run: true } },
   remove_target: {
     arguments: { project: "sink", id: "edge-cdn", dry_run: true },
-    before: { call: { tool: "upsert_target", arguments: { project: "sink", id: "edge-cdn", fields: { name: "Edge CDN", kind: "cdn" } } }, says: "Every Deployment Target in the Kitchen sink has Deployments on it, so this example first adds one with `upsert_target`." },
+    before: { call: { tool: "upsert_target", arguments: { project: "sink", id: "edge-cdn", fields: { name: "Edge CDN", category: "hosting", kind: "cdn" } } }, says: "Every Deployment Target in the Kitchen sink has Deployments on it, so this example first adds one with `upsert_target`." },
   },
   upsert_deployment: { arguments: { project: "sink", service: "reports", environment: "prod", target: "cluster", dry_run: true } },
   remove_deployment: { arguments: { project: "sink", service: "search", environment: "prod", target: "cloud", dry_run: true } },

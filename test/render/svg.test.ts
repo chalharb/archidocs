@@ -184,8 +184,8 @@ describe("a Deployment View", () => {
     const files: Files = {
       ...deploymentViewWorkspace,
       "platform/targets.yaml": deploymentViewWorkspace["platform/targets.yaml"]!.replace(
-        "    kind: datacentre\n",
-        "    kind: dc\n    targets:\n      d2:\n        name: Depth two\n        kind: room\n        targets:\n          d3:\n            name: Depth three\n            kind: rack\n            targets:\n              d4:\n                name: Depth four\n                kind: host\n                targets:\n                  d5:\n                    name: Depth five\n                    kind: vm\n",
+        "    kind: datacentre\n    category: location\n",
+        "    kind: dc\n    category: location\n    targets:\n      d2:\n        name: Depth two\n        kind: room\n        category: location\n        targets:\n          d3:\n            name: Depth three\n            kind: rack\n            category: location\n            targets:\n              d4:\n                name: Depth four\n                kind: host\n                category: hosting\n                targets:\n                  d5:\n                    name: Depth five\n                    kind: vm\n                    category: hosting\n",
       ),
       "shop/model.yaml": deploymentViewWorkspace["shop/model.yaml"]!.replace("target: platform:dc }", "target: platform:d5 }"),
     };

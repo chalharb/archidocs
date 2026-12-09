@@ -1,9 +1,16 @@
 import type { IssueDraft } from "../model.ts";
 import { asList, qualify } from "../refs.ts";
 import { didYouMean } from "../suggest.ts";
-import { withDeployments } from "./examples.ts";
+import { withDeployments, withServices } from "./examples.ts";
 import { at, qualifiedIds, unknownIn, wellFormedButUnknown } from "./helpers.ts";
 import type { RuleDefinition } from "./types.ts";
+
+/** What each category may nest in. Anything else is `invalid-target-nesting`. */
+const nestsIn: Record<string, readonly string[]> = {
+  location: ["location"],
+  network: ["location", "network"],
+  hosting: ["location", "hosting", "network"],
+};
 
 export const deploymentsRules: RuleDefinition[] = [
   {
@@ -39,6 +46,27 @@ export const deploymentsRules: RuleDefinition[] = [
       }
       return issues;
     },
+  },
+  {
+    id: "invalid-target-nesting",
+    severity: "error",
+    area: "deployments",
+    since: "1.8.0",
+    summary: "A Deployment Target is nested in one its `category` doesn't allow.",
+    why: "Each Deployment View draws one category of Target, and relies on the nesting to place them: a network inside a hosting plan, or a location inside a network, has no sensible place in any of them.",
+    fix: "Nest a `location` only in a `location`, a `network` in a `location` or a `network`, and a `hosting` Target in a `location`, a `hosting` Target or a `network`; or move the Target to where it may nest.",
+    related: ["unknown-target"],
+    example: {
+      failing: withServices("targets:\n  eks-prod:\n    name: EKS prod\n    category: hosting\n    kind: cluster\n    targets:\n      vnet:\n        name: VNet\n        category: network\n        kind: network\n"),
+      passing: withServices("targets:\n  eu:\n    name: EU\n    category: location\n    kind: region\n    targets:\n      vnet:\n        name: VNet\n        category: network\n        kind: network\n"),
+    },
+    check: ({ ws }) =>
+      ws.targets.flatMap((t) => {
+        const category = t.data.category;
+        const parent = t.parent?.data.category;
+        if (typeof category !== "string" || typeof parent !== "string" || !nestsIn[category] || !nestsIn[parent] || nestsIn[category].includes(parent)) return [];
+        return [at(t.file, t.path, `Deployment Target "${t.id}" is a ${category} Target, which cannot be nested in "${t.parent!.id}", a ${parent} Target. A ${category} Target nests in ${nestsIn[category].map((c) => `a ${c}`).join(" or ")} Target`, true)];
+      }),
   },
   {
     id: "unknown-environment",

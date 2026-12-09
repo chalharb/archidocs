@@ -26,14 +26,17 @@ targets:
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       # The production cluster.
       eks-prod:
         name: EKS prod # shown on Deployment Views
         kind: cluster
+        category: hosting
   on-prem:
     name: On-prem
     kind: datacentre
+    category: location
 `,
   "shop/project.yaml": `id: shop
 name: Shop
@@ -72,64 +75,83 @@ targets:
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       # The production cluster.
       eks-prod:
         name: EKS prod # shown on Deployment Views
         kind: cluster
+        category: hosting
         description: Runs prod workloads.
         owner: shop-team
   on-prem:
     name: On-prem
     kind: datacentre
+    category: location
 `);
   });
 
   it("puts a new Target under its parent, and a new top-level one into the named file, else model.yaml", async () => {
     const { call, read } = await setup();
-    const nested = await call("upsert_target", { project: "platform", id: "eks-staging", parent: "aws-eu", fields: { name: "EKS staging", kind: "cluster" } });
+    const nested = await call("upsert_target", { project: "platform", id: "eks-staging", parent: "aws-eu", fields: { name: "EKS staging", category: "hosting", kind: "cluster" } });
     expect(nested.structuredContent).toMatchObject({ action: "created", id: "platform:eks-staging", files: ["archidocs/platform/targets.yaml"] });
     expect(await read("platform/targets.yaml")).toBe(`# Where everything runs.
 targets:
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       # The production cluster.
       eks-prod:
         name: EKS prod # shown on Deployment Views
         kind: cluster
+        category: hosting
       eks-staging:
         name: EKS staging
         kind: cluster
+        category: hosting
   on-prem:
     name: On-prem
     kind: datacentre
+    category: location
 `);
 
-    await call("upsert_target", { project: "platform", id: "gcp", fields: { name: "GCP", kind: "cloud" } });
+    await call("upsert_target", { project: "platform", id: "gcp", fields: { name: "GCP", category: "location", kind: "cloud" } });
     expect(await read("platform/model.yaml")).toBe(`targets:
   gcp:
     name: GCP
     kind: cloud
+    category: location
 `);
-    await call("upsert_target", { project: "platform", id: "azure", file: "clouds.yaml", fields: { name: "Azure", kind: "cloud" } });
+    await call("upsert_target", { project: "platform", id: "azure", file: "clouds.yaml", fields: { name: "Azure", category: "location", kind: "cloud" } });
     expect(await read("platform/clouds.yaml")).toBe(`targets:
   azure:
     name: Azure
     kind: cloud
+    category: location
 `);
+  });
+
+  it("refuses a new Target with no category or a category it cannot nest with, writing nothing", async () => {
+    const { call, read } = await setup();
+    const before = await read("platform/targets.yaml");
+    const none = await call("upsert_target", { project: "platform", id: "eks-dev", parent: "aws-eu", fields: { name: "EKS dev", kind: "cluster" } });
+    expect(none.structuredContent).toMatchObject({ code: "validation_failed", issues: [expect.objectContaining({ rule: "missing-field", message: 'Missing required field "category"' })] });
+    const nested = await call("upsert_target", { project: "platform", id: "vnet", parent: "eks-prod", fields: { name: "VNet", category: "network", kind: "network" } });
+    expect(nested.structuredContent).toMatchObject({ code: "validation_failed", issues: [expect.objectContaining({ rule: "invalid-target-nesting" })] });
+    expect(await read("platform/targets.yaml")).toBe(before);
   });
 
   it("refuses a new Target with no kind, or an id an Element already uses, writing nothing", async () => {
     const { call, read } = await setup();
     const before = await read("platform/targets.yaml");
-    const noKind = await call("upsert_target", { project: "platform", id: "eks-dev", parent: "aws-eu", fields: { name: "EKS dev" } });
+    const noKind = await call("upsert_target", { project: "platform", id: "eks-dev", parent: "aws-eu", fields: { name: "EKS dev", category: "hosting" } });
     expect(noKind.isError).toBe(true);
     expect(noKind.structuredContent).toMatchObject({ code: "validation_failed", issues: [expect.objectContaining({ file: "archidocs/platform/targets.yaml", severity: "error" })] });
     expect(await read("platform/targets.yaml")).toBe(before);
 
-    const clash = await call("upsert_target", { project: "shop", id: "web", fields: { name: "Web", kind: "host" } });
+    const clash = await call("upsert_target", { project: "shop", id: "web", fields: { name: "Web", category: "hosting", kind: "host" } });
     expect(clash.structuredContent).toMatchObject({ code: "validation_failed", issues: [expect.objectContaining({ rule: "duplicate-id" })] });
   });
 
@@ -153,7 +175,7 @@ describe("remove_target", () => {
       ],
     });
     const parent = await call("remove_target", { project: "platform", id: "aws-eu" });
-    expect(parent.structuredContent).toMatchObject({ code: "validation_failed", references: [{ file: "archidocs/platform/targets.yaml", line: 8, what: "Target platform:eks-prod is in it" }] });
+    expect(parent.structuredContent).toMatchObject({ code: "validation_failed", references: [{ file: "archidocs/platform/targets.yaml", line: 9, what: "Target platform:eks-prod is in it" }] });
     expect(await read("platform/targets.yaml")).toContain("aws-eu:");
   });
 
@@ -171,11 +193,13 @@ targets:
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       # The production cluster.
       eks-prod:
         name: EKS prod # shown on Deployment Views
         kind: cluster
+        category: hosting
 `);
   });
 });

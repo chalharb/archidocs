@@ -123,9 +123,9 @@ export function registerWriteTools(host: ToolHost): void {
     {
       title: "Add or update a Deployment Target",
       description: [
-        "Adds a Deployment Target, or updates the fields of an existing one (name, kind, description, owner, tags, links); comments and formatting are kept.",
+        "Adds a Deployment Target, or updates the fields of an existing one (name, category, kind, description, owner, tags, links); comments and formatting are kept.",
         "A new Target nests under `parent` in the parent's file. A new top-level one goes into `file` (relative to the Project's folder), else `model.yaml`.",
-        "`kind` is free text printed as written in the Target's header, so keep it short: `region`, `az`, `vnet`, `snet`, `vm`, `aks`, `ns`, `asp`, not `availability-zone` or `subnet`.",
+        "`category` (required for a new Target) is `location`, `network` or `hosting`; a location nests only in a location, a network in a location or network, a hosting Target in a location, hosting Target or network. `kind` is free text printed as written in the Target's header, so keep it short: `region`, `zone`, `network`, `subnet`, `plan`, `cluster`, `node-pool`.",
       ].join(" "),
       input: z.object({
         project: Project,
