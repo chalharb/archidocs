@@ -1,4 +1,5 @@
 import type { Layout } from "../../src/render/index.ts";
+import { drawnEnds } from "../../src/core/views/index.ts";
 
 type Point = { x: number; y: number };
 type Box = { id: string; x: number; y: number; width: number; height: number };
@@ -31,9 +32,10 @@ export function layoutProblems(layout: Layout) {
   const detached: string[] = [];
   for (const e of layout.edges) {
     const name = `${e.from} → ${e.to}`;
+    const ends = drawnEnds(e);
     const allowed = new Set([e.from, e.to, ...ancestors(e.from), ...ancestors(e.to)]);
     const [first, last] = [e.points[0], e.points.at(-1)];
-    if (!first || !last || e.points.length < 2 || !onBorder(first, boxes.get(e.from)!) || !onBorder(last, boxes.get(e.to)!)) detached.push(name);
+    if (!first || !last || e.points.length < 2 || !onBorder(first, boxes.get(ends.from)!) || !onBorder(last, boxes.get(ends.to)!)) detached.push(name);
     for (const [k, a] of e.points.slice(0, -1).entries()) {
       const b = e.points[k + 1]!;
       if (Math.abs(a.x - b.x) > EPS && Math.abs(a.y - b.y) > EPS) diagonal.push(name);

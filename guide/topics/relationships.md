@@ -32,7 +32,7 @@ services:
         channel: orders.placed
 ```
 
-Impact and path queries count the broker as a hop and as a dependency of both sides. An async Relationship with no broker (a webhook, a callback) leaves out `via`.
+Views draw the event Publisher → Subscriber, dotted and labeled `via <broker> · <channel>`: arrows show how things talk, while the stored Relationship, impact and paths follow dependencies. Impact and path queries count the broker as a hop and as a dependency of both sides. An async Relationship with no broker (a webhook, a callback) leaves out `via`.
 
 ## Gateways and proxies
 

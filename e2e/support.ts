@@ -42,7 +42,8 @@ export async function renderedGeometry(page: Page): Promise<Layout> {
         const p = new DOMPoint(numbers[i], numbers[i + 1]).matrixTransform(m);
         points.push({ x: p.x, y: p.y });
       }
-      return { from: path.dataset.edgeFrom!, to: path.dataset.edgeTo!, points };
+      const drawn = path.dataset.drawnFrom ? { from: path.dataset.drawnFrom, to: path.dataset.drawnTo! } : undefined;
+      return { from: path.dataset.edgeFrom!, to: path.dataset.edgeTo!, drawn, points };
     });
     return { direction: "LR" as const, width: 0, height: 0, nodes, edges };
   });

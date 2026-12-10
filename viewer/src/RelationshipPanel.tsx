@@ -1,4 +1,4 @@
-import type { ViewEdge } from "../../src/core/views/index.ts";
+import { drawnEnds, type ViewEdge } from "../../src/core/views/index.ts";
 import { PanelResizer } from "./panel-width.tsx";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import { Icon } from "./Icon.tsx";
@@ -33,11 +33,11 @@ export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectN
       <header className="arc-panel-head">
         <div className="arc-panel-title">
           <h2 className="arc-rel-title">
-            <button type="button" className="arc-rel-end" title={`Select ${fromName}`} onClick={() => onSelectNode(edge.from)}>
+            <button type="button" className="arc-rel-end" title={`Select ${fromName}`} onClick={() => onSelectNode(drawnEnds(edge).from)}>
               {fromName}
             </button>
             <Icon name="arrow" className="arc-rel-arrow" />
-            <button type="button" className="arc-rel-end" title={`Select ${toName}`} onClick={() => onSelectNode(edge.to)}>
+            <button type="button" className="arc-rel-end" title={`Select ${toName}`} onClick={() => onSelectNode(drawnEnds(edge).to)}>
               {toName}
             </button>
           </h2>

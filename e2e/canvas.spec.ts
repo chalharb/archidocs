@@ -250,6 +250,7 @@ test.describe("event edges", () => {
     for (const e of events) expect(e.dash).toBe("2px, 4px");
     for (const d of dashes.filter((d) => d.kind === "call")) expect(d.dash).toBe("none");
     expect(events.some((e) => dashes.some((d) => d.kind === "call" && d.pair === e.pair))).toBe(true);
+    await expect(page.locator(".arc-edge-label").filter({ hasText: /^via / }).first()).toBeVisible();
 
     await page.locator(".arc-key summary").click();
     await expect(page.getByTestId("key-event")).toHaveText("Dotted: event (points the way it travels)");

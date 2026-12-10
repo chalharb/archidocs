@@ -73,6 +73,7 @@ describe("get_view", () => {
           from: "shop:checkout",
           to: "payments:charges",
           kind: "call",
+          drawn: { from: "shop:checkout", to: "payments:charges" },
           relationships: [
             expect.objectContaining({ id: "shop:authorise", from: "shop:checkout-ui", to: "payments:charges" }),
             expect.objectContaining({ id: "shop:capture", from: "shop:checkout-ui", to: "payments:charges" }),
@@ -82,6 +83,8 @@ describe("get_view", () => {
           from: "shop:checkout",
           to: "payments:charges",
           kind: "event",
+          drawn: { from: "payments:charges", to: "shop:checkout" },
+          label: "via Events · payment.captured",
           relationships: [expect.objectContaining({ id: null, from: "shop:order-history", to: "payments:charges", via: "shop:events" })],
         },
       ],
@@ -95,7 +98,7 @@ describe("get_view", () => {
         "- shop:checkout (Checkout): System, collapsed",
         "Edges:",
         "- shop:checkout → payments:charges: Authorises a card; Captures a payment",
-        "- shop:checkout → payments:charges: Payment events (event)",
+        "- payments:charges → shop:checkout: Payment events (event, via Events · payment.captured)",
       ].join("\n"),
     );
   });

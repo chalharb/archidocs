@@ -43,6 +43,16 @@ describe("the C1 Landscape", () => {
     ]);
   });
 
+  it("draws an event from Publisher to Subscriber, labeled with its broker and channel, while from and to stay stored", async () => {
+    const { bundle } = await loadWorkspace(relationshipWorkspace);
+    const edges = structuralView(bundle, "c1")!.edges.filter((e) => e.from === "shop:checkout" && e.to === "payments:payments");
+
+    expect(edges.map((e) => [e.kind, e.drawn, e.label])).toEqual([
+      ["call", { from: "shop:checkout", to: "payments:payments" }, undefined],
+      ["event", { from: "payments:payments", to: "shop:checkout" }, "via Events · payment.captured"],
+    ]);
+  });
+
   it("flags External Elements", async () => {
     const { bundle } = await loadWorkspace(elementTreeWorkspace);
     const view = structuralView(bundle, "c1");

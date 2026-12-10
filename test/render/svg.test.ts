@@ -47,6 +47,7 @@ describe("renderSvg", () => {
     await expect(svg).toMatchFileSnapshot("golden/events-dotted.svg");
     expect(svg.match(/<path d="[^"]*" fill="none"[^>]*stroke-dasharray="2 4" marker-end/g)).toHaveLength(1);
     expect(texts(svg)).toContain("Dotted: event (points the way it travels)");
+    expect(texts(svg)).toContain("via Events · payment.captured");
   });
 
   it("leaves the dotted entry out of the key when the View has no event", async () => {

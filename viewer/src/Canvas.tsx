@@ -15,7 +15,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { edgeId, instancesChip, targetLabel, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
+import { drawnEnds, edgeId, instancesChip, targetLabel, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
@@ -145,9 +145,11 @@ interface RouteData extends Record<string, unknown> {
   from: string;
   to: string;
   kind?: EdgeKind;
+  /** The ends the arrow runs between, when not `from` → `to`. */
+  drawn?: { from: string; to: string };
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
-  /** A Network Connection's kind, written on its line. */
+  /** A Network Connection's kind, or an event's `via <broker> · <channel>`, written on its line. */
   label?: string;
 }
 
@@ -264,9 +266,15 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const edgeChanges = useMemo(() => new Map(view.edges.map((e) => [edgeId(e), e.change])), [view]);
   const tooltips = useMemo(() => {
     const names = new Map(view.nodes.map((n) => [n.id, n.name]));
-    return new Map(view.edges.map((e) => [edgeId(e), edgeTooltip(names.get(e.from) ?? e.from, names.get(e.to) ?? e.to, e.relationships, e.connection)]));
+    return new Map(
+      view.edges.map((e) => {
+        const ends = drawnEnds(e);
+        return [edgeId(e), edgeTooltip(names.get(ends.from) ?? ends.from, names.get(ends.to) ?? ends.to, e.relationships, e.connection)];
+      }),
+    );
   }, [view]);
   const connections = useMemo(() => new Map(view.edges.flatMap((e) => (e.connection ? [[edgeId(e), e.connection.kind] as const] : []))), [view]);
+  const labels = useMemo(() => new Map(view.edges.flatMap((e) => (e.label ? [[edgeId(e), e.label] as const] : []))), [view]);
   const pickedEdge = selectedEdge ? edgeId(selectedEdge) : null;
   const drawn = useMemo<Edge<RouteData>[]>(
     () =>
@@ -288,12 +296,13 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             from: e.from,
             to: e.to,
             kind: e.kind,
+            drawn: e.drawn,
             tooltip: tooltips.get(edgeId(e)) ?? "",
-            label: connections.get(edgeId(e)),
+            label: connections.get(edgeId(e)) ?? labels.get(edgeId(e)),
           },
         }),
       ),
-    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, connections, edgeZ],
+    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, connections, labels, edgeZ],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
@@ -701,6 +710,8 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
       data-edge-from={data!.from}
       data-edge-to={data!.to}
       data-edge-kind={data!.kind}
+      data-drawn-from={data!.drawn?.from}
+      data-drawn-to={data!.drawn?.to}
       data-lit={lit === undefined ? undefined : String(lit)}
       data-change={change}
     />

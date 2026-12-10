@@ -265,9 +265,11 @@ function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge
     return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
   }
   const dash = edge.kind === "event" ? ` stroke-dasharray="${EVENT_DASH}"` : "";
-  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash} marker-end="url(#arrow-lit)"/>`;
-  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash} marker-end="url(#arrow-faint)"/>`;
-  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash} marker-end="url(#arrow)"/>`;
+  const mid = midpoint(points);
+  const label = edge.label ? text(mid.x, mid.y - 5, edge.label, { size: 11, fill: c.muted, anchor: "middle" }) : "";
+  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash} marker-end="url(#arrow-lit)"/>${label}`;
+  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash} marker-end="url(#arrow-faint)"/>${label}`;
+  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash} marker-end="url(#arrow)"/>${label}`;
 }
 
 /** The key, in the canvas's own vocabulary: the Team tile, External, broker, a dotted line when an event is drawn, the stack when a Deployment is scaled, and the Lens if there is one. */
