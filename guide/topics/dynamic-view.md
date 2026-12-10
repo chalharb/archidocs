@@ -18,6 +18,7 @@ A Dynamic View shows one scenario as an ordered list of Steps. Each Step resolve
   - **Call**: `from` the consumer `to` the provider, over a Relationship or a derived edge between them.
   - **Event**: `from` the Publisher `to` a Subscriber; resolves to the Subscriber's `via` subscription.
   - **Return**: `return: true` is the reply to a sync Relationship declared `to` → `from`. An async Relationship has no reply.
+  - **Two-way**: over a bidirectional Relationship a Step goes either way, client to server or server to client, drawn solid with an open head. It has no reply, so `return: true` on it is an error.
   - `relationship` names the Relationship's id when several match the pair.
 
 ```yaml

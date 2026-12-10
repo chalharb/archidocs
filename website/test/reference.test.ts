@@ -55,6 +55,7 @@ const releasedRuleIds = [
   "ambiguous-step",
   "return-without-relationship",
   "return-on-async",
+  "return-on-bidirectional",
   "ancestor-descendant-participants",
   "target-outside-environment",
   "bad-expand",

@@ -77,6 +77,9 @@ async function resolved(views: string, extra: Files = {}) {
 /** Steps as `[n, kind, from, to, description]`, for compact assertions. */
 const steps = (view: Awaited<ReturnType<typeof resolved>>["view"]) => view?.steps.map((s) => [s.n, s.kind, s.from, s.to, s.description]);
 
+/** A Live Service that opens a two-way stream to Orders. */
+const live: Files = { "shop/live.yaml": "services:\n  live:\n    name: Live\n    relationships:\n      - id: stream\n        to: orders\n        description: Streams order updates\n        interaction: bidirectional\n" };
+
 const rulesOf = (issues: { rule: string }[]) => issues.map((i) => i.rule);
 
 describe("Dynamic Views in the Bundle", () => {
@@ -246,6 +249,20 @@ describe("Step problems", () => {
   it("reports `return-on-async` when a return Step resolves to an async Relationship", async () => {
     const { issues } = await resolved("flow:\n  title: Flow\n  steps:\n    - { from: orders, to: mailer, return: true }");
     expect(issues).toMatchObject([{ rule: "return-on-async", line: 6, message: 'Relationship "shop:order-mail" is async, so it has no return; model a callback as its own Relationship' }]);
+  });
+
+  it("resolves a Step over a bidirectional Relationship either way, client to server or server to client", async () => {
+    const { issues, view } = await resolved("flow:\n  title: Flow\n  steps:\n    - { from: live, to: orders }\n    - { from: orders, to: live }", live);
+    expect(issues).toEqual([]);
+    expect(view?.steps.map((s) => [s.kind, s.from, s.to, s.interaction, s.relationship.id])).toEqual([
+      ["call", "shop:live", "shop:orders", "bidirectional", "shop:stream"],
+      ["call", "shop:orders", "shop:live", "bidirectional", "shop:stream"],
+    ]);
+  });
+
+  it("reports `return-on-bidirectional` when a return Step resolves to a bidirectional Relationship", async () => {
+    const { issues } = await resolved("flow:\n  title: Flow\n  steps:\n    - { from: orders, to: live, return: true }", live);
+    expect(issues).toMatchObject([{ rule: "return-on-bidirectional", message: 'Relationship "shop:stream" is bidirectional, so a Step over it goes either way and has no return; remove `return: true`' }]);
   });
 
   it("reports `ancestor-descendant-participants` at the later of the two", async () => {

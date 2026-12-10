@@ -2,8 +2,8 @@ import type { ResolvedDynamicView, ResolvedStep } from "../core/views/index.ts";
 import type { FragmentOperator } from "../schema/workspace.ts";
 import { textWidth } from "./text.ts";
 
-/** How a message is drawn: sync is solid with a filled head, async solid with an open head, return dashed with an open head, an event dotted with an open head. */
-export type MessageStyle = "sync" | "async" | "return" | "event";
+/** How a message is drawn: sync is solid with a filled head, async solid with an open head, return dashed with an open head, an event dotted with an open head, a bidirectional solid with an open head. */
+export type MessageStyle = "sync" | "async" | "return" | "event" | "bidirectional";
 
 /**
  * One arrow of a sequence chart: a whole Step, or with brokers shown one leg
@@ -150,7 +150,7 @@ export function sequenceMessages(view: ResolvedDynamicView, { brokers = false }:
       ...(step.note === undefined ? {} : { note: step.note }),
       step,
     };
-    const style: MessageStyle = step.kind === "return" ? "return" : step.kind === "event" ? "event" : step.interaction === "async" ? "async" : "sync"; // shortcut: a bidirectional step draws as a call until #419
+    const style: MessageStyle = step.kind === "return" ? "return" : step.kind === "event" ? "event" : step.interaction === "async" || step.interaction === "bidirectional" ? step.interaction : "sync";
     if (!brokers || step.kind !== "event" || step.via === undefined) return [{ ...base, key: String(step.n), from: step.from, to: step.to, style }];
     return [
       { ...base, key: `${step.n}a`, leg: "a", from: step.from, to: step.via, style },

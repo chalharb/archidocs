@@ -31,6 +31,7 @@ export const ARROW: Record<MessageStyle, { dash: string | null; head: "filled" |
   async: { dash: null, head: "open" },
   return: { dash: "6 4", head: "open" },
   event: { dash: "2 4", head: "open" },
+  bidirectional: { dash: null, head: "open" },
 };
 
 /**
@@ -73,7 +74,7 @@ export function renderSequenceSvg({ bundle, view, source, brokers = false, theme
   ].join("\n");
 }
 
-/** Arrowheads: filled for sync calls, open for async, returns and events. */
+/** Arrowheads: filled for sync calls, open for async, two-way, returns and events. */
 export const heads = (fill: string) =>
   `<marker id="head-filled" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>` +
   `<marker id="head-open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="${fill}" stroke-width="1.5"/></marker>`;
@@ -142,7 +143,7 @@ function arrow(c: Palette, r: SequenceRow, name: (id: string) => string): string
 function drawKey(c: Palette): { parts: string[]; width: number } {
   const parts: string[] = [];
   let x = 0;
-  for (const [label, style] of [["Sync call", "sync"], ["Async", "async"], ["Return", "return"], ["Event", "event"]] as const) {
+  for (const [label, style] of [["Sync call", "sync"], ["Async", "async"], ["Return", "return"], ["Event", "event"], ["Two-way", "bidirectional"]] as const) {
     const { dash, head } = ARROW[style];
     parts.push(`<path d="M${x},12 L${x + 32},12" fill="none" stroke="${c.ink}" stroke-width="1.5"${dash ? ` stroke-dasharray="${dash}"` : ""} marker-end="url(#head-${head})"/>`);
     x += 40;

@@ -225,6 +225,7 @@
 }
 
 .arc-glyph.arc-step-async::after,
+.arc-glyph.arc-step-bidirectional::after,
 .arc-glyph.arc-step-return::after,
 .arc-glyph.arc-step-event::after {
   width: 7px;

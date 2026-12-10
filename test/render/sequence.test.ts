@@ -125,6 +125,15 @@ describe("sequence layout of the 46-Step full checkout", () => {
     expect([style("2"), style("4"), style("37"), style("46")]).toEqual(["sync", "return", "event", "async"]);
   });
 
+  it("styles a Step over a bidirectional Relationship `bidirectional`, whichever way it goes", async () => {
+    const { bundle: two } = await loadWorkspace({
+      ...checkoutScenarioWorkspace,
+      "shop/live.yaml": "services:\n  live:\n    name: Live\n    relationships:\n      - to: payments:payments-api\n        interaction: bidirectional\n        description: Streams\n",
+      "shop/stream.yaml": "views:\n  dynamic:\n    stream:\n      title: Stream\n      steps:\n        - { from: live, to: payments:payments-api }\n        - { from: payments:payments-api, to: live }\n",
+    });
+    expect(sequenceMessages(dynamicView(two, "shop:stream")!).map((m) => m.style)).toEqual(["bidirectional", "bidirectional"]);
+  });
+
   it("is a pure function: the same View gives the same layout", () => {
     expect(layoutSequence(view, { name: names })).toEqual(layoutSequence(view, { name: names }));
   });

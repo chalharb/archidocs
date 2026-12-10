@@ -15,6 +15,9 @@ const dynamicProblems = (rule: DynamicProblem["rule"]) => ({ views }: RuleContex
     resolution.problems.filter((p) => p.rule === rule).map((p) => at(decl.file, [...decl.path, ...p.at], p.message)),
   );
 
+/** A client Service holding a bidirectional Relationship to `orders`, for the `return-on-bidirectional` example. */
+const CHAT = "  chat:\n    name: Chat\n    relationships:\n      - to: orders\n        interaction: bidirectional\n";
+
 export const viewsRules: RuleDefinition[] = [
   {
     id: "oversized-view",
@@ -128,12 +131,27 @@ export const viewsRules: RuleDefinition[] = [
     summary: "A Dynamic View return Step resolves to an async Relationship, which has no reply.",
     why: "An async Relationship doesn't wait for an answer, so there is no reply to draw. If the other side calls back later, that is a Relationship of its own and belongs in the Model.",
     fix: "Remove the return Step, or model the callback as a Relationship of its own and add a Step for it.",
-    related: ["return-without-relationship", "via-on-sync"],
+    related: ["return-without-relationship", "return-on-bidirectional", "via-on-sync"],
     example: {
       failing: scenario("purchase:\n  title: Purchase\n  steps:\n    - { from: orders, to: mailer, return: true }"),
       passing: scenario("purchase:\n  title: Purchase\n  steps:\n    - { from: orders, to: mailer }"),
     },
     check: dynamicProblems("return-on-async"),
+  },
+  {
+    id: "return-on-bidirectional",
+    severity: "error",
+    area: "views",
+    since: "1.0.0",
+    summary: "A Dynamic View return Step resolves to a bidirectional Relationship, which has no reply.",
+    why: "A bidirectional Relationship is a connection both ends send on, so a Step over it already goes either way. There is no call for a return to answer.",
+    fix: "Remove `return: true`; a Step may go client to server or server to client over the Relationship.",
+    related: ["return-on-async", "return-without-relationship"],
+    example: {
+      failing: scenario("purchase:\n  title: Purchase\n  steps:\n    - { from: orders, to: chat, return: true }", CHAT),
+      passing: scenario("purchase:\n  title: Purchase\n  steps:\n    - { from: orders, to: chat }", CHAT),
+    },
+    check: dynamicProblems("return-on-bidirectional"),
   },
   {
     id: "ancestor-descendant-participants",

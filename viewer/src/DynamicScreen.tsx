@@ -25,8 +25,8 @@ export interface DynamicScreenProps {
   onOpenView: (view: string) => void;
 }
 
-const STYLE_OF = (s: ResolvedStep): MessageStyle => (s.kind === "return" ? "return" : s.kind === "event" ? "event" : s.interaction === "async" ? "async" : "sync");
-const STYLE_NAME: Record<MessageStyle, string> = { sync: "Sync call", async: "Async", return: "Return", event: "Event" };
+const STYLE_OF = (s: ResolvedStep): MessageStyle => (s.kind === "return" ? "return" : s.kind === "event" ? "event" : s.interaction === "async" || s.interaction === "bidirectional" ? s.interaction : "sync");
+const STYLE_NAME: Record<MessageStyle, string> = { sync: "Sync call", async: "Async", return: "Return", event: "Event", bidirectional: "Two-way" };
 
 /**
  * A Dynamic View as a walkthrough: the play transport and numbered outline on
@@ -311,7 +311,7 @@ function Summary({ workspace, view }: { workspace: Workspace; view: ResolvedDyna
       </ul>
       <h3 id="arc-legend">Legend</h3>
       <ul className="arc-legend" aria-labelledby="arc-legend">
-        {(["sync", "async", "return", "event"] as const).map((s) => (
+        {(["sync", "async", "return", "event", "bidirectional"] as const).map((s) => (
           <li key={s}>
             <Glyph style={s} /> {STYLE_NAME[s]}
           </li>
