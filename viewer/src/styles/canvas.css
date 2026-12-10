@@ -112,7 +112,7 @@
 }
 
 .arc-box.arc-t-broker {
-  background-image: repeating-linear-gradient(90deg, transparent 0 8px, var(--rule) 8px 12px);
+  background: var(--paper) repeating-linear-gradient(90deg, transparent 0 4px, var(--edge-faint) 4px 8px) left bottom / 100% 9px no-repeat;
 }
 
 .arc-box.arc-external {
@@ -332,7 +332,7 @@
 }
 
 .arc-key-broker {
-  background-image: repeating-linear-gradient(90deg, transparent 0 4px, var(--line) 4px 7px);
+  background: var(--paper) repeating-linear-gradient(90deg, transparent 0 3px, var(--edge-faint) 3px 6px) left bottom / 100% 5px no-repeat;
 }
 
 /* Three small frames, back to front, as a scaled Deployment stacks. */

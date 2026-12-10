@@ -302,7 +302,7 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 - **Paper** (paper): rail, flyouts, nodes, the Element panel, the Key, the lens strip.
 - **Muted Slate** (muted) and **Faint Slate** (faint): secondary text and sub-labels; both pass AA on paper and ground.
 - **Stone Line** (line): quiet frames such as tool buttons on paper and Deployment Target containers.
-- **Stone Rule** (rule): hairlines between sections and broker stripes.
+- **Stone Rule** (rule): hairlines between sections.
 - **Stone Tint** (tint): hover fills and collapsed-System fill.
 - **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#ebede8` / `#e2e5df` / `#d9ddd6` on the stone ground, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
 - **Plate Muted** / **Plate Line**: secondary text and button frames on the plate.
@@ -377,7 +377,7 @@ The only box-shadows are zero-blur state rings, drawn outside the frame so the f
 
 ## Shapes
 
-Every chrome surface has square corners (radius 0): buttons, tiles, tabs, flyouts, panels, the Key and the zoom stack. Corners are spent only on nodes, where shape is an encoding the Key explains: a Person is a pill (28px radius), a datastore Service has a rounded base (0 0 12px 12px), a broker carries vertical stripes, an External has a dashed frame with a solid Team edge, an open box (container) is a dashed frame on a translucent tint, and a Deployment Target is a quiet solid line frame on its Target Depth ground. A collapsed System is tinted with a 2px frame.
+Every chrome surface has square corners (radius 0): buttons, tiles, tabs, flyouts, panels, the Key and the zoom stack. Corners are spent only on nodes, where shape is an encoding the Key explains: a Person is a pill (28px radius), a datastore Service has a rounded base (0 0 12px 12px), a broker carries a striped band along its base, an External has a dashed frame with a solid Team edge, an open box (container) is a dashed frame on a translucent tint, and a Deployment Target is a quiet solid line frame on its Target Depth ground. A collapsed System is tinted with a 2px frame.
 
 **The Dash Means Something Rule.** A dash is reserved for External frames and open boxes on nodes, removed Relationships in Compare, and Return steps and lifelines in sequence charts. Nothing else is dashed, stepped-back edges included.
 
@@ -411,7 +411,7 @@ The reversed plate tile: ink fill, paper text, 11px 800 tracked code, with the T
 Paper box with a 1.5px ink frame and a 6px Team-coloured left edge; one head row of expand toggle, kind pictogram, bold name and Team code tile, with an 11px muted sub-label beneath. Shape encodes kind (see Shapes). A box is laid out wide enough for its name: its kind's size, widened in 10px steps up to 360px, past which the name takes a second line; an open box is at least as wide as its head row needs. Padding is 10px by 14px, so the head row breathes. Where a box has a View of its own, a reversed ink arrow tile (22px, the "way in") ends its foot row, or its head row on an open box; the + beside the name opens the box here, the tile goes down a level, and a double-click still does the same. Lens badges sit on the top edge as small filled tiles (Upstream rust, Downstream blue, Origin yellow), each with an arrow or mark and a word.
 
 ### Map Key
-Replaces the minimap, bottom-left. A 264px paper card with an ink frame and a plate-coloured summary bar ("KEY", 11px 800, 0.1em) that collapses it. Each row pairs a 28x16 swatch drawn in the canvas's own vocabulary (code tile, dashed, striped, origin ring, up and down fills, held mark) with a sentence.
+Replaces the minimap, bottom-left. A 264px paper card with an ink frame and a plate-coloured summary bar ("KEY", 11px 800, 0.1em) that collapses it. Each row pairs a 28x16 swatch drawn in the canvas's own vocabulary (code tile, dashed, striped base, origin ring, up and down fills, held mark) with a sentence.
 
 ### Element panel and tabs
 A 340px paper panel ruled in ink on its left. Head: the 22px headline name, an uppercase kind label with the mono id, the owner tile. Tabs run full width, uppercase 11px muted, ruled above by a hairline and below by ink; the active tab is reversed to ink. Actions in the panel body are full-width framed rows with a pictogram.

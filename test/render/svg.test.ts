@@ -70,6 +70,13 @@ describe("renderSvg", () => {
     expect(texts(svg)).toEqual(expect.arrayContaining(["Team (stripe and code)", "External", "Broker"]));
   });
 
+  it("draws a broker's stripes as a band along its base, under a label on the plain fill", async () => {
+    const svg = await render(workspace, "c1");
+
+    expect(svg).toMatch(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="9" fill="url\(#broker\)" clip-path/);
+    expect(svg).not.toMatch(/<path [^>]*fill="url\(#broker\)"/);
+  });
+
   it("uses the viewer's light tokens by default and its Night shift tokens with the dark theme", async () => {
     const { bundle } = await loadWorkspace(workspace);
     const view = structuralView(bundle, "c2/shop:checkout")!;

@@ -20,7 +20,7 @@ export interface Palette {
   faint: string;
   /** Quiet frames: Deployment Targets, open boxes and stepped-back nodes. */
   line: string;
-  /** Hairlines and broker stripes. */
+  /** Hairlines. */
   rule: string;
   /** A collapsed System's fill, activation bars. */
   tint: string;
