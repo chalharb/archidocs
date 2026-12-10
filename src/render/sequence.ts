@@ -150,7 +150,7 @@ export function sequenceMessages(view: ResolvedDynamicView, { brokers = false }:
       ...(step.note === undefined ? {} : { note: step.note }),
       step,
     };
-    const style: MessageStyle = step.kind === "return" ? "return" : step.kind === "event" ? "event" : step.interaction;
+    const style: MessageStyle = step.kind === "return" ? "return" : step.kind === "event" ? "event" : step.interaction === "async" ? "async" : "sync"; // shortcut: a bidirectional step draws as a call until #419
     if (!brokers || step.kind !== "event" || step.via === undefined) return [{ ...base, key: String(step.n), from: step.from, to: step.to, style }];
     return [
       { ...base, key: `${step.n}a`, leg: "a", from: step.from, to: step.via, style },

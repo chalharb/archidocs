@@ -25,7 +25,7 @@ export interface DynamicScreenProps {
   onOpenView: (view: string) => void;
 }
 
-const STYLE_OF = (s: ResolvedStep): MessageStyle => (s.kind === "return" ? "return" : s.kind === "event" ? "event" : s.interaction);
+const STYLE_OF = (s: ResolvedStep): MessageStyle => (s.kind === "return" ? "return" : s.kind === "event" ? "event" : s.interaction === "async" ? "async" : "sync");
 const STYLE_NAME: Record<MessageStyle, string> = { sync: "Sync call", async: "Async", return: "Return", event: "Event" };
 
 /**

@@ -159,7 +159,7 @@ function decodeView(s: string): string {
 
 function parseEdge(s: string | null): EdgeRef | null {
   const [from, to, kind, ...rest] = (s ?? "").split(",");
-  if (!from || !to || rest.length > 0 || (kind !== undefined && kind !== "event")) return null;
+  if (!from || !to || rest.length > 0 || (kind !== undefined && kind !== "event" && kind !== "bidirectional")) return null;
   return kind === undefined ? { from, to } : { from, to, kind };
 }
 
@@ -200,7 +200,7 @@ export function formatPlace(place: Place): string {
   if (place.open.length > 0) query.push(pair("open", place.open.map(encode).join(",")));
   if (place.closed.length > 0) query.push(pair("closed", place.closed.map(encode).join(",")));
   if (place.selected !== null) query.push(pair("sel", encode(place.selected)));
-  if (place.edge !== null && place.selected === null) query.push(pair("rel", `${encode(place.edge.from)},${encode(place.edge.to)}${place.edge.kind === "event" ? ",event" : ""}`));
+  if (place.edge !== null && place.selected === null) query.push(pair("rel", `${encode(place.edge.from)},${encode(place.edge.to)}${place.edge.kind === "event" || place.edge.kind === "bidirectional" ? `,${place.edge.kind}` : ""}`));
   if (place.direction !== null) query.push(pair("dir", place.direction));
   if (place.lens !== null) query.push(...formatLens(place.lens));
   if (place.picks.length > 0) query.push(pair("picks", place.picks.map(encode).join(",")));

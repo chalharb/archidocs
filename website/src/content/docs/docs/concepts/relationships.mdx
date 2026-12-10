@@ -34,6 +34,10 @@ A Relationship is a call by default: `interaction: sync`, which waits for an ans
 
 Impact and path questions count the broker as a hop, and as something both sides depend on. An async Relationship with no broker, such as a webhook, leaves out `via`.
 
+## Two-way connections
+
+A WebSocket or gRPC stream that both ends send on is `interaction: bidirectional`. The client that opens the connection declares it, pointing `to` the server. Views draw it as a solid line with an arrowhead at each end, apart from any plain call between the same two Elements, and the Key explains it whenever the View draws one. It has no broker, so a `via` on it is an error. Impact and path questions treat it as client to server.
+
 ## Gateways and proxies
 
 An API gateway or reverse proxy, such as Apigee, Kong or nginx, is a Service like any other. By default it sits in the path: the consumer depends on the gateway, and the gateway on the API. It is owned by the Team that runs it.

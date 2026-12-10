@@ -26,7 +26,7 @@ export function build(
     const from = lift(r.from);
     const to = lift(r.to);
     if (from === undefined || to === undefined || from === to) continue;
-    const kind: EdgeKind = r.via === null ? "call" : "event";
+    const kind: EdgeKind = r.interaction === "bidirectional" ? "bidirectional" : r.via === null ? "call" : "event";
     const key = `${from}\0${to}\0${kind}`;
     const edge = edges.get(key) ?? { from, to, kind, relationships: [] };
     edge.relationships.push(r);

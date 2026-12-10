@@ -407,7 +407,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         to: qualified(to.element),
         description: str(d.description),
         technology: str(d.technology),
-        interaction: d.interaction === "async" ? "async" : "sync",
+        interaction: d.interaction === "async" || d.interaction === "bidirectional" ? d.interaction : "sync",
         via: via.ok ? qualified(via.element) : null,
         channel: str(d.channel),
         tags: Array.isArray(d.tags) ? d.tags.map(String) : [],

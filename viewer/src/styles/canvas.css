@@ -344,6 +344,14 @@
   background: none;
 }
 
+.arc-key-twoway {
+  height: 0;
+  align-self: center;
+  border: 0;
+  border-top: 2px solid var(--edge);
+  background: none;
+}
+
 /* Three small frames, back to front, as a scaled Deployment stacks. */
 .arc-key-stacked {
   width: 22px;

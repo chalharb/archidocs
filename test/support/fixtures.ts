@@ -557,6 +557,7 @@ systems:
         technology: Next.js
         relationships:
           - { to: checkout-api, description: Submits orders, technology: HTTPS/JSON }
+          - { to: pricing, description: Streams live prices from, technology: WebSocket, interaction: bidirectional }
       checkout-api:
         name: Checkout API
         technology: Node.js
@@ -833,5 +834,22 @@ export const fragmentsScenarioWorkspace: Files = {
                           - steps:
                               - { from: payments:payments-api, to: payments:fraud-scorer, description: Scores the device }
         - { from: payments:payments-api, to: checkout-api, return: true, relationship: authorize }
+`,
+};
+
+/** The relationship fixture plus a Live Service that opens a two-way stream to the Payments API and also calls it. */
+export const bidirectionalWorkspace: Files = {
+  ...relationshipWorkspace,
+  "shop/live.yaml": `services:
+  live:
+    name: Live
+    in: checkout
+    relationships:
+      - to: payments:payments-api
+        description: Calls
+      - to: payments:payments-api
+        description: Streams payment updates with
+        technology: WebSocket
+        interaction: bidirectional
 `,
 };

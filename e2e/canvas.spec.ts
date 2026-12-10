@@ -238,6 +238,25 @@ test.describe("edge hover", () => {
   });
 });
 
+test.describe("bidirectional edges", () => {
+  test("a two-way connection is its own edge with an arrowhead at both ends, and the Key explains it", async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?open=shop:checkout`);
+    await settled(page);
+    const edge = page.locator("path[data-edge-kind='bidirectional']");
+    await expect(edge).toHaveCount(1);
+    await expect(edge).toHaveAttribute("marker-start", /.+/);
+    await expect(edge).toHaveAttribute("marker-end", /.+/);
+
+    await page.locator(".arc-key summary").click();
+    await expect(page.getByTestId("key-bidirectional")).toHaveText("Solid, both ends: two-way connection (from the side that opens it)");
+  });
+
+  test("the Key leaves the two-way entry out of a View with none", async ({ page }) => {
+    await open(page, "#/view/infrastructure/prod");
+    await expect(page.getByTestId("key-bidirectional")).toHaveCount(0);
+  });
+});
+
 test.describe("event edges", () => {
   test("an event is drawn dotted beside the solid call between the same two boxes, and the Key explains the dots", async ({ page }) => {
     await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2`);

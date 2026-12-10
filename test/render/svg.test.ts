@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { structuralView } from "../support/views.ts";
 import { layoutView, PALETTES, renderSvg, type RenderSource } from "../../src/render/index.ts";
-import { infrastructureWorkspace, landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
+import { infrastructureWorkspace, bidirectionalWorkspace, landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
 
 /** The landscape fixture plus an External System, so every part of the key is drawn. */
@@ -47,6 +47,18 @@ describe("renderSvg", () => {
     await expect(svg).toMatchFileSnapshot("golden/events-dotted.svg");
     expect(svg.match(/<path d="[^"]*" fill="none"[^>]*stroke-dasharray="2 4" marker-end/g)).toHaveLength(1);
     expect(texts(svg)).toContain("Dotted: event (points the way it travels)");
+  });
+
+  it("draws a bidirectional edge solid with an arrowhead at both ends, and explains it in the key", async () => {
+    const svg = await render(bidirectionalWorkspace, "c3/payments:payments-api");
+
+    await expect(svg).toMatchFileSnapshot("golden/bidirectional.svg");
+    expect(svg.match(/<path d="[^"]*" fill="none"[^>]*marker-end="url\(#arrow\)" marker-start="url\(#arrow-start\)"\/>/g)).toHaveLength(1);
+    expect(texts(svg)).toContain("Solid, both ends: two-way connection (from the side that opens it)");
+  });
+
+  it("leaves the two-way entry out of the key when the View has none", async () => {
+    expect(texts(await render(workspace, "c3/shop:cart")).join()).not.toContain("two-way");
   });
 
   it("leaves the dotted entry out of the key when the View has no event", async () => {

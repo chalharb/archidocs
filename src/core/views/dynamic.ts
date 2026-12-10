@@ -20,7 +20,7 @@ export interface ResolvedStep {
   from: string;
   to: string;
   relationship: BundleRelationship;
-  interaction: "sync" | "async";
+  interaction: "sync" | "async" | "bidirectional";
   via?: string;
   channel?: string;
   /** The author's description, else the channel for an event, else the Relationship's description. */

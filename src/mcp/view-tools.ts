@@ -66,7 +66,7 @@ export function registerViewTools(host: ToolHost): void {
             }),
           )
           .optional(),
-        edges: z.array(z.object({ from: z.string(), to: z.string(), kind: z.enum(["call", "event"]).optional(), relationships: z.array(BundleRelationship), connection: z.object({ kind: z.string(), description: z.string().optional() }).optional(), lit: z.boolean().optional() })).optional(),
+        edges: z.array(z.object({ from: z.string(), to: z.string(), kind: z.enum(["call", "event", "bidirectional"]).optional(), relationships: z.array(BundleRelationship), connection: z.object({ kind: z.string(), description: z.string().optional() }).optional(), lit: z.boolean().optional() })).optional(),
         participants: z.array(z.string()).optional(),
         steps: z
           .array(
@@ -76,7 +76,7 @@ export function registerViewTools(host: ToolHost): void {
               from: z.string(),
               to: z.string(),
               relationship: BundleRelationship,
-              interaction: z.enum(["sync", "async"]),
+              interaction: z.enum(["sync", "async", "bidirectional"]),
               via: z.string().optional(),
               channel: z.string().optional(),
               description: z.string(),

@@ -62,7 +62,8 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
 
   const title = view.title;
   const subtitle = sourceLine(source, label);
-  const key = drawKey(c, bundle, view.lens, view.nodes.some((n) => n.instances !== undefined), view.edges.some((e) => e.kind === "event"));
+  const twoWay = view.edges.some((e) => e.kind === "bidirectional");
+  const key = drawKey(c, bundle, view.lens, view.nodes.some((n) => n.instances !== undefined), view.edges.some((e) => e.kind === "event"), twoWay);
   const width = Math.ceil(Math.max(layout.width, key.width, textWidth(title, 20, 700), textWidth(subtitle, 12)) + 2 * PAD);
   const height = Math.ceil(HEADER + layout.height + PAD + KEY);
 
@@ -87,7 +88,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   };
 
   return [
-    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
+    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${twoWay ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
     text(PAD, 34, title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
@@ -103,8 +104,12 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   ].join("\n");
 }
 
-const marker = (id: string, fill: string) =>
-  `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`;
+/** The arrowheads for the start of a bidirectional edge: the same shapes, turned to face back along the line. */
+const startMarkers = (c: Palette, lens: boolean) =>
+  marker("arrow-start", c.edge, "auto-start-reverse") + (lens ? marker("arrow-faint-start", c["edge-faint"], "auto-start-reverse") + marker("arrow-lit-start", c.ink, "auto-start-reverse") : "");
+
+const marker = (id: string, fill: string, orient = "auto") =>
+  `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="${orient}"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`;
 
 /** A broker's vertical stripes, in the rule colour. */
 const brokerPattern = (c: Palette) => `<pattern id="broker" width="12" height="12" patternUnits="userSpaceOnUse"><rect x="8" width="4" height="12" fill="${c.rule}"/></pattern>`;
@@ -265,13 +270,14 @@ function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge
     return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
   }
   const dash = edge.kind === "event" ? ` stroke-dasharray="${EVENT_DASH}"` : "";
-  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash} marker-end="url(#arrow-lit)"/>`;
-  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash} marker-end="url(#arrow-faint)"/>`;
-  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash} marker-end="url(#arrow)"/>`;
+  const both = (id: string) => ` marker-end="url(#${id})"${edge.kind === "bidirectional" ? ` marker-start="url(#${id}-start)"` : ""}`;
+  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash}${both("arrow-lit")}/>`;
+  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash}${both("arrow-faint")}/>`;
+  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash}${both("arrow")}/>`;
 }
 
 /** The key, in the canvas's own vocabulary: the Team tile, External, broker, a dotted line when an event is drawn, the stack when a Deployment is scaled, and the Lens if there is one. */
-function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean, events: boolean): { parts: string[]; width: number } {
+function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean, events: boolean, twoWay: boolean): { parts: string[]; width: number } {
   const parts: string[] = [];
   let x = 0;
   const label = (s: string) => {
@@ -294,6 +300,11 @@ function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scale
     parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 28)}" stroke="${c.edge}" stroke-width="${FRAME}" stroke-dasharray="${EVENT_DASH}"/>`);
     x += 36;
     label("Dotted: event (points the way it travels)");
+  }
+  if (twoWay) {
+    parts.push(`<path d="M${fmt(x + 6)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>`);
+    x += 36;
+    label("Solid, both ends: two-way connection (from the side that opens it)");
   }
   if (scaled) {
     for (const i of [2, 1, 0]) parts.push(`<rect x="${fmt(x + i * 3)}" y="${fmt(1 + i * 3)}" width="22" height="12" fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}"/>`);

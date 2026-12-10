@@ -85,9 +85,9 @@ export const Relationship = z
     description: z.string().optional().describe("What the consumer uses the provider for, as a verb phrase that reads from consumer to provider, such as `Reads prices from`."),
     technology: z.string().optional().describe("How the consumer reaches the provider: a protocol, a driver or a format, such as `JSON/HTTPS`, `gRPC` or `SQL`."),
     interaction: z
-      .enum(["sync", "async"])
+      .enum(["sync", "async", "bidirectional"])
       .optional()
-      .describe("`sync`: a call that waits for an answer. `async`: an event or message that gets no reply, such as an event through a broker or a webhook. Default: `sync`."),
+      .describe("`sync`: a call that waits for an answer. `async`: an event or message that gets no reply, such as an event through a broker or a webhook. `bidirectional`: a connection both ends send on, such as a WebSocket or gRPC stream; declare it on the client that opens it, pointing `to` the server. Default: `sync`."),
     via: Ref.optional().describe(
       "For an `async` Relationship only: the broker the events travel through. A Service with `type: broker`, as an id in this Project or `project:id`. Leave it out when there is no broker, as with a webhook.",
     ),

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { listViews } from "../../src/core/index.ts";
 import { structuralView } from "../support/views.ts";
 import { loadWorkspace } from "../support/workspace.ts";
-import { elementTreeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
+import { bidirectionalWorkspace, elementTreeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
 
 /** A View's nodes as `[id, parent, collapsed]` and edges as `[from, to, relationship count]`, for compact assertions. */
 const shape = (view: ReturnType<typeof structuralView>) => ({
@@ -41,6 +41,14 @@ describe("the C1 Landscape", () => {
       ["call", [["shop:checkout-ui", "payments:charges", null], ["shop:checkout-ui", "payments:charges", null]]],
       ["event", [["shop:order-history", "payments:charges", "shop:events"]]],
     ]);
+  });
+
+  it("draws a bidirectional Relationship client to server as its own edge, apart from a call on the same pair", async () => {
+    const { bundle } = await loadWorkspace(bidirectionalWorkspace);
+    const edges = structuralView(bundle, "c1")!.edges.filter((e) => e.from === "shop:checkout" && e.to === "payments:payments");
+
+    expect(edges.map((e) => [e.kind, e.relationships.map((r) => [r.from, r.to, r.interaction])])).toContainEqual(["bidirectional", [["shop:live", "payments:payments-api", "bidirectional"]]]);
+    expect(edges.map((e) => e.kind)).toContain("call");
   });
 
   it("flags External Elements", async () => {

@@ -83,7 +83,7 @@ export const BundleRelationship = z.object({
   to: z.string(),
   description: z.string().nullable(),
   technology: z.string().nullable(),
-  interaction: z.enum(["sync", "async"]),
+  interaction: z.enum(["sync", "async", "bidirectional"]),
   via: z.string().nullable(),
   channel: z.string().nullable(),
   tags: z.array(z.string()),

@@ -276,7 +276,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           source: e.from,
           target: e.to,
           type: "route",
-          ...(connections.has(edgeId(e)) ? {} : { markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto" } }),
+          ...(connections.has(edgeId(e)) ? {} : { markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto" }, ...(e.kind === "bidirectional" ? { markerStart: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto-start-reverse" } } : {}) }),
           selectable: false,
           zIndex: edgeZ,
           data: {
@@ -324,11 +324,11 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       proOptions={{ hideAttribution: true }}
       onNodeClick={(event, node) => (event.shiftKey ? onPick(node.id) : onSelect(node.id))}
       onNodeDoubleClick={(_, node) => onOpenView(node.id)}
-      onEdgeClick={(_, edge) => onSelectEdge({ from: edge.source, to: edge.target, ...(edge.data?.kind === "event" ? { kind: "event" as const } : {}) })}
+      onEdgeClick={(_, edge) => onSelectEdge({ from: edge.source, to: edge.target, ...(edge.data?.kind === "event" || edge.data?.kind === "bidirectional" ? { kind: edge.data.kind } : {}) })}
       onPaneClick={() => onSelect(null)}
     >
       <Panel position="bottom-left" className="arc-key-panel">
-        <Key lens={lensed !== undefined} icons={keyIcons} scaled={view.nodes.some((n) => n.instances !== undefined)} events={view.edges.some((e) => e.kind === "event")} />
+        <Key lens={lensed !== undefined} icons={keyIcons} scaled={view.nodes.some((n) => n.instances !== undefined)} events={view.edges.some((e) => e.kind === "event")} twoWay={view.edges.some((e) => e.kind === "bidirectional")} />
       </Panel>
       {view.nodes.length > MINIMAP_MIN_NODES && <MiniMap position="top-right" className="arc-minimap" pannable zoomable ariaLabel="Overview" nodeStrokeWidth={0} />}
       <Controls position="bottom-right" showInteractive={false} />
@@ -361,7 +361,7 @@ function iconsOn(kinds: string[]): { icon: IconName; label: string }[] {
  * The map key: what every mark and icon on the canvas means, and the canvas's gestures.
  * It starts folded so it never covers the drawing; a visitor's own toggle is remembered.
  */
-function Key({ lens, icons, scaled, events }: { lens: boolean; icons: { icon: IconName; label: string }[]; scaled: boolean; events: boolean }) {
+function Key({ lens, icons, scaled, events, twoWay }: { lens: boolean; icons: { icon: IconName; label: string }[]; scaled: boolean; events: boolean; twoWay: boolean }) {
   const [open, setOpen] = useState(() => readKeyOpen());
   return (
     <details
@@ -416,6 +416,12 @@ function Key({ lens, icons, scaled, events }: { lens: boolean; icons: { icon: Ic
           <li data-testid="key-event">
             <span className="arc-key-swatch arc-key-event" aria-hidden="true" />
             Dotted: event (points the way it travels)
+          </li>
+        )}
+        {twoWay && (
+          <li data-testid="key-bidirectional">
+            <span className="arc-key-swatch arc-key-twoway" aria-hidden="true" />
+            Solid, both ends: two-way connection (from the side that opens it)
           </li>
         )}
         {scaled && (
@@ -687,7 +693,7 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
   );
 });
 
-function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
+function Route({ data, markerEnd, markerStart }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
   const { faded, picked, lit, hovered, change, tooltip } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
@@ -697,6 +703,7 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
       className={classes.filter(Boolean).join(" ")}
       d={d}
       markerEnd={markerEnd}
+      markerStart={markerStart}
       fill="none"
       data-edge-from={data!.from}
       data-edge-to={data!.to}
