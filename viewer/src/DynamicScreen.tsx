@@ -4,7 +4,7 @@ import { layoutSequence, type MessageStyle } from "../../src/render/sequence.ts"
 import { go } from "./history.ts";
 import { fileName, sequencePicture } from "./export.ts";
 import { CopyLink, ExportMenu, RecentMenu, useExport } from "./LocationBar.tsx";
-import type { Place } from "./place.ts";
+import type { Place } from "../../src/place/index.ts";
 import { SequenceChart } from "./SequenceChart.tsx";
 import { StepGraph } from "./StepGraph.tsx";
 import { useReducedMotion } from "./motion.ts";

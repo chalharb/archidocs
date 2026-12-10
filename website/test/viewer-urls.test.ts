@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { formatPlace, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../viewer/src/place.ts";
+import { formatPlace, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../src/place/index.ts";
 import { repoPath } from "../src/lib/repo.ts";
 import { generatedPages } from "../src/reference/index.ts";
 import { VIEWER_URLS_ID, WORKED_LINKS, workedLinkUrl } from "../src/reference/viewer-urls.ts";

@@ -30,7 +30,7 @@ import { Icon, type IconName } from "./Icon.tsx";
 import { useReducedMotion } from "./motion.ts";
 import { usePanelWidth } from "./panel-width.tsx";
 import type { Workspace } from "./workspace.ts";
-import type { EdgeRef } from "./place.ts";
+import type { EdgeRef } from "../../src/place/index.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 /** The sub-label under a box's name, as the Variant D prototype writes it: "System · 4 Services", "datastore · Postgres", "External System". */
@@ -434,7 +434,7 @@ function Key({ lens, icons, scaled }: { lens: boolean; icons: { icon: IconName; 
         </li>
         <li>
           <span className="arc-key-swatch arc-key-broker" aria-hidden="true" />
-          Striped: broker
+          Striped base: broker
         </li>
         {scaled && (
           <li data-testid="key-scaled">

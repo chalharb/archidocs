@@ -1,7 +1,7 @@
 import { resolveView } from "../../src/core/views/index.ts";
 import { fetchReader, openSite } from "../../src/revisions/index.ts";
 import type { Bundle } from "../../src/schema/bundle.ts";
-import { parsePlace } from "./place.ts";
+import { parsePlace } from "../../src/place/index.ts";
 
 declare global {
   interface Window {

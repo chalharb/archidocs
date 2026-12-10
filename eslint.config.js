@@ -12,4 +12,11 @@ export default tseslint.config(
     files: ["src/revisions/**/*.ts"],
     rules: { "no-restricted-imports": ["error", { patterns: [{ regex: "^node:", message: "src/revisions/ is browser-safe; keep node: imports in src/history/." }] }] },
   },
+  // The viewer bundles the schema (through src/core/views/saved.ts).
+  {
+    files: ["src/schema/**/*.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [{ regex: "^node:", message: "The viewer bundles src/schema/; write the check as plain code." }] }],
+    },
+  },
 );

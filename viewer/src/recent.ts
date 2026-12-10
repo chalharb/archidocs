@@ -1,4 +1,4 @@
-import { formatPlace, type Place } from "./place.ts";
+import { formatPlace, type Place } from "../../src/place/index.ts";
 
 export interface RecentPlace {
   /** The View and its open boxes: one entry per place, whatever is selected in it. */
