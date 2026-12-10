@@ -7,7 +7,7 @@ function mismatches(page: Page) {
   return page.locator("path[data-edge-from][marker-end]").evaluateAll((paths) =>
     paths.flatMap((path) => {
       const id = getComputedStyle(path).markerEnd.match(/#([^"')]+)/)?.[1];
-      const head = id ? document.getElementById(decodeURIComponent(id))?.querySelector("polyline") : null;
+      const head = id ? document.getElementById(id)?.querySelector("polyline") : null;
       const line = getComputedStyle(path).stroke;
       if (!head) return [`${path.dataset.edgeFrom}>${path.dataset.edgeTo} ${line} no-head`];
       const { fill: headFill, stroke: headStroke } = getComputedStyle(head);

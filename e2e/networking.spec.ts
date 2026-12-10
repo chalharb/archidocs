@@ -35,6 +35,18 @@ test.describe("Network Engineer: the Networking View", () => {
     expect(await page.locator("path[data-edge-from]").count()).toBe(2);
   });
 
+  test("a peering line with a blank kind still has no arrowhead", async ({ page }) => {
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/("kind":\s*)"peering"/g, '$1""') });
+    });
+    await open(page, "#/view/networking/prod");
+    const peering = page.locator('path[data-edge-from="platform:vnet-eu"][data-edge-to="platform:vnet-us"]');
+    await expect(peering).toHaveCount(1);
+    await expect(page.locator(".arc-edge-label", { hasText: "peering" })).toHaveCount(0);
+    await expect(peering).not.toHaveAttribute("marker-end", /.+/);
+  });
+
   test("the Infrastructure View draws a node pool with nothing on it, headed by its size, OS and scaling", async ({ page }) => {
     await open(page, "#/view/infrastructure/prod");
     await expect(node(page, "platform:pool").getByTestId("sublabel")).toHaveText("node-pool · Standard_D4s_v5 · linux · 2–6");

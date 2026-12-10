@@ -147,6 +147,8 @@ interface RouteData extends Record<string, unknown> {
   tooltip: string;
   /** A Network Connection's kind, written on its line. */
   label?: string;
+  /** A Network Connection has no direction, so no head. */
+  head: boolean;
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -286,6 +288,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             to: e.to,
             tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
             label: connections.get(`${e.from}>${e.to}`),
+            head: !connections.has(`${e.from}>${e.to}`),
           },
         }),
       ),
@@ -685,8 +688,7 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
   const path = (
     <EdgeLine
       className={classes.filter(Boolean).join(" ")}
-      // A Network Connection, the only edge with a label, has no direction and so no head.
-      head={data!.label === undefined}
+      head={data!.head}
       d={d}
       data-edge-from={data!.from}
       data-edge-to={data!.to}
@@ -730,10 +732,7 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
   );
 }
 
-/**
- * An edge's line and its arrowhead in one group. The group's classes set its `color`, which the line and the head's
- * marker, inside the group, both inherit: a marker takes its colour from its own ancestors, not from the line using it.
- */
+/** A marker takes its colour from its own ancestors, not from the line using it. */
 export function EdgeLine({ className, head = true, ...line }: { className: string; head?: boolean } & SVGProps<SVGPathElement>) {
   const id = useId();
   return (

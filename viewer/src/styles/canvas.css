@@ -386,14 +386,11 @@
   border: 0;
 }
 
-/* An edge's group: its line and arrowhead both draw in its color. */
 .arc-edge {
   color: var(--edge);
   stroke: currentColor;
   stroke-width: 1.5;
-  transition:
-    opacity 150ms var(--ease),
-    color 150ms var(--ease);
+  transition: color 150ms var(--ease);
 }
 
 /* A Network Connection's kind, written on its line. */
