@@ -216,6 +216,6 @@ test.describe("the Element panel", () => {
 
 test("a lit edge stays lit while a node is selected", async ({ page }) => {
   await open(page, "#/view/c2?closed=shop:checkout,payments:payments&sel=shop:web&from=shop:web&to=payments:payments");
-  await expect(page.locator('path[data-edge-from="shop:checkout"][data-edge-to="payments:payments"]')).not.toHaveClass(/arc-faded/);
-  await expect(page.locator('path[data-edge-from="shop:shopper"][data-edge-to="shop:web"]')).toHaveClass(/arc-faded/);
+  await expect(page.locator('path[data-edge-from="shop:checkout"][data-edge-to="payments:payments"]').locator("..")).not.toHaveClass(/arc-faded/);
+  await expect(page.locator('path[data-edge-from="shop:shopper"][data-edge-to="shop:web"]').locator("..")).toHaveClass(/arc-faded/);
 });

@@ -1,7 +1,6 @@
 import {
   Controls,
   Handle,
-  MarkerType,
   MiniMap,
   Panel,
   Position,
@@ -14,7 +13,7 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
 import { instancesChip, targetLabel, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
@@ -148,6 +147,8 @@ interface RouteData extends Record<string, unknown> {
   tooltip: string;
   /** A Network Connection's kind, written on its line. */
   label?: string;
+  /** A Network Connection has no direction, so no head. */
+  head: boolean;
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -275,7 +276,6 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           source: e.from,
           target: e.to,
           type: "route",
-          ...(connections.has(`${e.from}>${e.to}`) ? {} : { markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, orient: "auto" } }),
           selectable: false,
           zIndex: edgeZ,
           data: {
@@ -288,6 +288,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             to: e.to,
             tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
             label: connections.get(`${e.from}>${e.to}`),
+            head: !connections.has(`${e.from}>${e.to}`),
           },
         }),
       ),
@@ -679,17 +680,16 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
   );
 });
 
-function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
+function Route({ data }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
   const { faded, picked, lit, hovered, change, from, to, tooltip } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
   const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
   const path = (
-    <path
+    <EdgeLine
       className={classes.filter(Boolean).join(" ")}
+      head={data!.head}
       d={d}
-      markerEnd={markerEnd}
-      fill="none"
       data-edge-from={data!.from}
       data-edge-to={data!.to}
       data-lit={lit === undefined ? undefined : String(lit)}
@@ -729,6 +729,21 @@ function Route({ data, markerEnd }: EdgeProps<Edge<RouteData>>) {
         <circle className="arc-edge-changed" cx={mid.x} cy={mid.y} r={4} aria-hidden="true" />
       )}
     </>
+  );
+}
+
+/** A marker takes its colour from its own ancestors, not from the line using it. */
+export function EdgeLine({ className, head = true, ...line }: { className: string; head?: boolean } & SVGProps<SVGPathElement>) {
+  const id = useId();
+  return (
+    <g className={className}>
+      {head && (
+        <marker id={id} viewBox="-10 -10 20 20" markerWidth={16} markerHeight={16} orient="auto">
+          <polyline points="-5,-4 0,0 -5,4 -5,-4" fill="currentColor" stroke="currentColor" strokeWidth={1} strokeDasharray="none" strokeLinecap="round" strokeLinejoin="round" />
+        </marker>
+      )}
+      <path {...line} fill="none" markerEnd={head ? `url(#${id})` : undefined} />
+    </g>
   );
 }
 
