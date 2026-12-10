@@ -20,7 +20,6 @@ for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`${colorScheme} mode`, () => {
     test.use({ colorScheme });
 
-    // Every .arc-segmented: two on the paper state strip, one on the dark plate, one built from labels in a flyout.
     const cases: [string, string, (page: Page) => Promise<Locator>][] = [
       ["Impact direction", `${SITES.landscape}#/view/c2?impact=core:mainframe&way=both`, async (page) => page.getByRole("region", { name: "Lens" }).getByRole("group", { name: "Impact direction" }).getByRole("button")],
       ["Paths", `${SITES.landscape}#/view/c2?from=digital:spa&to=core:mainframe`, async (page) => page.getByRole("region", { name: "Lens" }).getByRole("group", { name: "Paths" }).getByRole("button")],

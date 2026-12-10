@@ -245,7 +245,7 @@
   color: var(--muted);
 }
 
-/* In the plate's tools the Sequence | Graph switch and Show brokers reverse: the pressed option is the light one. Scoped to .arc-tools so the paper state strip keeps ink on paper. */
+/* Scoped to .arc-tools so the paper state strip keeps ink on paper. */
 .arc-location .arc-tools .arc-check {
   color: var(--on-plate);
 }
