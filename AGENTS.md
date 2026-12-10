@@ -30,7 +30,7 @@ Read `.agents/skills/chief-of-staff/SKILL.md` and `docs/wiki/index.md` before ru
 
 The main session does grilling, planning, decisions, relaying results, quick lookups (a few reads or greps), and small work. It delegates features and other larger changes, parallel tickets, broad codebase sweeps, research, and reviews to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one. Brief each with the `docs/agents/lessons/` files whose Applies to matches the ticket.
 
-Not working from a chief-of-staff brief? Before editing, grep `docs/agents/lessons/` for each path you'll touch and its parent folders.
+Working without a brief, the main session on small work included? Before editing, grep `docs/agents/lessons/` for each path you'll touch and its parent folders.
 
 ### Worktrees
 
@@ -74,6 +74,8 @@ Parallel PRs whose files overlap are stacked: plan the stacks before starting wo
 
 ### Implementer briefs
 
+This section binds every implementer, the main session on small work included; only the brief line below is for subagents.
+
 Every code-writing subagent brief starts with: "Read `.agents/skills/ponytail/SKILL.md` and work in its full mode." SessionStart hooks don't reach subagents, so the brief is the only way the style arrives. Implementers drive `/tdd`. Brief them with `docs/agents/implementer-traps.md` for the areas the ticket touches.
 
 Before writing a helper, search for an existing one (`nodeFileSystem().writeFile` already writes atomically). When a change alters user-visible output (filenames, CLI text), grep `e2e/` and `website/` for the old output and update those expectations in the same change.
@@ -84,11 +86,11 @@ Report exactly once, after every command you started has finished, with the full
 
 ### Review gate
 
-Before any PR, review the branch diff by its size, and fix accepted findings in every tier:
+Before any PR, review the branch diff and fix accepted findings. Take the first tier that matches:
 
+- **Risky diffs** (touching auth, data or money, or more than ~300 changed lines of code), even small ones: `/code-review`, then `ponytail-review` on `opus`, briefed to also hunt for security holes, data loss and breaking changes.
 - **Small work:** `ponytail-review` only.
-- **Larger diffs:** `/code-review`, then `ponytail-review`.
-- **Risky diffs** (auth, data, money, or more than ~300 lines): `/code-review`, then `ponytail-review` on `opus`, briefed to also hunt for security holes, data loss and breaking changes.
+- **Everything else:** `/code-review`, then `ponytail-review`.
 
 Run each as a subagent. The reviewers that run enforce these code rules (they move into `CODING_STANDARDS.md` once #411 merges):
 

@@ -27,7 +27,7 @@ One file per lesson, `docs/agents/lessons/<slug>.md`:
 
 - The orchestrator's brief points at each lesson whose Applies to matches the ticket.
 - Reviewers are briefed with the lessons matching the diff, and flag a repeated one; it moves to the top of the promotion queue.
-- A session not working from a chief-of-staff brief greps this folder for each path it will touch and its parent folders before editing.
+- A session working without a brief, the main session on small work included, greps this folder for each path it will touch and its parent folders before editing.
 
 ## Promotion
 
