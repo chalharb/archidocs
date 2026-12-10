@@ -10,8 +10,10 @@ export type Theme = (typeof themes)[number];
 
 /** Each token by its CSS custom property name, without the leading `--`. */
 export interface Palette {
-  /** The canvas: the pale stone ground the map sits on. */
+  /** The page ground: pale blue-grey in light. */
   ground: string;
+  /** What a drawn View sits on: paper in light, the ground in dark. */
+  canvas: string;
   /** Nodes, headers, the key. */
   paper: string;
   /** Station Slate: text and every 1.5px frame. */
@@ -62,6 +64,7 @@ export function targetStep(depth: number): 1 | 2 | 3 {
 export const PALETTES: Record<Theme, Palette> = {
   light: {
     ground: "#e3ebf2",
+    canvas: "#fbfdff",
     paper: "#fbfdff",
     ink: "#1c2633",
     muted: "#37444f",
@@ -89,6 +92,7 @@ export const PALETTES: Record<Theme, Palette> = {
   },
   dark: {
     ground: "#10151c",
+    canvas: "#10151c",
     paper: "#18202a",
     ink: "#e6eaef",
     muted: "#a9b2bd",

@@ -85,8 +85,8 @@ describe("renderSvg", () => {
     const dark = renderSvg({ bundle, view, layout, source, theme: "dark" });
 
     expect(renderSvg({ bundle, view, layout, source, theme: "light" })).toBe(light);
-    expect(light).toContain(`<rect width="${/width="(\d+)"/.exec(light)![1]}" height="${/height="(\d+)"/.exec(light)![1]}" fill="${PALETTES.light.ground}"/>`);
-    expect(dark).toContain(`fill="${PALETTES.dark.ground}"/>`);
+    expect(light).toContain(`<rect width="${/width="(\d+)"/.exec(light)![1]}" height="${/height="(\d+)"/.exec(light)![1]}" fill="${PALETTES.light.canvas}"/>`);
+    expect(dark).toContain(`fill="${PALETTES.dark.canvas}"/>`);
     expect(dark).toContain(`fill="${PALETTES.dark.ink}">Checkout (C2)</text>`);
     expect(dark).not.toContain(PALETTES.light.ink);
   });
@@ -156,7 +156,7 @@ describe("renderSvg with a Lens", () => {
 
   it("steps back what the Lens misses in solid faint colours, never fading it, and lights what it hits", async () => {
     const svg = await render(lensed, "shop:cart-impact");
-    const { line, ground, faint, up, upbg } = PALETTES.light;
+    const { line, canvas: ground, faint, up, upbg } = PALETTES.light;
 
     expect(svg).not.toMatch(/opacity/);
     // Cart DB and Payments API are not upstream of Cart, nor are the edges to them.

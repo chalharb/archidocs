@@ -194,12 +194,12 @@ describe("archidocs export", () => {
     ]);
 
     expect(runs.map((r) => r.code)).toEqual([0, 0, 0, 0]);
-    expect(await readFile(join(repoRoot, "light.svg"), "utf8")).toContain(`fill="${PALETTES.light.ground}"/>`);
-    expect(await readFile(join(repoRoot, "dark.svg"), "utf8")).toContain(`fill="${PALETTES.dark.ground}"/>`);
-    // The top-left pixel is the ground.
+    expect(await readFile(join(repoRoot, "light.svg"), "utf8")).toContain(`fill="${PALETTES.light.canvas}"/>`);
+    expect(await readFile(join(repoRoot, "dark.svg"), "utf8")).toContain(`fill="${PALETTES.dark.canvas}"/>`);
+    // The top-left pixel is the canvas.
     const corner = async (file: string) => [...PNG.sync.read(await readFile(join(repoRoot, file))).data.subarray(0, 3)].map((v) => v.toString(16).padStart(2, "0")).join("");
-    expect(`#${await corner("light.png")}`).toBe(PALETTES.light.ground);
-    expect(`#${await corner("dark.png")}`).toBe(PALETTES.dark.ground);
+    expect(`#${await corner("light.png")}`).toBe(PALETTES.light.canvas);
+    expect(`#${await corner("dark.png")}`).toBe(PALETTES.dark.canvas);
   }, 20_000);
 
   it("--label replaces the source line, for one View and for --all-saved", async () => {
@@ -213,7 +213,7 @@ describe("archidocs export", () => {
     for (const file of ["c1.svg", ...(await readdir(join(repoRoot, "views"))).map((f) => join("views", f))]) {
       const svg = await readFile(join(repoRoot, file), "utf8");
       expect([file, texts(svg)[1]]).toEqual([file, "Big Bank · v1.2.0"]);
-      expect(svg).toContain(`fill="${PALETTES.dark.ground}"/>`);
+      expect(svg).toContain(`fill="${PALETTES.dark.canvas}"/>`);
     }
   }, 20_000);
 

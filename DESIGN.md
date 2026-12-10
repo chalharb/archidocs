@@ -3,6 +3,7 @@ name: Archidocs
 description: A static architecture viewer that orients like a station, with one sign plate and the generated diagram as the map behind it.
 colors:
   ground: "#e3ebf2"
+  canvas: "#fbfdff"
   paper: "#fbfdff"
   ink: "#1c2633"
   muted: "#37444f"
@@ -173,12 +174,12 @@ components:
     padding: "8px 16px"
     height: "52px"
   rail:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
-    width: "64px"
-  rail-button-active:
     backgroundColor: "{colors.plate}"
     textColor: "{colors.on-plate}"
+    width: "64px"
+  rail-button-active:
+    backgroundColor: "{colors.on-plate}"
+    textColor: "{colors.plate}"
   node:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
@@ -267,19 +268,19 @@ components:
 
 **Creative North Star: "The Wayfinding Plate"**
 
-The viewer orients like a station. One dark sign plate across the top says where you are and where each way leads; the generated diagram is the map behind it, on a pale blue-grey ground. Everything in the chrome is built from signage materials: flat painted fields, 1.5px ink frames, hairline rules, reversed tiles, uppercase labels and a single wayfinding yellow that means only "you are here".
+The viewer orients like a station. One dark sign plate across the top says where you are and where each way leads; the generated diagram is the map behind it, drawn on paper. Everything in the chrome is built from signage materials: flat painted fields, 1.5px ink frames, hairline rules, reversed tiles, uppercase labels and a single wayfinding yellow that means only "you are here".
 
-Density is operational, not decorative. Two chrome type sizes do all the ranking, by weight, case and reversal rather than by size, so the plate reads at a glance and the canvas keeps the visual weight. Nothing fades out unreadably: a stepped-back edge is a fainter solid stroke that still holds about 3:1 against the ground, and dimmed nodes stay legible. Dashes are never borrowed for stepping back, because dashes carry meaning: External frames, removed Relationships in Compare, and Return steps and lifelines in sequence charts.
+Density is operational, not decorative. Two chrome type sizes do all the ranking, by weight, case and reversal rather than by size, so the plate reads at a glance and the canvas keeps the visual weight. Nothing fades out unreadably: a stepped-back edge is a fainter solid stroke that still holds about 3:1 against the canvas, and dimmed nodes stay legible. Dashes are never borrowed for stepping back, because dashes carry meaning: External frames, removed Relationships in Compare, and Return steps and lifelines in sequence charts.
 
 Dark mode is the same station after dark: the ground drops to deep slate (#10151c), paper to #18202a, ink inverts to #e6eaef, and the plate stays a lit slate-navy sign (#1f2a3a) a step above the ground. The yellow does not change.
 
 The landing page at archidocs.dev is a persuade surface in the same world, read rather than operated. It is the station's signage at a reading distance: slate plate fields hold the hero and the close, the blue-grey ground runs between them, and the proof sits in paper panes framed at 1.5px with square corners and no shadows. It keeps the viewer's colours, fonts and frames and adds a larger reading ramp; it is light only.
 
 **Key Characteristics:**
-- One dark sign plate (52px) over the canvas; one labelled rail (64px) on the left.
+- One dark sign plate (52px) over the canvas; one labelled rail (64px) on the left, the plate's colour in light mode.
 - One yellow, reserved for you-are-here.
 - Square corners everywhere in the chrome; shape carries meaning only on nodes.
-- No shadows. Depth is reversal (plate against ground) and ink frames.
+- No shadows. Depth is reversal (plate against paper) and ink frames.
 - Two chrome type sizes, 13px and 11px, in Overpass; Overpass Mono for ids.
 - Team ownership always shown as a colour stripe paired with a reversed code tile.
 - The landing page: plate fields top and bottom, blue-grey ground between, paper framed panes, a reading ramp of its own, yellow only inside the pictured viewer.
@@ -299,15 +300,17 @@ A blue-grey-and-slate signage palette with one wayfinding yellow, a steel blue f
 - **Added Green**, **Removed Red**, **Changed Amber** (added / removed / changed): history and Compare marks, always paired with a glyph or label.
 
 ### Neutral
-- **Ground** (ground): the canvas and page background, a pale blue-grey (`#e3ebf2`) in light mode.
-- **Paper** (paper): rail, flyouts, nodes, the Element panel, the Key, the lens strip; a near-white with a cool cast (`#fbfdff`) in light mode.
+- **Ground** (ground): the page background and pane heads, a pale blue-grey (`#e3ebf2`) in light mode.
+- **Canvas** (canvas): what a drawn View sits on, and what a dimmed node steps back to: paper (`#fbfdff`) in light mode, the ground in Night shift. The SVG export uses it as its background too.
+- **Paper** (paper): flyouts, nodes, the Element panel, the Key, the lens strip; a near-white with a cool cast (`#fbfdff`) in light mode.
 - **Muted Slate** (muted) and **Faint Slate** (faint): secondary text and sub-labels; both pass AA on paper and ground.
 - **Steel** (steel): light mode only. The frame of every open box and Deployment Target (dashed on an External one), the selection ring and the Element panel's left edge. Night shift keeps line for open boxes and Targets, ink for External ones and the panel edge, and the yellow selection ring.
 - **Stone Line** (line): quiet frames such as tool buttons on paper; in Night shift also open boxes and Deployment Target containers.
 - **Stone Rule** (rule): hairlines between sections.
 - **Stone Tint** (tint): hover fills and collapsed-System fill.
-- **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#d4e4ef` / `#c1d8e8` / `#aecde2` on the blue-grey ground, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
+- **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#d4e4ef` / `#c1d8e8` / `#aecde2` on the paper canvas, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
 - **Plate Muted** / **Plate Line**: secondary text and button frames on the plate.
+- **Rail**: in light mode the rail is the plate's own colour, so the rail and the top nav read as one sign: on-plate labels and icons, plate-line button frames, and the same hover (a faint white wash, plate-muted frame) and pressed or expanded (reversed: on-plate fill, plate text) treatment the plate's buttons use, with the yellow focus ring. Night shift keeps the rail on paper, with a plate-filled pressed button.
 - **Edge** / **Edge Faint**: Relationship lines (and, in Edge, the broker band); a stepped-back edge (faded by a lens, unchanged in Compare, a later Step) is drawn as a solid Edge Faint stroke at full opacity, never faded and never dashed.
 
 ### Named Rules
@@ -450,7 +453,7 @@ A full-width table at Landing Small: Label Strong muted heads over an ink rule, 
 - **Do** set chrome in 13px and 11px only, and rank by weight, uppercase and reversal.
 - **Do** frame surfaces with 1.5px ink and keep every chrome corner square.
 - **Do** express state with zero-blur rings, fills or reversal.
-- **Do** draw stepped-back marks as a fainter solid stroke at about 3:1 against the ground; never fade them, and never borrow a dash, because dashes carry meaning.
+- **Do** draw stepped-back marks as a fainter solid stroke at about 3:1 against the canvas; never fade them, and never borrow a dash, because dashes carry meaning.
 - **Do** match focus to its field: an ink outline on light fields, yellow only on reversed or ink fields.
 - **Do** draw new pictograms on the 16-unit grid with a 1.75 stroke, square caps and mitred joins.
 - **Do** ship fonts with the static site; never fetch them from a CDN.

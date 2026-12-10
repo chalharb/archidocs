@@ -51,7 +51,7 @@ export function renderSequenceSvg({ bundle, view, source, brokers = false, theme
   const height = Math.ceil(TITLE + layout.height + KEY);
 
   return [
-    ...opening(width, height, c.ground, heads(c.ink)),
+    ...opening(width, height, c.canvas, heads(c.ink)),
     text(PAD, 34, view.title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${TITLE})">`,
@@ -88,7 +88,7 @@ function header(c: Palette, id: string, x: number, w: number, element: BundleEle
   const tileWidth = team ? textWidth(team.code, 10, 700) + 16 + 4 : 0;
   return [
     `<g>`,
-    `<rect x="${fmt(left)}" y="0" width="${fmt(w)}" height="${HEADER_BOX}" fill="${external ? c.ground : c.paper}" stroke="${c.ink}" stroke-width="1.5"${external ? ` stroke-dasharray="6 4"` : ""}/>`,
+    `<rect x="${fmt(left)}" y="0" width="${fmt(w)}" height="${HEADER_BOX}" fill="${external ? c.canvas : c.paper}" stroke="${c.ink}" stroke-width="1.5"${external ? ` stroke-dasharray="6 4"` : ""}/>`,
     text(left + 14, 27, cut(name, SEQUENCE.nameSize, w - 20 - tileWidth, 700), { size: SEQUENCE.nameSize, fill: c.ink, weight: 700 }),
     ...(team ? [codeTile(c, team, left + w - 6, HEADER_BOX / 2 - 8)] : []),
     `</g>`,
@@ -97,7 +97,7 @@ function header(c: Palette, id: string, x: number, w: number, element: BundleEle
 
 /** A guard on a ground-coloured plate, so a lifeline or bar behind it doesn't cut through the text. */
 const guard = (c: Palette, x: number, baseline: number, s: string, width: number): string[] => [
-  `<rect x="${fmt(x - 3)}" y="${fmt(baseline - 11)}" width="${fmt(width + 6)}" height="15" fill="${c.ground}"/>`,
+  `<rect x="${fmt(x - 3)}" y="${fmt(baseline - 11)}" width="${fmt(width + 6)}" height="15" fill="${c.canvas}"/>`,
   text(x, baseline, s, { size: SEQUENCE.subSize, fill: c.ink }),
 ];
 

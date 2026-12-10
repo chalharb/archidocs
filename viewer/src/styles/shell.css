@@ -23,9 +23,14 @@
   align-items: center;
   gap: 4px;
   padding: 8px 0;
-  background: var(--paper);
+  background: var(--rail);
+  color: var(--on-rail);
   border-right: 1.5px solid var(--ink);
   z-index: 30;
+}
+
+.arc-rail :focus-visible {
+  outline-color: var(--rail-focus);
 }
 
 /* The Archidocs mark: the tile in ink, the keystone in the brand indigo. */
@@ -41,11 +46,11 @@
 }
 
 .arc-logo-link:hover .arc-logo-tile {
-  fill: var(--muted);
+  fill: var(--rail-muted);
 }
 
 .arc-logo-tile {
-  fill: var(--ink);
+  fill: var(--on-rail);
 }
 
 .arc-logo-key {
@@ -61,9 +66,9 @@
   justify-content: center;
   gap: 4px;
   padding: 8px 0;
-  border: 0;
+  border: 1.5px solid var(--rail-line);
   background: none;
-  color: var(--ink);
+  color: var(--on-rail);
 }
 
 .arc-rail-button .arc-icon {
@@ -79,13 +84,15 @@
 }
 
 .arc-rail-button:hover {
-  background: var(--tint);
+  background: var(--rail-hover);
+  border-color: var(--rail-hover-line);
 }
 
 .arc-rail-button[aria-expanded="true"],
 .arc-rail-button[aria-pressed="true"] {
-  background: var(--plate);
-  color: var(--on-plate);
+  background: var(--rail-on);
+  border-color: var(--rail-on);
+  color: var(--on-rail-on);
 }
 
 .arc-scrim {

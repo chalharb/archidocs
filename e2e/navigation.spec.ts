@@ -166,6 +166,13 @@ test.describe("where am I", () => {
 });
 
 test.describe("the rail", () => {
+  test("in light mode the rail is the plate's colour, so it reads as one sign with the top nav", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await open(page, "#/view/c2");
+    const background = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await background(".arc-rail")).toBe(await background(".arc-location"));
+  });
+
   test("the Model tree groups by kind, nests Services in Systems, and focuses a pick", async ({ page }) => {
     await open(page, "#/view/c2?closed=shop:checkout");
     await page.getByRole("button", { name: "Model" }).click();

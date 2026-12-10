@@ -5,8 +5,8 @@
 }
 
 .arc-flow {
-  background: var(--ground);
-  --xy-background-color: var(--ground);
+  background: var(--canvas);
+  --xy-background-color: var(--canvas);
   --xy-controls-button-background-color: var(--paper);
   --xy-controls-button-background-color-hover: var(--tint);
   --xy-controls-button-color: var(--ink);
@@ -200,7 +200,7 @@
 
 .arc-stack-faint::before,
 .arc-stack-faint::after {
-  background: var(--ground);
+  background: var(--canvas);
   border-color: var(--line);
 }
 

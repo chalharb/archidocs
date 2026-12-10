@@ -67,6 +67,16 @@
   --plate-line: #48566b;
   --here: #ffc629;
   --on-here: #1c2633;
+  /* The rail takes the plate's colours in light, so it reads as one sign with the top nav; Night shift keeps it on paper. */
+  --rail: var(--plate);
+  --on-rail: var(--on-plate);
+  --rail-muted: var(--plate-muted);
+  --rail-line: var(--plate-line);
+  --rail-hover: rgba(255, 255, 255, 0.06);
+  --rail-hover-line: var(--plate-muted);
+  --rail-on: var(--on-plate);
+  --on-rail-on: var(--plate);
+  --rail-focus: var(--here);
   --herebg: #fff4cc;
   /* Team code tiles */
   --code-bg: #1c2633;
@@ -85,7 +95,8 @@
   --noteline: #d9a600;
   /* Older names the rest of the sheet uses */
   --panel: var(--paper);
-  --canvas: var(--ground);
+  /* The diagram's own background: paper in light, the ground in Night shift. */
+  --canvas: #fbfdff;
   --accent: var(--ink);
   --on-accent: var(--paper);
   --edge: #3a4f61;
@@ -134,6 +145,16 @@
     --plate-line: #4a586d;
     --here: #ffc629;
     --on-here: #10151c;
+    --canvas: #10151c;
+    --rail: var(--paper);
+    --on-rail: var(--ink);
+    --rail-muted: var(--muted);
+    --rail-line: transparent;
+    --rail-hover: var(--tint);
+    --rail-hover-line: transparent;
+    --rail-on: var(--plate);
+    --on-rail-on: var(--on-plate);
+    --rail-focus: var(--ink);
     --herebg: #3a3216;
     --code-bg: #e6eaef;
     --code-fg: #10151c;

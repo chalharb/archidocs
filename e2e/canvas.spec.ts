@@ -137,11 +137,11 @@ test.describe("selection", () => {
 });
 
 test.describe("edge hover", () => {
-  /** The faded box ground and edge stroke, as the canvas resolves them. */
+  /** The faded box canvas and edge stroke, as the canvas resolves them. */
   const faintColors = (page: Page) =>
     page.evaluate(() => {
       const probe = document.createElement("div");
-      probe.style.backgroundColor = "var(--ground)";
+      probe.style.backgroundColor = "var(--canvas)";
       probe.style.color = "var(--edge-faint)";
       document.querySelector(".arc-flow")!.append(probe);
       const { backgroundColor, color } = getComputedStyle(probe);
