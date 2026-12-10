@@ -12,4 +12,5 @@ Rules land here through the Lessons section of `AGENTS.md`.
 ## Placement
 
 - One shared helper per fact: a rule and a view (or any two places) that decide the same fact call the same helper. A rule that re-derives where a Deployment sits drifts from the view that uses `attachedNetworks`.
+- Key a View edge only with `edgeId` (`from>to>kind`), never by hand as `from>to`: a call and an event between the same two Elements are separate edges.
 - Modules built by parallel tickets are checked for duplicated logic and for the same switch on a kind repeated in several files; a shared helper or table replaces them.
