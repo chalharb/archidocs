@@ -41,13 +41,13 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart");
       await expectHeadsMatch(page);
-      await hoverEdge(page, "shop:shopper>shop:web");
+      await hoverEdge(page, "shop:shopper>shop:web>call");
       await expectHeadsMatch(page);
 
       await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart&impact=shop:cart&way=both");
       await page.mouse.move(2, 2);
       await expectHeadsMatch(page);
-      await hoverEdge(page, "shop:shopper>shop:web");
+      await hoverEdge(page, "shop:shopper>shop:web>call");
       await expectHeadsMatch(page);
 
       await open(page, "#/view/c2?open=shop:checkout&rel=shop:web,shop:cart");

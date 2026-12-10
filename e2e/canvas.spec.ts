@@ -166,10 +166,10 @@ test.describe("edge hover", () => {
       return null;
     });
     expect(spot).not.toBeNull();
-    const [from, to] = spot!.id.split(">") as [string, string];
+    const [from, to, kind] = spot!.id.split(">") as [string, string, string];
     await page.mouse.move(spot!.x, spot!.y);
 
-    const hovered = page.locator(`path[data-edge-from="${from}"][data-edge-to="${to}"]`);
+    const hovered = page.locator(`path[data-edge-from="${from}"][data-edge-to="${to}"][data-edge-kind="${kind}"]`);
     await expect(hovered.locator("..")).toHaveClass(/arc-hovered/);
     await expect(node(page, from)).toHaveAttribute("data-hover", "end");
     await expect(node(page, to)).toHaveAttribute("data-hover", "end");
@@ -300,8 +300,8 @@ test.describe("event edges", () => {
     const ref = await page.locator("path[data-edge-kind='event']").first().evaluate((p) => `${p.getAttribute("data-edge-from")},${p.getAttribute("data-edge-to")},event`);
     await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?rel=${ref}`);
     await settled(page);
-    await expect(page.locator("path.arc-edge-picked")).toHaveCount(1);
-    await expect(page.locator("path.arc-edge-picked")).toHaveAttribute("data-edge-kind", "event");
+    await expect(page.locator(".arc-edge-picked > path")).toHaveCount(1);
+    await expect(page.locator(".arc-edge-picked > path")).toHaveAttribute("data-edge-kind", "event");
   });
 });
 
