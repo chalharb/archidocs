@@ -11,11 +11,26 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - A new required Target field breaks inline YAML in tests, the failing and passing example Workspaces each rule in `src/core/rules/` carries, and `website/samples/`, not only `*.yaml`. A new Bundle field breaks every test asserting a whole target or deployment object. Grep `kind:` and a known Bundle field (`address: null`, `instances: 1`) across `test/`, `examples/`, `website/samples/` and `src/core/rules/`.
 - Adding a line to a fixture, example or sample shifts the hard-coded `line:` numbers in test expectations and docs pages (`test/`, `examples/`, `website/samples/`, `website/src/content/docs/`). Search for them before reading a failure as a regression.
 - A new `.regex()` in `src/schema/` needs its pattern named in `PATTERNS` (`website/src/reference/model.ts`), or validate with `.refine()`; the reference renders an unnamed pattern as "Must match pattern" and `website/test/model-reference.test.ts` fails.
+- A new Relationship `interaction` value type-checks in `src/core/rules/relationships.ts`, which tests sync as `!== "async"`, so the value silently counts as sync. Grep `.interaction` across `src/` and `viewer/src/` and handle it in each place.
 
 ## Views
 
 - View node id formats (`<service>@<target>@<network>`) are hard-coded in `e2e/`, `test/mcp/` and the description in `src/mcp/view-tools.ts`. Grep all three when an id format changes.
+- Fixtures hold a call and an event between the same two Elements (`relationshipWorkspace`, the landscape and checkout fixtures), so edge counts and goldens over them change whenever edges split or merge by kind. For a View with no event, use `infrastructure/prod` on the landscape e2e site, not `c1`.
+- An event edge is drawn against its stored direction. Layout and geometry checks use the drawn ends, not `from` and `to`: `drawnEnds(e)` in `src/render/layout.ts` and `test/render/geometry.ts`, `data-drawn-from`/`data-drawn-to` in `e2e/support.ts`. An arrow-direction change re-routes every golden whose fixture has an event, not only the ticket's own.
+- Layout route pieces carry the edge kind in their id, or two edges between one pair share a route. Ports are still shared per container, direction and branch, so twin edges overlap for about 36px at the port.
+- A new arrow style in `src/render/svg.ts` gets its own marker ids, emitted only when an edge of that kind is drawn. Changing the shared `marker()` or its `orient` rewrites every golden.
+- A new field on a built View edge goes in `get_view`'s strict output schema in `src/mcp/view-tools.ts`, or the tool's response fails validation.
+- A new Dynamic View message style in `MESSAGE_STYLES` (`src/render/sequence.ts`) also needs an `.arc-glyph.arc-step-<style>` rule in `viewer/src/styles/dynamic.css` for the Legend's glyph. It adds a Key entry to every sequence golden: regenerate them with `pnpm vitest run test/render/sequence-svg.test.ts -u`.
+
+## Rules
+
+- A rule example that needs another Service passes its YAML as the second argument of `scenario(views, extra)` (`src/core/rules/examples.ts`).
 
 ## Guide
 
-- Regenerate `src/guide/text.ts` with `pnpm guide` after editing a topic in `guide/`; `test/mcp/guide.test.ts` fails on a stale copy.
+- Regenerate `src/guide/text.ts` with `pnpm guide` after editing a topic in `guide/`; `test/mcp/guide.test.ts` fails on a stale copy. When two branches both edit topics, resolve the topic files, take either side of `text.ts`, then run `pnpm guide`.
+
+## e2e
+
+- Playwright reads a computed `strokeDasharray` as `"2px, 4px"`, not the `"2 4"` written in CSS or SVG. Assert the computed form.
