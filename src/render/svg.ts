@@ -1,7 +1,7 @@
-import { describeLens, instancesChip, targetLabel, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
+import { describeLens, EDGE_STYLE, instancesChip, targetLabel, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleElement, BundleLens } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
-import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutNode } from "./layout.ts";
+import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
 import { flatten, PALETTES, targetStep, type Palette, type Theme } from "./tokens.ts";
@@ -62,7 +62,8 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
 
   const title = view.title;
   const subtitle = sourceLine(source, label);
-  const key = drawKey(c, bundle, view.lens, view.nodes.some((n) => n.instances !== undefined));
+  const kinds = new Set(view.edges.map((e) => e.kind));
+  const key = drawKey(c, bundle, view.lens, view.nodes.some((n) => n.instances !== undefined), kinds);
   const width = Math.ceil(Math.max(layout.width, key.width, textWidth(title, 20, 700), textWidth(subtitle, 12)) + 2 * PAD);
   const height = Math.ceil(HEADER + layout.height + PAD + KEY);
 
@@ -87,12 +88,12 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   };
 
   return [
-    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
+    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${kinds.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
     text(PAD, 34, title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
     ...byDepth.filter((n) => containers.has(n.id)).map(drawn),
-    ...layout.edges.map((e) => drawEdge(c, e.points, view.edges.find((v) => v.from === e.from && v.to === e.to)!)),
+    ...layout.edges.map((e) => drawEdge(c, e)),
     ...byDepth.filter((n) => !containers.has(n.id)).map(drawn),
     `</g>`,
     `<g transform="translate(${PAD},${fmt(HEADER + layout.height + PAD)})">`,
@@ -103,8 +104,11 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   ].join("\n");
 }
 
-const marker = (id: string, fill: string) =>
-  `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`;
+const startMarkers = (c: Palette, lens: boolean) =>
+  marker("arrow-start", c.edge, "auto-start-reverse") + (lens ? marker("arrow-faint-start", c["edge-faint"], "auto-start-reverse") + marker("arrow-lit-start", c.ink, "auto-start-reverse") : "");
+
+const marker = (id: string, fill: string, orient = "auto") =>
+  `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="${orient}"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`;
 
 /** A broker's vertical stripes, drawn as a band along the box's base. */
 const brokerPattern = (c: Palette) => `<pattern id="broker" width="8" height="9" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="9" fill="${c.edge}"/></pattern>`;
@@ -255,19 +259,27 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
 }
 
 /** A Relationship line, or a Network Connection (a plain line labeled with its kind): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it. */
-function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge): string {
+function drawEdge(c: Palette, edge: LaidOutEdge): string {
+  const { points } = edge;
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ");
   if (edge.connection) {
-    const mid = midpoint(points);
-    return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
+    return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + midLabel(c, points, edge.connection.kind);
   }
-  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5" marker-end="url(#arrow-lit)"/>`;
-  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}" marker-end="url(#arrow-faint)"/>`;
-  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}" marker-end="url(#arrow)"/>`;
+  const dash = edge.kind === "event" ? ` stroke-dasharray="${EDGE_STYLE.event.dash}"` : "";
+  const markers = (id: string) => ` marker-end="url(#${id})"${edge.kind === "bidirectional" ? ` marker-start="url(#${id}-start)"` : ""}`;
+  const label = edge.label ? midLabel(c, points, edge.label) : "";
+  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash}${markers("arrow-lit")}/>${label}`;
+  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash}${markers("arrow-faint")}/>${label}`;
+  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash}${markers("arrow")}/>${label}`;
 }
 
-/** The key, in the canvas's own vocabulary: the Team tile, External, broker, the stack when a Deployment is scaled, and the Lens if there is one. */
-function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean): { parts: string[]; width: number } {
+function midLabel(c: Palette, points: { x: number; y: number }[], s: string): string {
+  const mid = midpoint(points);
+  return text(mid.x, mid.y - 5, s, { size: 11, fill: c.muted, anchor: "middle" });
+}
+
+/** The key, in the canvas's own vocabulary: the Team tile, External, broker, one line per edge kind drawn, the stack when a Deployment is scaled, and the Lens if there is one. */
+function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean, kinds: ReadonlySet<EdgeKind>): { parts: string[]; width: number } {
   const parts: string[] = [];
   let x = 0;
   const label = (s: string) => {
@@ -286,6 +298,21 @@ function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scale
   parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c.paper}"/><rect x="${fmt(x)}" y="15" width="28" height="5" fill="url(#broker)"/><rect x="${fmt(x)}" y="4" width="28" height="16" fill="none" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
   x += 36;
   label("Broker");
+  if (kinds.has("call")) {
+    parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-end="url(#arrow)"/>`);
+    x += 36;
+    label(EDGE_STYLE.call.key);
+  }
+  if (kinds.has("event")) {
+    parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 28)}" stroke="${c.edge}" stroke-width="${FRAME}" stroke-dasharray="${EDGE_STYLE.event.dash}"/>`);
+    x += 36;
+    label(EDGE_STYLE.event.key);
+  }
+  if (kinds.has("bidirectional")) {
+    parts.push(`<path d="M${fmt(x + 6)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>`);
+    x += 36;
+    label(EDGE_STYLE.bidirectional.key);
+  }
   if (scaled) {
     for (const i of [2, 1, 0]) parts.push(`<rect x="${fmt(x + i * 3)}" y="${fmt(1 + i * 3)}" width="22" height="12" fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
     x += 36;

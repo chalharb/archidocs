@@ -14,7 +14,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
-import { instancesChip, targetLabel, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
+import { drawnEnds, EDGE_KINDS, EDGE_STYLE, edgeId, instancesChip, targetLabel, type DrawnEnds, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
@@ -84,7 +84,7 @@ export interface CanvasProps {
   laidOut: LaidOut;
   selected: string | null;
   /** The selected edge, shown in the Relationship panel. */
-  selectedEdge: EdgeRef | null;
+  selectedEdge: Required<EdgeRef> | null;
   open: readonly string[];
   /** Changes when the screen should fit the drawing again, such as a new View or direction. */
   fitKey: string;
@@ -143,9 +143,12 @@ interface RouteData extends Record<string, unknown> {
   change: CompareMark | undefined;
   from: string;
   to: string;
+  kind: EdgeKind;
+  /** The ends the arrow runs between, when not `from` → `to`. */
+  drawn?: DrawnEnds;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
-  /** A Network Connection's kind, written on its line. */
+  /** A Network Connection's kind, or an event's `via <broker> · <channel>`, written on its line. */
   label?: string;
   /** A Network Connection has no direction, so no head. */
   head: boolean;
@@ -168,11 +171,11 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const zoomedOut = useViewportStore((s) => s.transform[2] < DETAIL_ZOOM);
 
   const marks = useMemo(() => new Map(lensed?.nodes.map((n) => [n.id, n.mark]) ?? []), [lensed]);
-  const litEdges = useMemo(() => (lensed ? new Map(lensed.edges.map((e) => [`${e.from}>${e.to}`, e.lit === true])) : undefined), [lensed]);
+  const litEdges = useMemo(() => (lensed ? new Map(lensed.edges.map((e) => [edgeId(e), e.lit === true])) : undefined), [lensed]);
 
   // The hovered edge, while it is still on screen: it lights over any Lens or selection, which return when it is left.
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const hovered = useMemo(() => layout.edges.find((e) => `${e.from}>${e.to}` === hoveredId), [layout, hoveredId]);
+  const hovered = useMemo(() => layout.edges.find((e) => edgeId(e) === hoveredId), [layout, hoveredId]);
   // Read from what the pointer is over, not each edge's enter and leave: the hovered edge moves to draw last, and a pointer
   // that leaves before the browser re-hits it gets no mouseleave, so the edge would stay lit.
   useEffect(() => {
@@ -260,19 +263,22 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   );
 
   const keyIcons = useMemo(() => iconsOn(nodes.map((n) => n.data.type ?? n.data.node.kind)), [nodes]);
+  const edgeKinds = useMemo(() => new Set(view.edges.map((e) => e.kind)), [view]);
 
-  const edgeChanges = useMemo(() => new Map(view.edges.map((e) => [`${e.from}>${e.to}`, e.change])), [view]);
   const tooltips = useMemo(() => {
     const names = new Map(view.nodes.map((n) => [n.id, n.name]));
-    return new Map(view.edges.map((e) => [`${e.from}>${e.to}`, edgeTooltip(names.get(e.from) ?? e.from, names.get(e.to) ?? e.to, e.relationships, e.connection)]));
-  }, [view]);
-  const connections = useMemo(() => new Map(view.edges.flatMap((e) => (e.connection ? [[`${e.from}>${e.to}`, e.connection.kind] as const] : []))), [view]);
-  const pickedEdge = selectedEdge ? `${selectedEdge.from}>${selectedEdge.to}` : null;
+    return layout.edges.map((e) => {
+      const ends = drawnEnds(e);
+      return edgeTooltip(names.get(ends.from) ?? ends.from, names.get(ends.to) ?? ends.to, e.relationships, e.connection);
+    });
+  }, [view, layout]);
+  const pickedEdge = selectedEdge ? edgeId(selectedEdge) : null;
   const drawn = useMemo<Edge<RouteData>[]>(
     () =>
-      layout.edges.map(
-        (e): Edge<RouteData> => ({
-          id: `${e.from}>${e.to}`,
+      layout.edges.map((e, i): Edge<RouteData> => {
+        const id = edgeId(e);
+        return {
+          id,
           source: e.from,
           target: e.to,
           type: "route",
@@ -280,19 +286,21 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           zIndex: edgeZ,
           data: {
             points: e.points,
-            faded: pickedEdge !== null ? `${e.from}>${e.to}` !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
-            picked: `${e.from}>${e.to}` === pickedEdge,
-            lit: litEdges?.get(`${e.from}>${e.to}`),
-            change: edgeChanges.get(`${e.from}>${e.to}`),
+            faded: pickedEdge !== null ? id !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
+            picked: id === pickedEdge,
+            lit: litEdges?.get(id),
+            change: e.change,
             from: e.from,
             to: e.to,
-            tooltip: tooltips.get(`${e.from}>${e.to}`) ?? "",
-            label: connections.get(`${e.from}>${e.to}`),
-            head: !connections.has(`${e.from}>${e.to}`),
+            kind: e.kind,
+            drawn: e.drawn,
+            tooltip: tooltips[i]!,
+            label: e.connection?.kind ?? e.label,
+            head: !e.connection,
           },
-        }),
-      ),
-    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, connections, edgeZ],
+        };
+      }),
+    [layout, selected, pickedEdge, litEdges, tooltips, edgeZ],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
@@ -323,11 +331,11 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       proOptions={{ hideAttribution: true }}
       onNodeClick={(event, node) => (event.shiftKey ? onPick(node.id) : onSelect(node.id))}
       onNodeDoubleClick={(_, node) => onOpenView(node.id)}
-      onEdgeClick={(_, edge) => onSelectEdge({ from: edge.source, to: edge.target })}
+      onEdgeClick={(_, edge) => onSelectEdge({ from: edge.source, to: edge.target, kind: edge.data!.kind })}
       onPaneClick={() => onSelect(null)}
     >
       <Panel position="bottom-left" className="arc-key-panel">
-        <Key lens={lensed !== undefined} icons={keyIcons} scaled={view.nodes.some((n) => n.instances !== undefined)} />
+        <Key lens={lensed !== undefined} icons={keyIcons} scaled={view.nodes.some((n) => n.instances !== undefined)} kinds={edgeKinds} />
       </Panel>
       {view.nodes.length > MINIMAP_MIN_NODES && <MiniMap position="top-right" className="arc-minimap" pannable zoomable ariaLabel="Overview" nodeStrokeWidth={0} />}
       <Controls position="bottom-right" showInteractive={false} />
@@ -360,7 +368,7 @@ function iconsOn(kinds: string[]): { icon: IconName; label: string }[] {
  * The map key: what every mark and icon on the canvas means, and the canvas's gestures.
  * It starts folded so it never covers the drawing; a visitor's own toggle is remembered.
  */
-function Key({ lens, icons, scaled }: { lens: boolean; icons: { icon: IconName; label: string }[]; scaled: boolean }) {
+function Key({ lens, icons, scaled, kinds }: { lens: boolean; icons: { icon: IconName; label: string }[]; scaled: boolean; kinds: ReadonlySet<EdgeKind> }) {
   const [open, setOpen] = useState(() => readKeyOpen());
   return (
     <details
@@ -411,6 +419,16 @@ function Key({ lens, icons, scaled }: { lens: boolean; icons: { icon: IconName; 
           <span className="arc-key-swatch arc-key-broker" aria-hidden="true" />
           Striped base: broker
         </li>
+        {EDGE_KINDS.map(
+          (kind) =>
+            kind !== "connection" &&
+            kinds.has(kind) && (
+              <li key={kind} data-testid={`key-${kind}`}>
+                <span className={`arc-key-swatch arc-key-${kind}`} aria-hidden="true" />
+                {EDGE_STYLE[kind].key}
+              </li>
+            ),
+        )}
         {scaled && (
           <li data-testid="key-scaled">
             <span className="arc-key-swatch arc-key-stacked" aria-hidden="true" />
@@ -682,23 +700,27 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
 
 function Route({ data }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
-  const { faded, picked, lit, hovered, change, from, to, tooltip } = data!;
+  const { faded, picked, lit, hovered, change, tooltip, kind } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
-  const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
+  const classes = ["arc-edge", kind === "event" ? "arc-edge-event" : "", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
   const path = (
     <EdgeLine
       className={classes.filter(Boolean).join(" ")}
       head={data!.head}
+      tail={kind === "bidirectional"}
       d={d}
       data-edge-from={data!.from}
       data-edge-to={data!.to}
+      data-edge-kind={kind}
+      data-drawn-from={data!.drawn?.from}
+      data-drawn-to={data!.drawn?.to}
       data-lit={lit === undefined ? undefined : String(lit)}
       data-change={change}
     />
   );
   // A wide, unseen stroke over the line, so a 1.5px edge is easy to hover.
   const hit = (
-    <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
+    <path className="arc-edge-hit" d={d} data-edge-hit={edgeId(data!)}>
       <title>{tooltip}</title>
     </path>
   );
@@ -733,16 +755,16 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
 }
 
 /** A marker takes its colour from its own ancestors, not from the line using it. */
-export function EdgeLine({ className, head = true, ...line }: { className: string; head?: boolean } & SVGProps<SVGPathElement>) {
+export function EdgeLine({ className, head = true, tail = false, ...line }: { className: string; head?: boolean; tail?: boolean } & SVGProps<SVGPathElement>) {
   const id = useId();
   return (
     <g className={className}>
       {head && (
-        <marker id={id} viewBox="-10 -10 20 20" markerWidth={16} markerHeight={16} orient="auto">
+        <marker id={id} viewBox="-10 -10 20 20" markerWidth={16} markerHeight={16} orient="auto-start-reverse">
           <polyline points="-5,-4 0,0 -5,4 -5,-4" fill="currentColor" stroke="currentColor" strokeWidth={1} strokeDasharray="none" strokeLinecap="round" strokeLinejoin="round" />
         </marker>
       )}
-      <path {...line} fill="none" markerEnd={head ? `url(#${id})` : undefined} />
+      <path {...line} fill="none" markerEnd={head ? `url(#${id})` : undefined} markerStart={head && tail ? `url(#${id})` : undefined} />
     </g>
   );
 }

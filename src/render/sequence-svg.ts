@@ -1,6 +1,6 @@
-import type { ResolvedDynamicView } from "../core/views/index.ts";
+import { EDGE_STYLE, type ResolvedDynamicView } from "../core/views/index.ts";
 import type { Bundle, BundleElement } from "../schema/bundle.ts";
-import { layoutSequence, SEQUENCE, viaLine, type MessageStyle, type SequenceFrame, type SequenceLayout, type SequenceRow } from "./sequence.ts";
+import { layoutSequence, MESSAGE_STYLES, SEQUENCE, viaLine, type MessageStyle, type SequenceFrame, type SequenceLayout, type SequenceRow } from "./sequence.ts";
 import { codeTile, opening, sourceLine, type RenderSource } from "./svg.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth } from "./text.ts";
@@ -30,6 +30,8 @@ export const ARROW: Record<MessageStyle, { dash: string | null; head: "filled" |
   sync: { dash: null, head: "filled" },
   async: { dash: null, head: "open" },
   return: { dash: "6 4", head: "open" },
+  event: { dash: EDGE_STYLE.event.dash, head: "open" },
+  bidirectional: { dash: null, head: "open" },
 };
 
 /**
@@ -72,7 +74,6 @@ export function renderSequenceSvg({ bundle, view, source, brokers = false, theme
   ].join("\n");
 }
 
-/** Arrowheads: filled for sync calls, open for async and returns. */
 export const heads = (fill: string) =>
   `<marker id="head-filled" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>` +
   `<marker id="head-open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="${fill}" stroke-width="1.5"/></marker>`;
@@ -141,7 +142,7 @@ function arrow(c: Palette, r: SequenceRow, name: (id: string) => string): string
 function drawKey(c: Palette): { parts: string[]; width: number } {
   const parts: string[] = [];
   let x = 0;
-  for (const [label, style] of [["Sync call", "sync"], ["Async", "async"], ["Return", "return"]] as const) {
+  for (const [style, label] of Object.entries(MESSAGE_STYLES) as [MessageStyle, string][]) {
     const { dash, head } = ARROW[style];
     parts.push(`<path d="M${x},12 L${x + 32},12" fill="none" stroke="${c.ink}" stroke-width="1.5"${dash ? ` stroke-dasharray="${dash}"` : ""} marker-end="url(#head-${head})"/>`);
     x += 40;

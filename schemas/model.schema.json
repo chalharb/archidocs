@@ -439,11 +439,12 @@
           "type": "string"
         },
         "interaction": {
-          "description": "`sync`: a call that waits for an answer. `async`: an event or message that gets no reply, such as an event through a broker or a webhook. Default: `sync`.",
+          "description": "`sync`: a call that waits for an answer. `async`: an event or message that gets no reply, such as an event through a broker or a webhook. `bidirectional`: a connection both ends send on, such as a WebSocket or gRPC stream; declare it on the client that opens it, pointing `to` the server. Default: `sync`.",
           "type": "string",
           "enum": [
             "sync",
-            "async"
+            "async",
+            "bidirectional"
           ]
         },
         "via": {

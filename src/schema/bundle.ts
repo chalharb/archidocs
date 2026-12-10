@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AdrStatus } from "./adr.ts";
-import { TargetCategory, fragmentOperators, type FragmentOperator } from "./workspace.ts";
+import { Interaction, TargetCategory, fragmentOperators, type FragmentOperator } from "./workspace.ts";
 
 export const SCHEMA_VERSION = 1;
 
@@ -83,7 +83,7 @@ export const BundleRelationship = z.object({
   to: z.string(),
   description: z.string().nullable(),
   technology: z.string().nullable(),
-  interaction: z.enum(["sync", "async"]),
+  interaction: Interaction,
   via: z.string().nullable(),
   channel: z.string().nullable(),
   tags: z.array(z.string()),

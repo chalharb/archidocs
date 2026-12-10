@@ -166,10 +166,10 @@ test.describe("edge hover", () => {
       return null;
     });
     expect(spot).not.toBeNull();
-    const [from, to] = spot!.id.split(">") as [string, string];
+    const [from, to, kind] = spot!.id.split(">") as [string, string, string];
     await page.mouse.move(spot!.x, spot!.y);
 
-    const hovered = page.locator(`path[data-edge-from="${from}"][data-edge-to="${to}"]`);
+    const hovered = page.locator(`path[data-edge-from="${from}"][data-edge-to="${to}"][data-edge-kind="${kind}"]`);
     await expect(hovered.locator("..")).toHaveClass(/arc-hovered/);
     await expect(node(page, from)).toHaveAttribute("data-hover", "end");
     await expect(node(page, to)).toHaveAttribute("data-hover", "end");
@@ -196,7 +196,7 @@ test.describe("edge hover", () => {
     const cartDb = node(page, "shop:cart-db");
     const badge = cartDb.locator(".arc-badge");
     await expect(badge).toBeVisible();
-    const spot = await page.locator('.arc-edge-hit[data-edge-hit="shop:shopper>shop:web"]').evaluate((p: SVGPathElement) => {
+    const spot = await page.locator('.arc-edge-hit[data-edge-hit="shop:shopper>shop:web>call"]').evaluate((p: SVGPathElement) => {
       const at = p.getPointAtLength(p.getTotalLength() / 2);
       return new DOMPoint(at.x, at.y).matrixTransform(p.getScreenCTM()!);
     });
@@ -235,6 +235,73 @@ test.describe("edge hover", () => {
     expect(titles.length).toBeGreaterThan(0);
     for (const t of titles) expect(t).toMatch(/.+ → .+/);
     expect(titles.some((t) => t.includes("\n"))).toBe(true);
+  });
+});
+
+test.describe("bidirectional edges", () => {
+  test("a two-way connection is its own edge with an arrowhead at both ends, and the Key explains it", async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?open=shop:checkout`);
+    await settled(page);
+    const edge = page.locator("path[data-edge-kind='bidirectional']");
+    await expect(edge).toHaveCount(1);
+    await expect(edge).toHaveAttribute("marker-start", /.+/);
+    await expect(edge).toHaveAttribute("marker-end", /.+/);
+
+    await page.locator(".arc-key summary").click();
+    await expect(page.getByTestId("key-bidirectional")).toHaveText("Solid, both ends: two-way connection (from the side that opens it)");
+    const heads = await page.locator(".arc-key-bidirectional").evaluate((s) => [getComputedStyle(s, "::before").content, getComputedStyle(s, "::after").content]);
+    expect(heads).toEqual(['""', '""']);
+    await expect(page.getByTestId("key-call")).toHaveText("Solid: call (points to what it calls)");
+  });
+
+  test("the Relationship panel names a two-way connection's interaction bidirectional", async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?open=shop:checkout`);
+    await settled(page);
+    const ref = await page.locator("path[data-edge-kind='bidirectional']").evaluate((p) => `${p.getAttribute("data-edge-from")},${p.getAttribute("data-edge-to")},bidirectional`);
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?open=shop:checkout&rel=${ref}`);
+    await settled(page);
+    await expect(page.locator(".arc-facts dt", { hasText: "Interaction" }).locator("+ dd")).toHaveText("Bidirectional");
+  });
+
+  test("the Key leaves the two-way and call entries out of a View with neither", async ({ page }) => {
+    await open(page, "#/view/infrastructure/prod");
+    await expect(page.getByTestId("key-bidirectional")).toHaveCount(0);
+    await expect(page.getByTestId("key-call")).toHaveCount(0);
+  });
+});
+
+test.describe("event edges", () => {
+  test("an event is drawn dotted beside the solid call between the same two boxes, and the Key explains the dots", async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2`);
+    await settled(page);
+    const dashes = await page.locator("path[data-edge-from]").evaluateAll((paths) =>
+      paths.map((p) => ({ pair: `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")}`, kind: p.getAttribute("data-edge-kind"), dash: getComputedStyle(p).strokeDasharray })),
+    );
+    const events = dashes.filter((d) => d.kind === "event");
+    expect(events.length).toBeGreaterThan(0);
+    for (const e of events) expect(e.dash).toBe("2px, 4px");
+    for (const d of dashes.filter((d) => d.kind === "call")) expect(d.dash).toBe("none");
+    expect(events.some((e) => dashes.some((d) => d.kind === "call" && d.pair === e.pair))).toBe(true);
+    await expect(page.locator(".arc-edge-label").filter({ hasText: /^via / }).first()).toBeVisible();
+
+    await page.locator(".arc-key summary").click();
+    await expect(page.getByTestId("key-event")).toHaveText("Dotted: event (points the way it travels)");
+  });
+
+  test("the Key leaves the dotted entry out of a View with no event", async ({ page }) => {
+    await open(page, "#/view/infrastructure/prod");
+    await expect(page.locator("path[data-edge-kind='event']")).toHaveCount(0);
+    await expect(page.getByTestId("key-event")).toHaveCount(0);
+  });
+
+  test("selecting an event edge keeps it apart from the call beside it, in the URL too", async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2`);
+    await settled(page);
+    const ref = await page.locator("path[data-edge-kind='event']").first().evaluate((p) => `${p.getAttribute("data-edge-from")},${p.getAttribute("data-edge-to")},event`);
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?rel=${ref}`);
+    await settled(page);
+    await expect(page.locator(".arc-edge-picked > path")).toHaveCount(1);
+    await expect(page.locator(".arc-edge-picked > path")).toHaveAttribute("data-edge-kind", "event");
   });
 });
 

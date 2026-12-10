@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+/** How a Relationship's two ends talk. */
+export const Interaction = z.enum(["sync", "async", "bidirectional"]);
+export type Interaction = z.infer<typeof Interaction>;
+
 /** An author-chosen slug: Team, Environment, Project and Element ids. */
 export const Id = z.string().regex(/^[a-z0-9][a-z0-9-]*$/, "must be a lowercase slug (a-z, 0-9 and -)");
 
@@ -84,10 +88,8 @@ export const Relationship = z
     id: Id.optional().describe("An id for the Relationship, unique among the Project's Relationships. Needed only when several Relationships connect the same two Elements, so that a Dynamic View Step can name one."),
     description: z.string().optional().describe("What the consumer uses the provider for, as a verb phrase that reads from consumer to provider, such as `Reads prices from`."),
     technology: z.string().optional().describe("How the consumer reaches the provider: a protocol, a driver or a format, such as `JSON/HTTPS`, `gRPC` or `SQL`."),
-    interaction: z
-      .enum(["sync", "async"])
-      .optional()
-      .describe("`sync`: a call that waits for an answer. `async`: an event or message that gets no reply, such as an event through a broker or a webhook. Default: `sync`."),
+    interaction: Interaction.optional()
+      .describe("`sync`: a call that waits for an answer. `async`: an event or message that gets no reply, such as an event through a broker or a webhook. `bidirectional`: a connection both ends send on, such as a WebSocket or gRPC stream; declare it on the client that opens it, pointing `to` the server. Default: `sync`."),
     via: Ref.optional().describe(
       "For an `async` Relationship only: the broker the events travel through. A Service with `type: broker`, as an id in this Project or `project:id`. Leave it out when there is no broker, as with a webhook.",
     ),

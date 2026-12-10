@@ -111,6 +111,7 @@ describe("resolving a Saved View", () => {
       ],
       edges: [
         ["shop:checkout", "payments:payments"],
+        ["shop:checkout", "payments:payments"],
         ["shop:web", "shop:checkout"],
       ],
     });
@@ -245,7 +246,7 @@ describe("exclude", () => {
   it("subtracts an Element and everything inside it, with their Relationships", async () => {
     const { view } = await resolved(`v:\n  title: Money\n  level: c1\n  include: [checkout, payments:payments]\n  exclude: [cart]`);
 
-    expect(view?.edges.map((e) => [e.from, e.to, e.relationships.map((r) => r.from)])).toEqual([["shop:checkout", "payments:payments", ["shop:fraud-check", "shop:order-history"]]]);
+    expect(view?.edges.map((e) => [e.from, e.to, e.relationships.map((r) => r.from)])).toEqual([["shop:checkout", "payments:payments", ["shop:fraud-check"]], ["shop:checkout", "payments:payments", ["shop:order-history"]]]);
   });
 
   it("subtracts any selector", async () => {
@@ -351,7 +352,10 @@ describe("the Lens", () => {
       "shop:shopper": { hit: false },
       "shop:web": { hit: false },
     });
-    expect(lit(view)).toEqual([["shop:checkout", "payments:payments"]]);
+    expect(lit(view)).toEqual([
+      ["shop:checkout", "payments:payments"],
+      ["shop:checkout", "payments:payments"],
+    ]);
   });
 
   it("a path Lens marks the nodes on the paths and lights their hops", async () => {

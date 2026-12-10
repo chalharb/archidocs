@@ -5,7 +5,7 @@ import { ModelIndex } from "../model-index.ts";
 import { deploymentNodeId } from "./environment.ts";
 import { attachedNetworks } from "./networking.ts";
 import { resolveStructural } from "./resolve.ts";
-import type { CompareMark, ResolveOptions, ResolvedView } from "./types.ts";
+import { edgeId, type CompareMark, type ResolveOptions, type ResolvedView } from "./types.ts";
 
 /**
  * A View for Compare: laid out over the union of both sides, with every node
@@ -34,8 +34,7 @@ export function compareView(before: Bundle, after: Bundle, id: string, options: 
   const holdsChange = (nodeId: string) => [...changedIds].some((c) => c !== nodeId && model.ancestry(c).includes(nodeId));
   const sides = <T>(list: (v: ResolvedView) => T[], key: (item: T) => string) => [b, a].map((v) => new Map((v ? list(v) : []).map((x) => [key(x), x])));
   const [bNodes, aNodes] = sides((v) => v.nodes, (n) => n.id);
-  const edgeKey = (e: { from: string; to: string }) => `${e.from}\0${e.to}`;
-  const [bEdges, aEdges] = sides((v) => v.edges, edgeKey);
+  const [bEdges, aEdges] = sides((v) => v.edges, edgeId);
 
   const mark = (inBefore: boolean, inAfter: boolean, isChanged: () => boolean): CompareMark =>
     inAfter && !inBefore ? "added" : inBefore && !inAfter ? "removed" : isChanged() ? "changed" : "unchanged";
@@ -44,7 +43,7 @@ export function compareView(before: Bundle, after: Bundle, id: string, options: 
   }
   const relationships = (e: { relationships: object[] } | undefined) => (e?.relationships.map(withoutSource).sort() ?? []).join("\n");
   for (const edge of view.edges) {
-    const key = edgeKey(edge);
+    const key = edgeId(edge);
     edge.change = mark(bEdges!.has(key), aEdges!.has(key), () => relationships(bEdges!.get(key)) !== relationships(aEdges!.get(key)));
   }
   return view;

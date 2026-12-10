@@ -56,6 +56,28 @@ describe("renderSequenceSvg", () => {
     expect(byKey.get("4")).toContain("stroke-dasharray");
   });
 
+  it("draws an event Step dotted with an open head", () => {
+    const attrs = new Map(arrows(render("shop:full-checkout")).map((a) => [a.key, a.attrs])).get("37")!;
+
+    expect(attrs).toContain('stroke-dasharray="2 4"');
+    expect(attrs).toContain('marker-end="url(#head-open)"');
+  });
+
+  it("draws a Step over a bidirectional Relationship solid with an open head, either way", async () => {
+    const { bundle: two } = await loadWorkspace({
+      ...checkoutScenarioWorkspace,
+      "shop/live.yaml": "services:\n  live:\n    name: Live\n    relationships:\n      - to: payments:payments-api\n        interaction: bidirectional\n        description: Streams\n",
+      "shop/stream.yaml": "views:\n  dynamic:\n    stream:\n      title: Stream\n      steps:\n        - { from: live, to: payments:payments-api }\n        - { from: payments:payments-api, to: live }\n",
+    });
+    const arrow = arrows(renderSequenceSvg({ bundle: two, view: dynamicView(two, "shop:stream")!, source }));
+
+    expect(arrow.map((a) => a.key)).toEqual(["1", "2"]);
+    for (const a of arrow) {
+      expect(a.attrs).toContain('marker-end="url(#head-open)"');
+      expect(a.attrs).not.toContain("stroke-dasharray");
+    }
+  });
+
   it("labels an event Step with its broker and channel, or with brokers shown draws its two legs", () => {
     expect(texts(render("shop:full-checkout"))).toContain("via Event Bus · payment-events");
     const legs = arrows(render("shop:full-checkout", true)).map((a) => a.key);
@@ -63,8 +85,8 @@ describe("renderSequenceSvg", () => {
     expect(texts(render("shop:full-checkout", true))).toContain("Event Bus");
   });
 
-  it("has a key for the three arrow styles", () => {
-    expect(texts(render("shop:pay"))).toEqual(expect.arrayContaining(["Sync call", "Async", "Return"]));
+  it("has a key for the arrow styles", () => {
+    expect(texts(render("shop:pay"))).toEqual(expect.arrayContaining(["Sync call", "Async", "Return", "Event", "Two-way"]));
   });
 });
 

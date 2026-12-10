@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { listViews } from "../../src/core/index.ts";
 import { structuralView } from "../support/views.ts";
 import { loadWorkspace } from "../support/workspace.ts";
-import { elementTreeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
+import { bidirectionalWorkspace, elementTreeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
 
 /** A View's nodes as `[id, parent, collapsed]` and edges as `[from, to, relationship count]`, for compact assertions. */
 const shape = (view: ReturnType<typeof structuralView>) => ({
@@ -25,11 +25,41 @@ describe("the C1 Landscape", () => {
         ["shop:web", null, false],
       ],
       edges: [
-        ["shop:checkout", "payments:payments", 3],
+        ["shop:checkout", "payments:payments", 2],
+        ["shop:checkout", "payments:payments", 1],
         ["shop:shopper", "shop:web", 1],
         ["shop:web", "shop:checkout", 1],
       ],
     });
+  });
+
+  it("draws a call and an event between one pair as two edges, each with its own Relationships", async () => {
+    const { bundle } = await loadWorkspace(relationshipWorkspace);
+    const edges = structuralView(bundle, "c1")!.edges.filter((e) => e.from === "shop:checkout" && e.to === "payments:payments");
+
+    expect(edges.map((e) => [e.kind, e.relationships.map((r) => [r.from, r.to, r.via])])).toEqual([
+      ["call", [["shop:checkout-ui", "payments:charges", null], ["shop:checkout-ui", "payments:charges", null]]],
+      ["event", [["shop:order-history", "payments:charges", "shop:events"]]],
+    ]);
+  });
+
+  it("draws a bidirectional Relationship client to server as its own edge, apart from a call on the same pair", async () => {
+    const { bundle } = await loadWorkspace(bidirectionalWorkspace);
+    const edges = structuralView(bundle, "c1")!.edges.filter((e) => e.from === "shop:checkout" && e.to === "payments:payments");
+
+    expect(edges.map((e) => [e.kind, e.relationships.map((r) => [r.from, r.to, r.interaction])])).toContainEqual(["bidirectional", [["shop:live", "payments:payments-api", "bidirectional"]]]);
+    expect(edges.map((e) => e.kind)).toContain("call");
+    expect(edges.find((e) => e.kind === "bidirectional")!.drawn).toEqual({ from: "shop:checkout", to: "payments:payments" });
+  });
+
+  it("draws an event from Publisher to Subscriber, labeled with its broker and channel, while from and to stay stored", async () => {
+    const { bundle } = await loadWorkspace(relationshipWorkspace);
+    const edges = structuralView(bundle, "c1")!.edges.filter((e) => e.from === "shop:checkout" && e.to === "payments:payments");
+
+    expect(edges.map((e) => [e.kind, e.drawn, e.label])).toEqual([
+      ["call", { from: "shop:checkout", to: "payments:payments" }, undefined],
+      ["event", { from: "payments:payments", to: "shop:checkout" }, "via Events · payment.captured"],
+    ]);
   });
 
   it("flags External Elements", async () => {
@@ -212,7 +242,10 @@ describe("C3 per Service", () => {
         ["payments:payments-api", null, false],
         ["shop:checkout", null, true],
       ],
-      edges: [["shop:checkout", "payments:charges", 3]],
+      edges: [
+        ["shop:checkout", "payments:charges", 2],
+        ["shop:checkout", "payments:charges", 1],
+      ],
     });
   });
 

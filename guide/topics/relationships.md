@@ -7,14 +7,14 @@ A Relationship is declared under its **consumer** and points `to` the **provider
 `upsert_relationship(project, from, to, fields?, id?)`:
 
 - `from` is the consumer, in this Project. `to` is a bare id in this Project or `project:id` in another; resolve it with `search_elements`.
-- `fields`: `description` (what the consumer uses the provider for, as a verb phrase: "Reads prices from"), `technology` ("HTTPS/JSON", "gRPC", "SQL"), `interaction` (`sync` by default, or `async`), `tags`, `via`, `channel`.
+- `fields`: `description` (what the consumer uses the provider for, as a verb phrase: "Reads prices from"), `technology` ("HTTPS/JSON", "gRPC", "SQL"), `interaction` (`sync` by default, `async`, or `bidirectional`), `tags`, `via`, `channel`.
 - `id` is needed only to tell apart several Relationships on the same pair; with no `id` and several on the pair, the tool returns `ambiguous` with each candidate's file:line.
 
 ## Constraints
 
 - A Person is only ever a consumer.
 - An Element can't depend on itself, its ancestor or its descendant.
-- `via` and `channel` are for `async` only.
+- `via` and `channel` are for `async` only; a `via` on a `sync` or `bidirectional` Relationship is an error.
 
 ## Async through a broker
 
@@ -32,7 +32,22 @@ services:
         channel: orders.placed
 ```
 
-Impact and path queries count the broker as a hop and as a dependency of both sides. An async Relationship with no broker (a webhook, a callback) leaves out `via`.
+Views draw the event Publisher → Subscriber, dotted and labeled `via <broker> · <channel>`: arrows show how things talk, while the stored Relationship, impact and paths follow dependencies. Impact and path queries count the broker as a hop and as a dependency of both sides. An async Relationship with no broker (a webhook, a callback) leaves out `via`.
+
+## Two-way connections
+
+A WebSocket or gRPC stream that both ends send on is `interaction: bidirectional`. The client that opens the connection declares it, pointing `to` the server. Views draw it solid with an arrowhead at both ends, apart from a plain call between the same two Elements; impact and path queries treat it as client to server. It has no broker, so leave out `via`.
+
+```yaml
+services:
+  web:
+    name: Web
+    relationships:
+      - to: orders
+        description: Streams order updates with
+        technology: WebSocket
+        interaction: bidirectional
+```
 
 ## Gateways and proxies
 

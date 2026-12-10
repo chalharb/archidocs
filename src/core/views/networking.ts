@@ -40,6 +40,7 @@ export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id:
   const edges: ViewEdge[] = [...pairs.values()].map(({ from, to, kinds, descriptions }) => ({
     from,
     to,
+    kind: "connection",
     relationships: [],
     connection: { kind: [...kinds].join(", "), ...(descriptions.size === 0 ? {} : { description: [...descriptions].join(", ") }) },
   }));

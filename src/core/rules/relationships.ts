@@ -3,7 +3,7 @@ import { cart, events, relating, twoToCart, withServices } from "./examples.ts";
 import { ancestors, at, named } from "./helpers.ts";
 import type { RuleDefinition } from "./types.ts";
 
-const isSync = (r: RelationshipDecl) => r.data.interaction !== "async";
+const isNotAsync = (r: RelationshipDecl) => r.data.interaction !== "async";
 
 export const relationshipsRules: RuleDefinition[] = [
   {
@@ -94,19 +94,28 @@ export const relationshipsRules: RuleDefinition[] = [
     severity: "error",
     area: "relationships",
     since: "1.0.0",
-    summary: "`via` or `channel` on a sync Relationship.",
-    why: "`via` and `channel` say which broker and channel carry a Publisher's events to a Subscriber. A sync Relationship is a call that waits for an answer, with no broker in it, so they would add a hop that isn't there to impact and path answers.",
-    fix: "Set `interaction: async` if the Relationship runs through a broker, or remove `via` and `channel`.",
+    summary: "`via` or `channel` on a sync or bidirectional Relationship.",
+    why: "`via` and `channel` say which broker and channel carry a Publisher's events to a Subscriber. A sync Relationship is a call that waits for an answer, and a bidirectional one is a direct two-way connection; neither has a broker in it, so they would add a hop that isn't there to impact and path answers.",
+    fix: "Set `interaction: async` if the Relationship runs through a broker, or remove `via` and `channel`. A bidirectional Relationship has no broker: remove them.",
     related: ["via-not-broker", "return-on-async"],
     example: {
       failing: relating("to: cart\nvia: events\nchannel: cart.updated", `${cart}${events("broker")}`),
       passing: relating("to: cart\ninteraction: async\nvia: events\nchannel: cart.updated", `${cart}${events("broker")}`),
     },
     check: ({ ws }) =>
-      ws.relationships.filter(isSync).flatMap((r) =>
+      ws.relationships.filter(isNotAsync).flatMap((r) =>
         (["via", "channel"] as const)
           .filter((field) => r.data[field] !== undefined)
-          .map((field) => at(r.file, [...r.path, field], `\`${field}\` is only for an async Relationship; add \`interaction: async\` or remove \`${field}\``, true)),
+          .map((field) =>
+            at(
+              r.file,
+              [...r.path, field],
+              r.data.interaction === "bidirectional"
+                ? `\`${field}\` is only for an async Relationship; a bidirectional Relationship is a direct connection, so remove \`${field}\``
+                : `\`${field}\` is only for an async Relationship; add \`interaction: async\` or remove \`${field}\``,
+              true,
+            ),
+          ),
       ),
   },
   {

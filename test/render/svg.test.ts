@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { structuralView } from "../support/views.ts";
 import { layoutView, PALETTES, renderSvg, type RenderSource } from "../../src/render/index.ts";
-import { infrastructureWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
+import { infrastructureWorkspace, bidirectionalWorkspace, landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
 
 /** The landscape fixture plus an External System, so every part of the key is drawn. */
@@ -39,6 +39,48 @@ describe("renderSvg", () => {
 
     await expect(svg).toMatchFileSnapshot(`golden/${golden}`);
     expect(await render(workspace, viewId)).toBe(svg);
+  });
+
+  it("draws an event dotted and apart from the call beside it, and explains the dots in the key", async () => {
+    const svg = await render(relationshipWorkspace, "c3/payments:payments-api");
+
+    await expect(svg).toMatchFileSnapshot("golden/events-dotted.svg");
+    expect(svg.match(/<path d="[^"]*" fill="none"[^>]*stroke-dasharray="2 4" marker-end/g)).toHaveLength(1);
+    expect(texts(svg)).toContain("Dotted: event (points the way it travels)");
+    expect(texts(svg)).toContain("via Events · payment.captured");
+  });
+
+  it("draws a bidirectional edge solid with an arrowhead at both ends, and explains it in the key", async () => {
+    const svg = await render(bidirectionalWorkspace, "c3/payments:payments-api");
+
+    await expect(svg).toMatchFileSnapshot("golden/bidirectional.svg");
+    expect(svg.match(/<path d="[^"]*" fill="none"[^>]*marker-end="url\(#arrow\)" marker-start="url\(#arrow-start\)"\/>/g)).toHaveLength(1);
+    expect(texts(svg)).toContain("Solid, both ends: two-way connection (from the side that opens it)");
+  });
+
+  it("routes a call and a bidirectional edge between one pair apart", async () => {
+    const svg = await render(bidirectionalWorkspace, "c3/payments:payments-api");
+    const two = svg.match(/<path d="([^"]*)"[^>]*marker-start="url\(#arrow-start\)"\/>/)![1];
+    const calls = [...svg.matchAll(/<path d="([^"]*)" fill="none" stroke="[^"]*" stroke-width="1.5" marker-end="url\(#arrow\)"\/>/g)].map((m) => m[1]);
+
+    expect(calls).toHaveLength(2);
+    expect(calls).not.toContain(two);
+  });
+
+  it("explains the solid call line in the key when the View has a call", async () => {
+    expect(texts(await render(workspace, "c3/shop:cart"))).toContain("Solid: call (points to what it calls)");
+  });
+
+  it("leaves the call entry out of the key when the View has no call", async () => {
+    expect(texts(await render(infrastructureWorkspace, "infrastructure/prod")).join()).not.toContain("Solid: call");
+  });
+
+  it("leaves the two-way entry out of the key when the View has none", async () => {
+    expect(texts(await render(workspace, "c3/shop:cart")).join()).not.toContain("two-way");
+  });
+
+  it("leaves the dotted entry out of the key when the View has no event", async () => {
+    expect(texts(await render(workspace, "c3/shop:cart")).join()).not.toContain("Dotted");
   });
 
   it("titles the picture and gives its source: Workspace, short commit and date", async () => {

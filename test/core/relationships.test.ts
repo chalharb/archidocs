@@ -105,4 +105,15 @@ describe("Relationship references", () => {
       await issuesOf("shop/admin.yaml", "services:\n  admin:\n    name: Admin\n    relationships:\n      - to: cart\n        interaction: async\n        via: checkout\n"),
     ).toEqual([["archidocs/shop/admin.yaml", 7, "wrong-kind", '`via` must name a broker Service, but "checkout" is a System']]);
   });
+
+  it("load `interaction: bidirectional` clean, and refuse a `via` on it with a fix hint", async () => {
+    const stream = "services:\n  admin:\n    name: Admin\n    relationships:\n      - to: cart\n        interaction: bidirectional\n";
+    const { bundle, issues } = await loadWorkspace({ ...relationshipWorkspace, "shop/admin.yaml": stream });
+    expect(issues).toEqual([]);
+    expect(bundle.relationships).toContainEqual(expect.objectContaining({ from: "shop:admin", to: "shop:cart", interaction: "bidirectional" }));
+
+    expect(await issuesOf("shop/admin.yaml", `${stream}        via: events\n`)).toEqual([
+      ["archidocs/shop/admin.yaml", 7, "via-on-sync", "`via` is only for an async Relationship; a bidirectional Relationship is a direct connection, so remove `via`"],
+    ]);
+  });
 });

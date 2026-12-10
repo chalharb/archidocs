@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
-import { DynamicView, Instances, Scaling, isEnvironmentLevel, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, TargetCategory, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
+import { DynamicView, Instances, Interaction, Scaling, isEnvironmentLevel, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, TargetCategory, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asList, asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
@@ -407,7 +407,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         to: qualified(to.element),
         description: str(d.description),
         technology: str(d.technology),
-        interaction: d.interaction === "async" ? "async" : "sync",
+        interaction: Interaction.catch("sync").parse(d.interaction),
         via: via.ok ? qualified(via.element) : null,
         channel: str(d.channel),
         tags: Array.isArray(d.tags) ? d.tags.map(String) : [],

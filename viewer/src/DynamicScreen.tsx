@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { dynamicViewsUsing, fragmentTrail, stepViews, type ResolvedDynamicView, type ResolvedStep } from "../../src/core/views/index.ts";
-import { layoutSequence, type MessageStyle } from "../../src/render/sequence.ts";
+import { layoutSequence, MESSAGE_STYLES, messageStyle, type MessageStyle } from "../../src/render/sequence.ts";
 import { go } from "./history.ts";
 import { fileName, sequencePicture } from "./export.ts";
 import { CopyLink, ExportMenu, RecentMenu, useExport } from "./LocationBar.tsx";
@@ -24,9 +24,6 @@ export interface DynamicScreenProps {
   onOpenStepView: (view: string, step: ResolvedStep) => void;
   onOpenView: (view: string) => void;
 }
-
-const STYLE_OF = (s: ResolvedStep): MessageStyle => (s.kind === "return" ? "return" : s.interaction);
-const STYLE_NAME: Record<MessageStyle, string> = { sync: "Sync call", async: "Async", return: "Return" };
 
 /**
  * A Dynamic View as a walkthrough: the play transport and numbered outline on
@@ -131,7 +128,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
                 <span className="arc-outline-text">
                   <span className="arc-outline-label">{s.description}</span>
                   <span className="arc-outline-ends">
-                    {workspace.name(s.from)} <Glyph style={STYLE_OF(s)} /> {workspace.name(s.to)}
+                    {workspace.name(s.from)} <Glyph style={messageStyle(s)} /> {workspace.name(s.to)}
                   </span>
                   {s.path.length > 0 && <span className="arc-outline-fragment">{fragmentTrail(view, s).join(" › ")}</span>}
                 </span>
@@ -198,7 +195,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
 }
 
 function Glyph({ style }: { style: MessageStyle }) {
-  return <span className={`arc-glyph arc-step-${style}`} aria-label={STYLE_NAME[style]} role="img" />;
+  return <span className={`arc-glyph arc-step-${style}`} aria-label={MESSAGE_STYLES[style]} role="img" />;
 }
 
 const KIND_NAME: Record<ResolvedStep["kind"], string> = { call: "Call", return: "Return", event: "Event" };
@@ -215,7 +212,7 @@ function StepDetail({ workspace, view, step, onOpenStepView, onOpenView }: { wor
       <p className="arc-panel-kind">{KIND_NAME[step.kind]}</p>
       <p className="arc-description">{step.description}</p>
       <p className="arc-outline-ends">
-        {workspace.name(step.from)} <Glyph style={STYLE_OF(step)} /> {workspace.name(step.to)}
+        {workspace.name(step.from)} <Glyph style={messageStyle(step)} /> {workspace.name(step.to)}
       </p>
       {step.note && <p className="arc-note">{step.note}</p>}
       {step.path.length > 0 && (
@@ -311,9 +308,9 @@ function Summary({ workspace, view }: { workspace: Workspace; view: ResolvedDyna
       </ul>
       <h3 id="arc-legend">Legend</h3>
       <ul className="arc-legend" aria-labelledby="arc-legend">
-        {(["sync", "async", "return"] as const).map((s) => (
+        {(Object.keys(MESSAGE_STYLES) as MessageStyle[]).map((s) => (
           <li key={s}>
-            <Glyph style={s} /> {STYLE_NAME[s]}
+            <Glyph style={s} /> {MESSAGE_STYLES[s]}
           </li>
         ))}
         <li>

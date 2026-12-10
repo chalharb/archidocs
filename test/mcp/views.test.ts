@@ -72,23 +72,33 @@ describe("get_view", () => {
         {
           from: "shop:checkout",
           to: "payments:charges",
+          kind: "call",
+          drawn: { from: "shop:checkout", to: "payments:charges" },
           relationships: [
             expect.objectContaining({ id: "shop:authorise", from: "shop:checkout-ui", to: "payments:charges" }),
             expect.objectContaining({ id: "shop:capture", from: "shop:checkout-ui", to: "payments:charges" }),
-            expect.objectContaining({ id: null, from: "shop:order-history", to: "payments:charges", via: "shop:events" }),
           ],
+        },
+        {
+          from: "shop:checkout",
+          to: "payments:charges",
+          kind: "event",
+          drawn: { from: "payments:charges", to: "shop:checkout" },
+          label: "via Events · payment.captured",
+          relationships: [expect.objectContaining({ id: null, from: "shop:order-history", to: "payments:charges", via: "shop:events" })],
         },
       ],
     });
     expect(text(result)).toBe(
       [
-        "Payments API (C3) (c3/payments:payments-api): 3 nodes, 1 edge.",
+        "Payments API (C3) (c3/payments:payments-api): 3 nodes, 2 edges.",
         "Nodes:",
         "- payments:charges (Charges): Component in payments:payments-api",
         "- payments:payments-api (Payments API): Service",
         "- shop:checkout (Checkout): System, collapsed",
         "Edges:",
-        "- shop:checkout → payments:charges: Authorises a card; Captures a payment; Payment events",
+        "- shop:checkout → payments:charges: Authorises a card; Captures a payment",
+        "- payments:charges → shop:checkout: Payment events (event, via Events · payment.captured)",
       ].join("\n"),
     );
   });
@@ -102,5 +112,17 @@ describe("get_view", () => {
 
     const noComponents = await call("get_view", { id: "c3/shop:web" });
     expect(noComponents.structuredContent).toMatchObject({ code: "not_found", message: 'No View "c3/shop:web".' });
+  });
+});
+
+describe("a bidirectional Relationship", () => {
+  it("is written by upsert_relationship and read back by get_view as kind bidirectional", async () => {
+    const { call, text } = await connect(relationshipWorkspace);
+    const written = await call("upsert_relationship", { project: "shop", from: "cart", to: "payments:payments-api", fields: { interaction: "bidirectional", technology: "WebSocket" } });
+    expect(written.isError).toBeFalsy();
+
+    const view = await call("get_view", { id: "c3/payments:payments-api" });
+    expect(view.structuredContent).toMatchObject({ edges: expect.arrayContaining([expect.objectContaining({ kind: "bidirectional", relationships: [expect.objectContaining({ interaction: "bidirectional" })] })]) });
+    expect(text(view)).toContain("- shop:checkout → payments:payments-api: shop:cart → payments:payments-api (bidirectional)");
   });
 });

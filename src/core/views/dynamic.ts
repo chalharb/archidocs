@@ -20,7 +20,7 @@ export interface ResolvedStep {
   from: string;
   to: string;
   relationship: BundleRelationship;
-  interaction: "sync" | "async";
+  interaction: BundleRelationship["interaction"];
   via?: string;
   channel?: string;
   /** The author's description, else the channel for an event, else the Relationship's description. */
@@ -83,7 +83,7 @@ export function fragmentTrail(view: ResolvedDynamicView, step: ResolvedStep): st
 
 /** A problem `check` reports about a Dynamic View, at a path relative to the View. */
 export interface DynamicProblem {
-  rule: "missing-step" | "ambiguous-step" | "return-without-relationship" | "return-on-async" | "ancestor-descendant-participants";
+  rule: "missing-step" | "ambiguous-step" | "return-without-relationship" | "return-on-async" | "return-on-bidirectional" | "ancestor-descendant-participants";
   at: (string | number)[];
   message: string;
 }
@@ -106,6 +106,8 @@ const names = (rs: BundleRelationship[]) => rs.map(nameOf).join(", ");
  *   without `via` (calls) and the `via` subscriptions `to` → `from` (events).
  *   Exactly one match is the Step; more is ambiguous unless `relationship`
  *   names one.
+ * - A bidirectional Relationship also matches a non-return Step the other way,
+ *   server → client.
  * - A return Step needs a Relationship `to` → `from`, and it must be sync.
  * Steps naming an unknown Element, or an Element and its own ancestor, are
  * left out without a Step problem (`unknown-element` and
@@ -191,21 +193,27 @@ function resolveStep(bundle: Bundle, s: BundleStep, under: (id: string, root: st
   if (named !== undefined && named.length === 0) return { rule: "missing-step", message: `No Relationship "${s.relationship}"` };
 
   if (s.return) {
-    const opposite = bundle.relationships.filter((r) => under(r.from, to) && under(r.to, from));
-    const pick = pickOne(opposite, named, s, () => ({ rule: "return-without-relationship", message: `A return from "${from}" to "${to}" needs a Relationship from "${to}" to "${from}"` }), (n) => `${n} Relationships match the return "${from}" → "${to}"`);
+    // A bidirectional Relationship matches either way, so a return over one, when nothing plainer matches, is refused rather than "missing".
+    const opposite = bundle.relationships.filter((r) => (under(r.from, to) && under(r.to, from)) || (r.interaction === "bidirectional" && under(r.from, from) && under(r.to, to)));
+    const plain = opposite.filter((r) => r.interaction !== "bidirectional");
+    const pick = pickOne(named === undefined && plain.length > 0 ? plain : opposite, named, s, () => ({ rule: "return-without-relationship", message: `A return from "${from}" to "${to}" needs a Relationship from "${to}" to "${from}"` }), (n) => `${n} Relationships match the return "${from}" → "${to}"`);
     if (!("relationship" in pick)) return pick;
     if (pick.relationship.interaction === "async") {
       return { rule: "return-on-async", message: `Relationship "${nameOf(pick.relationship)}" is async, so it has no return; model a callback as its own Relationship` };
+    }
+    if (pick.relationship.interaction === "bidirectional") {
+      return { rule: "return-on-bidirectional", message: `Relationship "${nameOf(pick.relationship)}" is bidirectional, so a Step over it goes either way and has no return; remove \`return: true\`` };
     }
     return { kind: "return", relationship: pick.relationship };
   }
 
   const calls = bundle.relationships.filter((r) => r.via === null && under(r.from, from) && under(r.to, to));
   const events = bundle.relationships.filter((r) => r.via !== null && under(r.from, to) && under(r.to, from));
+  const backwards = bundle.relationships.filter((r) => r.interaction === "bidirectional" && under(r.from, to) && under(r.to, from));
   if (named === undefined && calls.length > 0 && events.length > 0) {
     return { rule: "ambiguous-step", message: `"${from}" → "${to}" matches both a call (${names(calls)}) and an event (${names(events)}); name one with \`relationship\`` };
   }
-  const pick = pickOne([...calls, ...events], named, s, () => ({ rule: "missing-step", message: `No Relationship from "${from}" to "${to}", nor a \`via\` subscription of "${to}" to it` }), (n) => `${n} Relationships match "${from}" → "${to}"`);
+  const pick = pickOne([...calls, ...events, ...backwards], named, s, () => ({ rule: "missing-step", message: `No Relationship from "${from}" to "${to}", nor a \`via\` subscription of "${to}" to it` }), (n) => `${n} Relationships match "${from}" → "${to}"`);
   if (!("relationship" in pick)) return pick;
   return { kind: events.includes(pick.relationship) ? "event" : "call", relationship: pick.relationship };
 }
