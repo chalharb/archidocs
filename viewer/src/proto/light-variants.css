@@ -1,0 +1,100 @@
+/* PROTOTYPE (#421): three light palettes behind ?variant=A|B|C, 0 = today's. Light mode only; wipe me. */
+@media (prefers-color-scheme: light) {
+  /* A: clear surface steps. Cooler, darker canvas; white panels and nodes; darker containers. */
+  :root[data-variant="A"] {
+    --ground: #d9dfe7;
+    --paper: #ffffff;
+    --tint: #edf1f6;
+    --rule: #c6cfda;
+    --line: #8795a6;
+    --muted: #36404c;
+    --faint: #434e5b;
+    --edge: #44505e;
+    --edge-faint: #566170;
+    --container: #c2cbd7;
+    --target-1: #cdd5e0;
+    --target-2: #bac5d3;
+    --target-3: #a8b5c6;
+  }
+
+  /* B: hard lines. Surfaces stay as they are; every frame, edge and panel gets an ink outline and nodes a flat shadow. */
+  :root[data-variant="B"] {
+    --line: #6f7986;
+    --muted: #44505c;
+    --faint: #4a5460;
+    --rule: #b3bab2;
+    --edge: #1c2633;
+    --edge-faint: #4f5966;
+    --container: rgba(28, 38, 51, 0.07);
+    --target-1: #e5e7e2;
+    --target-2: #d8dbd5;
+    --target-3: #caccc7;
+  }
+  :root[data-variant="B"] .arc-box {
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+  }
+  :root[data-variant="B"] .arc-box.arc-container {
+    border-color: var(--ink);
+  }
+  :root[data-variant="B"] .arc-box:not(.arc-container, .arc-selected) {
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  :root[data-variant="B"] .arc-panel {
+    border-left-width: 3px;
+  }
+
+  /* C: tinted canvas, one accent (steel blue) for containers and selection. */
+  :root[data-variant="C"] {
+    --acc: #0b5f8a;
+    --ground: #e3ebf2;
+    --paper: #fbfdff;
+    --tint: #d3e0ea;
+    --rule: #c0d0dc;
+    --line: #7f9ab0;
+    --muted: #37444f;
+    --faint: #43525f;
+    --edge: #3a4f61;
+    --edge-faint: #4f6477;
+    --container: rgba(11, 95, 138, 0.11);
+    --target-1: #d4e4ef;
+    --target-2: #c1d8e8;
+    --target-3: #aecde2;
+  }
+  :root[data-variant="C"] .arc-box.arc-container {
+    border-color: var(--acc);
+  }
+  :root[data-variant="C"] .arc-box.arc-selected {
+    box-shadow:
+      0 0 0 2px var(--paper),
+      0 0 0 5px var(--acc);
+  }
+  :root[data-variant="C"] .arc-panel {
+    border-left-color: var(--acc);
+  }
+}
+
+.proto-switcher {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font: 600 12px/1 ui-monospace, Menlo, monospace;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+.proto-switcher button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  padding: 2px 8px;
+}

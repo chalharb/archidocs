@@ -44,6 +44,7 @@
     "build:viewer": "vite build --config viewer/vite.config.ts",
     "test:e2e": "playwright test",
     "dev": "pnpm build:viewer && node src/cli/main.ts dev --workspace \"${INIT_CWD:-.}\"",
+    "proto:421": "pnpm build:viewer && node src/cli/main.ts dev --workspace examples/kitchen-sink --port 4210",
     "dev:viewer": "vite --config viewer/vite.config.ts",
     "demo:big-bank": "pnpm build:viewer && node examples/big-bank/build-demo.mjs examples/big-bank/site",
     "docs:dev": "pnpm build:viewer && pnpm --dir website dev",
