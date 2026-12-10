@@ -211,6 +211,17 @@ test.describe("edge hover", () => {
     await expect(cartDb).not.toHaveCSS("background-color", (await faintColors(page)).ground);
   });
 
+  test("the Key names the Lens, and only an impact Lens adds its origin, upstream and downstream rows", async ({ page }) => {
+    await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart&impact=shop:cart&way=both");
+    await page.locator(".arc-key summary").click();
+    await expect(page.getByTestId("key-lens")).toHaveText(/^Lens: /);
+    for (const row of ["origin", "upstream", "downstream"]) await expect(page.getByTestId(`key-${row}`)).toHaveCount(1);
+
+    await open(page, "#/view/c2?team=payments-team");
+    await expect(page.getByTestId("key-lens")).toHaveText(/^Lens: /);
+    for (const row of ["origin", "upstream", "downstream"]) await expect(page.getByTestId(`key-${row}`)).toHaveCount(0);
+  });
+
   test("an edge inside open boxes can be hovered: they never cover it", async ({ page }) => {
     await open(page, "#/view/c2/shop:checkout");
     // Every edge has a point along its line where the pointer finds its hover target, not a box drawn over it.

@@ -1,0 +1,132 @@
+import { describeLens, drawnEnds, EDGE_STYLE, edgeId, instancesChip, targetLabel, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
+import type { Bundle, BundleLens } from "../schema/bundle.ts";
+import { teamStyles, type TeamStyle } from "./teams.ts";
+
+/** Each node kind's display name. */
+export const KIND_NAMES: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
+
+/** What one box of a Structural View says and how it is marked, before any pixels or colours. */
+export interface DrawnBox {
+  /** The View's node, its Lens mark (`NodeMark`) passed through unchanged. */
+  node: ViewNode;
+  /** An open box, drawn as a frame around the boxes inside it. */
+  container: boolean;
+  /** The line under the name, or after it in an open box's head: "System · 4 Services", "datastore · PostgreSQL", "External System". */
+  sublabel: string;
+  /** A Service's (or its Deployment's) type when it isn't a plain app: drawn as its own shape. */
+  type: "datastore" | "broker" | undefined;
+  team: TeamStyle | undefined;
+  /** A scaled Deployment's count chip, `×3` or `2–10`; set, the box also draws its stack. */
+  chip: string | undefined;
+  /** A Deployment Target's Target Depth: 1 for an outermost Target, one more per Target it nests in. */
+  targetDepth: number | undefined;
+}
+
+/** How one edge is drawn: its line style, arrowheads and label. */
+export interface DrawnEdge {
+  kind: EdgeKind;
+  /** The two nodes the arrow runs between. */
+  ends: DrawnEnds;
+  /** An arrowhead at the drawn `to` end; a Network Connection has none. */
+  head: boolean;
+  /** An arrowhead at the drawn `from` end too: a bidirectional edge. */
+  tail: boolean;
+  /** A Network Connection's kind, or an event's `via <broker> · <channel>`. */
+  label: string | undefined;
+}
+
+/** One row of the Key: what a mark or line style on the View means. */
+export type KeyRow = { row: "team" | "external" | "broker" | Exclude<EdgeKind, "connection"> | "scaled" | "origin" | "upstream" | "downstream"; label: string } | { row: "lens"; lens: BundleLens; label: string };
+
+export interface StructuralDrawing {
+  /** By node id. */
+  boxes: Map<string, DrawnBox>;
+  /** By `edgeId`. */
+  edges: Map<string, DrawnEdge>;
+  /** The Key rows that apply to the View, in reading order. */
+  key: KeyRow[];
+}
+
+/**
+ * What a Structural View's boxes say, how its edges are drawn and which Key
+ * rows it needs, for the canvas and the Export to paint alike. It needs no
+ * Layout, so it holds no positions, colours or sizes.
+ */
+export function structuralDrawing(view: ResolvedView, bundle: Bundle): StructuralDrawing {
+  const elements = new Map(bundle.elements.map((e) => [e.id, e]));
+  const targets = new Map(bundle.targets.map((t) => [t.id, t]));
+  const teams = teamStyles(bundle);
+  const byId = new Map(view.nodes.map((n) => [n.id, n]));
+  const containers = new Set(view.nodes.map((n) => n.parent).filter((p) => p !== null));
+  const deployments = new Map(bundle.deployments.filter((d) => d.environment === view.environment).map((d) => [`${d.service}>${d.target}`, d]));
+  const targetDepth = (n: ViewNode): number => (n.kind !== "target" ? 0 : 1 + (n.parent === null ? 0 : targetDepth(byId.get(n.parent)!)));
+
+  /** What a collapsed box holds: "4 Services", "1 Component". */
+  const holds = (id: string): string | undefined => {
+    const kids = bundle.elements.filter((e) => e.parent === id);
+    if (kids.length === 0) return undefined;
+    const noun = kids.every((k) => k.kind === "service") ? "Service" : kids.every((k) => k.kind === "component") ? "Component" : "Element";
+    return `${kids.length} ${noun}${kids.length === 1 ? "" : "s"}`;
+  };
+
+  const sublabel = (n: ViewNode, container: boolean, type: DrawnBox["type"]): string => {
+    const target = n.kind === "target" ? targets.get(n.id) : undefined;
+    if (target) return targetLabel(target);
+    const element = elements.get(n.element ?? n.id);
+    if (n.kind === "deployment") {
+      const url = deployments.get(`${n.element}>${n.target}`)?.url;
+      if (url) return url.replace(/^https?:\/\//, "").replace(/\/$/, "");
+      const at = n.target === undefined ? undefined : targets.get(n.target)?.name;
+      if (at) return at;
+    }
+    const technology = element && "technology" in element ? element.technology : null;
+    if (n.kind === "system") return n.external ? "External System" : ["System", container || !element ? undefined : holds(element.id)].filter(Boolean).join(" · ");
+    if (n.kind === "service" || n.kind === "deployment") {
+      return [`${n.external ? "External " : ""}${type ?? KIND_NAMES[n.kind]}`, technology].filter(Boolean).join(" · ");
+    }
+    return [KIND_NAMES[n.kind], technology].filter(Boolean).join(" · ");
+  };
+
+  const boxes = new Map(
+    view.nodes.map((n): [string, DrawnBox] => {
+      const element = elements.get(n.element ?? n.id);
+      const owner = element?.owner ?? (n.kind === "target" ? targets.get(n.id)?.owner : undefined);
+      const container = containers.has(n.id);
+      const type = element?.kind === "service" && element.type !== "app" ? element.type : undefined;
+      return [
+        n.id,
+        {
+          node: n,
+          container,
+          sublabel: sublabel(n, container, type),
+          type,
+          team: teams.get(owner ?? ""),
+          chip: n.instances === undefined ? undefined : instancesChip(n.instances),
+          targetDepth: n.kind === "target" ? targetDepth(n) : undefined,
+        },
+      ];
+    }),
+  );
+
+  const edges = new Map(view.edges.map((e): [string, DrawnEdge] => [edgeId(e), { kind: e.kind, ends: drawnEnds(e), head: !e.connection, tail: e.kind === "bidirectional", label: e.connection?.kind ?? e.label }]));
+
+  const kinds = new Set(view.edges.map((e) => e.kind));
+  const lens = view.lens;
+  const key: KeyRow[] = [
+    { row: "team", label: "Left edge and code: owning Team" },
+    { row: "external", label: "Dashed: External" },
+    { row: "broker", label: "Striped base: broker" },
+    ...(["call", "event", "bidirectional"] as const).filter((k) => kinds.has(k)).map((k) => ({ row: k, label: EDGE_STYLE[k].key })),
+    ...(view.nodes.some((n) => n.instances !== undefined) ? [{ row: "scaled" as const, label: "Stacked: scaled (×3 fixed, 2–10 autoscale)" }] : []),
+    ...(lens && "impact" in lens
+      ? [
+          { row: "origin" as const, label: "Lens origin" },
+          { row: "upstream" as const, label: "Upstream" },
+          { row: "downstream" as const, label: "Downstream" },
+        ]
+      : []),
+    ...(lens ? [{ row: "lens" as const, lens, label: `Lens: ${describeLens(bundle, lens)}` }] : []),
+  ];
+
+  return { boxes, edges, key };
+}

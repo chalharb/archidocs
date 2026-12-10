@@ -19,6 +19,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - An event edge is drawn against its stored direction. Layout and geometry checks use the drawn ends, not `from` and `to`: `drawnEnds(e)` in `src/render/layout.ts` and `test/render/geometry.ts`, `data-drawn-from`/`data-drawn-to` in `e2e/support.ts`. An arrow-direction change re-routes every golden whose fixture has an event, not only the ticket's own.
 - Layout route pieces carry the edge kind in their id, or two edges between one pair share a route. Ports are still shared per container, direction and branch, so twin edges overlap for about 36px at the port.
 - A new arrow style in `src/render/svg.ts` gets its own marker ids, emitted only when an edge of that kind is drawn. Changing the shared `marker()` or its `orient` rewrites every golden.
+- Box text and Key wording live once, in `src/render/structural.ts`, but a change there reaches every Structural golden: a longer Key label widens the picture and moves every position. Regenerate with `pnpm vitest run test/render -u` and read the text diff, not the coordinates.
 - A new Dynamic View message style in `MESSAGE_STYLES` (`src/render/sequence.ts`) adds a Key entry to every sequence golden: regenerate them with `pnpm vitest run test/render/sequence-svg.test.ts -u`.
 
 ## Rules
