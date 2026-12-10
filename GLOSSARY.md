@@ -83,7 +83,7 @@ A named stage that Services run in, such as prod or staging; defined once per Wo
 _Avoid_: Stage, tier
 
 **Deployment Target**:
-A place within an Environment that a **Deployment** runs on or is attached to; a **Location**, a **Hosting Target** or a **Network Target**. Deployment Targets nest, have their own Owner, and are not Elements.
+A place within an Environment that a **Deployment** runs on or is attached to; a **Location**, a **Hosting Target** or a **Network Target**. Deployment Targets nest, have their own Owner, and are not Elements. A Target belongs to no Environment: a per-Environment view scopes Targets by the **Deployments** that use them.
 _Avoid_: Infrastructure node, host
 
 **Location**:
