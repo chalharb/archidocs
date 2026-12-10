@@ -90,7 +90,7 @@ After `/code-review` and before any PR, run these as subagents on the branch dif
 
 Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip), plus the `docs/agents/lessons/` files matching the diff; a reviewer flags a repeated lesson.
 
-Then `/pr` for the body. After a spec lands, run `/retro` on the session, starting from `docs/agents/lessons/`; drain that inbox there once it holds 10 or more files (see its README).
+Then `/pr` for the body; visual changes carry screenshots or a GIF where it helps (optional, see `docs/agents/pr-visuals.md`). After a spec lands, run `/retro` on the session, starting from `docs/agents/lessons/`; drain that inbox there once it holds 10 or more files (see its README).
 
 ### Models
 

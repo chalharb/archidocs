@@ -24,6 +24,7 @@ Closes #
 - [ ] Generated files are regenerated and committed (`pnpm schemas`), if their sources changed
 - [ ] Docs are updated, if behaviour users see changed
 - [ ] Viewer or docs-site changes work by keyboard, and visual ones meet the contrast in [ACCESSIBILITY.md](https://github.com/chalharb/archidocs/blob/beta/ACCESSIBILITY.md)
+- [ ] Screenshots or a GIF of visual changes, where they help: see [pr-visuals.md](https://github.com/chalharb/archidocs/blob/beta/docs/agents/pr-visuals.md)
 - [ ] Checked by hand: <!-- what, and how -->
 
 ## For reviewers
