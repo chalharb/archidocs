@@ -69,11 +69,10 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   const depth = (n: ViewNode): number => (n.parent === null ? 0 : 1 + depth(view.nodes.find((p) => p.id === n.parent)!));
   const byDepth = view.nodes.map((n) => ({ n, d: depth(n) })).sort((a, b) => a.d - b.d).map(({ n }) => n);
   const ring = view.lens !== undefined && "team" in view.lens;
-  const targetGround = (b: DrawnBox) => (b.targetDepth === undefined ? undefined : c[`target-${targetStep(b.targetDepth)}`]);
   /** What a box is drawn on: its nearest enclosing Target's Target Depth ground, else the canvas. */
   const groundOf = (b: DrawnBox): string => {
     const parent = b.node.parent === null ? undefined : drawing.boxes.get(b.node.parent)!;
-    return parent === undefined ? c.ground : (targetGround(parent) ?? groundOf(parent));
+    return parent === undefined ? c.ground : (targetGround(c, parent) ?? groundOf(parent));
   };
   let clips = 0;
   const drawn = (n: ViewNode) => (box(n).container ? drawContainer(c, box(n), boxes.get(n.id)!, groundOf(box(n))) : drawNode(c, box(n), boxes.get(n.id)!, ring, `clip-${clips++}`));
@@ -222,18 +221,24 @@ function countChip(c: Palette, l: Look, chip: string, right: number, top: number
   ].join("");
 }
 
+/** A Deployment Target's Target Depth ground; undefined for any other box. */
+function targetGround(c: Palette, b: DrawnBox): string | undefined {
+  return b.targetDepth === undefined ? undefined : c[`target-${targetStep(b.targetDepth)}`];
+}
+
 /**
  * An open box: a quiet line frame on the open-box tint (flattened onto `under`,
  * what it sits on), its head row at the top: its name and sub-label. A
  * Deployment Target is a quiet frame on its Target Depth ground.
  */
-function drawContainer(c: Palette, { node: n, team, sublabel, targetDepth }: DrawnBox, box: LaidOutNode, under: string): string {
+function drawContainer(c: Palette, drawn: DrawnBox, box: LaidOutNode, under: string): string {
+  const { node: n, team, sublabel, targetDepth } = drawn;
   const { x, y, width: w, height: h } = box;
   const target = targetDepth !== undefined;
-  const targetGround = target ? c[`target-${targetStep(targetDepth)}`] : undefined;
+  const ground = targetGround(c, drawn);
   const dimmed = n.mark && !n.mark.hit;
   const frame = n.external ? c.ink : c.line;
-  const fill = targetGround ?? (dimmed ? "none" : flatten(c.container, under));
+  const fill = ground ?? (dimmed ? "none" : flatten(c.container, under));
   const dash = n.external ? ` stroke-dasharray="6 4"` : "";
   const tileWidth = team ? textWidth(team.code, 10, 700) + 16 + 8 : 0;
   const left = x + (target ? 12 : EDGE + 10);

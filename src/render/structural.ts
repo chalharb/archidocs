@@ -69,7 +69,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
     return `${kids.length} ${noun}${kids.length === 1 ? "" : "s"}`;
   };
 
-  const sublabel = (n: ViewNode, container: boolean): string => {
+  const sublabel = (n: ViewNode, container: boolean, type: DrawnBox["type"]): string => {
     const target = n.kind === "target" ? targets.get(n.id) : undefined;
     if (target) return targetLabel(target);
     const element = elements.get(n.element ?? n.id);
@@ -82,8 +82,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
     const technology = element && "technology" in element ? element.technology : null;
     if (n.kind === "system") return n.external ? "External System" : ["System", container || !element ? undefined : holds(element.id)].filter(Boolean).join(" · ");
     if (n.kind === "service" || n.kind === "deployment") {
-      const type = element?.kind === "service" && element.type !== "app" ? element.type : KIND_NAMES[n.kind];
-      return [`${n.external ? "External " : ""}${type}`, technology].filter(Boolean).join(" · ");
+      return [`${n.external ? "External " : ""}${type ?? KIND_NAMES[n.kind]}`, technology].filter(Boolean).join(" · ");
     }
     return [KIND_NAMES[n.kind], technology].filter(Boolean).join(" · ");
   };
@@ -93,13 +92,14 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
       const element = elements.get(n.element ?? n.id);
       const owner = element?.owner ?? (n.kind === "target" ? targets.get(n.id)?.owner : undefined);
       const container = containers.has(n.id);
+      const type = element?.kind === "service" && element.type !== "app" ? element.type : undefined;
       return [
         n.id,
         {
           node: n,
           container,
-          sublabel: sublabel(n, container),
-          type: element?.kind === "service" && element.type !== "app" ? element.type : undefined,
+          sublabel: sublabel(n, container, type),
+          type,
           team: teams.get(owner ?? ""),
           chip: n.instances === undefined ? undefined : instancesChip(n.instances),
           targetDepth: n.kind === "target" ? targetDepth(n) : undefined,

@@ -175,8 +175,9 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     return { depth, edgeZ: 1 + Math.max(0, ...depth.values()) };
   }, [view]);
 
-  // The Lens's own View lends only its Lens, for the Key; the boxes stay this Layout's.
-  const drawing = useMemo(() => structuralDrawing(lensed ? { ...view, lens: lensed.lens } : view, workspace.bundle), [view, lensed, workspace]);
+  const drawing = useMemo(() => structuralDrawing(view, workspace.bundle), [view, workspace]);
+  // The Lens's own View lends only its Lens, for the Key; the boxes stay this Layout's, so a Lens change rebuilds none.
+  const keyRows = useMemo(() => (lensed ? structuralDrawing({ ...view, lens: lensed.lens }, workspace.bundle).key : drawing.key), [view, lensed, workspace, drawing]);
 
   const boxes = useMemo<Node<BoxData>[]>(() => {
     return layout.nodes.map((box) => {
@@ -303,7 +304,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       onPaneClick={() => onSelect(null)}
     >
       <Panel position="bottom-left" className="arc-key-panel">
-        <Key rows={drawing.key} icons={keyIcons} />
+        <Key rows={keyRows} icons={keyIcons} />
       </Panel>
       {view.nodes.length > MINIMAP_MIN_NODES && <MiniMap position="top-right" className="arc-minimap" pannable zoomable ariaLabel="Overview" nodeStrokeWidth={0} />}
       <Controls position="bottom-right" showInteractive={false} />
@@ -576,10 +577,10 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
     change ? `arc-${change}` : "",
     hover ? "arc-hover-end" : "",
   ];
-  // A scaled Deployment: two framed copies behind the box, and its count chip beside the Team code.
   const faint = (mark !== undefined && !mark.hit) || change === "unchanged" || change === "removed";
   return (
     <>
+      {/* A scaled Deployment: two framed copies behind the box, and its count chip beside the Team code. */}
       {chip !== undefined && <div className={["arc-stack", faint ? "arc-stack-faint" : ""].filter(Boolean).join(" ")} data-testid="stack" aria-hidden="true" />}
       <div
         className={classes.filter(Boolean).join(" ")}
