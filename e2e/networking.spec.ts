@@ -38,8 +38,20 @@ test.describe("Network Engineer: the Networking View", () => {
   test("keeps a hovered peering line still, though the Workspace turns flow on", async ({ page }) => {
     await open(page, "#/view/networking/prod");
     await page.locator('[data-edge-hit="platform:vnet-eu>platform:vnet-us"]').dispatchEvent("mouseover");
-    await expect(page.locator('path[data-edge-from="platform:vnet-eu"][data-edge-to="platform:vnet-us"]')).toHaveClass(/arc-hovered/);
+    await expect(page.locator('path[data-edge-from="platform:vnet-eu"][data-edge-to="platform:vnet-us"]').locator("..")).toHaveClass(/arc-hovered/);
     await expect(page.locator(".arc-flowing")).toHaveCount(0);
+  });
+
+  test("a peering line with a blank kind still has no arrowhead", async ({ page }) => {
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/("kind":\s*)"peering"/g, '$1""') });
+    });
+    await open(page, "#/view/networking/prod");
+    const peering = page.locator('path[data-edge-from="platform:vnet-eu"][data-edge-to="platform:vnet-us"]');
+    await expect(peering).toHaveCount(1);
+    await expect(page.locator(".arc-edge-label", { hasText: "peering" })).toHaveCount(0);
+    await expect(peering).not.toHaveAttribute("marker-end", /.+/);
   });
 
   test("the Infrastructure View draws a node pool with nothing on it, headed by its size, OS and scaling", async ({ page }) => {

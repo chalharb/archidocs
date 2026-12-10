@@ -1,7 +1,8 @@
-import { Controls, EdgeLabelRenderer, Handle, MarkerType, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
+import { Controls, EdgeLabelRenderer, Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo } from "react";
 import { fragmentTrail, type ResolvedDynamicView, type ResolvedView, type ViewEdge } from "../../src/core/views/index.ts";
 import { sequenceMessages, sequenceParticipants, type SequenceMessage } from "../../src/render/sequence.ts";
+import { EdgeLine } from "./Canvas.tsx";
 import { useLayout } from "./layout.ts";
 import type { Workspace } from "./workspace.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
@@ -98,7 +99,6 @@ function Graph({ workspace, view, brokers, fitKey, selected, onSelect, onSettled
         target: e.to,
         type: "steps",
         selectable: false,
-        markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
         data: { points: e.points, pair, selected, onSelect, view },
       }));
   }, [layout, pairs, selected, onSelect, view]);
@@ -167,7 +167,7 @@ const Participant = memo(function Participant({ id, data }: NodeProps<Node<Graph
 });
 
 /** A pair's edge with one numbered badge per Step along it; a badge selects its Step. */
-function Steps({ data, markerEnd }: EdgeProps<Edge<GraphEdgeData>>) {
+function Steps({ data }: EdgeProps<Edge<GraphEdgeData>>) {
   const { points, pair, selected, onSelect, view } = data!;
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(" ");
   const mid = Math.floor((points.length - 1) / 2);
@@ -175,7 +175,7 @@ function Steps({ data, markerEnd }: EdgeProps<Edge<GraphEdgeData>>) {
   const lit = pair.messages.some((m) => m.n === selected);
   return (
     <>
-      <path className={lit ? "arc-edge arc-lit" : "arc-edge"} d={d} fill="none" markerEnd={markerEnd} data-edge-from={pair.from} data-edge-to={pair.to} />
+      <EdgeLine className={lit ? "arc-edge arc-lit" : "arc-edge"} d={d} data-edge-from={pair.from} data-edge-to={pair.to} />
       <EdgeLabelRenderer>
         <div className="arc-graph-steps nodrag nopan" style={{ transform: `translate(-50%, -50%) translate(${(a.x + b.x) / 2}px, ${(a.y + b.y) / 2}px)` }}>
           {pair.messages.map((m) => (

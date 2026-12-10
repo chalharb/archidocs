@@ -1,7 +1,6 @@
 import {
   Controls,
   Handle,
-  MarkerType,
   MiniMap,
   Panel,
   Position,
@@ -14,7 +13,7 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
 import { instancesChip, targetLabel, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship, TwoWay } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
@@ -160,6 +159,8 @@ interface RouteData extends Record<string, unknown> {
   relay?: RelayLeg;
   /** A Network Connection's kind, written on its line. */
   label?: string;
+  /** A Network Connection has no direction, so no head. */
+  head: boolean;
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -287,7 +288,6 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     () =>
       layout.edges.map((e): Edge<RouteData> => {
         const key = `${e.from}>${e.to}`;
-        const arrow = { type: MarkerType.ArrowClosed, width: 16, height: 16 };
         const data: RouteData = {
           points: e.points,
           faded: pickedEdge !== null ? key !== pickedEdge : selected !== null && e.from !== selected && e.to !== selected,
@@ -298,6 +298,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           to: e.to,
           tooltip: tooltips.get(key) ?? "",
           label: connections.get(key),
+          head: !connections.has(key) && twoWayMarks.get(key)?.marker !== "mid",
         };
         const combined = twoWayMarks.get(key);
         const leg = plan?.relay?.get(key);
@@ -310,8 +311,6 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           source: e.from,
           target: e.to,
           type: "route",
-          markerEnd: data.label || combined?.marker === "mid" ? undefined : { ...arrow, orient: "auto" },
-          markerStart: combined?.marker === "ends" ? { ...arrow, orient: "auto-start-reverse" } : undefined,
           selectable: false,
           zIndex: edgeZ,
           data,
@@ -706,29 +705,30 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
   );
 });
 
-function Route({ data, markerEnd, markerStart }: EdgeProps<Edge<RouteData>>) {
+function Route({ data }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
   const { faded, picked, lit, hovered, change, from, to, tooltip, twoWay, flow, route, relay, label } = data!;
   const labelAt = label ? midpoint(data!.points) : undefined;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
   const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : "", route ? "arc-route" : ""];
   const path = (
-    <path
+    <EdgeLine
       className={classes.filter(Boolean).join(" ")}
+      head={data!.head}
+      tail={twoWay?.marker === "ends"}
       d={d}
-      markerEnd={markerEnd}
-      markerStart={markerStart}
-      fill="none"
       data-edge-from={data!.from}
       data-edge-to={data!.to}
       data-lit={lit === undefined ? undefined : String(lit)}
       data-change={change}
       data-two-way={twoWay ? "" : undefined}
-    />
+    >
+      {flow && (hovered || picked || route) && <FlowLine points={data!.points} twoWay={twoWay !== undefined} relay={relay} flow={flow} />}
+      {twoWay?.marker === "mid" && <path className="arc-two-way-heads" transform={`translate(${round(twoWay.mark.at.x)} ${round(twoWay.mark.at.y)}) rotate(${round(twoWay.mark.angle)})`} d={midHeads(twoWay.mark.gap)} aria-hidden="true" />}
+    </EdgeLine>
   );
   const overlay = (
     <>
-      {flow && (hovered || picked || route) && <FlowLine points={data!.points} twoWay={twoWay !== undefined} relay={relay} flow={flow} />}
       {/* A wide, unseen stroke over the line, so a 1.5px edge is easy to hover. */}
       <path className="arc-edge-hit" d={d} data-edge-hit={`${from}>${to}`}>
         <title>{tooltip}</title>
@@ -773,13 +773,12 @@ function compareMarkAt(points: { x: number; y: number }[], mark: TwoWayMark | un
   return { x: mid.x - Math.sin(angle) * away, y: mid.y + Math.cos(angle) * away };
 }
 
-/** A combined edge's mark at its midpoint: the heads of `marker: mid`, and the label. */
-function TwoWayLabel({ mark: { at, angle, lines, width, height, gap, bold }, marker }: NonNullable<RouteData["twoWay"]>) {
-  if (marker !== "mid" && lines.length === 0) return null;
+/** A combined edge's label at its midpoint. */
+function TwoWayLabel({ mark: { at, lines, width, height, bold } }: NonNullable<RouteData["twoWay"]>) {
+  if (lines.length === 0) return null;
   return (
     <g className="arc-two-way-mark" aria-hidden="true">
-      {marker === "mid" && <path transform={`translate(${round(at.x)} ${round(at.y)}) rotate(${round(angle)})`} d={midHeads(gap)} />}
-      {lines.length > 0 && <rect className={bold ? "arc-two-way-count" : undefined} x={at.x - width / 2} y={at.y - height / 2} width={width} height={height} rx={bold ? height / 2 : 0} />}
+      <rect className={bold ? "arc-two-way-count" : undefined} x={at.x - width / 2} y={at.y - height / 2} width={width} height={height} rx={bold ? height / 2 : 0} />
       {lines.map((l, i) => (
         <text key={l} className={bold ? "arc-two-way-count" : undefined} x={at.x} y={at.y + lineOffset(i, lines.length)} dy="0.35em" textAnchor="middle">
           {l}
@@ -788,6 +787,25 @@ function TwoWayLabel({ mark: { at, angle, lines, width, height, gap, bold }, mar
     </g>
   );
 }
+
+/** A marker takes its colour from its own ancestors, not from the line using it; so does what `children` draws over the line. */
+export function EdgeLine({ className, head = true, tail = false, children, ...line }: { className: string; head?: boolean; tail?: boolean } & SVGProps<SVGPathElement>) {
+  const id = useId();
+  return (
+    <g className={className}>
+      {head && <Head id={id} orient="auto" />}
+      {tail && <Head id={`${id}start`} orient="auto-start-reverse" />}
+      <path {...line} fill="none" markerEnd={head ? `url(#${id})` : undefined} markerStart={tail ? `url(#${id}start)` : undefined} />
+      {children}
+    </g>
+  );
+}
+
+const Head = ({ id, orient }: { id: string; orient: string }) => (
+  <marker id={id} viewBox="-10 -10 20 20" markerWidth={16} markerHeight={16} orient={orient}>
+    <polyline points="-5,-4 0,0 -5,4 -5,-4" fill="currentColor" stroke="currentColor" strokeWidth={1} strokeDasharray="none" strokeLinecap="round" strokeLinejoin="round" />
+  </marker>
+);
 
 /** An edge's tooltip: what each of its Relationships says and runs on, else just which two boxes it joins. */
 function edgeTooltip(from: string, to: string, relationships: readonly BundleRelationship[], connection?: ViewEdge["connection"]): string {
