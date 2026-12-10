@@ -166,12 +166,17 @@ test.describe("where am I", () => {
 });
 
 test.describe("the rail", () => {
-  test("in light mode the rail is the plate's colour, so it reads as one sign with the top nav", async ({ page }) => {
-    await page.emulateMedia({ colorScheme: "light" });
-    await open(page, "#/view/c2");
-    const background = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(await background(".arc-rail")).toBe(await background(".arc-location"));
-  });
+  for (const scheme of ["light", "dark"] as const) {
+    test(`in ${scheme} mode the rail is the plate's colour, so it reads as one sign with the top nav`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await open(page, "#/view/c2");
+      const style = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el));
+      const [rail, plate] = [await style(".arc-rail"), await style(".arc-location")];
+      expect(rail.backgroundColor).toBe(plate.backgroundColor);
+      expect(rail.color).toBe(plate.color);
+      expect((await style(".arc-rail-button")).borderTopWidth).toBe("0px");
+    });
+  }
 
   test("the Model tree groups by kind, nests Services in Systems, and focuses a pick", async ({ page }) => {
     await open(page, "#/view/c2?closed=shop:checkout");

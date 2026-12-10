@@ -277,7 +277,7 @@ Dark mode is the same station after dark: the ground drops to deep slate (#10151
 The landing page at archidocs.dev is a persuade surface in the same world, read rather than operated. It is the station's signage at a reading distance: slate plate fields hold the hero and the close, the blue-grey ground runs between them, and the proof sits in paper panes framed at 1.5px with square corners and no shadows. It keeps the viewer's colours, fonts and frames and adds a larger reading ramp; it is light only.
 
 **Key Characteristics:**
-- One dark sign plate (52px) over the canvas; one labelled rail (64px) on the left, the plate's colour in light mode.
+- One dark sign plate (52px) over the canvas; one labelled rail (64px) on the left, the plate's colour in both themes.
 - One yellow, reserved for you-are-here.
 - Square corners everywhere in the chrome; shape carries meaning only on nodes.
 - No shadows. Depth is reversal (plate against paper) and ink frames.
@@ -310,7 +310,7 @@ A blue-grey-and-slate signage palette with one wayfinding yellow, a steel blue f
 - **Stone Tint** (tint): hover fills and collapsed-System fill.
 - **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#d4e4ef` / `#c1d8e8` / `#aecde2` on the paper canvas, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
 - **Plate Muted** / **Plate Line**: secondary text and button frames on the plate.
-- **Rail**: in light mode the rail is the plate's own colour, so the rail and the top nav read as one sign: on-plate labels and icons, plate-line button frames, and the same hover (a faint white wash, plate-muted frame) and pressed or expanded (reversed: on-plate fill, plate text) treatment the plate's buttons use, with the yellow focus ring. Night shift keeps the rail on paper, with a plate-filled pressed button.
+- **Rail**: the plate's own colour in both themes, so the rail and the top nav read as one sign: on-plate labels and icons, no button frames, a faint white wash on hover, and the reversed treatment (on-plate fill, plate text) for a pressed or expanded button, with the yellow focus ring. An ink rule against the canvas keeps its edge readable in light and dark.
 - **Edge** / **Edge Faint**: Relationship lines (and, in Edge, the broker band); a stepped-back edge (faded by a lens, unchanged in Compare, a later Step) is drawn as a solid Edge Faint stroke at full opacity, never faded and never dashed.
 
 ### Named Rules
@@ -407,7 +407,7 @@ The station sign. Back and forward as square 32px tools, then the breadcrumb at 
 The plate reflows on purpose, never by accident. From 900px it is one row: the ladder takes what the Deployment tiles and tools leave, and gives up width before anything wraps (earlier scopes shorten to an ellipsis first, the you-are-here tile last; each keeps its full name in a tooltip). Under 1280px the secondary tools drop their words and keep their pictograms. Under 900px it is two rows: where you are, then Deployment tiles and tools. Under 640px the ladder shortens to the way up and where you are, the tools fill their row as equal 40px keys with nothing scrolled out of sight, and a menu opens as a sheet across the plate.
 
 ### Rail and flyouts
-Paper rail with an ink rule on its right edge, the Archidocs mark at the top (the "Doorway tile": its tile drawn in ink so it follows light and dark mode, its keystone in brand indigo `#5146E5`; see `assets/brand/`), and icon-over-label buttons that reverse to the plate when their flyout is open. Flyouts have a plate-coloured head with an uppercase title and a framed square close button; tree rows are 32px, hover tint, current row in here-wash with an 800 label.
+Plate-coloured rail with an ink rule on its right edge, the Archidocs mark at the top (the "Doorway tile": its tile drawn in the on-plate colour, its keystone in brand indigo `#5146E5`; see `assets/brand/`), and icon-over-label buttons that reverse to the plate when their flyout is open. Flyouts have a plate-coloured head with an uppercase title and a framed square close button; tree rows are 32px, hover tint, current row in here-wash with an 800 label.
 
 ### Team code tile
 The reversed plate tile: ink fill, paper text, 11px 800 tracked code, with the Team colour as a 5px leading band. It appears on every node, in trees, in the Element panel owner line and in the Key.
