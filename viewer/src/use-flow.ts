@@ -59,10 +59,14 @@ export function useEdgeMotion({ flow, view, layout, lensed, litEdges, picks, rin
   const picksKey = picks.join(",");
   const plan = useMemo(() => {
     if (!moving) return undefined;
-    const backs = new Set(view.edges.filter((e) => e.back).map((e) => `${e.from}>${e.to}`));
+    const edges = new Map(view.edges.map((e) => [`${e.from}>${e.to}`, e]));
     const sides = new Map(lensed?.nodes.map((n) => [n.id, n.mark?.side]) ?? []);
     return flowPlan(
-      layout.edges.map((e) => ({ ...e, twoWay: backs.has(`${e.from}>${e.to}`) })),
+      // A Network Connection has no direction, so it never flows.
+      layout.edges.flatMap((e) => {
+        const edge = edges.get(`${e.from}>${e.to}`);
+        return edge?.connection ? [] : [{ ...e, twoWay: edge?.back !== undefined }];
+      }),
       { picks: picksKey === "" ? [] : picksKey.split(","), lit: ring ? undefined : litEdges, sides },
       { relay: moving.relay && moving.style !== "dash", speed: speedOf(moving), tail: moving.style === "pulse" ? PULSE_SIZES[moving.pulse.size][0] : 0 },
     );

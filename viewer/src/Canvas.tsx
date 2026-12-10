@@ -302,7 +302,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
         const combined = twoWayMarks.get(key);
         const leg = plan?.relay?.get(key);
         if (combined) data.twoWay = combined;
-        if (flowing) data.flow = flowing;
+        if (flowing && !connections.has(key)) data.flow = flowing;
         if (plan?.flows.has(key)) data.route = true;
         if (leg) data.relay = leg;
         return {

@@ -3,6 +3,7 @@ import { combineTwoWay, compareView, type ResolvedView } from "../../src/core/in
 import { structuralView } from "../support/views.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 import { twoWayWorkspace as pair } from "../support/fixtures.ts";
+import { networkingWorkspace } from "../support/networking.ts";
 
 /** Each edge as `from > to`, with its Relationships' descriptions each way. */
 const edges = (view: ResolvedView | undefined) =>
@@ -36,6 +37,13 @@ describe("combining two-way edges", () => {
       ["bank:app > bank:api", ["·"], null],
       ["bank:identity > bank:app", ["Returns signed-in customers to", "Signs customers out of"], null],
     ]);
+  });
+
+  it("leaves a Network Connection one line without a direction, even when each side declares it", async () => {
+    const targets = networkingWorkspace["platform/targets.yaml"]!.replace("          - { to: global, kind: hub }\n", "          - { to: global, kind: hub }\n          - { to: vnet-eu, kind: vpn }\n");
+    const { bundle } = await loadWorkspace({ ...networkingWorkspace, "platform/targets.yaml": targets });
+    const view = structuralView(bundle, "networking/prod")!;
+    expect(combineTwoWay(view).edges).toEqual(view.edges);
   });
 
   it("combines again when the boxes close, and keeps a pair whose ends both stay shut", async () => {

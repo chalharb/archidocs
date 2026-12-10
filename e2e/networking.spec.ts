@@ -35,6 +35,13 @@ test.describe("Network Engineer: the Networking View", () => {
     expect(await page.locator("path[data-edge-from]").count()).toBe(2);
   });
 
+  test("keeps a hovered peering line still, though the Workspace turns flow on", async ({ page }) => {
+    await open(page, "#/view/networking/prod");
+    await page.locator('[data-edge-hit="platform:vnet-eu>platform:vnet-us"]').dispatchEvent("mouseover");
+    await expect(page.locator('path[data-edge-from="platform:vnet-eu"][data-edge-to="platform:vnet-us"]')).toHaveClass(/arc-hovered/);
+    await expect(page.locator(".arc-flowing")).toHaveCount(0);
+  });
+
   test("the Infrastructure View draws a node pool with nothing on it, headed by its size, OS and scaling", async ({ page }) => {
     await open(page, "#/view/infrastructure/prod");
     await expect(node(page, "platform:pool").getByTestId("sublabel")).toHaveText("node-pool · Standard_D4s_v5 · linux · 2–6");
