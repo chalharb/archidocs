@@ -112,7 +112,7 @@
 }
 
 .arc-box.arc-t-broker {
-  background-image: repeating-linear-gradient(90deg, transparent 0 8px, var(--rule) 8px 12px);
+  background: var(--paper) repeating-linear-gradient(90deg, transparent 0 4px, var(--edge) 4px 8px) left bottom / 100% 9px no-repeat;
 }
 
 .arc-box.arc-external {
@@ -332,7 +332,7 @@
 }
 
 .arc-key-broker {
-  background-image: repeating-linear-gradient(90deg, transparent 0 4px, var(--line) 4px 7px);
+  background: var(--paper) repeating-linear-gradient(90deg, transparent 0 3px, var(--edge) 3px 6px) left bottom / 100% 5px no-repeat;
 }
 
 .arc-key-event {
@@ -430,11 +430,10 @@
 }
 
 .arc-edge {
-  stroke: var(--edge);
+  color: var(--edge);
+  stroke: currentColor;
   stroke-width: 1.5;
-  transition:
-    opacity 150ms var(--ease),
-    stroke 150ms var(--ease);
+  transition: color 150ms var(--ease);
 }
 
 /* A Network Connection's kind, written on its line. */
@@ -458,33 +457,18 @@
 }
 
 .arc-edge.arc-edge-picked {
-  stroke: var(--ink);
+  color: var(--ink);
   stroke-width: 3;
-}
-
-.arc-flow .react-flow__edge:has(.arc-edge-picked) .react-flow__arrowhead polyline {
-  stroke: var(--ink);
-  fill: var(--ink);
 }
 
 .arc-edge.arc-faded,
 :where(.arc-hovering) .arc-edge:not(.arc-hovered, .arc-edge-picked) {
-  stroke: var(--edge-faint);
-}
-
-.arc-flow .react-flow__edge:has(.arc-faded) .react-flow__arrowhead polyline {
-  stroke: var(--edge-faint);
-  fill: var(--edge-faint);
+  color: var(--edge-faint);
 }
 
 .arc-flow .react-flow__edge-path,
 .arc-flow .react-flow__edge {
   pointer-events: none;
-}
-
-.arc-flow .react-flow__arrowhead polyline {
-  stroke: var(--edge);
-  fill: var(--edge);
 }
 
 /* Below 45% zoom, sub-labels and Team codes hide. */
@@ -501,16 +485,13 @@
     height 300ms var(--ease);
 }
 
-.arc-animate .arc-edge {
-  transition:
-    d 300ms var(--ease),
-    opacity 150ms var(--ease),
-    stroke 150ms var(--ease);
+.arc-animate .arc-edge > path {
+  transition: d 300ms var(--ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .arc-animate .react-flow__node,
-  .arc-animate .arc-edge,
+  .arc-animate .arc-edge > path,
   .arc-edge,
   .arc-disclosure::before {
     transition: none;

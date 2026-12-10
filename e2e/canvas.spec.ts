@@ -154,7 +154,7 @@ test.describe("edge hover", () => {
     await open(page, "#/view/c2?open=shop:checkout");
     await node(page, "shop:cart").click();
     const edges = page.locator("path[data-edge-from]");
-    const before = await edges.evaluateAll((paths) => paths.map((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")} ${p.getAttribute("class")}`).sort());
+    const before = await edges.evaluateAll((paths) => paths.map((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")} ${p.parentElement!.getAttribute("class")}`).sort());
 
     // An edge that doesn't touch the selected Cart, hovered at a point along its line that nothing covers.
     const spot = await page.locator(".arc-edge-hit:not([data-edge-hit*='shop:cart'])").evaluateAll((paths) => {
@@ -170,7 +170,7 @@ test.describe("edge hover", () => {
     await page.mouse.move(spot!.x, spot!.y);
 
     const hovered = page.locator(`path[data-edge-from="${from}"][data-edge-to="${to}"]`);
-    await expect(hovered).toHaveClass(/arc-hovered/);
+    await expect(hovered.locator("..")).toHaveClass(/arc-hovered/);
     await expect(node(page, from)).toHaveAttribute("data-hover", "end");
     await expect(node(page, to)).toHaveAttribute("data-hover", "end");
     await expect(page.locator(".arc-flow")).toHaveClass(/arc-hovering/);
@@ -185,7 +185,7 @@ test.describe("edge hover", () => {
     await page.mouse.move(2, 2);
     await expect(node(page, from)).not.toHaveAttribute("data-hover", /.*/);
     await expect(async () => {
-      const after = await edges.evaluateAll((paths) => paths.map((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")} ${p.getAttribute("class")}`).sort());
+      const after = await edges.evaluateAll((paths) => paths.map((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")} ${p.parentElement!.getAttribute("class")}`).sort());
       expect(after).toEqual(before);
     }).toPass();
     await expect(node(page, "shop:cart")).toHaveAttribute("aria-selected", "true");

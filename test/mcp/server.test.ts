@@ -110,7 +110,7 @@ describe("get_element", () => {
   it("links to the viewer when a viewer base URL is configured", async () => {
     const { call } = await connect(elementTreeWorkspace, { viewerUrl: "https://arch.example.com/" });
     const { structuredContent } = await call("get_element", { id: "shop:cart" });
-    expect(structuredContent!.viewerUrl).toBe("https://arch.example.com/#/element/shop:cart");
+    expect(structuredContent!.viewerUrl).toBe("https://arch.example.com/#/view/c3/shop:cart?sel=shop:cart");
   });
 
   it("gives not_found with suggestions for an unknown or unqualified id", async () => {
@@ -179,7 +179,7 @@ describe("search_elements", () => {
   it("links each match to the viewer when configured", async () => {
     const { call } = await connect(elementTreeWorkspace, { viewerUrl: "https://arch.example.com" });
     const result = await call("search_elements", { query: "cart-api" });
-    expect(result.structuredContent!.elements).toEqual([expect.objectContaining({ viewerUrl: "https://arch.example.com/#/element/shop:cart-api" })]);
+    expect(result.structuredContent!.elements).toEqual([expect.objectContaining({ viewerUrl: "https://arch.example.com/#/view/c3/shop:cart?sel=shop:cart-api" })]);
   });
 });
 

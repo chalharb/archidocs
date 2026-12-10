@@ -83,7 +83,7 @@ A named stage that Services run in, such as prod or staging; defined once per Wo
 _Avoid_: Stage, tier
 
 **Deployment Target**:
-A place within an Environment that a **Deployment** runs on or is attached to; a **Location**, a **Hosting Target** or a **Network Target**. Deployment Targets nest, have their own Owner, and are not Elements.
+A place within an Environment that a **Deployment** runs on or is attached to; a **Location**, a **Hosting Target** or a **Network Target**. Deployment Targets nest, have their own Owner, and are not Elements. A Target belongs to no Environment: a per-Environment view scopes Targets by the **Deployments** that use them.
 _Avoid_: Infrastructure node, host
 
 **Location**:
@@ -205,6 +205,10 @@ _Avoid_: Branch, section, case
 **Lens**:
 A highlighting over a View, such as impact around an Element, a Team's ownership or the paths between two Elements, that marks nodes without changing which ones the View contains.
 _Avoid_: Filter, overlay, mode
+
+**Place**:
+Where the viewer is and what it shows: a **View**, its open boxes, the selection, the **Lens**, the **Revision** and the open **ADR**, as its URL holds them; every viewer link names one.
+_Avoid_: Route, deep link, view state
 
 **Layout**:
 The positions of Elements in a diagram, held apart from the model itself so it never changes what the architecture means.

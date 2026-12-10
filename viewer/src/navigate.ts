@@ -1,6 +1,6 @@
 import { deploymentNodeId, formatViewId, ownViewId, type ResolvedStep, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
-import { viewPlace, type Lens, type Place } from "./place.ts";
+import { elementPlace, viewPlace, type Lens, type Place } from "../../src/place/index.ts";
 import { structuralView, type Workspace } from "./workspace.ts";
 
 /**
@@ -62,10 +62,7 @@ export function viewOf(workspace: Workspace, place: Place, view: Pick<ResolvedVi
 export function focusOn(workspace: Workspace, place: Place, id: string): { place: Place; replace: boolean } {
   const boxes = opening(workspace, place, id);
   if (boxes) return { place: { ...place, ...boxes, selected: id, edge: null, adr: null }, replace: boxes.open.length === place.open.length && boxes.closed.length === place.closed.length };
-  const element = workspace.byId.get(id);
-  const home = element?.kind === "component" ? ownViewId(workspace.bundle, element.parent!) : element?.kind === "person" ? "c1" : ownViewId(workspace.bundle, id);
-  // An Element outside any System has no View of its own; it sits on the C2 Landscape, which C1 (home) leaves out.
-  return { place: viewPlace(home ?? "c2", id, place.lens, place), replace: false };
+  return { place: elementPlace(workspace.bundle, id, place.lens, place), replace: false };
 }
 
 /** Opens a View from the rail: a Saved View with its own Lens, any other keeping the current Lens. */

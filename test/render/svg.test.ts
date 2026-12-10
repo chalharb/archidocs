@@ -112,6 +112,13 @@ describe("renderSvg", () => {
     expect(texts(svg)).toEqual(expect.arrayContaining(["Team (stripe and code)", "External", "Broker"]));
   });
 
+  it("draws a broker's stripes as a band along its base, under a label on the plain fill", async () => {
+    const svg = await render(workspace, "c1");
+
+    expect(svg).toMatch(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="9" fill="url\(#broker\)" clip-path/);
+    expect(svg).not.toMatch(/<path [^>]*fill="url\(#broker\)"/);
+  });
+
   it("uses the viewer's light tokens by default and its Night shift tokens with the dark theme", async () => {
     const { bundle } = await loadWorkspace(workspace);
     const view = structuralView(bundle, "c2/shop:checkout")!;
@@ -201,6 +208,30 @@ describe("renderSvg with a Lens", () => {
     expect(svg).toMatch(/marker-end="url\(#arrow-lit\)"/);
     expect(svg).toContain(`fill="${upbg}"/><path `);
     expect(svg).toContain(`stroke="${up}"`);
+  });
+
+  it("lifts a Downstream broker's band above its inner frame", async () => {
+    const downstream: Files = {
+      ...workspace,
+      "shop/views.yaml": `views:
+  structural:
+    history-impact:
+      title: What order history feeds
+      level: c2
+      include:
+        - { element: order-history, downstream: all }
+      lens: { impact: order-history, direction: downstream }
+`,
+    };
+    const svg = await render(downstream, "shop:history-impact");
+    const events = svg.split("<g>").find((g) => g.includes(">Events<"))!;
+    // The bottom of the outer frame, then of the inner one.
+    const [outer, inner] = [...events.matchAll(/<path d="M[\d.]+,[\d.]+ L[\d.]+,[\d.]+ L[\d.]+,([\d.]+) [^"]*" fill="none"/g)].map((m) => Number(m[1]));
+    const band = Number(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="9" fill="url\(#broker\)"/.exec(events)![1]);
+
+    expect(events).toContain(`fill="${PALETTES.light.downbg}"`);
+    expect(band + 9).toBe(inner);
+    expect(inner).toBe(outer! - 3);
   });
 
   it("draws a View without a Lens unchanged", async () => {

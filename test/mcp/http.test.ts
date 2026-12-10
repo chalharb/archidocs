@@ -118,7 +118,7 @@ describe("archidocs mcp over Streamable HTTP", () => {
       const custom = await bundleText({ ...validWorkspace, "shop/services.yaml": validWorkspace["shop/services.yaml"]!.replace("name: Web", "name: Custom") }, "b".repeat(40));
       const site = await serveBundleSite(await bundleText(validWorkspace, "a".repeat(40)), { files: { "custom.json": custom } });
       const { call } = await connectHttp({ source: bundleSource({ location: `${site.url}custom.json` }), public: true, viewerUrl: "https://arch.example.com/" });
-      expect((await call("get_element", { id: "shop:web" })).structuredContent).toMatchObject({ element: { name: "Custom" }, viewerUrl: "https://arch.example.com/#/element/shop:web" });
+      expect((await call("get_element", { id: "shop:web" })).structuredContent).toMatchObject({ element: { name: "Custom" }, viewerUrl: "https://arch.example.com/#/view/c2?sel=shop:web" });
     });
 
     it("refuses writes", async () => {

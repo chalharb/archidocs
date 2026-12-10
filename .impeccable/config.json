@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "overpass fallback",
+        "createdAt": "2026-12-10T21:09:57.448Z",
+        "reason": "Claude: metric-matched local fallback @font-face for the documented Overpass font (brand.css)"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "overpass mono fallback",
+        "createdAt": "2026-12-10T21:09:57.461Z",
+        "reason": "Claude: metric-matched local fallback @font-face for the documented Overpass Mono font (brand.css)"
+      }
+    ]
+  }
+}

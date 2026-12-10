@@ -27,7 +27,8 @@ concurrency:
 
 jobs:
   test:
-    # Two OSes, so golden SVGs are proven byte-identical across runners, plus the minimum Node
+    # macOS proves golden SVGs byte-identical across runners. It runs only on pushes to beta and main,
+    # because macOS runner queues often fail PR runs. Every run also has the minimum Node
     # (package.json engines) on ubuntu.
     permissions:
       contents: read
@@ -35,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-latest","macos-latest"]') || fromJSON('["ubuntu-latest"]') }}
         node: ["24"]
         include:
           - { os: ubuntu-latest, node: "22.18" }

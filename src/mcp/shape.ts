@@ -3,7 +3,8 @@ import type { ListedAdr } from "../core/adrs.ts";
 import { countChanges, changeKinds, type Change, type ChangeCounts } from "../core/diff.ts";
 import type { resolveScope } from "../core/history-scope.ts";
 import type { ImpactRing } from "../core/impact.ts";
-import type { BundleElement } from "../schema/bundle.ts";
+import { elementPlace, formatPlace } from "../place/index.ts";
+import type { Bundle, BundleElement } from "../schema/bundle.ts";
 import { fail, notFound, type ToolOutcome } from "./result.ts";
 
 export function page<T>(all: T[], limit: number): { items: T[]; total: number; truncated: boolean } {
@@ -56,10 +57,10 @@ export const adrSummary = (a: ListedAdr) => ({
 });
 
 /** `{viewerUrl}` for an Element when a viewer base URL is configured, else nothing. */
-export function viewerLink(base: string | undefined, id: string): { viewerUrl?: string } {
+export function viewerLink(base: string | undefined, bundle: Bundle, id: string): { viewerUrl?: string } {
   if (!base) return {};
   const url = new URL(base);
-  url.hash = `/element/${id}`;
+  url.hash = formatPlace(elementPlace(bundle, id));
   return { viewerUrl: url.href };
 }
 

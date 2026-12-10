@@ -106,7 +106,7 @@ export function registerModelTools(host: ToolHost): void {
         derived: derivedEdges,
         dynamicViews,
         adrs: listAdrs(bundle, { element: id }).map(adrSummary),
-        ...viewerLink(viewerUrl, id),
+        ...viewerLink(viewerUrl, bundle, id),
       };
       const fields: [string, unknown][] = [
         ["description", element.description],
@@ -166,16 +166,17 @@ export function registerModelTools(host: ToolHost): void {
       }),
     },
     ({ query, kind, limit }, { bundle }) => {
-      const ranked = search(bundle, query, { kind }).map(({ element: e, deployment }) => ({
+      // Paged before linking: each viewerLink walks the whole Bundle, so only the returned page pays for it.
+      const { items: hits, total, truncated } = page(search(bundle, query, { kind }), limit);
+      const items = hits.map(({ element: e, deployment }) => ({
         id: e.id,
         kind: e.kind,
         name: e.name,
         owner: e.owner,
         parent: e.parent,
         ...(deployment ? { deployment } : {}),
-        ...viewerLink(viewerUrl, e.id),
+        ...viewerLink(viewerUrl, bundle, e.id),
       }));
-      const { items, total, truncated } = page(ranked, limit);
       const head =
         total === 0
           ? `No Elements match "${query}".`
