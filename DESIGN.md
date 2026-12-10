@@ -2,14 +2,15 @@
 name: Archidocs
 description: A static architecture viewer that orients like a station, with one sign plate and the generated diagram as the map behind it.
 colors:
-  ground: "#f3f4f1"
-  paper: "#ffffff"
+  ground: "#e3ebf2"
+  paper: "#fbfdff"
   ink: "#1c2633"
-  muted: "#4f5966"
-  faint: "#616a76"
-  line: "#c4c9c1"
-  rule: "#e2e4df"
-  tint: "#e8eae5"
+  muted: "#37444f"
+  faint: "#43525f"
+  line: "#7f9ab0"
+  rule: "#c0d0dc"
+  tint: "#d3e0ea"
+  steel: "#0b5f8a"
   plate: "#1c2633"
   on-plate: "#ffffff"
   plate-muted: "#c3cbd6"
@@ -17,8 +18,8 @@ colors:
   here: "#ffc629"
   on-here: "#1c2633"
   herebg: "#fff4cc"
-  edge: "#5b6573"
-  edge-faint: "#80878f"
+  edge: "#3a4f61"
+  edge-faint: "#4f6477"
   up: "#a4461a"
   upbg: "#fbeee6"
   down: "#1d5fa8"
@@ -29,9 +30,9 @@ colors:
   removed: "#b3261e"
   changed: "#9a6200"
   note-line: "#d9a600"
-  target-1: "#ebede8"
-  target-2: "#e2e5df"
-  target-3: "#d9ddd6"
+  target-1: "#d4e4ef"
+  target-2: "#c1d8e8"
+  target-3: "#aecde2"
 typography:
   headline:
     fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
@@ -304,7 +305,7 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 - **Stone Line** (line): quiet frames such as tool buttons on paper and Deployment Target containers.
 - **Stone Rule** (rule): hairlines between sections.
 - **Stone Tint** (tint): hover fills and collapsed-System fill.
-- **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#ebede8` / `#e2e5df` / `#d9ddd6` on the stone ground, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
+- **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#d4e4ef` / `#c1d8e8` / `#aecde2` on the blue-grey ground, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
 - **Plate Muted** / **Plate Line**: secondary text and button frames on the plate.
 - **Edge** / **Edge Faint**: Relationship lines (and, in Edge, the broker band); a stepped-back edge (faded by a lens, unchanged in Compare, a later Step) is drawn as a solid Edge Faint stroke at full opacity, never faded and never dashed.
 

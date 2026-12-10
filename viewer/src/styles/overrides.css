@@ -672,3 +672,20 @@
   border: 1px solid var(--rule);
   font: 400 12px var(--mono);
 }
+
+/* Light only: the steel-blue accent marks open boxes, the selection ring and the Element panel edge. */
+@media (prefers-color-scheme: light) {
+  .arc-box.arc-container {
+    border-color: var(--steel);
+  }
+
+  .arc-box.arc-selected {
+    box-shadow:
+      0 0 0 2px var(--paper),
+      0 0 0 5px var(--steel);
+  }
+
+  .arc-panel {
+    border-left-color: var(--steel);
+  }
+}

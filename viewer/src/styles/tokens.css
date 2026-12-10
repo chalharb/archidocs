@@ -46,14 +46,16 @@
 
 :root {
   /* Ground and ink */
-  --ground: #f3f4f1;
-  --paper: #ffffff;
+  --ground: #e3ebf2;
+  --paper: #fbfdff;
   --ink: #1c2633;
-  --muted: #4f5966;
-  --faint: #616a76;
-  --line: #c4c9c1;
-  --rule: #e2e4df;
-  --tint: #e8eae5;
+  --muted: #37444f;
+  --faint: #43525f;
+  --line: #7f9ab0;
+  --rule: #c0d0dc;
+  --tint: #d3e0ea;
+  /* The one accent: steel blue, on open boxes, the selection ring and the Element panel edge (light only) */
+  --steel: #0b5f8a;
   /* The sign plate and the one yellow */
   --plate: #1c2633;
   --on-plate: #ffffff;
@@ -82,17 +84,17 @@
   --canvas: var(--ground);
   --accent: var(--ink);
   --on-accent: var(--paper);
-  --edge: #5b6573;
+  --edge: #3a4f61;
   /* A stepped-back edge: solid and fainter, still 3:1 against the ground; dashes keep their own meanings. */
-  --edge-faint: #80878f;
+  --edge-faint: #4f6477;
   --nodeline: var(--ink);
   --origin: var(--ink);
   --originbg: var(--herebg);
-  --container: rgba(232, 234, 229, 0.6);
+  --container: rgba(11, 95, 138, 0.11);
   /* Target Depth: a Deployment Target's ground, one step darker per level it nests, capped at the third. */
-  --target-1: #ebede8;
-  --target-2: #e2e5df;
-  --target-3: #d9ddd6;
+  --target-1: #d4e4ef;
+  --target-2: #c1d8e8;
+  --target-3: #aecde2;
   --radius: 0;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
   --sans: "Overpass", ui-sans-serif, system-ui, sans-serif;

@@ -57,14 +57,14 @@
 }
 
 :root {
-  --ground: #f3f4f1;
-  --paper: #ffffff;
+  --ground: #e3ebf2;
+  --paper: #fbfdff;
   --ink: #1c2633;
-  --muted: #4f5966;
-  --faint: #616a76;
-  --line: #c4c9c1;
-  --rule: #e2e4df;
-  --tint: #e8eae5;
+  --muted: #37444f;
+  --faint: #43525f;
+  --line: #7f9ab0;
+  --rule: #c0d0dc;
+  --tint: #d3e0ea;
   --plate: #1c2633;
   --on-plate: #ffffff;
   --plate-muted: #c3cbd6;
