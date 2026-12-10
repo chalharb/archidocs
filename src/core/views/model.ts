@@ -6,6 +6,16 @@ import { edgeId, type EdgeKind, type ResolvedView, type ViewEdge } from "./types
 /** The order Saved and Generated Views open boxes in: shallowest first, so a Service opens once its System has, whatever order they are written in. */
 export const shallowestFirst = <T extends { id: string }>(model: ModelIndex, boxes: readonly T[]): T[] => [...boxes].sort((a, b) => model.ancestry(a.id).length - model.ancestry(b.id).length);
 
+const edgeKind = (r: BundleRelationship): EdgeKind => {
+  switch (r.interaction) {
+    case "bidirectional":
+      return "bidirectional";
+    case "sync":
+    case "async":
+      return r.via === null ? "call" : "event";
+  }
+};
+
 /**
  * Builds a View from the set of Elements it shows: each Relationship's ends
  * are lifted to their nearest shown ancestor-or-self, and the Relationships
@@ -27,7 +37,7 @@ export function build(
     const from = lift(r.from);
     const to = lift(r.to);
     if (from === undefined || to === undefined || from === to) continue;
-    const kind: EdgeKind = r.interaction === "bidirectional" ? "bidirectional" : r.via === null ? "call" : "event";
+    const kind = edgeKind(r);
     const key = edgeId({ from, to, kind });
     const entry = edges.get(key) ?? edges.set(key, { edge: { from, to, kind, drawn: kind === "event" ? { from: to, to: from } : { from, to }, relationships: [] }, vias: new Set() }).get(key)!;
     entry.edge.relationships.push(r);

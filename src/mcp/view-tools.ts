@@ -8,6 +8,13 @@ import { ElementKind, Limit, QualifiedId, ViewKind, ViewSummary } from "./schema
 import { page } from "./shape.ts";
 import { defineTool, type ToolHost } from "./tools.ts";
 
+const ViewEdgeOut = z.object({ from: z.string(), to: z.string(), kind: z.enum(EDGE_KINDS), drawn: z.object({ from: z.string(), to: z.string() }).optional(), label: z.string().optional(), relationships: z.array(BundleRelationship), connection: z.object({ kind: z.string(), description: z.string().optional() }).optional(), lit: z.boolean().optional() });
+
+// A new ViewEdge field fails typecheck until ViewEdgeOut has it. `change` is Compare-only, never returned by get_view.
+type SameKeys<A, B> = [keyof A] extends [keyof B] ? ([keyof B] extends [keyof A] ? true : never) : never;
+const edgeKeysMatch: SameKeys<z.infer<typeof ViewEdgeOut>, Omit<ViewEdge, "change">> = true;
+void edgeKeysMatch;
+
 /** The Views: the list and one View as nodes and edges. */
 export function registerViewTools(host: ToolHost): void {
   defineTool(
@@ -66,7 +73,7 @@ export function registerViewTools(host: ToolHost): void {
             }),
           )
           .optional(),
-        edges: z.array(z.object({ from: z.string(), to: z.string(), kind: z.enum(EDGE_KINDS), drawn: z.object({ from: z.string(), to: z.string() }).optional(), label: z.string().optional(), relationships: z.array(BundleRelationship), connection: z.object({ kind: z.string(), description: z.string().optional() }).optional(), lit: z.boolean().optional() })).optional(),
+        edges: z.array(ViewEdgeOut).optional(),
         participants: z.array(z.string()).optional(),
         steps: z
           .array(

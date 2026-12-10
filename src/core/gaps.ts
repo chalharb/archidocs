@@ -1,5 +1,9 @@
 import type { Bundle, BundleElement } from "../schema/bundle.ts";
+import type { Interaction } from "../schema/workspace.ts";
 import { cmp } from "./sort.ts";
+
+/** Which Interactions must name a channel; keyed so a new Interaction has to choose. */
+const NEEDS_CHANNEL: Record<Interaction, boolean> = { sync: false, async: true, bidirectional: false };
 
 /** The fields a gap can name. `api-docs` and `deployments` are not fields but what the Model lacks. */
 export const gapNames = ["description", "technology", "repository", "deployments", "api-docs", "channel", "url"] as const;
@@ -84,7 +88,7 @@ export function listGaps(bundle: Bundle, filter: GapFilter = {}): Gap[] {
     add(projectOf(r.from), byId.get(r.from)?.owner ?? "", "relationship", `${r.from} -> ${r.to}`, [
       empty(r.description) && "description",
       empty(r.technology) && "technology",
-      r.interaction === "async" && empty(r.channel) && "channel",
+      NEEDS_CHANNEL[r.interaction] && empty(r.channel) && "channel",
     ]);
   }
   for (const d of bundle.deployments) {

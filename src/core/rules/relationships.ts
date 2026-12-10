@@ -1,9 +1,15 @@
 import type { RelationshipDecl } from "../model.ts";
+import { Interaction } from "../../schema/workspace.ts";
 import { cart, events, relating, twoToCart, withServices } from "./examples.ts";
 import { ancestors, at, named } from "./helpers.ts";
 import type { RuleDefinition } from "./types.ts";
 
-const isNotAsync = (r: RelationshipDecl) => r.data.interaction !== "async";
+/** What to tell a non-async Relationship that has `via` or `channel`; async, which may have them, is null. Keyed by Interaction so a new value must pick a side. */
+const BROKER_HINT: Record<Interaction, ((field: string) => string) | null> = {
+  sync: (field) => `\`${field}\` is only for an async Relationship; add \`interaction: async\` or remove \`${field}\``,
+  async: null,
+  bidirectional: (field) => `\`${field}\` is only for an async Relationship; a bidirectional Relationship is a direct connection, so remove \`${field}\``,
+};
 
 export const relationshipsRules: RuleDefinition[] = [
   {
@@ -103,20 +109,11 @@ export const relationshipsRules: RuleDefinition[] = [
       passing: relating("to: cart\ninteraction: async\nvia: events\nchannel: cart.updated", `${cart}${events("broker")}`),
     },
     check: ({ ws }) =>
-      ws.relationships.filter(isNotAsync).flatMap((r) =>
-        (["via", "channel"] as const)
-          .filter((field) => r.data[field] !== undefined)
-          .map((field) =>
-            at(
-              r.file,
-              [...r.path, field],
-              r.data.interaction === "bidirectional"
-                ? `\`${field}\` is only for an async Relationship; a bidirectional Relationship is a direct connection, so remove \`${field}\``
-                : `\`${field}\` is only for an async Relationship; add \`interaction: async\` or remove \`${field}\``,
-              true,
-            ),
-          ),
-      ),
+      ws.relationships.flatMap((r) => {
+        const hint = BROKER_HINT[Interaction.catch("sync").parse(r.data.interaction)];
+        if (hint === null) return [];
+        return (["via", "channel"] as const).filter((field) => r.data[field] !== undefined).map((field) => at(r.file, [...r.path, field], hint(field), true));
+      }),
   },
   {
     id: "via-not-broker",

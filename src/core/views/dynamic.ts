@@ -182,6 +182,13 @@ export function takesPart(view: ResolvedDynamicView, element: string): boolean {
   return view.participants.includes(element) || view.steps.some((s) => s.via === element);
 }
 
+/** Why a return over each Interaction is refused; sync, the only one a reply goes over, is null. Keyed so a new Interaction has to choose. */
+const NO_RETURN: Record<BundleRelationship["interaction"], { rule: "return-on-async" | "return-on-bidirectional"; message: (name: string) => string } | null> = {
+  sync: null,
+  async: { rule: "return-on-async", message: (name) => `Relationship "${name}" is async, so it has no return; model a callback as its own Relationship` },
+  bidirectional: { rule: "return-on-bidirectional", message: (name) => `Relationship "${name}" is bidirectional, so a Step over it goes either way and has no return; remove \`return: true\`` },
+};
+
 type StepResult = { kind: StepKind; relationship: BundleRelationship } | { rule: DynamicProblem["rule"]; message: string } | undefined;
 
 function resolveStep(bundle: Bundle, s: BundleStep, under: (id: string, root: string) => boolean, byId: Map<string, BundleElement>): StepResult {
@@ -198,12 +205,8 @@ function resolveStep(bundle: Bundle, s: BundleStep, under: (id: string, root: st
     const plain = opposite.filter((r) => r.interaction !== "bidirectional");
     const pick = pickOne(named === undefined && plain.length > 0 ? plain : opposite, named, s, () => ({ rule: "return-without-relationship", message: `A return from "${from}" to "${to}" needs a Relationship from "${to}" to "${from}"` }), (n) => `${n} Relationships match the return "${from}" → "${to}"`);
     if (!("relationship" in pick)) return pick;
-    if (pick.relationship.interaction === "async") {
-      return { rule: "return-on-async", message: `Relationship "${nameOf(pick.relationship)}" is async, so it has no return; model a callback as its own Relationship` };
-    }
-    if (pick.relationship.interaction === "bidirectional") {
-      return { rule: "return-on-bidirectional", message: `Relationship "${nameOf(pick.relationship)}" is bidirectional, so a Step over it goes either way and has no return; remove \`return: true\`` };
-    }
+    const refusal = NO_RETURN[pick.relationship.interaction];
+    if (refusal !== null) return { rule: refusal.rule, message: refusal.message(nameOf(pick.relationship)) };
     return { kind: "return", relationship: pick.relationship };
   }
 
