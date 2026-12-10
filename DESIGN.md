@@ -306,7 +306,7 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 - **Stone Tint** (tint): hover fills and collapsed-System fill.
 - **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#ebede8` / `#e2e5df` / `#d9ddd6` on the stone ground, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
 - **Plate Muted** / **Plate Line**: secondary text and button frames on the plate.
-- **Edge** / **Edge Faint**: Relationship lines; a stepped-back edge (faded by a lens, unchanged in Compare, a later Step) is drawn as a solid Edge Faint stroke at full opacity, never faded and never dashed.
+- **Edge** / **Edge Faint**: Relationship lines (and, in Edge, the broker band); a stepped-back edge (faded by a lens, unchanged in Compare, a later Step) is drawn as a solid Edge Faint stroke at full opacity, never faded and never dashed.
 
 ### Named Rules
 **The One Yellow Rule.** The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields. It is never a brand accent, a hover, a warning or a highlight for emphasis.

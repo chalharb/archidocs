@@ -39,6 +39,7 @@ export interface Palette {
   /** Path Violet: a path lens. */
   path: string;
   pathbg: string;
+  /** Relationship lines and the broker band. */
   edge: string;
   /** A stepped-back edge: solid, fainter, never faded or dashed. */
   "edge-faint": string;

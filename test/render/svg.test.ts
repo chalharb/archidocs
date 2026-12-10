@@ -168,6 +168,30 @@ describe("renderSvg with a Lens", () => {
     expect(svg).toContain(`stroke="${up}"`);
   });
 
+  it("lifts a Downstream broker's band above its inner frame", async () => {
+    const downstream: Files = {
+      ...workspace,
+      "shop/views.yaml": `views:
+  structural:
+    history-impact:
+      title: What order history feeds
+      level: c2
+      include:
+        - { element: order-history, downstream: all }
+      lens: { impact: order-history, direction: downstream }
+`,
+    };
+    const svg = await render(downstream, "shop:history-impact");
+    const events = svg.split("<g>").find((g) => g.includes(">Events<"))!;
+    // The bottom of the outer frame, then of the inner one.
+    const [outer, inner] = [...events.matchAll(/<path d="M[\d.]+,[\d.]+ L[\d.]+,[\d.]+ L[\d.]+,([\d.]+) [^"]*" fill="none"/g)].map((m) => Number(m[1]));
+    const band = Number(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="9" fill="url\(#broker\)"/.exec(events)![1]);
+
+    expect(events).toContain(`fill="${PALETTES.light.downbg}"`);
+    expect(band + 9).toBe(inner);
+    expect(inner).toBe(outer! - 3);
+  });
+
   it("draws a View without a Lens unchanged", async () => {
     const svg = await render(workspace, "c1");
 
