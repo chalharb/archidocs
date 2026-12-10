@@ -267,13 +267,13 @@ components:
 
 **Creative North Star: "The Wayfinding Plate"**
 
-The viewer orients like a station. One dark sign plate across the top says where you are and where each way leads; the generated diagram is the map behind it, on a pale stone ground. Everything in the chrome is built from signage materials: flat painted fields, 1.5px ink frames, hairline rules, reversed tiles, uppercase labels and a single wayfinding yellow that means only "you are here".
+The viewer orients like a station. One dark sign plate across the top says where you are and where each way leads; the generated diagram is the map behind it, on a pale blue-grey ground. Everything in the chrome is built from signage materials: flat painted fields, 1.5px ink frames, hairline rules, reversed tiles, uppercase labels and a single wayfinding yellow that means only "you are here".
 
 Density is operational, not decorative. Two chrome type sizes do all the ranking, by weight, case and reversal rather than by size, so the plate reads at a glance and the canvas keeps the visual weight. Nothing fades out unreadably: a stepped-back edge is a fainter solid stroke that still holds about 3:1 against the ground, and dimmed nodes stay legible. Dashes are never borrowed for stepping back, because dashes carry meaning: External frames and open boxes, removed Relationships in Compare, and Return steps and lifelines in sequence charts.
 
 Dark mode is the same station after dark: the ground drops to deep slate (#10151c), paper to #18202a, ink inverts to #e6eaef, and the plate stays a lit slate-navy sign (#1f2a3a) a step above the ground. The yellow does not change.
 
-The landing page at archidocs.dev is a persuade surface in the same world, read rather than operated. It is the station's signage at a reading distance: slate plate fields hold the hero and the close, the stone ground runs between them, and the proof sits in white panes framed at 1.5px with square corners and no shadows. It keeps the viewer's colours, fonts and frames and adds a larger reading ramp; it is light only.
+The landing page at archidocs.dev is a persuade surface in the same world, read rather than operated. It is the station's signage at a reading distance: slate plate fields hold the hero and the close, the blue-grey ground runs between them, and the proof sits in paper panes framed at 1.5px with square corners and no shadows. It keeps the viewer's colours, fonts and frames and adds a larger reading ramp; it is light only.
 
 **Key Characteristics:**
 - One dark sign plate (52px) over the canvas; one labelled rail (64px) on the left.
@@ -282,15 +282,15 @@ The landing page at archidocs.dev is a persuade surface in the same world, read 
 - No shadows. Depth is reversal (plate against ground) and ink frames.
 - Two chrome type sizes, 13px and 11px, in Overpass; Overpass Mono for ids.
 - Team ownership always shown as a colour stripe paired with a reversed code tile.
-- The landing page: plate fields top and bottom, stone between, white framed panes, a reading ramp of its own, yellow only inside the pictured viewer.
+- The landing page: plate fields top and bottom, blue-grey ground between, paper framed panes, a reading ramp of its own, yellow only inside the pictured viewer.
 
 ## Colors
 
-A stone-and-slate signage palette with one wayfinding yellow and a small set of semantic lens and history colours; there are no decorative greys.
+A blue-grey-and-slate signage palette with one wayfinding yellow, a steel blue for frames in light mode, and a small set of semantic lens and history colours; there are no decorative greys.
 
 ### Primary
 - **Station Slate** (ink / plate): text, every 1.5px frame, the sign plate, reversed tiles and active states. In light mode the ink and the plate are the same slate-navy, so the plate reads as ink poured into a field.
-- **Wayfinding Yellow** (here): the you-are-here mark. It fills the current scope tile on the plate, the arrows between breadcrumbs, the current Deployment tile, the selection ring, the lens origin badge and ring, and text selection. On reversed or ink fields (the plate, flyout heads, the Key summary, the selected tab, the checked segmented option) it is also the focus outline, because the ink outline would vanish there.
+- **Wayfinding Yellow** (here): the you-are-here mark. It fills the current scope tile on the plate, the arrows between breadcrumbs, the current Deployment tile, the selection ring in Night shift (light mode rings it in steel), the lens origin badge and ring, and text selection. On reversed or ink fields (the plate, flyout heads, the Key summary, the selected tab, the checked segmented option) it is also the focus outline, because the ink outline would vanish there.
 - **Here Wash** (herebg): the quiet form of the yellow for the current row in a tree, the current Step in a Dynamic View outline and the lens-origin node fill.
 
 ### Secondary
@@ -299,10 +299,11 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 - **Added Green**, **Removed Red**, **Changed Amber** (added / removed / changed): history and Compare marks, always paired with a glyph or label.
 
 ### Neutral
-- **Stone Ground** (ground): the canvas and page background.
-- **Paper** (paper): rail, flyouts, nodes, the Element panel, the Key, the lens strip.
+- **Ground** (ground): the canvas and page background, a pale blue-grey (`#e3ebf2`) in light mode.
+- **Paper** (paper): rail, flyouts, nodes, the Element panel, the Key, the lens strip; a near-white with a cool cast (`#fbfdff`) in light mode.
 - **Muted Slate** (muted) and **Faint Slate** (faint): secondary text and sub-labels; both pass AA on paper and ground.
-- **Stone Line** (line): quiet frames such as tool buttons on paper and Deployment Target containers.
+- **Steel** (steel): light mode only. The frame of every open box and Deployment Target (dashed on an External one), the selection ring and the Element panel's left edge. Night shift keeps line for open boxes and Targets, ink for External ones and the panel edge, and the yellow selection ring.
+- **Stone Line** (line): quiet frames such as tool buttons on paper; in Night shift also open boxes and Deployment Target containers.
 - **Stone Rule** (rule): hairlines between sections.
 - **Stone Tint** (tint): hover fills and collapsed-System fill.
 - **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#d4e4ef` / `#c1d8e8` / `#aecde2` on the blue-grey ground, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
@@ -310,7 +311,7 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 - **Edge** / **Edge Faint**: Relationship lines (and, in Edge, the broker band); a stepped-back edge (faded by a lens, unchanged in Compare, a later Step) is drawn as a solid Edge Faint stroke at full opacity, never faded and never dashed.
 
 ### Named Rules
-**The One Yellow Rule.** The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields. It is never a brand accent, a hover, a warning or a highlight for emphasis.
+**The One Yellow Rule.** The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection (in Night shift only; light mode rings it in steel), lens origin, and focus on reversed or ink fields. It is never a brand accent, a hover, a warning or a highlight for emphasis.
 
 **The Stripe-And-Code Rule.** A Team's generated colour never appears alone. It is the 5–6px left edge of a node or code tile, always beside the Team code in a reversed tile.
 
@@ -368,7 +369,7 @@ The system is flat. Depth comes from reversal (the slate plate over stone, the r
 
 ### Shadow Vocabulary
 The only box-shadows are zero-blur state rings, drawn outside the frame so the frame never moves:
-- **Selection ring** (`box-shadow: 0 0 0 2px var(--ink), 0 0 0 6px var(--here)`): the selected node, ink inside yellow.
+- **Selection ring** (`box-shadow: var(--selected-ring)`): the selected node. Light: `0 0 0 2px var(--paper), 0 0 0 5px var(--steel)`, paper inside steel. Night shift: `0 0 0 2px var(--ink), 0 0 0 6px var(--here)`, ink inside yellow. Lens, Team, hover and Compare rings win over it.
 - **Lens origin ring** (`box-shadow: 0 0 0 4px var(--here)`): the node a lens started from.
 - **Team ring** (`box-shadow: 0 0 0 4px var(--team)`): nodes ringed by the Team lens.
 - **Added ring** (`box-shadow: 0 0 0 2px var(--added)`): nodes added in Compare.
@@ -415,7 +416,7 @@ Paper box with a 1.5px ink frame and a 6px Team-coloured left edge; one head row
 Replaces the minimap, bottom-left. A 264px paper card with an ink frame and a plate-coloured summary bar ("KEY", 11px 800, 0.1em) that collapses it. Each row pairs a 28x16 swatch drawn in the canvas's own vocabulary (code tile, dashed, striped base, origin ring, up and down fills, held mark) with a sentence.
 
 ### Element panel and tabs
-A 340px paper panel ruled in ink on its left. Head: the 22px headline name, an uppercase kind label with the mono id, the owner tile. Tabs run full width, uppercase 11px muted, ruled above by a hairline and below by ink; the active tab is reversed to ink. Actions in the panel body are full-width framed rows with a pictogram.
+A 340px paper panel ruled on its left in steel (light) or ink (Night shift). Head: the 22px headline name, an uppercase kind label with the mono id, the owner tile. Tabs run full width, uppercase 11px muted, ruled above by a hairline and below by ink; the active tab is reversed to ink. Actions in the panel body are full-width framed rows with a pictogram.
 
 ### Lens chip
 A framed chip whose leading cell is a reversed ink tile naming the lens kind (IMPACT, PATH), followed by the plain-language description and a clear control.
@@ -444,7 +445,7 @@ A full-width table at Landing Small: Label Strong muted heads over an ink rule, 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** reserve yellow (#ffc629) for you-are-here: the current scope tile, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields.
+- **Do** reserve yellow (#ffc629) for you-are-here: the current scope tile, crumb arrows, current Deployment, selection in Night shift, lens origin, and focus on reversed or ink fields.
 - **Do** pair every Team colour with its reversed code tile, and draw it as the left edge of the node.
 - **Do** set chrome in 13px and 11px only, and rank by weight, uppercase and reversal.
 - **Do** frame surfaces with 1.5px ink and keep every chrome corner square.
@@ -453,7 +454,7 @@ A full-width table at Landing Small: Label Strong muted heads over an ink rule, 
 - **Do** match focus to its field: an ink outline on light fields, yellow only on reversed or ink fields.
 - **Do** draw new pictograms on the 16-unit grid with a 1.75 stroke, square caps and mitred joins.
 - **Do** ship fonts with the static site; never fetch them from a CDN.
-- **Do** build landing sections from plate fields, stone ground and white panes in 1.5px frames, with square corners.
+- **Do** build landing sections from plate fields, blue-grey ground and paper panes in 1.5px frames, with square corners.
 - **Do** set landing reading text in the landing ramp (17px body, 15px small, 20px lede and question, 30–46px headlines, 42–76px display) and keep the pictured viewer's chrome at 13px and 11px.
 - **Do** keep landing focus outlines white on plate fields and ink on light fields.
 

@@ -125,13 +125,13 @@
   justify-content: flex-start;
   padding-top: 10px;
   background: var(--container);
-  border-color: var(--line);
+  border-color: var(--container-line);
   border-width: 1.5px;
   border-left-width: 6px;
 }
 
 .arc-box.arc-container.arc-external {
-  border-color: var(--nodeline);
+  border-color: var(--external-line);
   border-style: dashed;
   border-left-style: solid;
 }
@@ -158,7 +158,7 @@
 
 /* A Deployment Target is a solid, quiet frame on its Target Depth ground, one step off its parent's, so nesting reads at a glance. */
 .arc-box.arc-target.arc-container {
-  border: 1.5px solid var(--line);
+  border: 1.5px solid var(--container-line);
 }
 
 .arc-box.arc-target.arc-container.arc-target-step-1 {
@@ -214,11 +214,9 @@
   white-space: nowrap;
 }
 
-/* Selected: an ink frame inside the yellow you-are-here ring. */
+/* Selected: a steel ring in light mode; in Night shift an ink frame inside the yellow you-are-here ring. */
 .arc-box.arc-selected {
-  box-shadow:
-    0 0 0 2px var(--ink),
-    0 0 0 6px var(--here);
+  box-shadow: var(--selected-ring);
 }
 
 .arc-visually-hidden {

@@ -278,7 +278,7 @@ function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scale
     parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" ${attrs}/>`);
     x += 36;
   };
-  parts.push(codeTile(c, { code: "ABC", color: c.muted }, x + textWidth("ABC", 10, 700) + 16, 4));
+  parts.push(codeTile(c, { code: "ABC", color: c.line }, x + textWidth("ABC", 10, 700) + 16, 4));
   x += textWidth("ABC", 10, 700) + 24;
   label("Team (stripe and code)");
   swatch(`fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}" stroke-dasharray="6 4"`);

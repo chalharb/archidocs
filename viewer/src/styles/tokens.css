@@ -54,8 +54,12 @@
   --line: #7f9ab0;
   --rule: #c0d0dc;
   --tint: #d3e0ea;
-  /* The one accent: steel blue, on open boxes, the selection ring and the Element panel edge (light only) */
+  /* Steel blue frames open boxes, rings the selection and edges the Element panel; Night shift keeps line, yellow and ink there. */
   --steel: #0b5f8a;
+  --container-line: var(--steel);
+  --external-line: var(--steel);
+  --selected-ring: 0 0 0 2px var(--paper), 0 0 0 5px var(--steel);
+  --panel-edge: var(--steel);
   /* The sign plate and the one yellow */
   --plate: #1c2633;
   --on-plate: #ffffff;
@@ -120,6 +124,10 @@
     --line: #36414f;
     --rule: #252e3a;
     --tint: #232c38;
+    --container-line: var(--line);
+    --external-line: var(--nodeline);
+    --selected-ring: 0 0 0 2px var(--ink), 0 0 0 6px var(--here);
+    --panel-edge: var(--ink);
     --plate: #1f2a3a;
     --on-plate: #ffffff;
     --plate-muted: #c3ccd8;

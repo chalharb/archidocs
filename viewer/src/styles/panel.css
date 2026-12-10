@@ -88,7 +88,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--paper);
-  border-left: 1.5px solid var(--ink);
+  border-left: 1.5px solid var(--panel-edge);
   overflow: hidden;
 }
 

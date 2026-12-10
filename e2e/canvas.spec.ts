@@ -191,6 +191,13 @@ test.describe("edge hover", () => {
     await expect(node(page, "shop:cart")).toHaveAttribute("aria-selected", "true");
   });
 
+  test("in light mode the Impact origin ring wins over the selection ring", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart&impact=shop:cart&way=both");
+
+    await expect(node(page, "shop:cart")).toHaveCSS("box-shadow", "rgb(255, 198, 41) 0px 0px 0px 4px");
+  });
+
   test("a hovered edge lights over a Lens: its marks fade with the rest and return on leave", async ({ page }) => {
     await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart&impact=shop:cart&way=both");
     const cartDb = node(page, "shop:cart-db");
