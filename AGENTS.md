@@ -57,7 +57,9 @@ Start the subagent brief with the worktree's absolute path and "call `EnterWorkt
 
 Rebase a PR branch onto `origin/beta` and push with `git push --force-with-lease`; don't merge `beta` in. Merge only when someone else has unpushed work on the branch, or a rebase would replay many conflicts. Force-push only the PR's own branch, never `--force`, never `beta` or `main`.
 
-Parallel PRs whose files overlap are stacked: plan the stacks before starting workers, and follow `CONTRIBUTING.md` steps 6–8 to catch up and land them.
+Fetch and rebase onto `origin/beta` right before the review gate, and again right before pushing, so reviewers see what will land and conflicts surface while the context is fresh.
+
+Stack a PR on another only when it needs the parent's changes to work. Overlapping files alone aren't a reason: let the parent land, then branch from a fresh `origin/beta`. Squash merges send every child of a merged parent through `rebase --onto`. When you do stack, plan the stacks before starting workers, and follow `CONTRIBUTING.md` steps 6–8 to catch up and land them.
 
 ### Routing
 
