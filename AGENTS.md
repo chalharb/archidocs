@@ -96,13 +96,13 @@ Run each as a subagent.
 
 Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip), plus the sections of `docs/agents/implementer-traps.md` matching the diff; a reviewer flags a repeated trap or rule (see Lessons).
 
-Then `/pr` for the body; visual changes carry screenshots or a GIF where it helps (optional, see `docs/agents/pr-visuals.md`). After a spec lands, run `/retro` on the session; it writes its lessons straight to their homes (see Lessons).
+Then `/pr` for the body; visual changes carry screenshots or a GIF where it helps (optional, see `docs/agents/pr-visuals.md`). After a spec lands, run `/retro` on the session.
 
 ### Lessons
 
 A lesson is a trap a later agent would hit again. A decision isn't one: it goes to `docs/adr/` or `docs/wiki/review-decisions.md`.
 
-The session that receives a lesson (from an implementer's report, `/retro`, or the follow-up of `/diagnosing-bugs`) writes each one worth keeping into its home on the same branch, so it ships in the PR that found it. There is no inbox. Take the first home that fits:
+The session that hits a lesson, or receives one (from an implementer's report, `/retro`, or the follow-up of `/diagnosing-bugs`), writes each one worth keeping into its home on the branch that found it, so it ships in the PR that found it. There is no inbox. Take the first home that fits:
 
 1. A check: a lint rule, test or hook.
 2. A rule in `CODING_STANDARDS.md`.
