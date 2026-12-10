@@ -22,7 +22,7 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 ## Agent workflow
 
-Three skill packs, one owner each: Matt Pocock's skills orchestrate, ponytail sets the coding style, pstack guards quality. `.claude/settings.json` turns off pstack's poteto-mode routing hook so it doesn't compete with the orchestrator, and starts ponytail at `lite` in the main session.
+Two skill packs, one owner each: Matt Pocock's skills orchestrate, ponytail sets the coding style. `.claude/settings.json` starts ponytail at `lite` in the main session.
 
 ### Main session is the chief of staff
 
@@ -49,7 +49,6 @@ Start the subagent brief with the worktree's absolute path and "call `EnterWorkt
 - When a worktree's branch is merged or abandoned, the orchestrator removes it in the same session: `git worktree remove <path>`, `git branch -d <branch>`, `git worktree prune`.
 - At the start and end of each chief-of-staff session, run `git worktree list`. Remove any worktree that is clean and whose branch is merged.
 - Hold everything else back and ask first. Never `--force`, and never `git branch -D`, without the user's OK: either one can delete uncommitted work or unmerged commits.
-- When the list has grown, follow the pstack playbook `.agents/skills/poteto-mode/playbooks/worktree-cleanup.md`. Its audit script, `node .agents/skills/poteto-mode/scripts/worktree-audit.mjs "$PWD"`, sorts worktrees by merge state, uncommitted work, and last chat.
 
 ### Catching up with beta
 
@@ -66,9 +65,8 @@ Parallel PRs whose files overlap are stacked: plan the stacks before starting wo
 | Small, well-scoped change           | `/implement` in one worktree subagent                               |
 | Bug that resists a first look       | `/diagnosing-bugs`                                                  |
 | Incoming issues                     | `/triage`                                                           |
-| Interface or module shape undecided | `pstack:architect`                                                  |
-| Contested design or risky change    | `pstack:interrogate`                                                |
-| Two or more viable approaches       | `pstack:arena`                                                      |
+| Interface or module shape undecided | `/codebase-design`                                                  |
+| Two or more viable approaches       | `/prototype`                                                        |
 
 ### Implementer briefs
 
@@ -82,11 +80,12 @@ Report exactly once, after every command you started has finished. Subagents sto
 
 ### Review gate
 
-After `/code-review` and before any PR, run these as subagents on the branch diff and fix accepted findings:
+After `/code-review` and before any PR, run `ponytail-review` as a subagent on the branch diff, always, and fix accepted findings. When the diff touches auth, data, money, or more than ~300 lines, brief it to also hunt for security holes, data loss and breaking changes.
 
-1. `pstack:no-comments` and `pstack:deslop`, always.
-2. `ponytail-review`, always: correctness, load, and whether every line earns its place.
-3. `pstack:thermos` when the diff touches auth, data, money, or more than ~300 lines.
+Both reviewers enforce these code rules (they move into `CODING_STANDARDS.md` once #411 merges):
+
+- Comment only what the code can't say: a why, a gotcha, a link. No comments that restate the code, narrate the change, or label sections.
+- No defensive slop: no try/catch, null checks, casts or fallbacks for cases that can't happen; no `any` or `as` to quiet the type checker; no helper or wrapper with a single caller.
 
 Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip), plus the `docs/agents/lessons/` files matching the diff; a reviewer flags a repeated lesson.
 
@@ -105,5 +104,3 @@ Pass `model` on every `Agent` call.
 | `fable`                                                                                     | only when the user asks for it |
 
 Any subagent that edits a file, even one line, uses `sonnet` or higher.
-
-pstack skills read their own roles from `~/.claude/pstack-models.md`.
