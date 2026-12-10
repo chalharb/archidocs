@@ -8,7 +8,7 @@ GitHub issues typed Epic → Feature → Task: a spec is a `Feature` issue and i
 
 ### Working an issue
 
-Before working any issue, read its `Model` field on the Project and hand the work to a subagent or new session on that model; the session that was asked claims the issue and checks the result, but doesn't do the work. The steps are under "Working a ticket" in `docs/agents/issue-tracker.md`.
+**Small work** is a change touching 3 files or fewer and about 50 changed lines or fewer, or a docs- or config-only change. The main session works small issues itself, in its own named worktree (below). Before working anything larger, read the issue's `Model` field on the Project and hand the work to a subagent or new session on that model; the session that was asked claims the issue and checks the result. The steps are under "Working a ticket" in `docs/agents/issue-tracker.md`.
 
 Never open a pull request without an issue it closes. Work that has no issue gets one first, a `Task` or a `Bug` made as `docs/agents/issue-tracker.md` describes, and the PR body starts `Closes #<n>`. This holds for one-line and docs-only changes too.
 
@@ -26,7 +26,9 @@ Two skill packs, one owner each: Matt Pocock's skills orchestrate, ponytail sets
 
 ### Main session is the chief of staff
 
-Read `.agents/skills/chief-of-staff/SKILL.md` and `docs/wiki/index.md` before running any other skill, `/implement-spec` included; the wiki is `docs/wiki/`. The main session grills, plans, decides, and relays results. Everything else goes to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content: code, codebase exploration, research, review. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one. Brief each with the `docs/agents/lessons/` files whose Applies to matches the ticket.
+Read `.agents/skills/chief-of-staff/SKILL.md` and `docs/wiki/index.md` before running any other skill, `/implement-spec` included; the wiki is `docs/wiki/`. Where this section and the `chief-of-staff` skill disagree, this section wins.
+
+The main session does grilling, planning, decisions, relaying results, quick lookups (a few reads or greps), and small work. It delegates features and other larger changes, parallel tickets, broad codebase sweeps, research, and reviews to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one. Brief each with the `docs/agents/lessons/` files whose Applies to matches the ticket.
 
 Not working from a chief-of-staff brief? Before editing, grep `docs/agents/lessons/` for each path you'll touch and its parent folders.
 
@@ -63,7 +65,8 @@ Parallel PRs whose files overlap are stacked: plan the stacks before starting wo
 | ----------------------------------- | ------------------------------------------------------------------- |
 | Huge or foggy effort                | `/wayfinder`, then `/to-spec`                                       |
 | An idea to build                    | `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement-spec` |
-| Small, well-scoped change           | `/implement` in one worktree subagent                               |
+| Small work (see Working an issue)   | `/implement`, done by the main session in its own worktree          |
+| Larger, well-scoped change          | `/implement` in one worktree subagent                               |
 | Bug that resists a first look       | `/diagnosing-bugs`                                                  |
 | Incoming issues                     | `/triage`                                                           |
 | Interface or module shape undecided | `/codebase-design`                                                  |
@@ -81,9 +84,13 @@ Report exactly once, after every command you started has finished, with the full
 
 ### Review gate
 
-After `/code-review` and before any PR, run `ponytail-review` as a subagent on the branch diff, always, and fix accepted findings. When the diff touches auth, data, money, or more than ~300 lines, brief it to also hunt for security holes, data loss and breaking changes.
+Before any PR, review the branch diff by its size, and fix accepted findings in every tier:
 
-`/code-review` and `ponytail-review` both enforce these code rules (they move into `CODING_STANDARDS.md` once #411 merges):
+- **Small work:** `ponytail-review` only.
+- **Larger diffs:** `/code-review`, then `ponytail-review`.
+- **Risky diffs** (auth, data, money, or more than ~300 lines): `/code-review`, then `ponytail-review` on `opus`, briefed to also hunt for security holes, data loss and breaking changes.
+
+Run each as a subagent. The reviewers that run enforce these code rules (they move into `CODING_STANDARDS.md` once #411 merges):
 
 - Comment only what the code can't say: a why, a gotcha, a link. No comments that restate the code, narrate the change, or label sections.
 - No defensive slop: no try/catch, null checks, casts or fallbacks for cases that can't happen; no `any` or `as` to quiet the type checker; no helper or wrapper with a single caller.
@@ -101,7 +108,8 @@ Pass `model` on every `Agent` call.
 | Read-only exploration, search, research, and single simple commands (a conflict-free merge) | `haiku`                        |
 | Feature and refactor implementers, mechanical edits                                         | `sonnet`                       |
 | Bug, perf, and fix-round implementers                                                       | `opus`                         |
-| Reviewers and judgment                                                                      | `opus`                         |
+| Reviewers                                                                                   | `sonnet`                       |
+| Reviewers of risky diffs (see Review gate), and judgment                                    | `opus`                         |
 | `fable`                                                                                     | only when the user asks for it |
 
 Any subagent that edits a file, even one line, uses `sonnet` or higher.
