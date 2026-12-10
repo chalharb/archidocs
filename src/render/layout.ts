@@ -1,6 +1,6 @@
 import ElkBundled from "elkjs/lib/elk.bundled.js";
 import type { ELK, ElkExtendedEdge, ElkNode, LayoutOptions } from "elkjs/lib/elk-api.js";
-import { instancesChip, type ResolvedView, type ViewNode } from "../core/views/index.ts";
+import { instancesChip, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
 import { textWidth } from "./text.ts";
 
 /** Which way a View's edges flow: top to bottom, bottom to top, left to right or right to left. */
@@ -21,6 +21,7 @@ export interface LaidOutNode {
 export interface LaidOutEdge {
   from: string;
   to: string;
+  kind?: EdgeKind;
   points: { x: number; y: number }[];
 }
 
@@ -275,7 +276,7 @@ function fromElk(result: ElkNode, graph: ViewGraph, routes: Map<number, string[]
   for (const [index, edge] of graph.view.edges.entries()) {
     const route = routes.get(index);
     if (!route) continue;
-    edges.push({ from: edge.from, to: edge.to, points: simplify(route.flatMap((id) => sections.get(id) ?? [])) });
+    edges.push({ from: edge.from, to: edge.to, kind: edge.kind, points: simplify(route.flatMap((id) => sections.get(id) ?? [])) });
   }
   return {
     direction,

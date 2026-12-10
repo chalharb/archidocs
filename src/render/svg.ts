@@ -1,4 +1,4 @@
-import { describeLens, instancesChip, targetLabel, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
+import { describeLens, edgeId, instancesChip, targetLabel, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleElement, BundleLens } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
 import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutNode } from "./layout.ts";
@@ -62,7 +62,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
 
   const title = view.title;
   const subtitle = sourceLine(source, label);
-  const key = drawKey(c, bundle, view.lens, view.nodes.some((n) => n.instances !== undefined));
+  const key = drawKey(c, bundle, view.lens, view.nodes.some((n) => n.instances !== undefined), view.edges.some((e) => e.kind === "event"));
   const width = Math.ceil(Math.max(layout.width, key.width, textWidth(title, 20, 700), textWidth(subtitle, 12)) + 2 * PAD);
   const height = Math.ceil(HEADER + layout.height + PAD + KEY);
 
@@ -92,7 +92,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
     ...byDepth.filter((n) => containers.has(n.id)).map(drawn),
-    ...layout.edges.map((e) => drawEdge(c, e.points, view.edges.find((v) => v.from === e.from && v.to === e.to)!)),
+    ...layout.edges.map((e) => drawEdge(c, e.points, view.edges.find((v) => edgeId(v) === edgeId(e))!)),
     ...byDepth.filter((n) => !containers.has(n.id)).map(drawn),
     `</g>`,
     `<g transform="translate(${PAD},${fmt(HEADER + layout.height + PAD)})">`,
@@ -254,6 +254,9 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
   ].join("");
 }
 
+/** An event edge's dots, as the sequence chart draws an event. */
+const EVENT_DASH = "2 4";
+
 /** A Relationship line, or a Network Connection (a plain line labeled with its kind): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it. */
 function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge): string {
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ");
@@ -261,13 +264,14 @@ function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge
     const mid = midpoint(points);
     return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
   }
-  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5" marker-end="url(#arrow-lit)"/>`;
-  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}" marker-end="url(#arrow-faint)"/>`;
-  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}" marker-end="url(#arrow)"/>`;
+  const dash = edge.kind === "event" ? ` stroke-dasharray="${EVENT_DASH}"` : "";
+  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash} marker-end="url(#arrow-lit)"/>`;
+  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash} marker-end="url(#arrow-faint)"/>`;
+  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash} marker-end="url(#arrow)"/>`;
 }
 
-/** The key, in the canvas's own vocabulary: the Team tile, External, broker, the stack when a Deployment is scaled, and the Lens if there is one. */
-function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean): { parts: string[]; width: number } {
+/** The key, in the canvas's own vocabulary: the Team tile, External, broker, a dotted line when an event is drawn, the stack when a Deployment is scaled, and the Lens if there is one. */
+function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean, events: boolean): { parts: string[]; width: number } {
   const parts: string[] = [];
   let x = 0;
   const label = (s: string) => {
@@ -286,6 +290,11 @@ function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scale
   parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c.paper}"/><rect x="${fmt(x)}" y="4" width="28" height="16" fill="url(#broker)" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
   x += 36;
   label("Broker");
+  if (events) {
+    parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 28)}" stroke="${c.edge}" stroke-width="${FRAME}" stroke-dasharray="${EVENT_DASH}"/>`);
+    x += 36;
+    label("Dotted: event (points the way it travels)");
+  }
   if (scaled) {
     for (const i of [2, 1, 0]) parts.push(`<rect x="${fmt(x + i * 3)}" y="${fmt(1 + i * 3)}" width="22" height="12" fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
     x += 36;

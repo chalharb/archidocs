@@ -65,6 +65,8 @@ Rule docs:
 
 That is [`via-on-sync`](/docs/reference/rules/via-on-sync/): add `interaction: async`.
 
+The viewer and the SVG export draw an event as a dotted line, where a call is solid, and draw them as separate edges when a call and an event join the same two Elements.
+
 `check` reports [`unknown-element`](/docs/reference/rules/unknown-element/) when `to` names an id that isn't in the Model. Correct the id, or write the Qualified id of a provider in another Project. If the provider isn't in the Model yet, leave the Relationship out and tell the provider's Team.
 
 `check` reports [`via-not-broker`](/docs/reference/rules/via-not-broker/) when `via` names a Service that isn't `type: broker`.

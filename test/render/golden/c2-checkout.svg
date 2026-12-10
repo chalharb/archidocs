@@ -9,7 +9,7 @@
 <path d="M536,325 L560,325 L560,52 L852,52 L852,109 L972,109" fill="none" stroke="#5b6573" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M536,349 L608,349" fill="none" stroke="#5b6573" stroke-width="1.5" marker-end="url(#arrow)"/>
 <path d="M828,229 L852,229 L852,109 L972,109" fill="none" stroke="#5b6573" stroke-width="1.5" marker-end="url(#arrow)"/>
-<path d="M828,109 L972,109" fill="none" stroke="#5b6573" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M828,109 L972,109" fill="none" stroke="#5b6573" stroke-width="1.5" stroke-dasharray="2 4" marker-end="url(#arrow)"/>
 <path d="M220,337 L316,337" fill="none" stroke="#5b6573" stroke-width="1.5" marker-end="url(#arrow)"/>
 <g><clipPath id="clip-0"><path d="M972,69 L1202,69 L1202,149 L972,149 L972,69 Z"/></clipPath><path d="M972,69 L1202,69 L1202,149 L972,149 L972,69 Z" fill="#e8eae5"/><path d="M972,69 L1202,69 L1202,149 L972,149 L972,69 Z" fill="none" stroke="#1c2633" stroke-width="2"/><rect x="971" y="68" width="7" height="82" fill="#c86556" clip-path="url(#clip-0)"/><text x="986" y="105" font-size="13" font-weight="700" fill="#1c2633">Payments</text><text x="986" y="122" font-size="11" fill="#4f5966">System</text><rect x="1155.61" y="77" width="36.39" height="16" fill="#1c2633"/><rect x="1155.61" y="77" width="5" height="16" fill="#c86556"/><text x="1165.61" y="89" font-size="10" font-weight="700" fill="#ffffff">PAY</text></g>
 <g><clipPath id="clip-1"><path d="M0,301 L220,301 L220,373 L0,373 L0,301 Z"/></clipPath><path d="M0,301 L220,301 L220,373 L0,373 L0,301 Z" fill="#ffffff"/><path d="M0,301 L220,301 L220,373 L0,373 L0,301 Z" fill="none" stroke="#1c2633" stroke-width="1.5"/><rect x="-1" y="300" width="7" height="74" fill="#9970c4" clip-path="url(#clip-1)"/><text x="14" y="333" font-size="13" font-weight="700" fill="#1c2633">Web</text><text x="14" y="350" font-size="11" fill="#4f5966">Service</text><rect x="174.63" y="309" width="35.38" height="16" fill="#1c2633"/><rect x="174.63" y="309" width="5" height="16" fill="#9970c4"/><text x="184.63" y="321" font-size="10" font-weight="700" fill="#ffffff">STO</text></g>
@@ -25,5 +25,7 @@
 <text x="217.61" y="16" font-size="11" fill="#4f5966">External</text>
 <rect x="283.1" y="4" width="28" height="16" fill="#ffffff"/><rect x="283.1" y="4" width="28" height="16" fill="url(#broker)" stroke="#1c2633" stroke-width="1.5"/>
 <text x="319.1" y="16" font-size="11" fill="#4f5966">Broker</text>
+<path d="M376.77,12 H404.77" stroke="#5b6573" stroke-width="1.5" stroke-dasharray="2 4"/>
+<text x="412.77" y="16" font-size="11" fill="#4f5966">Dotted: event (points the way it travels)</text>
 </g>
 </svg>

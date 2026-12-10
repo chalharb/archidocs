@@ -196,7 +196,7 @@ test.describe("edge hover", () => {
     const cartDb = node(page, "shop:cart-db");
     const badge = cartDb.locator(".arc-badge");
     await expect(badge).toBeVisible();
-    const spot = await page.locator('.arc-edge-hit[data-edge-hit="shop:shopper>shop:web"]').evaluate((p: SVGPathElement) => {
+    const spot = await page.locator('.arc-edge-hit[data-edge-hit="shop:shopper>shop:web>call"]').evaluate((p: SVGPathElement) => {
       const at = p.getPointAtLength(p.getTotalLength() / 2);
       return new DOMPoint(at.x, at.y).matrixTransform(p.getScreenCTM()!);
     });
@@ -235,6 +235,40 @@ test.describe("edge hover", () => {
     expect(titles.length).toBeGreaterThan(0);
     for (const t of titles) expect(t).toMatch(/.+ → .+/);
     expect(titles.some((t) => t.includes("\n"))).toBe(true);
+  });
+});
+
+test.describe("event edges", () => {
+  test("an event is drawn dotted beside the solid call between the same two boxes, and the Key explains the dots", async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2`);
+    await settled(page);
+    const dashes = await page.locator("path[data-edge-from]").evaluateAll((paths) =>
+      paths.map((p) => ({ pair: `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")}`, kind: p.getAttribute("data-edge-kind"), dash: getComputedStyle(p).strokeDasharray })),
+    );
+    const events = dashes.filter((d) => d.kind === "event");
+    expect(events.length).toBeGreaterThan(0);
+    for (const e of events) expect(e.dash).toBe("2px, 4px");
+    for (const d of dashes.filter((d) => d.kind === "call")) expect(d.dash).toBe("none");
+    expect(events.some((e) => dashes.some((d) => d.kind === "call" && d.pair === e.pair))).toBe(true);
+
+    await page.locator(".arc-key summary").click();
+    await expect(page.getByTestId("key-event")).toHaveText("Dotted: event (points the way it travels)");
+  });
+
+  test("the Key leaves the dotted entry out of a View with no event", async ({ page }) => {
+    await open(page, "#/view/infrastructure/prod");
+    await expect(page.locator("path[data-edge-kind='event']")).toHaveCount(0);
+    await expect(page.getByTestId("key-event")).toHaveCount(0);
+  });
+
+  test("selecting an event edge keeps it apart from the call beside it, in the URL too", async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2`);
+    await settled(page);
+    const ref = await page.locator("path[data-edge-kind='event']").first().evaluate((p) => `${p.getAttribute("data-edge-from")},${p.getAttribute("data-edge-to")},event`);
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?rel=${ref}`);
+    await settled(page);
+    await expect(page.locator("path.arc-edge-picked")).toHaveCount(1);
+    await expect(page.locator("path.arc-edge-picked")).toHaveAttribute("data-edge-kind", "event");
   });
 });
 

@@ -1,7 +1,7 @@
 import type { BundleRelationship } from "../../schema/bundle.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { cmp } from "../sort.ts";
-import type { ResolvedView, ViewEdge } from "./types.ts";
+import type { EdgeKind, ResolvedView, ViewEdge } from "./types.ts";
 
 /** The order Saved and Generated Views open boxes in: shallowest first, so a Service opens once its System has, whatever order they are written in. */
 export const shallowestFirst = <T extends { id: string }>(model: ModelIndex, boxes: readonly T[]): T[] => [...boxes].sort((a, b) => model.ancestry(a.id).length - model.ancestry(b.id).length);
@@ -9,7 +9,7 @@ export const shallowestFirst = <T extends { id: string }>(model: ModelIndex, box
 /**
  * Builds a View from the set of Elements it shows: each Relationship's ends
  * are lifted to their nearest shown ancestor-or-self, and the Relationships
- * landing on one pair form one edge. An edge is kept when `keep` accepts the
+ * landing on one pair and kind (call, or event when it has a `via`) form one edge. An edge is kept when `keep` accepts the
  * declared Relationship and its ends are two different nodes. It draws
  * left to right.
  */
@@ -26,8 +26,9 @@ export function build(
     const from = lift(r.from);
     const to = lift(r.to);
     if (from === undefined || to === undefined || from === to) continue;
-    const key = `${from}\0${to}`;
-    const edge = edges.get(key) ?? { from, to, relationships: [] };
+    const kind: EdgeKind = r.via === null ? "call" : "event";
+    const key = `${from}\0${to}\0${kind}`;
+    const edge = edges.get(key) ?? { from, to, kind, relationships: [] };
     edge.relationships.push(r);
     edges.set(key, edge);
   }
@@ -43,5 +44,5 @@ export function build(
       external: "external" in e && e.external,
     }))
     .sort((a, b) => cmp(a.id, b.id));
-  return { ...head, direction: "LR", nodes, edges: [...edges.values()].sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to)) };
+  return { ...head, direction: "LR", nodes, edges: [...edges.values()].sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.kind!, b.kind!)) };
 }

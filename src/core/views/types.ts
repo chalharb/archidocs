@@ -56,10 +56,18 @@ export type ImpactSide = "origin" | "upstream" | "downstream";
 /** The way a View draws: top to bottom, bottom to top, left to right or right to left. */
 export type ViewDirection = "TB" | "BT" | "LR" | "RL";
 
+/** How an edge's Relationships talk: a call is solid, an event (a Relationship with a `via` broker) is dotted. */
+export type EdgeKind = "call" | "event";
+
+/** What identifies an edge within a View: its two ends and kind (a Network Connection counts as a call), since a call and an event may join the same pair. */
+export const edgeId = (e: { from: string; to: string; kind?: EdgeKind }) => `${e.from}>${e.to}>${e.kind ?? "call"}`;
+
 /** An edge between two nodes, with the declared Relationships beneath it. */
 export interface ViewEdge {
   from: string;
   to: string;
+  /** Relationships merge per pair and kind, so a call and an event between two nodes are two edges. Absent on a Network Connection. */
+  kind?: EdgeKind;
   relationships: BundleRelationship[];
   /** Set on a Network Connection (a Networking View edge): drawn without an arrowhead, labeled with its `kind`. */
   connection?: { kind: string; description?: string };

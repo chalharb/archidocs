@@ -14,6 +14,8 @@ export { stepViews, dynamicViewsUsing, fragmentTrail, type DynamicResolution, ty
 export type { SavedResolution, BadExpand, UnresolvedPath } from "./saved.ts";
 export {
   MAX_VIEW_NODES,
+  edgeId,
+  type EdgeKind,
   type CompareMark,
   type ImpactSide,
   type LensChoice,

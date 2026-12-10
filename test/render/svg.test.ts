@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { structuralView } from "../support/views.ts";
 import { layoutView, PALETTES, renderSvg, type RenderSource } from "../../src/render/index.ts";
-import { infrastructureWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
+import { infrastructureWorkspace, landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
 
 /** The landscape fixture plus an External System, so every part of the key is drawn. */
@@ -39,6 +39,18 @@ describe("renderSvg", () => {
 
     await expect(svg).toMatchFileSnapshot(`golden/${golden}`);
     expect(await render(workspace, viewId)).toBe(svg);
+  });
+
+  it("draws an event dotted and apart from the call beside it, and explains the dots in the key", async () => {
+    const svg = await render(relationshipWorkspace, "c3/payments:payments-api");
+
+    await expect(svg).toMatchFileSnapshot("golden/events-dotted.svg");
+    expect(svg.match(/<path d="[^"]*" fill="none"[^>]*stroke-dasharray="2 4" marker-end/g)).toHaveLength(1);
+    expect(texts(svg)).toContain("Dotted: event (points the way it travels)");
+  });
+
+  it("leaves the dotted entry out of the key when the View has no event", async () => {
+    expect(texts(await render(workspace, "c3/shop:cart")).join()).not.toContain("Dotted");
   });
 
   it("titles the picture and gives its source: Workspace, short commit and date", async () => {

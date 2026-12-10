@@ -156,6 +156,13 @@ describe("the selected edge", () => {
     expect(formatPlace(place)).toBe(hash("c2", "rel=shop:web,payments:payments"));
   });
 
+  it("reads and writes a dotted event edge as a third value", () => {
+    const place = parsePlace(hash("c2", "rel=shop:web,payments:payments,event"));
+    expect(place.edge).toEqual({ from: "shop:web", to: "payments:payments", kind: "event" });
+    expect(formatPlace(place)).toBe(hash("c2", "rel=shop:web,payments:payments,event"));
+    expect(parsePlace(hash("c2", "rel=a,b,call")).edge).toBeNull();
+  });
+
   it("gives way to a selected node", () => {
     expect(parsePlace(hash("c2", "sel=shop:cart&rel=shop:web,payments:payments")).edge).toBeNull();
     expect(formatPlace({ ...HOME, view: "c2", selected: "shop:cart", edge: { from: "a", to: "b" } })).toBe(hash("c2", "sel=shop:cart"));

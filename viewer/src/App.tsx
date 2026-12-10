@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { unionBundle } from "../../src/core/compare.ts";
 import { diff, type Change } from "../../src/core/diff.ts";
-import { compareView, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
+import { compareView, edgeId, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { AdrReader } from "./AdrReader.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen } from "./DynamicScreen.tsx";
@@ -272,7 +272,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const panelFor = useOpensAfterDoubleClick(selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined);
   const panelTarget = panelFor === undefined ? undefined : workspace.targets.get(panelFor);
   // The selected edge, while the View on screen still draws it.
-  const edge = place.edge === null ? undefined : view?.edges.find((e) => e.from === place.edge!.from && e.to === place.edge!.to);
+  const edge = place.edge === null ? undefined : view?.edges.find((e) => edgeId(e) === edgeId(place.edge!));
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
 
   if (dynamic) {
@@ -408,7 +408,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             )}
             {edge && panelFor === undefined && (
               <RelationshipPanel
-                key={`${edge.from}>${edge.to}`}
+                key={edgeId(edge)}
                 workspace={workspace}
                 edge={edge}
                 fromName={nodeName(edge.from)}

@@ -72,23 +72,30 @@ describe("get_view", () => {
         {
           from: "shop:checkout",
           to: "payments:charges",
+          kind: "call",
           relationships: [
             expect.objectContaining({ id: "shop:authorise", from: "shop:checkout-ui", to: "payments:charges" }),
             expect.objectContaining({ id: "shop:capture", from: "shop:checkout-ui", to: "payments:charges" }),
-            expect.objectContaining({ id: null, from: "shop:order-history", to: "payments:charges", via: "shop:events" }),
           ],
+        },
+        {
+          from: "shop:checkout",
+          to: "payments:charges",
+          kind: "event",
+          relationships: [expect.objectContaining({ id: null, from: "shop:order-history", to: "payments:charges", via: "shop:events" })],
         },
       ],
     });
     expect(text(result)).toBe(
       [
-        "Payments API (C3) (c3/payments:payments-api): 3 nodes, 1 edge.",
+        "Payments API (C3) (c3/payments:payments-api): 3 nodes, 2 edges.",
         "Nodes:",
         "- payments:charges (Charges): Component in payments:payments-api",
         "- payments:payments-api (Payments API): Service",
         "- shop:checkout (Checkout): System, collapsed",
         "Edges:",
-        "- shop:checkout → payments:charges: Authorises a card; Captures a payment; Payment events",
+        "- shop:checkout → payments:charges: Authorises a card; Captures a payment",
+        "- shop:checkout → payments:charges: Payment events (event)",
       ].join("\n"),
     );
   });

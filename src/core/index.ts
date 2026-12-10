@@ -30,6 +30,7 @@ export {
   type ListedKind,
   type ViewNode,
   type ViewEdge,
+  type EdgeKind,
   type NodeMark,
   type ImpactSide,
   type ViewDirection,

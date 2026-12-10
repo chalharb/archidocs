@@ -25,11 +25,22 @@ describe("the C1 Landscape", () => {
         ["shop:web", null, false],
       ],
       edges: [
-        ["shop:checkout", "payments:payments", 3],
+        ["shop:checkout", "payments:payments", 2],
+        ["shop:checkout", "payments:payments", 1],
         ["shop:shopper", "shop:web", 1],
         ["shop:web", "shop:checkout", 1],
       ],
     });
+  });
+
+  it("draws a call and an event between one pair as two edges, each with its own Relationships", async () => {
+    const { bundle } = await loadWorkspace(relationshipWorkspace);
+    const edges = structuralView(bundle, "c1")!.edges.filter((e) => e.from === "shop:checkout" && e.to === "payments:payments");
+
+    expect(edges.map((e) => [e.kind, e.relationships.map((r) => [r.from, r.to, r.via])])).toEqual([
+      ["call", [["shop:checkout-ui", "payments:charges", null], ["shop:checkout-ui", "payments:charges", null]]],
+      ["event", [["shop:order-history", "payments:charges", "shop:events"]]],
+    ]);
   });
 
   it("flags External Elements", async () => {
@@ -212,7 +223,10 @@ describe("C3 per Service", () => {
         ["payments:payments-api", null, false],
         ["shop:checkout", null, true],
       ],
-      edges: [["shop:checkout", "payments:charges", 3]],
+      edges: [
+        ["shop:checkout", "payments:charges", 2],
+        ["shop:checkout", "payments:charges", 1],
+      ],
     });
   });
 
