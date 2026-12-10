@@ -57,7 +57,7 @@ The single source of truth: every Element and Relationship in a Workspace.
 _Avoid_: Diagram, graph (when meaning the source of truth)
 
 **Relationship**:
-A directed edge from a consumer Element to the provider Element it depends on, declared once at the level the author knows; edges between higher-level Elements are derived from the Relationships beneath them, never declared.
+A directed edge from a consumer Element to the provider Element it depends on, declared once at the level the author knows; edges between higher-level Elements are derived from the Relationships beneath them, never declared. A call is drawn from consumer to provider; an asynchronous Relationship is drawn the way its events travel, from **Publisher** to **Subscriber**, though it still points the other way.
 _Avoid_: Connection, dependency, link, edge (outside diagram contexts)
 
 **Publisher**:
@@ -67,6 +67,10 @@ _Avoid_: Producer, emitter
 **Subscriber**:
 The consumer of an asynchronous Relationship that runs through a broker: the Element that receives the publisher's events and declares the subscription.
 _Avoid_: Listener, consumer (when the event direction matters)
+
+**Bidirectional Relationship**:
+A Relationship over one connection that both ends send on, such as a WebSocket or a gRPC stream; the client that opens the connection declares it and points to the server, and it is drawn with arrowheads at both ends.
+_Avoid_: Duplex, two-way
 
 **Upstream / Downstream**:
 For a given Element, upstream is everything that depends on it; downstream is everything it depends on.
