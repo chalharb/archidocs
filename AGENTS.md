@@ -82,7 +82,7 @@ Report exactly once, after every command you started has finished. Subagents sto
 
 After `/code-review` and before any PR, run `ponytail-review` as a subagent on the branch diff, always, and fix accepted findings. When the diff touches auth, data, money, or more than ~300 lines, brief it to also hunt for security holes, data loss and breaking changes.
 
-Both reviewers enforce these code rules (they move into `CODING_STANDARDS.md` once #411 merges):
+`/code-review` and `ponytail-review` both enforce these code rules (they move into `CODING_STANDARDS.md` once #411 merges):
 
 - Comment only what the code can't say: a why, a gotcha, a link. No comments that restate the code, narrate the change, or label sections.
 - No defensive slop: no try/catch, null checks, casts or fallbacks for cases that can't happen; no `any` or `as` to quiet the type checker; no helper or wrapper with a single caller.
