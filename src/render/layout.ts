@@ -1,6 +1,6 @@
 import ElkBundled from "elkjs/lib/elk.bundled.js";
 import type { ELK, ElkExtendedEdge, ElkNode, LayoutOptions } from "elkjs/lib/elk-api.js";
-import { drawnEnds, instancesChip, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
+import { drawnEnds, instancesChip, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import { textWidth } from "./text.ts";
 
 /** Which way a View's edges flow: top to bottom, bottom to top, left to right or right to left. */
@@ -17,13 +17,8 @@ export interface LaidOutNode {
   height: number;
 }
 
-/** One View edge as a right-angled polyline from its `from` node's border to its `to` node's. */
-export interface LaidOutEdge {
-  from: string;
-  to: string;
-  kind?: EdgeKind;
-  /** The ends the line is drawn between, when not `from` → `to`: it starts on `drawn.from` and ends on `drawn.to`. */
-  drawn?: DrawnEnds;
+/** One View edge with its right-angled polyline, from the border of the node it is drawn from to the one it is drawn to. */
+export interface LaidOutEdge extends ViewEdge {
   points: { x: number; y: number }[];
 }
 
@@ -217,7 +212,8 @@ function toElk(graph: ViewGraph, direction: Direction): { root: ElkNode; routes:
     const route: string[] = [];
     for (const [k, a] of stops.slice(0, -1).entries()) {
       const b = stops[k + 1]!;
-      const id = `${a.ref}=>${b.ref}`;
+      // A piece touching the edge's own nodes carries its kind, so a call and a two-way edge on one pair route apart.
+      const id = `${a.ref}=>${b.ref}${a.ref === ends.from || b.ref === ends.to ? `>${edge.kind}` : ""}`;
       // A piece leaving an in-port runs inside that container; any other runs beside its start node.
       pieces.set(id, { id, owner: a.inPort ? a.node : (graph.byId.get(a.node)?.parent ?? null), source: a.ref, target: b.ref });
       route.push(id);
@@ -279,7 +275,7 @@ function fromElk(result: ElkNode, graph: ViewGraph, routes: Map<number, string[]
   for (const [index, edge] of graph.view.edges.entries()) {
     const route = routes.get(index);
     if (!route) continue;
-    edges.push({ from: edge.from, to: edge.to, kind: edge.kind, drawn: edge.drawn, points: simplify(route.flatMap((id) => sections.get(id) ?? [])) });
+    edges.push({ ...edge, points: simplify(route.flatMap((id) => sections.get(id) ?? [])) });
   }
   return {
     direction,

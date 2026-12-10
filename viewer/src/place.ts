@@ -1,4 +1,4 @@
-import type { EdgeKind } from "../../src/core/views/index.ts";
+import { EDGE_KINDS, type EdgeKind } from "../../src/core/views/index.ts";
 import type { Direction } from "../../src/render/layout.ts";
 import type { BundleLens } from "../../src/schema/bundle.ts";
 import { POINT_GRAMMAR } from "../../src/revisions/index.ts";
@@ -49,7 +49,7 @@ export const URL_PARAMETERS = [
   { name: "open", values: "Element ids, separated by commas", does: "Opens these boxes to show what is inside them, in the order they were opened." },
   { name: "closed", values: "Element ids, separated by commas", does: "Closes these boxes: Systems on the C2 Landscape, which opens every other System, or boxes a Saved View opens with `expand`. Read on no other View." },
   { name: "sel", values: "An Element id", does: "Selects this node and shows it in the Element panel." },
-  { name: "rel", values: "Two node ids, separated by a comma, then `event` for a dotted edge or `bidirectional` for a two-way one", does: "Selects the edge from the first node to the second (the dotted one when it ends `event`, the two-way one when it ends `bidirectional`, else the solid call) and shows its Relationships in the Relationship panel. Read only without `sel`." },
+  { name: "rel", values: "Two node ids, separated by a comma, in the edge's stored (dependency) order, then `event` for a dotted edge or `bidirectional` for a two-way one", does: "Selects the edge between the two nodes (the dotted one when it ends `event`, the two-way one when it ends `bidirectional`, else the solid call, or the pair's only edge when it has no call) and shows its Relationships in the Relationship panel. Read only without `sel`." },
   { name: "dir", values: oneOf(directions), does: "Lays the View out in this direction. Left out, the View's own direction." },
   { name: "impact", values: "An Element id", does: "Turns on the Impact Lens around this Element." },
   { name: "way", values: oneOf(ways), does: "Which way the Impact Lens looks. Left out, `both`. Read only with `impact`." },
@@ -103,11 +103,17 @@ export interface Place {
   adr: string | null;
 }
 
-/** An edge of a View, by the nodes at its two ends and its kind. */
+/** An edge of a View, by the nodes at its two ends and its kind; a link may leave the kind out. */
 export interface EdgeRef {
   from: string;
   to: string;
   kind?: EdgeKind;
+}
+
+/** The edge `ref` names: of its kind, else the pair's call, else the pair's only edge. */
+export function findEdge<E extends Required<EdgeRef>>(edges: readonly E[], ref: EdgeRef): E | undefined {
+  const pair = edges.filter((e) => e.from === ref.from && e.to === ref.to);
+  return pair.find((e) => e.kind === (ref.kind ?? "call")) ?? (ref.kind === undefined && pair.length === 1 ? pair[0] : undefined);
 }
 
 /** Where an empty or unreadable hash lands: the top-most View, the C1 Landscape. */
@@ -159,8 +165,9 @@ function decodeView(s: string): string {
 
 function parseEdge(s: string | null): EdgeRef | null {
   const [from, to, kind, ...rest] = (s ?? "").split(",");
-  if (!from || !to || rest.length > 0 || (kind !== undefined && kind !== "event" && kind !== "bidirectional")) return null;
-  return kind === undefined ? { from, to } : { from, to, kind };
+  if (!from || !to || rest.length > 0) return null;
+  if (kind === undefined) return { from, to };
+  return EDGE_KINDS.includes(kind as EdgeKind) ? { from, to, kind: kind as EdgeKind } : null;
 }
 
 function positive(s: string | null): number | null {
@@ -200,7 +207,7 @@ export function formatPlace(place: Place): string {
   if (place.open.length > 0) query.push(pair("open", place.open.map(encode).join(",")));
   if (place.closed.length > 0) query.push(pair("closed", place.closed.map(encode).join(",")));
   if (place.selected !== null) query.push(pair("sel", encode(place.selected)));
-  if (place.edge !== null && place.selected === null) query.push(pair("rel", `${encode(place.edge.from)},${encode(place.edge.to)}${place.edge.kind === "event" || place.edge.kind === "bidirectional" ? `,${place.edge.kind}` : ""}`));
+  if (place.edge !== null && place.selected === null) query.push(pair("rel", `${encode(place.edge.from)},${encode(place.edge.to)}${place.edge.kind === undefined || place.edge.kind === "call" ? "" : `,${place.edge.kind}`}`));
   if (place.direction !== null) query.push(pair("dir", place.direction));
   if (place.lens !== null) query.push(...formatLens(place.lens));
   if (place.picks.length > 0) query.push(pair("picks", place.picks.map(encode).join(",")));

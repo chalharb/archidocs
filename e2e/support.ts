@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import type { Layout } from "../src/render/index.ts";
+import type { Geometry } from "../test/render/geometry.ts";
 
 /** A node on the canvas, by Element id. */
 export const node = (page: Page, id: string) => page.locator(`[data-node="${id}"]`);
@@ -28,7 +28,7 @@ export const hash = (page: Page) => new URL(page.url()).hash;
  * The canvas as drawn, in screen pixels: each node's box (with its parent)
  * and each edge's polyline, read from the rendered DOM.
  */
-export async function renderedGeometry(page: Page): Promise<Layout> {
+export async function renderedGeometry(page: Page): Promise<Geometry> {
   return page.evaluate(() => {
     const nodes = [...document.querySelectorAll<HTMLElement>("[data-node]")].map((el) => {
       const r = el.getBoundingClientRect();
@@ -45,6 +45,6 @@ export async function renderedGeometry(page: Page): Promise<Layout> {
       const drawn = path.dataset.drawnFrom ? { from: path.dataset.drawnFrom, to: path.dataset.drawnTo! } : undefined;
       return { from: path.dataset.edgeFrom!, to: path.dataset.edgeTo!, drawn, points };
     });
-    return { direction: "LR" as const, width: 0, height: 0, nodes, edges };
+    return { nodes, edges };
   });
 }

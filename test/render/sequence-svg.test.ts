@@ -85,7 +85,7 @@ describe("renderSequenceSvg", () => {
     expect(texts(render("shop:full-checkout", true))).toContain("Event Bus");
   });
 
-  it("has a key for the four arrow styles", () => {
+  it("has a key for the arrow styles", () => {
     expect(texts(render("shop:pay"))).toEqual(expect.arrayContaining(["Sync call", "Async", "Return", "Event", "Two-way"]));
   });
 });

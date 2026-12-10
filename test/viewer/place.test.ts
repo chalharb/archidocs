@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatPlace, HOME, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../viewer/src/place.ts";
+import { findEdge, formatPlace, HOME, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../viewer/src/place.ts";
 
 /**
  * One hash per listed parameter, with what it needs beside it (`way` reads
@@ -160,7 +160,12 @@ describe("the selected edge", () => {
     const place = parsePlace(hash("c2", "rel=shop:web,payments:payments,event"));
     expect(place.edge).toEqual({ from: "shop:web", to: "payments:payments", kind: "event" });
     expect(formatPlace(place)).toBe(hash("c2", "rel=shop:web,payments:payments,event"));
-    expect(parsePlace(hash("c2", "rel=a,b,call")).edge).toBeNull();
+  });
+
+  it("reads a call edge's kind and writes it back without one", () => {
+    const place = parsePlace(hash("c2", "rel=a,b,call"));
+    expect(place.edge).toEqual({ from: "a", to: "b", kind: "call" });
+    expect(formatPlace(place)).toBe(hash("c2", "rel=a,b"));
   });
 
   it("reads and writes a bidirectional edge as a third value", () => {
@@ -172,6 +177,22 @@ describe("the selected edge", () => {
   it("gives way to a selected node", () => {
     expect(parsePlace(hash("c2", "sel=shop:cart&rel=shop:web,payments:payments")).edge).toBeNull();
     expect(formatPlace({ ...HOME, view: "c2", selected: "shop:cart", edge: { from: "a", to: "b" } })).toBe(hash("c2", "sel=shop:cart"));
+  });
+
+  it("finds the edge of the kind written, a call when none is", () => {
+    const edges = [
+      { from: "a", to: "b", kind: "call" as const },
+      { from: "a", to: "b", kind: "event" as const },
+    ];
+    expect(findEdge(edges, { from: "a", to: "b" })).toBe(edges[0]);
+    expect(findEdge(edges, { from: "a", to: "b", kind: "event" })).toBe(edges[1]);
+    expect(findEdge(edges, { from: "a", to: "b", kind: "bidirectional" })).toBeUndefined();
+  });
+
+  it("finds the only edge on a pair with no call when the kind isn't written, as older links have it", () => {
+    const edges = [{ from: "a", to: "b", kind: "event" as const }];
+    expect(findEdge(edges, { from: "a", to: "b" })).toBe(edges[0]);
+    expect(findEdge([...edges, { from: "a", to: "b", kind: "bidirectional" as const }], { from: "a", to: "b" })).toBeUndefined();
   });
 
   it("ignores a rel that isn't exactly two nodes", () => {

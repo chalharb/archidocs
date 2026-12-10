@@ -265,6 +265,24 @@ describe("Step problems", () => {
     expect(issues).toMatchObject([{ rule: "return-on-bidirectional", message: 'Relationship "shop:stream" is bidirectional, so a Step over it goes either way and has no return; remove `return: true`' }]);
   });
 
+  it("returns over the plain call on a pair that also has a bidirectional Relationship, either way round", async () => {
+    const both: Files = {
+      "shop/live.yaml":
+        "services:\n  live:\n    name: Live\n    relationships:\n      - id: place\n        to: orders\n        description: Places an order\n      - id: stream\n        to: orders\n        description: Streams order updates\n        interaction: bidirectional\n      - id: ask\n        to: feed\n        description: Asks for prices\n  feed:\n    name: Feed\n    relationships:\n      - id: push\n        to: live\n        description: Pushes prices\n        interaction: bidirectional\n",
+    };
+    const { issues, view } = await resolved(
+      "flow:\n  title: Flow\n  steps:\n    - { from: live, to: orders, relationship: place }\n    - { from: orders, to: live, return: true }\n    - { from: live, to: feed, relationship: ask }\n    - { from: feed, to: live, return: true }",
+      both,
+    );
+    expect(issues).toEqual([]);
+    expect(view?.steps.map((s) => [s.kind, s.relationship.id])).toEqual([
+      ["call", "shop:place"],
+      ["return", "shop:place"],
+      ["call", "shop:ask"],
+      ["return", "shop:ask"],
+    ]);
+  });
+
   it("reports `ancestor-descendant-participants` at the later of the two", async () => {
     const { issues } = await resolved("flow:\n  title: Flow\n  steps:\n    - { from: shopper, to: web }\n    - { from: web, to: api }\n    - { from: checkout, to: payments:payments }");
     expect(issues).toMatchObject([

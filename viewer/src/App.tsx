@@ -14,7 +14,7 @@ import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
-import { HOME, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens } from "./place.ts";
+import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens } from "./place.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, ChangesList, Unavailable, useTimes } from "./History.tsx";
@@ -272,7 +272,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const panelFor = useOpensAfterDoubleClick(selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined);
   const panelTarget = panelFor === undefined ? undefined : workspace.targets.get(panelFor);
   // The selected edge, while the View on screen still draws it.
-  const edge = place.edge === null ? undefined : view?.edges.find((e) => edgeId(e) === edgeId(place.edge!));
+  const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
 
   if (dynamic) {
@@ -371,7 +371,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 workspace={workspace}
                 laidOut={laidOut}
                 selected={place.selected}
-                selectedEdge={edge ? place.edge : null}
+                selectedEdge={edge ?? null}
                 open={closable}
                 fitKey={fitKey!}
                 lensed={lensed}

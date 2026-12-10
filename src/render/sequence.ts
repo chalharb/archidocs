@@ -2,8 +2,11 @@ import type { ResolvedDynamicView, ResolvedStep } from "../core/views/index.ts";
 import type { FragmentOperator } from "../schema/workspace.ts";
 import { textWidth } from "./text.ts";
 
-/** How a message is drawn: sync is solid with a filled head, async solid with an open head, return dashed with an open head, an event dotted with an open head, a bidirectional solid with an open head. */
-export type MessageStyle = "sync" | "async" | "return" | "event" | "bidirectional";
+/** Each message style's Key name, in Key order. */
+export const MESSAGE_STYLES = { sync: "Sync call", async: "Async", return: "Return", event: "Event", bidirectional: "Two-way" } as const;
+
+/** A sequence message's line style. */
+export type MessageStyle = keyof typeof MESSAGE_STYLES;
 
 /** How a Step is drawn: a return or an event by its kind, any other Step by its Relationship's interaction. */
 export const messageStyle = (step: ResolvedStep): MessageStyle => (step.kind === "return" || step.kind === "event" ? step.kind : step.interaction);

@@ -58,6 +58,15 @@ describe("renderSvg", () => {
     expect(texts(svg)).toContain("Solid, both ends: two-way connection (from the side that opens it)");
   });
 
+  it("routes a call and a bidirectional edge between one pair apart", async () => {
+    const svg = await render(bidirectionalWorkspace, "c3/payments:payments-api");
+    const two = svg.match(/<path d="([^"]*)"[^>]*marker-start="url\(#arrow-start\)"\/>/)![1];
+    const calls = [...svg.matchAll(/<path d="([^"]*)" fill="none" stroke="[^"]*" stroke-width="1.5" marker-end="url\(#arrow\)"\/>/g)].map((m) => m[1]);
+
+    expect(calls).toHaveLength(2);
+    expect(calls).not.toContain(two);
+  });
+
   it("explains the solid call line in the key when the View has a call", async () => {
     expect(texts(await render(workspace, "c3/shop:cart"))).toContain("Solid: call (points to what it calls)");
   });

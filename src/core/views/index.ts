@@ -17,6 +17,7 @@ export {
   drawnEnds,
   edgeId,
   EDGE_KINDS,
+  EDGE_STYLE,
   type DrawnEnds,
   type EdgeKind,
   type CompareMark,

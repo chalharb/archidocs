@@ -193,9 +193,10 @@ function resolveStep(bundle: Bundle, s: BundleStep, under: (id: string, root: st
   if (named !== undefined && named.length === 0) return { rule: "missing-step", message: `No Relationship "${s.relationship}"` };
 
   if (s.return) {
-    // A bidirectional Relationship matches either way, so a return over one is refused rather than "missing".
+    // A bidirectional Relationship matches either way, so a return over one, when nothing plainer matches, is refused rather than "missing".
     const opposite = bundle.relationships.filter((r) => (under(r.from, to) && under(r.to, from)) || (r.interaction === "bidirectional" && under(r.from, from) && under(r.to, to)));
-    const pick = pickOne(opposite, named, s, () => ({ rule: "return-without-relationship", message: `A return from "${from}" to "${to}" needs a Relationship from "${to}" to "${from}"` }), (n) => `${n} Relationships match the return "${from}" → "${to}"`);
+    const plain = opposite.filter((r) => r.interaction !== "bidirectional");
+    const pick = pickOne(named === undefined && plain.length > 0 ? plain : opposite, named, s, () => ({ rule: "return-without-relationship", message: `A return from "${from}" to "${to}" needs a Relationship from "${to}" to "${from}"` }), (n) => `${n} Relationships match the return "${from}" → "${to}"`);
     if (!("relationship" in pick)) return pick;
     if (pick.relationship.interaction === "async") {
       return { rule: "return-on-async", message: `Relationship "${nameOf(pick.relationship)}" is async, so it has no return; model a callback as its own Relationship` };

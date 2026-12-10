@@ -249,7 +249,6 @@ test.describe("bidirectional edges", () => {
 
     await page.locator(".arc-key summary").click();
     await expect(page.getByTestId("key-bidirectional")).toHaveText("Solid, both ends: two-way connection (from the side that opens it)");
-    // Heads at both ends, so the swatch differs from a call's by shape, not colour alone.
     const heads = await page.locator(".arc-key-bidirectional").evaluate((s) => [getComputedStyle(s, "::before").content, getComputedStyle(s, "::after").content]);
     expect(heads).toEqual(['""', '""']);
     await expect(page.getByTestId("key-call")).toHaveText("Solid: call (points to what it calls)");

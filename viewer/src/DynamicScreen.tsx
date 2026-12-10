@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { dynamicViewsUsing, fragmentTrail, stepViews, type ResolvedDynamicView, type ResolvedStep } from "../../src/core/views/index.ts";
-import { layoutSequence, messageStyle, type MessageStyle } from "../../src/render/sequence.ts";
+import { layoutSequence, MESSAGE_STYLES, messageStyle, type MessageStyle } from "../../src/render/sequence.ts";
 import { go } from "./history.ts";
 import { fileName, sequencePicture } from "./export.ts";
 import { CopyLink, ExportMenu, RecentMenu, useExport } from "./LocationBar.tsx";
@@ -24,8 +24,6 @@ export interface DynamicScreenProps {
   onOpenStepView: (view: string, step: ResolvedStep) => void;
   onOpenView: (view: string) => void;
 }
-
-const STYLE_NAME: Record<MessageStyle, string> = { sync: "Sync call", async: "Async", return: "Return", event: "Event", bidirectional: "Two-way" };
 
 /**
  * A Dynamic View as a walkthrough: the play transport and numbered outline on
@@ -197,7 +195,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
 }
 
 function Glyph({ style }: { style: MessageStyle }) {
-  return <span className={`arc-glyph arc-step-${style}`} aria-label={STYLE_NAME[style]} role="img" />;
+  return <span className={`arc-glyph arc-step-${style}`} aria-label={MESSAGE_STYLES[style]} role="img" />;
 }
 
 const KIND_NAME: Record<ResolvedStep["kind"], string> = { call: "Call", return: "Return", event: "Event" };
@@ -310,9 +308,9 @@ function Summary({ workspace, view }: { workspace: Workspace; view: ResolvedDyna
       </ul>
       <h3 id="arc-legend">Legend</h3>
       <ul className="arc-legend" aria-labelledby="arc-legend">
-        {(["sync", "async", "return", "event", "bidirectional"] as const).map((s) => (
+        {(Object.keys(MESSAGE_STYLES) as MessageStyle[]).map((s) => (
           <li key={s}>
-            <Glyph style={s} /> {STYLE_NAME[s]}
+            <Glyph style={s} /> {MESSAGE_STYLES[s]}
           </li>
         ))}
         <li>

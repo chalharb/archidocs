@@ -335,7 +335,6 @@
   background-image: repeating-linear-gradient(90deg, transparent 0 4px, var(--line) 4px 7px);
 }
 
-/* A short dotted line, as an event edge is drawn. */
 .arc-key-event {
   height: 0;
   align-self: center;
@@ -354,7 +353,6 @@
   background: none;
 }
 
-/* Filled heads, as the canvas draws them: at the end of a call, at both ends of a two-way connection. */
 .arc-key-call::after,
 .arc-key-bidirectional::after,
 .arc-key-bidirectional::before {

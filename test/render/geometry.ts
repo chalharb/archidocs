@@ -1,10 +1,13 @@
-import type { Layout } from "../../src/render/index.ts";
+import type { LaidOutEdge, Layout } from "../../src/render/index.ts";
 import { drawnEnds } from "../../src/core/views/index.ts";
 
 type Point = { x: number; y: number };
 type Box = { id: string; x: number; y: number; width: number; height: number };
 
 const EPS = 0.5;
+
+/** What the checks read of a Layout, so the drawn canvas can be checked as well. */
+export type Geometry = Pick<Layout, "nodes"> & { edges: Pick<LaidOutEdge, "from" | "to" | "drawn" | "points">[] };
 
 /**
  * The auto-layout definition as checks over laid-out geometry, each returning
@@ -13,7 +16,7 @@ const EPS = 0.5;
  * and those ends' containers, diagonal segments, and edges whose ends don't
  * sit on their nodes' borders.
  */
-export function layoutProblems(layout: Layout) {
+export function layoutProblems(layout: Geometry) {
   const boxes = new Map(layout.nodes.map((n) => [n.id, n]));
   const ancestors = (id: string): string[] => {
     const parent = boxes.get(id)?.parent;

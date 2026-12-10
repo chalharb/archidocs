@@ -1,7 +1,7 @@
-import { describeLens, edgeId, instancesChip, targetLabel, type EdgeKind, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
+import { describeLens, EDGE_STYLE, instancesChip, targetLabel, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleElement, BundleLens } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
-import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutNode } from "./layout.ts";
+import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
 import { flatten, PALETTES, targetStep, type Palette, type Theme } from "./tokens.ts";
@@ -93,7 +93,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
     ...byDepth.filter((n) => containers.has(n.id)).map(drawn),
-    ...layout.edges.map((e) => drawEdge(c, e.points, view.edges.find((v) => edgeId(v) === edgeId(e))!)),
+    ...layout.edges.map((e) => drawEdge(c, e)),
     ...byDepth.filter((n) => !containers.has(n.id)).map(drawn),
     `</g>`,
     `<g transform="translate(${PAD},${fmt(HEADER + layout.height + PAD)})">`,
@@ -104,7 +104,6 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   ].join("\n");
 }
 
-/** The arrowheads for the start of a bidirectional edge: the same shapes, turned to face back along the line. */
 const startMarkers = (c: Palette, lens: boolean) =>
   marker("arrow-start", c.edge, "auto-start-reverse") + (lens ? marker("arrow-faint-start", c["edge-faint"], "auto-start-reverse") + marker("arrow-lit-start", c.ink, "auto-start-reverse") : "");
 
@@ -259,27 +258,28 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
   ].join("");
 }
 
-/** An event edge's dots, as the sequence chart draws an event. */
-const EVENT_DASH = "2 4";
-
 /** A Relationship line, or a Network Connection (a plain line labeled with its kind): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it. */
-function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge): string {
+function drawEdge(c: Palette, edge: LaidOutEdge): string {
+  const { points } = edge;
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ");
   if (edge.connection) {
-    const mid = midpoint(points);
-    return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
+    return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + midLabel(c, points, edge.connection.kind);
   }
-  const dash = edge.kind === "event" ? ` stroke-dasharray="${EVENT_DASH}"` : "";
+  const dash = edge.kind === "event" ? ` stroke-dasharray="${EDGE_STYLE.event.dash}"` : "";
   const markers = (id: string) => ` marker-end="url(#${id})"${edge.kind === "bidirectional" ? ` marker-start="url(#${id}-start)"` : ""}`;
-  const mid = midpoint(points);
-  const label = edge.label ? text(mid.x, mid.y - 5, edge.label, { size: 11, fill: c.muted, anchor: "middle" }) : "";
+  const label = edge.label ? midLabel(c, points, edge.label) : "";
   if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash}${markers("arrow-lit")}/>${label}`;
   if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash}${markers("arrow-faint")}/>${label}`;
   return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash}${markers("arrow")}/>${label}`;
 }
 
+function midLabel(c: Palette, points: { x: number; y: number }[], s: string): string {
+  const mid = midpoint(points);
+  return text(mid.x, mid.y - 5, s, { size: 11, fill: c.muted, anchor: "middle" });
+}
+
 /** The key, in the canvas's own vocabulary: the Team tile, External, broker, one line per edge kind drawn, the stack when a Deployment is scaled, and the Lens if there is one. */
-function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean, kinds: ReadonlySet<EdgeKind | undefined>): { parts: string[]; width: number } {
+function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean, kinds: ReadonlySet<EdgeKind>): { parts: string[]; width: number } {
   const parts: string[] = [];
   let x = 0;
   const label = (s: string) => {
@@ -301,17 +301,17 @@ function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scale
   if (kinds.has("call")) {
     parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-end="url(#arrow)"/>`);
     x += 36;
-    label("Solid: call (points to what it calls)");
+    label(EDGE_STYLE.call.key);
   }
   if (kinds.has("event")) {
-    parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 28)}" stroke="${c.edge}" stroke-width="${FRAME}" stroke-dasharray="${EVENT_DASH}"/>`);
+    parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 28)}" stroke="${c.edge}" stroke-width="${FRAME}" stroke-dasharray="${EDGE_STYLE.event.dash}"/>`);
     x += 36;
-    label("Dotted: event (points the way it travels)");
+    label(EDGE_STYLE.event.key);
   }
   if (kinds.has("bidirectional")) {
     parts.push(`<path d="M${fmt(x + 6)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>`);
     x += 36;
-    label("Solid, both ends: two-way connection (from the side that opens it)");
+    label(EDGE_STYLE.bidirectional.key);
   }
   if (scaled) {
     for (const i of [2, 1, 0]) parts.push(`<rect x="${fmt(x + i * 3)}" y="${fmt(1 + i * 3)}" width="22" height="12" fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}"/>`);

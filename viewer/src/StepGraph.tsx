@@ -41,7 +41,7 @@ export function stepGraph(workspace: Workspace, view: ResolvedDynamicView, broke
     const element = workspace.byId.get(id);
     return { id, kind: element?.kind ?? "service", name: workspace.name(id), parent: null, collapsed: false, external: element !== undefined && "external" in element && element.external };
   });
-  const edges: ViewEdge[] = [...pairs.values()].map((p) => ({ from: p.from, to: p.to, relationships: [...new Set(p.messages.map((m) => m.step.relationship))] }));
+  const edges: ViewEdge[] = [...pairs.values()].map((p) => ({ from: p.from, to: p.to, kind: "call", relationships: [...new Set(p.messages.map((m) => m.step.relationship))] }));
   return { graph: { id: view.id, kind: "c2", title: view.title, direction: "LR", nodes, edges }, pairs: [...pairs.values()] };
 }
 

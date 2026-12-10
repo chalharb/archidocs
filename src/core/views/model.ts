@@ -9,9 +9,10 @@ export const shallowestFirst = <T extends { id: string }>(model: ModelIndex, box
 /**
  * Builds a View from the set of Elements it shows: each Relationship's ends
  * are lifted to their nearest shown ancestor-or-self, and the Relationships
- * landing on one pair and kind (call; event when it has a `via`; bidirectional) form one edge. An edge is kept when `keep` accepts the
- * declared Relationship and its ends are two different nodes. It draws
- * left to right.
+ * landing on one pair and kind (call; event when it has a `via`;
+ * bidirectional) form one edge. An edge is kept when `keep` accepts the
+ * declared Relationship and its ends are two different nodes. It draws left
+ * to right.
  */
 export function build(
   model: ModelIndex,
@@ -20,7 +21,7 @@ export function build(
   keep: (r: BundleRelationship) => boolean,
 ): ResolvedView {
   const lift = (id: string) => model.ancestry(id).find((a) => shown.has(a));
-  const edges = new Map<string, ViewEdge & { kind: EdgeKind }>();
+  const edges = new Map<string, { edge: ViewEdge; vias: Set<string> }>();
   for (const r of model.relationships) {
     if (!keep(r)) continue;
     const from = lift(r.from);
@@ -28,13 +29,9 @@ export function build(
     if (from === undefined || to === undefined || from === to) continue;
     const kind: EdgeKind = r.interaction === "bidirectional" ? "bidirectional" : r.via === null ? "call" : "event";
     const key = edgeId({ from, to, kind });
-    const edge = edges.get(key) ?? { from, to, kind, drawn: kind === "event" ? { from: to, to: from } : { from, to }, relationships: [] };
-    edge.relationships.push(r);
-    if (r.via !== null) {
-      const via = `via ${model.byId.get(r.via)?.name ?? r.via}${r.channel === null ? "" : ` · ${r.channel}`}`;
-      if (!edge.label?.split(", ").includes(via)) edge.label = edge.label ? `${edge.label}, ${via}` : via;
-    }
-    edges.set(key, edge);
+    const entry = edges.get(key) ?? edges.set(key, { edge: { from, to, kind, drawn: kind === "event" ? { from: to, to: from } : { from, to }, relationships: [] }, vias: new Set() }).get(key)!;
+    entry.edge.relationships.push(r);
+    if (r.via !== null) entry.vias.add(`via ${model.byId.get(r.via)?.name ?? r.via}${r.channel === null ? "" : ` · ${r.channel}`}`);
   }
   const nodes = [...shown]
     .map((id) => model.byId.get(id))
@@ -48,5 +45,5 @@ export function build(
       external: "external" in e && e.external,
     }))
     .sort((a, b) => cmp(a.id, b.id));
-  return { ...head, direction: "LR", nodes, edges: [...edges.values()].sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.kind, b.kind)) };
+  return { ...head, direction: "LR", nodes, edges: [...edges.values()].map(({ edge, vias }) => (vias.size === 0 ? edge : { ...edge, label: [...vias].join(", ") })).sort((a, b) => cmp(a.from, b.from) || cmp(a.to, b.to) || cmp(a.kind, b.kind)) };
 }
