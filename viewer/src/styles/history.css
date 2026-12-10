@@ -68,21 +68,21 @@
 }
 
 .arc-edge.arc-added {
-  stroke: var(--added);
+  color: var(--added);
   stroke-width: 2;
 }
 
 .arc-edge.arc-removed {
-  stroke: var(--removed);
+  color: var(--removed);
   stroke-dasharray: 5 4;
 }
 
 .arc-edge.arc-changed {
-  stroke: var(--changed);
+  color: var(--changed);
 }
 
 .arc-edge.arc-unchanged {
-  stroke: var(--edge-faint);
+  color: var(--edge-faint);
 }
 
 .arc-edge-added {

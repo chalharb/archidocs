@@ -171,12 +171,7 @@
 
 .arc-edge.arc-lit:not(:where(.arc-hovering *)),
 .arc-edge.arc-hovered {
-  stroke: var(--ink);
+  color: var(--ink);
   stroke-width: 2.5;
-}
-
-.arc-flow .react-flow__edge:has(.arc-lit) .react-flow__arrowhead polyline {
-  stroke: var(--ink);
-  fill: var(--ink);
 }
 
