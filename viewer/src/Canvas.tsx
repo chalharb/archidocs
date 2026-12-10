@@ -409,7 +409,7 @@ function Key({ lens, icons, scaled }: { lens: boolean; icons: { icon: IconName; 
         </li>
         <li>
           <span className="arc-key-swatch arc-key-broker" aria-hidden="true" />
-          Striped: broker
+          Striped base: broker
         </li>
         {scaled && (
           <li data-testid="key-scaled">

@@ -106,8 +106,8 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
 const marker = (id: string, fill: string) =>
   `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`;
 
-/** A broker's vertical stripes, in the rule colour. */
-const brokerPattern = (c: Palette) => `<pattern id="broker" width="12" height="12" patternUnits="userSpaceOnUse"><rect x="8" width="4" height="12" fill="${c.rule}"/></pattern>`;
+/** A broker's vertical stripes, drawn as a band along the box's base. */
+const brokerPattern = (c: Palette) => `<pattern id="broker" width="8" height="9" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="9" fill="${c.edge}"/></pattern>`;
 
 /** A rectangle with its own radius per corner (top-left, top-right, bottom-right, bottom-left), as a path. */
 function shape(x: number, y: number, w: number, h: number, [tl, tr, br, bl]: [number, number, number, number]): string {
@@ -196,7 +196,7 @@ function drawNode(c: Palette, n: ViewNode, box: LaidOutNode, element: BundleElem
     ...(l.ring ? [`<path d="${shape(x - 4, y - 4, w + 8, h + 8, r ? [r + 4, r + 4, r + 4, r + 4] : type === "datastore" ? [0, 0, 16, 16] : [0, 0, 0, 0])}" fill="${l.ring}"/>`] : []),
     `<clipPath id="${clip}"><path d="${d}"/></clipPath>`,
     `<path d="${d}" fill="${l.fill}"/>`,
-    ...(type === "broker" ? [`<path d="${d}" fill="url(#broker)"/>`] : []),
+    ...(type === "broker" ? [`<rect x="${fmt(x)}" y="${fmt(y + h - 9 - (l.double ? 3 : 0))}" width="${fmt(w)}" height="9" fill="url(#broker)" clip-path="url(#${clip})"/>`] : []),
     `<path d="${d}" fill="none" stroke="${l.frame}" stroke-width="${frameWidth}"${dash}/>`,
     ...(l.double ? [`<path d="${shape(x + 3, y + 3, w - 6, h - 6, [0, 0, type === "datastore" ? 9 : 0, type === "datastore" ? 9 : 0])}" fill="none" stroke="${l.frame}" stroke-width="${FRAME}"/>`] : []),
     `<rect x="${fmt(x - 1)}" y="${fmt(y - 1)}" width="${EDGE + 1}" height="${fmt(h + 2)}" fill="${l.edge}" clip-path="url(#${clip})"/>`,
@@ -283,7 +283,7 @@ function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scale
   label("Team (stripe and code)");
   swatch(`fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}" stroke-dasharray="6 4"`);
   label("External");
-  parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c.paper}"/><rect x="${fmt(x)}" y="4" width="28" height="16" fill="url(#broker)" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
+  parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c.paper}"/><rect x="${fmt(x)}" y="15" width="28" height="5" fill="url(#broker)"/><rect x="${fmt(x)}" y="4" width="28" height="16" fill="none" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
   x += 36;
   label("Broker");
   if (scaled) {

@@ -20,7 +20,7 @@ export interface Palette {
   faint: string;
   /** Quiet frames: Deployment Targets, open boxes and stepped-back nodes. */
   line: string;
-  /** Hairlines and broker stripes. */
+  /** Hairlines. */
   rule: string;
   /** A collapsed System's fill, activation bars. */
   tint: string;
@@ -39,6 +39,7 @@ export interface Palette {
   /** Path Violet: a path lens. */
   path: string;
   pathbg: string;
+  /** Relationship lines and the broker band. */
   edge: string;
   /** A stepped-back edge: solid, fainter, never faded or dashed. */
   "edge-faint": string;
