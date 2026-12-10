@@ -1,0 +1,132 @@
+import { describe, expect, it } from "vitest";
+import { edgeId } from "../../src/core/views/index.ts";
+import { structuralDrawing } from "../../src/render/structural.ts";
+import { bidirectionalWorkspace, infrastructureWorkspace, landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
+import { networkingWorkspace } from "../support/networking.ts";
+import { structuralView } from "../support/views.ts";
+import { loadWorkspace, type Files } from "../support/workspace.ts";
+import type { ResolveOptions } from "../../src/core/index.ts";
+
+/** The landscape fixture plus an External System that Payments API calls. */
+const workspace: Files = {
+  ...landscapeWorkspace,
+  "payments/psp.yaml": `systems:
+  psp:
+    name: Card network
+    external: true
+`,
+  "payments/model.yaml": landscapeWorkspace["payments/model.yaml"]!.replace("        name: Payments API\n", "        name: Payments API\n        technology: Go\n        relationships:\n          - to: psp\n            description: Clears card payments\n"),
+};
+
+async function draw(files: Files, viewId: string, options?: ResolveOptions) {
+  const { bundle } = await loadWorkspace(files);
+  return structuralDrawing(structuralView(bundle, viewId, options)!, bundle);
+}
+
+const sublabels = (drawing: Awaited<ReturnType<typeof draw>>) => Object.fromEntries([...drawing.boxes].map(([id, b]) => [id, b.sublabel]));
+const rows = (drawing: Awaited<ReturnType<typeof draw>>) => drawing.key.map((r) => r.row);
+
+describe("structuralDrawing's boxes", () => {
+  it("writes each Service type lowercase with its technology, and a plain app as a Service", async () => {
+    const drawing = await draw(workspace, "c1");
+
+    expect(drawing.boxes.get("shop:events")).toMatchObject({ sublabel: "broker · Kafka", type: "broker" });
+    expect(drawing.boxes.get("shop:web")).toMatchObject({ sublabel: "Service", type: undefined });
+    expect((await draw(workspace, "c2/shop:checkout")).boxes.get("shop:cart-db")).toMatchObject({ sublabel: "datastore", type: "datastore" });
+  });
+
+  it("marks an External System once, with no EXT prefix", async () => {
+    const drawing = await draw(workspace, "c1");
+
+    expect(drawing.boxes.get("payments:psp")?.sublabel).toBe("External System");
+    expect([...drawing.boxes.values()].some((b) => b.sublabel.includes("EXT"))).toBe(false);
+  });
+
+  it("counts what a collapsed System holds, and leaves the count off an open one", async () => {
+    expect(sublabels(await draw(workspace, "c1"))["shop:checkout"]).toMatch(/^System · \d+ Services$/);
+    expect(sublabels(await draw(workspace, "c2/shop:checkout"))["shop:checkout"]).toBe("System");
+  });
+
+  it("writes a Deployment's URL host, else the name of the Target it runs on", async () => {
+    const drawing = await draw(infrastructureWorkspace, "infrastructure/prod");
+    const deployment = (service: string, target: string) => [...drawing.boxes.values()].find((b) => b.node.kind === "deployment" && b.node.element === service && b.node.target === target)!;
+
+    expect(deployment("shop:web", "platform:ns-shop").sublabel).toBe("shop.example.com");
+    expect(deployment("shop:web", "platform:eks-us").sublabel).toBe("EKS us");
+  });
+
+  it("gives a Deployment Target its targetLabel and its Target Depth", async () => {
+    const drawing = await draw(infrastructureWorkspace, "infrastructure/prod");
+
+    expect(drawing.boxes.get("platform:eks-eu")).toMatchObject({ sublabel: "cluster", targetDepth: 2, container: true });
+    expect(drawing.boxes.get("platform:ns-shop")?.targetDepth).toBe(3);
+    expect(drawing.boxes.get("platform:aws-eu")?.targetDepth).toBe(1);
+  });
+
+  it("gives a scaled Deployment its count chip and a scaled row in the Key", async () => {
+    const scaled = { ...infrastructureWorkspace, "shop/model.yaml": infrastructureWorkspace["shop/model.yaml"]!.replace("url: https://shop.example.com }", "url: https://shop.example.com, instances: { min: 2, max: 10 } }") };
+    const drawing = await draw(scaled, "infrastructure/prod");
+
+    expect([...drawing.boxes.values()].map((b) => b.chip).filter(Boolean)).toEqual(["2–10"]);
+    expect(rows(drawing)).toContain("scaled");
+    expect(rows(await draw(infrastructureWorkspace, "infrastructure/prod"))).not.toContain("scaled");
+  });
+
+  it("gives each box its Owner's Team", async () => {
+    const drawing = await draw(workspace, "c1");
+
+    expect(drawing.boxes.get("payments:payments")?.team?.code).toBe("PAY");
+    expect(drawing.boxes.get("shop:events")?.team?.code).toBe("STO");
+  });
+});
+
+describe("structuralDrawing's edges", () => {
+  it("draws a call with one head", async () => {
+    const drawing = await draw(workspace, "c3/shop:cart");
+    const call = [...drawing.edges.values()].find((e) => e.kind === "call")!;
+
+    expect(call).toMatchObject({ head: true, tail: false, label: undefined });
+  });
+
+  it("draws an event from Publisher to Subscriber, labelled with its broker and channel", async () => {
+    const { bundle } = await loadWorkspace(relationshipWorkspace);
+    const view = structuralView(bundle, "c3/payments:payments-api")!;
+    const event = view.edges.find((e) => e.kind === "event")!;
+
+    expect(structuralDrawing(view, bundle).edges.get(edgeId(event))).toEqual({ kind: "event", ends: { from: event.to, to: event.from }, head: true, tail: false, label: "via Events · payment.captured" });
+  });
+
+  it("draws a bidirectional edge with a head at both ends", async () => {
+    const drawing = await draw(bidirectionalWorkspace, "c3/payments:payments-api");
+
+    expect([...drawing.edges.values()].find((e) => e.kind === "bidirectional")).toMatchObject({ head: true, tail: true });
+  });
+
+  it("draws a Network Connection headless, labelled with its kind", async () => {
+    const drawing = await draw(networkingWorkspace, "networking/prod");
+
+    expect([...drawing.edges.values()].find((e) => e.kind === "connection")).toMatchObject({ head: false, tail: false, label: "peering" });
+  });
+});
+
+describe("structuralDrawing's Key", () => {
+  it("has Team, External and Broker, then a row for each edge kind drawn", async () => {
+    expect(rows(await draw(workspace, "c3/shop:cart"))).toEqual(["team", "external", "broker", "call"]);
+    expect(rows(await draw(relationshipWorkspace, "c3/payments:payments-api"))).toEqual(["team", "external", "broker", "call", "event"]);
+    expect(rows(await draw(bidirectionalWorkspace, "c3/payments:payments-api"))).toContain("bidirectional");
+    expect(rows(await draw(infrastructureWorkspace, "infrastructure/prod"))).toEqual(["team", "external", "broker"]);
+  });
+
+  it("explains an impact Lens's origin and sides, and names the Lens", async () => {
+    const drawing = await draw(workspace, "c2/shop:checkout", { lens: { impact: "shop:cart", direction: "upstream" } });
+
+    expect(drawing.key.slice(-4).map((r) => r.label)).toEqual(["Lens origin", "Upstream", "Downstream", "Lens: Impact of Cart, upstream"]);
+  });
+
+  it("names a Team Lens without impact rows", async () => {
+    const drawing = await draw(workspace, "c2/shop:checkout", { lens: { team: "payments-team" } });
+
+    expect(rows(drawing)).not.toContain("origin");
+    expect(drawing.key.at(-1)).toMatchObject({ row: "lens", lens: { team: "payments-team" } });
+  });
+});
