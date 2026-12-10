@@ -210,6 +210,10 @@
   border-top-style: dashed;
 }
 
+.arc-glyph.arc-step-event {
+  border-top-style: dotted;
+}
+
 .arc-glyph::after {
   content: "";
   position: absolute;
@@ -221,7 +225,8 @@
 }
 
 .arc-glyph.arc-step-async::after,
-.arc-glyph.arc-step-return::after {
+.arc-glyph.arc-step-return::after,
+.arc-glyph.arc-step-event::after {
   width: 7px;
   height: 7px;
   top: -4.5px;
@@ -402,6 +407,10 @@
 
 .arc-step-line.arc-step-return {
   stroke-dasharray: 6 4;
+}
+
+.arc-step-line.arc-step-event {
+  stroke-dasharray: 2 4;
 }
 
 .arc-step-badge {

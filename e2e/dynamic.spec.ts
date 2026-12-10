@@ -48,7 +48,7 @@ test.describe("Dynamic View screen", () => {
     await expect(page.locator("[data-participant]")).toHaveCount(16);
     await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("Place order (full)");
     await expect(detail(page)).toContainText("Every Service in a real checkout.");
-    await expect(detail(page).getByRole("list", { name: "Legend" })).toContainText("Return");
+    await expect(detail(page).getByRole("list", { name: "Legend" })).toContainText("Event");
   });
 
   test("draws sync solid with a filled head, async solid with an open head and returns dashed", async ({ page }) => {
@@ -63,6 +63,7 @@ test.describe("Dynamic View screen", () => {
     expect(await style("46")).toEqual({ dash: "none", head: "url(#arc-head-open)" });
     expect((await style("4")).dash).not.toBe("none");
     expect((await style("4")).head).toBe("url(#arc-head-open)");
+    expect(await style("37")).toEqual({ dash: "2px, 4px", head: "url(#arc-head-open)" });
     await expect(arrow(page, "37")).toContainText("via Event Bus · payment-events");
   });
 

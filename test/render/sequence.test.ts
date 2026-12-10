@@ -118,11 +118,11 @@ describe("sequence layout of the 46-Step full checkout", () => {
     expect(rowOf(layout, "46").x2).toBe(x("shop:email-provider"));
   });
 
-  it("styles each row by what the Step is: sync, async or return", () => {
+  it("styles each row by what the Step is: sync, async, return or event", () => {
     const layout = layoutSequence(view, { name: names });
     const style = (key: string) => rowOf(layout, key).style;
 
-    expect([style("2"), style("4"), style("37"), style("46")]).toEqual(["sync", "return", "async", "async"]);
+    expect([style("2"), style("4"), style("37"), style("46")]).toEqual(["sync", "return", "event", "async"]);
   });
 
   it("is a pure function: the same View gives the same layout", () => {
@@ -137,10 +137,10 @@ describe("Show brokers", () => {
 
     expect(messages).toHaveLength(48);
     expect(legs).toEqual([
-      ["37a", "payments:payments-api", "platform:event-bus", "async"],
-      ["37b", "platform:event-bus", api, "async"],
-      ["42a", "fulfilment:shipping-api", "platform:event-bus", "async"],
-      ["42b", "platform:event-bus", api, "async"],
+      ["37a", "payments:payments-api", "platform:event-bus", "event"],
+      ["37b", "platform:event-bus", api, "event"],
+      ["42a", "fulfilment:shipping-api", "platform:event-bus", "event"],
+      ["42b", "platform:event-bus", api, "event"],
     ]);
   });
 
@@ -153,12 +153,12 @@ describe("Show brokers", () => {
     expect(layout.rows.map((r) => r.key)).toContain("42b");
   });
 
-  it("draws one async arrow per event Step without brokers, labelled with the broker and channel", () => {
+  it("draws one event arrow per event Step without brokers, labelled with the broker and channel", () => {
     const messages = sequenceMessages(view);
     const event = messages.find((m) => m.n === 37)!;
 
     expect(messages).toHaveLength(46);
-    expect(event).toMatchObject({ key: "37", from: "payments:payments-api", to: api, style: "async", via: "platform:event-bus", channel: "payment-events" });
+    expect(event).toMatchObject({ key: "37", from: "payments:payments-api", to: api, style: "event", via: "platform:event-bus", channel: "payment-events" });
   });
 });
 

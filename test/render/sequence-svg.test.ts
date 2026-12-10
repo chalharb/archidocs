@@ -56,6 +56,13 @@ describe("renderSequenceSvg", () => {
     expect(byKey.get("4")).toContain("stroke-dasharray");
   });
 
+  it("draws an event Step dotted with an open head", () => {
+    const attrs = new Map(arrows(render("shop:full-checkout")).map((a) => [a.key, a.attrs])).get("37")!;
+
+    expect(attrs).toContain('stroke-dasharray="2 4"');
+    expect(attrs).toContain('marker-end="url(#head-open)"');
+  });
+
   it("labels an event Step with its broker and channel, or with brokers shown draws its two legs", () => {
     expect(texts(render("shop:full-checkout"))).toContain("via Event Bus · payment-events");
     const legs = arrows(render("shop:full-checkout", true)).map((a) => a.key);
@@ -63,8 +70,8 @@ describe("renderSequenceSvg", () => {
     expect(texts(render("shop:full-checkout", true))).toContain("Event Bus");
   });
 
-  it("has a key for the three arrow styles", () => {
-    expect(texts(render("shop:pay"))).toEqual(expect.arrayContaining(["Sync call", "Async", "Return"]));
+  it("has a key for the four arrow styles", () => {
+    expect(texts(render("shop:pay"))).toEqual(expect.arrayContaining(["Sync call", "Async", "Return", "Event"]));
   });
 });
 
