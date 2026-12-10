@@ -130,7 +130,7 @@
   border-left-width: 6px;
 }
 
-.arc-box.arc-container.arc-external {
+.arc-box.arc-container:where(.arc-external) {
   border-color: var(--external-line);
   border-style: dashed;
   border-left-style: solid;
@@ -156,9 +156,9 @@
   text-align: right;
 }
 
-/* A Deployment Target is a solid, quiet frame on its Target Depth ground, one step off its parent's, so nesting reads at a glance. */
+/* A Deployment Target is a solid frame on its Target Depth ground, one step off its parent's, so nesting reads at a glance. */
 .arc-box.arc-target.arc-container {
-  border: 1.5px solid var(--container-line);
+  border-left-width: 1.5px;
 }
 
 .arc-box.arc-target.arc-container.arc-target-step-1 {
@@ -214,7 +214,6 @@
   white-space: nowrap;
 }
 
-/* Selected: a steel ring in light mode; in Night shift an ink frame inside the yellow you-are-here ring. */
 .arc-box.arc-selected {
   box-shadow: var(--selected-ring);
 }

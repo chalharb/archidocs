@@ -122,3 +122,15 @@ test.describe("a scaled Deployment", () => {
     await expect(page.getByTestId("key-scaled")).toHaveCount(0);
   });
 });
+
+test.describe("a Deployment Target's frame", () => {
+  test("in light mode steps back with the rest when a Lens dims it", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await open(page, "#/view/infrastructure/prod?impact=shop:cart@platform:eks-prod&way=both");
+
+    const region = node(page, "platform:aws-eu");
+    await expect(region).toHaveClass(/\barc-dim\b/);
+    await expect(region).toHaveCSS("border-top-color", "rgb(127, 154, 176)");
+    await expect(region).toHaveCSS("border-left-color", "rgb(127, 154, 176)");
+  });
+});
