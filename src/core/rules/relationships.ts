@@ -110,6 +110,7 @@ export const relationshipsRules: RuleDefinition[] = [
     },
     check: ({ ws }) =>
       ws.relationships.flatMap((r) => {
+        // `catch`, as Load does: a missing or invalid interaction reads as sync rather than crashing the check.
         const hint = BROKER_HINT[Interaction.catch("sync").parse(r.data.interaction)];
         if (hint === null) return [];
         return (["via", "channel"] as const).filter((field) => r.data[field] !== undefined).map((field) => at(r.file, [...r.path, field], hint(field), true));
