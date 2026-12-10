@@ -13,7 +13,7 @@ export const withServices = (yaml: string, extra: Files = {}): Files => ({
 
 /** A Service, a Target it can run on, and `deployments` (a YAML list) in one Project file. */
 export const withDeployments = (deployments: string, extra: Files = {}): Files =>
-  withServices(`services:\n  web:\n    name: Web\n  checkout:\n    name: Checkout\n    components:\n      cart:\n        name: Cart\ntargets:\n  eks-prod:\n    name: EKS prod\n    kind: cluster\ndeployments:\n${deployments}`, extra);
+  withServices(`services:\n  web:\n    name: Web\n  checkout:\n    name: Checkout\n    components:\n      cart:\n        name: Cart\ntargets:\n  eks-prod:\n    name: EKS prod\n    kind: cluster\n    category: hosting\ndeployments:\n${deployments}`, extra);
 
 /** A second Project for examples that reference across Projects. */
 export const payments: Files = {
@@ -57,7 +57,7 @@ export const adrText = (frontmatter: string, title = "Use Kafka for events") => 
 /** An ADR example: one Service, a Saved View, and the given files under `shop/adr/`. */
 export const deciding = (adrs: Files): Files =>
   withServices(
-    "services:\n  web:\n    name: Web\ntargets:\n  eks-prod:\n    name: EKS prod\n    kind: cluster\nviews:\n  structural:\n    front:\n      title: Front\n      level: c2\n",
+    "services:\n  web:\n    name: Web\ntargets:\n  eks-prod:\n    name: EKS prod\n    kind: cluster\n    category: hosting\nviews:\n  structural:\n    front:\n      title: Front\n      level: c2\n",
     Object.fromEntries(Object.entries(adrs).map(([name, text]) => [`shop/adr/${name}`, text])),
   );
 

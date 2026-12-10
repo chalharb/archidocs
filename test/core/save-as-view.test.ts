@@ -4,7 +4,7 @@ import { saveAsView, type Screen } from "../../src/core/index.ts";
 import { structuralView } from "../support/views.ts";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
-import { deploymentViewWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
+import { infrastructureWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
 
 const screen = (s: Partial<Screen> & Pick<Screen, "view">): Screen => ({ open: [], closed: [], lens: null, picks: [], direction: null, ...s });
 const ids = (view: ReturnType<typeof structuralView>) => view?.nodes.map((n) => n.id) ?? [];
@@ -133,25 +133,25 @@ describe("Save as View", () => {
     expect(definition.include).toEqual([{ tag: "shop:legacy" }, { element: "checkout", with: "children" }]);
   });
 
-  it("saves an Environment's Deployment View as level: deployment over that Environment", async () => {
-    const { definition, view, screenView } = await saved(screen({ view: "deployment/prod" }), deploymentViewWorkspace);
-    expect(definition).toEqual({ title: "Saved", level: "deployment", environment: "prod" });
+  it("saves an Environment's Infrastructure View as level: infrastructure over that Environment", async () => {
+    const { definition, view, screenView } = await saved(screen({ view: "infrastructure/prod" }), infrastructureWorkspace);
+    expect(definition).toEqual({ title: "Saved", level: "infrastructure", environment: "prod" });
     expect(ids(view)).toEqual(ids(screenView));
   });
 
-  it("keeps the Lens on a Deployment View as lens:, marking the same nodes", async () => {
-    const lens = { impact: "shop:cart", direction: "upstream" as const };
-    const { definition, view, screenView } = await saved(screen({ view: "deployment/prod", lens }), deploymentViewWorkspace);
-    expect(definition.lens).toEqual({ impact: "cart", direction: "upstream" });
+  it("keeps the Lens on an Infrastructure View as lens:, marking the same nodes", async () => {
+    const lens = { team: "platform-team" };
+    const { definition, view, screenView } = await saved(screen({ view: "infrastructure/prod", lens }), infrastructureWorkspace);
+    expect(definition.lens).toEqual({ team: "platform-team" });
     expect(ids(view)).toEqual(ids(screenView));
     const hits = (v: typeof view) => v?.nodes.filter((n) => n.mark?.hit).map((n) => n.id);
     expect(hits(view)).toEqual(hits(screenView));
   });
 
-  it("refuses picks on a Deployment View, which a Saved View can't keep node by node", async () => {
-    const { bundle } = await loadWorkspace(deploymentViewWorkspace);
-    expect(() => saveAsView(bundle, screen({ view: "deployment/prod", picks: ["shop:web@platform:ns-shop"] }), { project: "shop", id: "saved", title: "Saved" })).toThrow(
-      "Save as View keeps a whole Deployment View; clear the picks first.",
+  it("refuses picks on an Infrastructure View, which a Saved View can't keep node by node", async () => {
+    const { bundle } = await loadWorkspace(infrastructureWorkspace);
+    expect(() => saveAsView(bundle, screen({ view: "infrastructure/prod", picks: ["shop:web@platform:ns-shop"] }), { project: "shop", id: "saved", title: "Saved" })).toThrow(
+      "Save as View keeps a whole Infrastructure or Networking View; clear the picks first.",
     );
   });
 });

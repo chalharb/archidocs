@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { structuralView } from "../support/views.ts";
-import { deploymentViewWorkspace } from "../support/fixtures.ts";
+import { infrastructureWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 
-/** The deployment fixture with Saved Views at every level, some with their own direction. */
+/** The infrastructure fixture with Saved Views at every level, some with their own direction. */
 const load = async () => {
   const { bundle, issues } = await loadWorkspace({
-    ...deploymentViewWorkspace,
+    ...infrastructureWorkspace,
     "shop/views.yaml": `views:
   structural:
     landscape:
@@ -20,11 +20,11 @@ const load = async () => {
       level: c3
     prod:
       title: Prod
-      level: deployment
+      level: infrastructure
       environment: prod
     prod-sideways:
       title: Prod sideways
-      level: deployment
+      level: infrastructure
       environment: prod
       direction: RL
     upwards:
@@ -39,7 +39,8 @@ const load = async () => {
 
 describe("a Structural View's direction", () => {
   it.each([
-    ["deployment/prod", "TB"],
+    ["infrastructure/prod", "TB"],
+    ["networking/prod", "TB"],
     ["shop:prod", "TB"],
     ["c1", "LR"],
     ["c2", "LR"],

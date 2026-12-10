@@ -227,10 +227,71 @@ export const System = z
   })
   .meta({ id: "System", title: "System", description: "A System: a named grouping of Services that together deliver a business capability. Systems do not nest." });
 
+/** What a Deployment Target is for, which decides how it may nest and which View draws it. */
+export const TargetCategory = z.enum(["location", "network", "hosting"]);
+
+/** A Network Connection: a link from the Network Target declaring it to another. */
+const Connection = z
+  .strictObject({
+    to: Ref.describe("The Network Target it joins: an id in this Project, or `project:id`."),
+    kind: z.string().describe("What the connection is, in a short word you choose, printed on its line: `peering`, `hub`, `private-link`, `vpn` or `dedicated`."),
+    description: z.string().optional().describe("What the connection is for, in a sentence or two."),
+  })
+  .meta({ id: "NetworkConnection", title: "Network Connection", description: "A Network Connection: a line between two Network Targets, owned by the Target that declares it." });
+const WHOLE = "must be a whole number of at least 1";
+const ScaleCount = z.number({ error: WHOLE }).int({ error: WHOLE }).min(1, { error: WHOLE });
+
+/** How a Hosting Target scales: a fixed count, or an autoscale range with the rules that drive it. */
+export const Scaling = z
+  .union(
+    [
+      ScaleCount.describe("A fixed number of instances, such as `3`."),
+      z
+        .strictObject({
+          min: ScaleCount.describe("The fewest instances the Hosting Target runs."),
+          max: ScaleCount.describe("The most instances the Hosting Target runs. At least `min`."),
+          rules: z.string().optional().describe("What drives the scaling, in a sentence, such as `CPU above 70% for 5 minutes`."),
+        })
+        .refine((r) => r.max >= r.min, { error: "`max` must be at least `min`", path: ["max"] })
+        .describe("An autoscale range, such as `{ min: 2, max: 10 }`."),
+    ],
+    { error: "must be a whole number of at least 1, or `{ min, max }` for an autoscale range" },
+  )
+  .describe("How many instances a Hosting Target runs, such as the workers of an App Service plan or the nodes of a node pool: a whole number for a fixed count, or `{ min, max, rules? }` for an autoscale range. It applies to every Deployment on the Target. Only a `hosting` Target takes it.");
+
+const isIPv4 = (s: string) => /^((25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$/.test(s);
+
+/** An IPv6 address: eight groups, or fewer around one `::`, the last two of which may be written as an IPv4 address. */
+function isIPv6(s: string): boolean {
+  const halves = s.split("::");
+  if (halves.length > 2) return false;
+  const groups = halves.flatMap((h) => (h === "" ? [] : h.split(":")));
+  const embedded = groups.length > 0 && isIPv4(groups.at(-1)!);
+  const words = groups.length + (embedded ? 1 : 0);
+  return groups.every((g, i) => /^[0-9a-f]{1,4}$/i.test(g) || (embedded && i === groups.length - 1)) && (halves.length === 2 ? words < 8 : words === 8);
+}
+
+/** A CIDR range: an IPv4 address with a prefix of 0 to 32, or an IPv6 address with one of 0 to 128. Not `node:net`: the viewer bundles this file. */
+function isCidr(a: string): boolean {
+  const [ip = "", prefix = "", ...rest] = a.split("/");
+  if (rest.length > 0 || !/^(0|[1-9]\d{0,2})$/.test(prefix)) return false;
+  return isIPv4(ip) ? Number(prefix) <= 32 : isIPv6(ip) && Number(prefix) <= 128;
+}
+
 const targetFields = {
   name: z.string().describe("The Deployment Target's display name."),
-  kind: z.string().describe("What the Deployment Target is, in a short word you choose, printed as written in its header: prefer short forms such as `region`, `az`, `vnet`, `snet`, `vm`, `aks`, `ns` or `asp` over long names like `availability-zone` or `subnet`."),
+  category: TargetCategory.describe("What the Deployment Target is for. `location`: a place, such as a region or a zone. `network`: a network or a subnet. `hosting`: what runs Services, such as a plan, a cluster or a node pool."),
+  kind: z.string().describe("What the Deployment Target is, in a short word you choose, printed as written in its header, such as `region`, `zone`, `network`, `subnet`, `plan`, `cluster` or `node-pool`."),
+  size: z.string().optional().describe("For a `hosting` Target only: its size or SKU as the platform names it, such as `P1v3` or `Standard_D4s_v5`."),
+  os: z.string().optional().describe("For a `hosting` Target only: the operating system it runs, such as `linux` or `windows`."),
+  scaling: Scaling.optional(),
   description: z.string().optional().describe("What the Deployment Target is, in a sentence or two."),
+  address: z
+    .string()
+    .refine(isCidr, "must be a CIDR range, such as `10.0.0.0/16`")
+    .optional()
+    .describe("Only for a `network` Target: its address range as a CIDR, such as `10.0.0.0/16`, shown in its box."),
+  connections: z.array(Connection).optional().describe("Only for a `network` Target: its Network Connections to other Network Targets, drawn as lines in the Networking View, owned by this Target's Owner."),
   owner: Id.optional().describe("The Team that owns the Deployment Target: the id of a Team in `workspace.yaml`. Default: the Project's `owner`."),
   tags: z.array(z.string()).optional().describe("Free-form labels for the Deployment Target."),
   links: z.array(Link).optional().describe("Links to pages about the Deployment Target, such as a dashboard."),
@@ -252,8 +313,14 @@ export const Target: z.ZodType<TargetInput> = z
 
 export interface TargetInput {
   name: string;
+  category: z.infer<typeof TargetCategory>;
   kind: string;
+  size?: string;
+  os?: string;
+  scaling?: z.infer<typeof Scaling>;
   description?: string;
+  address?: string;
+  connections?: z.infer<typeof Connection>[];
   owner?: string;
   tags?: string[];
   links?: z.infer<typeof Link>[];
@@ -300,6 +367,7 @@ export const Deployment = z
     url: httpUrl().optional().describe("The Service's main URL in this Environment. A full web URL, such as `https://cart.example.com`."),
     endpoints: z.array(Endpoint).optional().describe("Further named URLs of the Service in this Environment, such as a health check or an admin console."),
     instances: Instances.optional(),
+    networks: z.array(Ref).optional().describe("The Network Targets (subnets) it is attached to, each an id in this Project, or `project:id`, with no repeats. The Networking View draws the Deployment inside each; one with no `networks` is left out of it."),
   })
   .describe("A Deployment: one Service running in one Environment on one Deployment Target. The three together name it, so the same three can appear only once.");
 
@@ -383,7 +451,11 @@ export function lensSchemaFor(value: unknown): z.ZodType | undefined {
   return undefined;
 }
 
-export const levels = ["c1", "c2", "c3", "deployment"] as const;
+/** The levels of a View of one Environment: they need `environment` and take `targets`. */
+export type EnvironmentLevel = "infrastructure" | "networking";
+export const isEnvironmentLevel = (level: unknown): level is EnvironmentLevel => level === "infrastructure" || level === "networking";
+
+export const levels = ["c1", "c2", "c3", "infrastructure", "networking"] as const;
 
 /** A View's folder: `/`-separated segments, none empty or padded with spaces. */
 export const FolderPath = z
@@ -397,35 +469,35 @@ const viewFields = {
   description: z.string().optional().describe("What the View shows, or the question it answers."),
   tags: z.array(z.string()).optional().describe("Free-form labels for the View."),
   level: z
-    .enum(levels)
+    .enum(levels, { error: (issue) => (issue.input === "deployment" ? "`deployment` is no longer a level; use `infrastructure` for where Deployments run, or `networking` for the subnets they attach to" : undefined) })
     .describe(
-      "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`.",
+      "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`.",
     ),
   expand: z
     .array(Ref)
     .optional()
-    .describe("Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it."),
+    .describe("Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. An Infrastructure or Networking View ignores it."),
   collapse: z
     .array(Ref)
     .optional()
-    .describe("Elements to close, hiding everything inside them. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it."),
+    .describe("Elements to close, hiding everything inside them. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. An Infrastructure or Networking View ignores it."),
   direction: z
     .enum(["TB", "BT", "LR", "RL"])
     .optional()
-    .describe("The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for a Deployment View."),
-  environment: Id.optional().describe("For a Deployment View (`level: deployment`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`."),
+    .describe("The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for an Infrastructure or Networking View."),
+  environment: Id.optional().describe("For an Infrastructure or Networking View (`level: infrastructure` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`."),
   targets: z
     .array(Ref)
     .optional()
     .describe(
-      "For a Deployment View (`level: deployment`) only: shows only the Deployments on these Deployment Targets and on the Targets inside them. Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
+      "For an Infrastructure or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
     ),
 };
 
 /**
- * A Saved structural or Deployment View: `include` selectors (every Element
- * when absent) less `exclude`, collapsed to `level`, then `expand` and
- * `collapse` applied. A Deployment View also names its `environment`.
+ * A Saved structural View: `include` selectors (every Element when absent)
+ * less `exclude`, collapsed to `level`, then `expand` and `collapse` applied.
+ * An Infrastructure or Networking View also names its `environment`.
  */
 export const StructuralView = z
   .strictObject({
@@ -434,7 +506,7 @@ export const StructuralView = z
     exclude: z.array(Selector).optional().describe("Selectors for the Elements to leave out of what `include` picked. An excluded Element takes everything inside it with it."),
     lens: Lens.optional(),
   })
-  .describe("A structural Saved View: the Elements its selectors pick, drawn at one `level`. With `level: deployment` it is a Deployment View. Its key is the View's id, unique among the Project's Saved Views.");
+  .describe("A structural Saved View: the Elements its selectors pick, drawn at one `level`. With `level: infrastructure` or `networking` it is an Infrastructure or Networking View of one Environment. Its key is the View's id, unique among the Project's Saved Views.");
 
 /** Shallow form used by Load: selectors and the Lens are checked one by one against the form each is written in. */
 export const shallowView = z.strictObject({
@@ -602,10 +674,10 @@ export const shallowDynamicView = z.strictObject({ ...dynamicViewFields, steps: 
 
 export const Views = z
   .strictObject({
-    structural: z.record(Id, StructuralView).optional().describe("Structural Views and Deployment Views, keyed by id. Other Projects name a View as `project:id`."),
+    structural: z.record(Id, StructuralView).optional().describe("Structural Views, Infrastructure and Networking Views among them, keyed by id. Other Projects name a View as `project:id`."),
     dynamic: z.record(Id, DynamicView).optional().describe("Dynamic Views, keyed by id. Other Projects name a View as `project:id`."),
   })
-  .describe("The Project's Saved Views: `structural` ones, which include Deployment Views, and `dynamic` ones.");
+  .describe("The Project's Saved Views: `structural` ones, which include Infrastructure and Networking Views, and `dynamic` ones.");
 
 /**
  * Any other `*.yaml` in a Project: `people`, `systems > services > components`,

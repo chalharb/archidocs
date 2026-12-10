@@ -24,7 +24,7 @@ const ROUTE_PREFIX = "#/view/";
 export const VIEW_ROUTE = {
   prefix: ROUTE_PREFIX,
   syntax: `${ROUTE_PREFIX}<view-id>`,
-  does: "Opens the View with this id: `c2`, a Generated View such as `c2/payments:payments` or `deployment/prod`, or a Saved View's qualified id. An empty route opens the top-most View, the C1 Landscape `c1`.",
+  does: "Opens the View with this id: `c2`, a Generated View such as `c2/payments:payments` or `infrastructure/prod`, or a Saved View's qualified id. An empty route opens the top-most View, the C1 Landscape `c1`.",
 } as const;
 
 /** A query parameter the viewer reads from its URL. */

@@ -4,7 +4,7 @@ import type { ViewNode } from "../../src/core/views/index.ts";
 import { layoutView } from "../../src/render/index.ts";
 import { NAME_LINE, NODE_MAX_WIDTH, NODE_SIZES, nameRoom, nodeSize } from "../../src/render/layout.ts";
 import { textWidth } from "../../src/render/text.ts";
-import { deploymentViewWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
+import { infrastructureWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 import { layoutProblems } from "./geometry.ts";
 import { syntheticWorkspace } from "./synthetic.ts";
@@ -40,10 +40,10 @@ describe("the auto-layout definition", () => {
   }
 });
 
-describe("a Deployment View's layout", () => {
+describe("an Infrastructure View's layout", () => {
   it.each(["TB", "LR"] as const)("meets the auto-layout definition drawn %s, with every Deployment inside its Target", async (direction) => {
-    const { bundle } = await loadWorkspace(deploymentViewWorkspace);
-    const view = structuralView(bundle, "deployment/prod")!;
+    const { bundle } = await loadWorkspace(infrastructureWorkspace);
+    const view = structuralView(bundle, "infrastructure/prod")!;
     const layout = await layoutView(view, { direction });
     const boxes = new Map(layout.nodes.map((n) => [n.id, n]));
     const inside = (a: string, b: string) => {

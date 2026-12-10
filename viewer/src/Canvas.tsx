@@ -15,11 +15,12 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { instancesChip, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
+import { instancesChip, targetLabel, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship, TwoWay } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
 import { NODE_SIZES } from "../../src/render/layout.ts";
+import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { targetStep } from "../../src/render/tokens.ts";
 import { midpoint } from "../../src/render/polyline.ts";
 import { lineOffset, midHeads, twoWayMark, type TwoWayMark } from "../../src/render/two-way.ts";
@@ -157,6 +158,8 @@ interface RouteData extends Record<string, unknown> {
   /** In a highlighted set: it flows, and draws thicker, without hover. */
   route?: true;
   relay?: RelayLeg;
+  /** A Network Connection's kind, written on its line. */
+  label?: string;
 }
 
 const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -208,7 +211,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       const element = workspace.byId.get(node.element ?? box.id);
       const target = node.kind === "target" ? workspace.targets.get(box.id) : undefined;
       const technology = element && "technology" in element ? element.technology : null;
-      const canOpen = view.kind !== "c1" && view.kind !== "deployment" && node.collapsed && (node.kind === "system" || node.kind === "service");
+      const canOpen = view.kind !== "c1" && !isEnvironmentLevel(view.kind) && node.collapsed && (node.kind === "system" || node.kind === "service");
       const wayIn = element && workspace.wayIn(element.id);
       return {
         id: box.id,
@@ -226,7 +229,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           node,
           type: element?.kind === "service" && element.type !== "app" ? element.type : undefined,
           sublabel: target
-            ? target.kind
+            ? targetLabel(target)
             : describe(node, element, technology, containers.has(box.id) ? undefined : countInside(workspace, element?.id), node.kind === "deployment" ? deployedAt(workspace, deployments.get(deploymentKey(node.element, node.target)), node) : undefined),
           team: workspace.teams.get(element?.owner ?? target?.owner ?? ""),
           container: containers.has(box.id),
@@ -264,7 +267,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     return new Map(
       view.edges.map((e) => {
         const [from, to] = [names.get(e.from) ?? e.from, names.get(e.to) ?? e.to];
-        return [`${e.from}>${e.to}`, e.back ? `${edgeTooltip(from, to, e.relationships)}\n${edgeTooltip(to, from, e.back)}` : edgeTooltip(from, to, e.relationships)];
+        return [`${e.from}>${e.to}`, e.back ? `${edgeTooltip(from, to, e.relationships)}\n${edgeTooltip(to, from, e.back)}` : edgeTooltip(from, to, e.relationships, e.connection)];
       }),
     );
   }, [view]);
@@ -278,6 +281,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     }
     return marks;
   }, [view, layout, twoWay]);
+  const connections = useMemo(() => new Map<string, string>(view.edges.flatMap((e) => (e.connection ? [[`${e.from}>${e.to}`, e.connection.kind] as const] : []))), [view]);
   const pickedEdge = selectedEdge ? `${selectedEdge.from}>${selectedEdge.to}` : null;
   const drawn = useMemo<Edge<RouteData>[]>(
     () =>
@@ -293,6 +297,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           from: e.from,
           to: e.to,
           tooltip: tooltips.get(key) ?? "",
+          label: connections.get(key),
         };
         const combined = twoWayMarks.get(key);
         const leg = plan?.relay?.get(key);
@@ -305,14 +310,14 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           source: e.from,
           target: e.to,
           type: "route",
-          markerEnd: combined?.marker === "mid" ? undefined : { ...arrow, orient: "auto" },
+          markerEnd: data.label || combined?.marker === "mid" ? undefined : { ...arrow, orient: "auto" },
           markerStart: combined?.marker === "ends" ? { ...arrow, orient: "auto-start-reverse" } : undefined,
           selectable: false,
           zIndex: edgeZ,
           data,
         };
       }),
-    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, edgeZ, twoWayMarks, plan, flowing],
+    [layout, selected, pickedEdge, litEdges, edgeChanges, tooltips, connections, edgeZ, twoWayMarks, plan, flowing],
   );
   // The pointer's edge draws last, over the others. A focused edge lights in place, so it keeps the focus.
   const edges = useMemo(() => {
@@ -703,7 +708,8 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
 
 function Route({ data, markerEnd, markerStart }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
-  const { faded, picked, lit, hovered, change, from, to, tooltip, twoWay, flow, route, relay } = data!;
+  const { faded, picked, lit, hovered, change, from, to, tooltip, twoWay, flow, route, relay, label } = data!;
+  const labelAt = label ? midpoint(data!.points) : undefined;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
   const classes = ["arc-edge", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : "", route ? "arc-route" : ""];
   const path = (
@@ -728,6 +734,11 @@ function Route({ data, markerEnd, markerStart }: EdgeProps<Edge<RouteData>>) {
         <title>{tooltip}</title>
       </path>
       {twoWay && <TwoWayLabel {...twoWay} />}
+      {labelAt && (
+        <text className="arc-edge-label" x={labelAt.x} y={labelAt.y} dy="-0.4em" textAnchor="middle">
+          {label}
+        </text>
+      )}
     </>
   );
   if (change !== "added" && change !== "changed")
@@ -779,7 +790,8 @@ function TwoWayLabel({ mark: { at, angle, lines, width, height, gap, bold }, mar
 }
 
 /** An edge's tooltip: what each of its Relationships says and runs on, else just which two boxes it joins. */
-function edgeTooltip(from: string, to: string, relationships: readonly BundleRelationship[]): string {
+function edgeTooltip(from: string, to: string, relationships: readonly BundleRelationship[], connection?: ViewEdge["connection"]): string {
+  if (connection) return [`${from} — ${to}`, [connection.kind, connection.description].filter(Boolean).join(": ")].join("\n");
   const lines = relationships.map((r) => [r.description, r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean);
   return [`${from} → ${to}`, ...lines].join("\n");
 }

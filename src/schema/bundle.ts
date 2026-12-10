@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AdrStatus } from "./adr.ts";
-import { Color, DotRate, FlowEase, FlowSpeed, FlowStyle, fragmentOperators, PulseGlow, PulseSize, TwoWayLabel, TwoWayMarker, type FragmentOperator } from "./workspace.ts";
+import { Color, DotRate, FlowEase, FlowSpeed, FlowStyle, fragmentOperators, PulseGlow, PulseSize, TargetCategory, TwoWayLabel, TwoWayMarker, type FragmentOperator } from "./workspace.ts";
 
 export const SCHEMA_VERSION = 1;
 
@@ -40,8 +40,17 @@ export const BundleTarget = z.object({
   id: z.string(),
   parent: z.string().nullable(),
   name: z.string(),
+  category: TargetCategory,
   kind: z.string(),
+  /** `size`, `os` and `scaling` are set only on a Hosting Target. */
+  size: z.string().nullable(),
+  os: z.string().nullable(),
+  scaling: z.union([z.number(), z.object({ min: z.number(), max: z.number(), rules: z.string().optional() })]).nullable(),
   description: z.string().nullable(),
+  /** A Network Target's CIDR range. */
+  address: z.string().nullable(),
+  /** A Network Target's Network Connections (`to` a qualified id); each is owned by this Target's `owner`. */
+  connections: z.array(z.object({ to: z.string(), kind: z.string(), description: z.string().optional() })),
   owner: z.string(),
   tags: z.array(z.string()),
   links: z.array(Link),
@@ -57,6 +66,8 @@ export const BundleDeployment = z.object({
   endpoints: z.array(z.object({ name: z.string(), url: z.string() })),
   /** How many copies run: a fixed count, or an autoscale range. 1 when the Deployment sets none. */
   instances: z.union([z.number(), z.object({ min: z.number(), max: z.number() })]).default(1),
+  /** The Network Targets it is attached to (qualified ids). */
+  networks: z.array(z.string()),
   owner: z.string(),
   source: Source,
 });
@@ -100,7 +111,7 @@ export const BundleLens = z.union([
 ]);
 
 /**
- * A Saved structural or Deployment View's definition, every id qualified; not
+ * A Saved structural View's definition, every id qualified; not
  * its resolved nodes. `include` is null when absent (every Element).
  */
 export const BundleStructuralView = z.object({
@@ -111,7 +122,7 @@ export const BundleStructuralView = z.object({
   folder: z.string().nullable().default(null),
   description: z.string().nullable(),
   tags: z.array(z.string()),
-  level: z.enum(["c1", "c2", "c3", "deployment"]),
+  level: z.enum(["c1", "c2", "c3", "infrastructure", "networking"]),
   include: z.array(BundleSelector).nullable(),
   exclude: z.array(BundleSelector),
   expand: z.array(z.string()),
@@ -161,7 +172,7 @@ export const BundleDynamicView = z.object({
   source: Source,
 });
 
-/** A Saved View's definition: structural (including Deployment Views) or dynamic. */
+/** A Saved View's definition: structural (including Infrastructure and Networking Views) or dynamic. */
 export const BundleView = z.discriminatedUnion("kind", [BundleStructuralView, BundleDynamicView]);
 
 /**

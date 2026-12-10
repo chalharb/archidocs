@@ -103,6 +103,8 @@ export interface DeploymentDecl extends Position {
   /** What `service` and `target` resolve to, if anything. Set once every file is read. */
   service?: ElementDecl;
   target?: TargetDecl;
+  /** What each entry of `networks` resolves to; an entry that names no Target is left out. */
+  networks?: TargetDecl[];
 }
 
 /** One Saved View under `views: structural:` or `views: dynamic:` in a Project file. */

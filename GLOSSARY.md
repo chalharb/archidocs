@@ -57,7 +57,7 @@ The single source of truth: every Element and Relationship in a Workspace.
 _Avoid_: Diagram, graph (when meaning the source of truth)
 
 **Relationship**:
-A directed edge from a consumer Element to the provider Element it depends on, declared once at the level the author knows; edges between higher-level Elements are derived from the Relationships beneath them, never declared.
+A directed edge from a consumer Element to the provider Element it depends on, declared once at the level the author knows; edges between higher-level Elements are derived from the Relationships beneath them, never declared. A call is drawn from consumer to provider; an asynchronous Relationship is drawn the way its events travel, from **Publisher** to **Subscriber**, though it still points the other way.
 _Avoid_: Connection, dependency, link, edge (outside diagram contexts)
 
 **Publisher**:
@@ -67,6 +67,10 @@ _Avoid_: Producer, emitter
 **Subscriber**:
 The consumer of an asynchronous Relationship that runs through a broker: the Element that receives the publisher's events and declares the subscription.
 _Avoid_: Listener, consumer (when the event direction matters)
+
+**Bidirectional Relationship**:
+A Relationship over one connection that both ends send on, such as a WebSocket or a gRPC stream; the client that opens the connection declares it and points to the server, and it is drawn with arrowheads at both ends.
+_Avoid_: Duplex, two-way
 
 **Upstream / Downstream**:
 For a given Element, upstream is everything that depends on it; downstream is everything it depends on.
@@ -79,11 +83,31 @@ A named stage that Services run in, such as prod or staging; defined once per Wo
 _Avoid_: Stage, tier
 
 **Deployment Target**:
-The place a Service runs within an Environment, such as a region, a cluster within it, or a platform; Deployment Targets nest, have their own Owner, and are not Elements.
+A place within an Environment that a **Deployment** runs on or is attached to; a **Location**, a **Hosting Target** or a **Network Target**. Deployment Targets nest, have their own Owner, and are not Elements.
 _Avoid_: Infrastructure node, host
 
+**Location**:
+A **Deployment Target** that is a region or a zone; **Hosting Targets** and **Network Targets** nest inside it, and it appears in both the **Networking View** and the **Infrastructure View**.
+_Avoid_: Region (one kind of Location), datacenter, site
+
+**Hosting Target**:
+A **Deployment Target** that runs Services, such as a cluster, a node pool or a hosting plan.
+_Avoid_: App Service Plan, compute (cloud-specific or vague)
+
+**Size**:
+The capacity class of a **Hosting Target**, such as a plan's pricing level or a node pool's machine type.
+_Avoid_: Tier (an architecture layer), SKU, instance type
+
+**Network Target**:
+A **Deployment Target** that Services are attached to for traffic, such as a virtual network or a subnet.
+_Avoid_: VNet, VPC, VPC Network (cloud-specific)
+
+**Network Connection**:
+A connection between two **Network Targets**, such as peering, a hub attachment or a private link, declared by and owned with one of them; never between Elements.
+_Avoid_: Network Link, Link (a URL), Relationship (Elements only), peering (one kind of connection)
+
 **Deployment**:
-One Service running in one Environment on one Deployment Target; the thing a URL belongs to.
+One Service running in one Environment on one **Hosting Target**, attached to zero or more **Network Targets**; the thing a URL belongs to.
 _Avoid_: Instance, release, rollout
 
 ### Ownership
@@ -150,9 +174,17 @@ _Avoid_: Custom view, stored diagram
 A View drawn as boxes and edges, of Elements or of Deployments on their Deployment Targets; every View that is not a Dynamic View.
 _Avoid_: Static view, box diagram, element view
 
-**Deployment View**:
-A View of Deployments placed on their Deployment Targets within an Environment.
-_Avoid_: Infrastructure diagram, topology
+**Logical View**:
+Any View of Elements and their Relationships (C1 to C3), as opposed to a **Networking View** or **Infrastructure View**; a grouping, not a kind of View of its own.
+_Avoid_: Element view, C4 view
+
+**Networking View**:
+A View of one Environment's **Network Targets**, the **Deployments** attached to them, and the **Network Connections** between them; it never shows Relationships.
+_Avoid_: Deployment View (retired), network diagram, topology
+
+**Infrastructure View**:
+A View of one Environment's **Hosting Targets** and the **Deployments** running on them, shown by nesting alone; it never shows Relationships.
+_Avoid_: Deployment View (retired), infrastructure diagram
 
 **Dynamic View**:
 A View of the ordered interactions in one scenario, shown as a sequence chart.

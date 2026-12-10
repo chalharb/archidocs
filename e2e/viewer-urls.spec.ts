@@ -15,8 +15,8 @@ const checks: Record<string, (page: Page) => Promise<void>> = {
   "#/view/c2?from=digital:spa&to=core:mainframe": async (page) => {
     await expect(lens(page)).toContainText("Paths from Single-Page Application to Mainframe");
   },
-  "#/view/deployment/prod?sel=payments:payments-service@platform:eks-prod": async (page) => {
-    await expect(page.getByRole("navigation", { name: "Breadcrumbs" })).toContainText("Production (Deployment)");
+  "#/view/infrastructure/prod?sel=payments:payments-service@platform:eks-prod": async (page) => {
+    await expect(page.getByRole("navigation", { name: "Breadcrumbs" })).toContainText("Production (Infrastructure)");
     await expect(panel(page).getByRole("heading", { name: "Payments Service" })).toBeVisible();
   },
   "#/view/c2?team=payments": async (page) => {

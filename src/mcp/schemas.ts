@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { changeKinds } from "../core/diff.ts";
-import { BundleAdr, BundleDeployment, BundleRelationship } from "../schema/bundle.ts";
+import { BundleAdr, BundleDeployment, BundleRelationship, BundleTarget } from "../schema/bundle.ts";
 import { POINT_GRAMMAR } from "../revisions/index.ts";
 
 export const At = z.string().min(1).describe(`A point in time to answer at: ${POINT_GRAMMAR}. On a checkout, any git ref works too. Leave out for the current Workspace.`);
@@ -10,7 +10,7 @@ export const QualifiedId = z.string().min(1).describe("A qualified id, project:i
 
 export const ElementKind = z.enum(["person", "system", "service", "component"]);
 export const OwnedKind = z.enum([...ElementKind.options, "target"]);
-export const ViewKind = z.enum(["c1", "c2", "c3", "deployment", "dynamic"]);
+export const ViewKind = z.enum(["c1", "c2", "c3", "infrastructure", "networking", "dynamic"]);
 export const ScopeKind = z.enum(["element", "team", "project"]).describe("What `scope` names, when a Team and a Project share the id");
 export const ChangeKind = z.enum(changeKinds);
 
@@ -48,7 +48,7 @@ export const IssueRecord = z.object({
 
 /** A Deployment as tools return it: its Service is implied by the question. */
 export const DeploymentResult = BundleDeployment.omit({ service: true }).extend({
-  targetPath: z.array(z.object({ id: z.string(), name: z.string(), kind: z.string() })),
+  targetPath: z.array(BundleTarget.pick({ id: true, name: true, category: true, kind: true, size: true, os: true, scaling: true })),
 });
 
 export const AdrSummary = BundleAdr.pick({ id: true, title: true, status: true, effectiveStatus: true, date: true, elements: true, views: true, supersedes: true, supersededBy: true, tags: true }).extend({

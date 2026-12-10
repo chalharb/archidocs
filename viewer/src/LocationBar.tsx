@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { describeLens, parseViewId } from "../../src/core/views/index.ts";
+import { describeLens } from "../../src/core/views/index.ts";
 import { save, type ExportFormat } from "./export.ts";
 import { directions, formatPlace, viewPlace, type Direction, type Lens, type Place } from "./place.ts";
 import { readRecent, type RecentPlace } from "./recent.ts";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
 import { useMediaQuery } from "./motion.ts";
+import { VIEW_SWITCHES, switchOf, switchTo, type ViewSwitch } from "./navigate.ts";
 import { RevisionsMenu } from "./History.tsx";
 import { pointLabel, type Timeline } from "./revisions.ts";
 
@@ -25,10 +26,13 @@ export interface LocationBarProps {
   /** Exports the whole View, or only the picks, as SVG or PNG. */
   onExport: (what: "view" | "picks", format: ExportFormat) => void;
   onSaveAsView: () => void;
+  /** The Environment the View on screen is of, and the last one any View was of. */
+  environment: string | undefined;
+  lastEnvironment: string | undefined;
 }
 
 /** Where am I: breadcrumbs up the scope ladder, chips for open boxes, the Lens and picks, then direction, Recent and Copy link. */
-export function LocationBar({ workspace, place, direction, compare, timeline, onCollapse, onDirection, onLens, onPicks, onTime, onExport, onSaveAsView }: LocationBarProps) {
+export function LocationBar({ workspace, place, direction, compare, timeline, onCollapse, onDirection, onLens, onPicks, onTime, onExport, onSaveAsView, environment, lastEnvironment }: LocationBarProps) {
   const crumbs = workspace.crumbs(place.view);
   const compact = useMediaQuery(COMPACT_TOOLS);
   const name = (id: string) => workspace.byId.get(id)?.name ?? id;
@@ -62,8 +66,8 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
         </ol>
       </nav>
       <DeeperMenu workspace={workspace} place={place} />
+      <ViewSwitchMenu workspace={workspace} place={place} environment={environment} lastEnvironment={lastEnvironment} />
       </div>
-      <DeploymentLinks workspace={workspace} place={place} />
       <div className="arc-tools">
         <RevisionsMenu timeline={timeline} onAt={(r) => onTime({ at: timeline.isLatest(r) ? null : pointLabel(r) })} onVs={(r) => onTime({ vs: pointLabel(r) })} />
         <RecentMenu />
@@ -237,6 +241,35 @@ function DeeperMenu({ workspace, place }: { workspace: Workspace; place: Place }
   );
 }
 
+const SWITCH_LABEL: Record<ViewSwitch, string> = { logical: "Logical", networking: "Networking", infrastructure: "Infrastructure" };
+
+/** Logical / Networking / Infrastructure: the three ways of looking at the architecture, each opening where the switch lands. */
+function ViewSwitchMenu({ workspace, place, environment, lastEnvironment }: { workspace: Workspace; place: Place; environment: string | undefined; lastEnvironment: string | undefined }) {
+  const [open, setOpen] = useState(false);
+  const root = useDismiss(open, () => setOpen(false));
+  const current = switchOf(workspace, place.view);
+  const name = `View: ${SWITCH_LABEL[current]}`;
+  return (
+    <div className="arc-menu-root" ref={root}>
+      <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} aria-label={name} title="Switch between Logical, Networking and Infrastructure" onClick={() => setOpen(!open)}>
+        {SWITCH_LABEL[current]}
+      </button>
+      {open && (
+        <div className="arc-menu arc-menu-start" role="menu" aria-label="View">
+          {VIEW_SWITCHES.map((to) => {
+            const target = switchTo(workspace, place, to, environment, lastEnvironment);
+            return target && (
+              <a key={to} role="menuitemradio" aria-checked={to === current} href={formatPlace(target)} onClick={() => setOpen(false)}>
+                {SWITCH_LABEL[to]}
+              </a>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Closes a menu on Escape or a pointer down outside it; returns the ref for the menu's root. */
 function useDismiss(open: boolean, close: () => void) {
   const root = useRef<HTMLDivElement>(null);
@@ -253,33 +286,6 @@ function useDismiss(open: boolean, close: () => void) {
     };
   }, [open, close]);
   return root;
-}
-
-/** One link per Environment to its Deployment View, the current one marked. */
-function DeploymentLinks({ workspace, place }: { workspace: Workspace; place: Place }) {
-  const links = workspace.views.flatMap((v) => {
-    const ref = parseViewId(v.id);
-    return ref?.form === "deployment" ? [{ view: v.id, label: workspace.name(ref.environment) }] : [];
-  });
-  if (links.length === 0) return null;
-  return (
-    <nav className="arc-deployments" aria-label="Deployment Views">
-      <span className="arc-deployments-label" aria-hidden="true">
-        Deployment:
-      </span>
-      {links.map((l) =>
-        l.view === place.view ? (
-          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens, place))} aria-current="page" title={`Deployment View: ${l.label}`} className="arc-deployment-link arc-current">
-            {l.label}
-          </a>
-        ) : (
-          <a key={l.view} href={formatPlace(viewPlace(l.view, null, place.lens, place))} title={`Deployment View: ${l.label}`} className="arc-deployment-link">
-            {l.label}
-          </a>
-        ),
-      )}
-    </nav>
-  );
 }
 
 /** The active Lens in words, with its own switches (impact direction, or Shortest / All ≤ 4 hops) and ✕ to clear it. */

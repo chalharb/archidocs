@@ -214,7 +214,7 @@ const handlers: Handlers = {
       case "errors":
         return refuseErrors(io, result.issues, "exporting");
       case "unknown-view":
-        throw new UsageError(`Unknown View "${result.id}"; Views are c1, c2, c2/<system>, c3/<service with Components>, deployment/<environment> and Saved Views (project:view-id).`);
+        throw new UsageError(`Unknown View "${result.id}"; Views are c1, c2, c2/<system>, c3/<service with Components>, infrastructure/<environment>, networking/<environment> and Saved Views (project:view-id).`);
       case "written":
         for (const { path } of result.files) io.stdout.write(`Wrote ${out === undefined ? basename(path) : target.views === "all-saved" ? join(out, basename(path)) : out}\n`);
         return OK;

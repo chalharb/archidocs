@@ -13,14 +13,20 @@ describe("Deployment Targets", () => {
         id: "platform:aws-eu",
         parent: null,
         name: "AWS eu-west-1",
+        category: "location",
         kind: "region",
         description: null,
+        address: null,
+        connections: [],
         owner: "platform-team",
         tags: ["aws"],
+        size: null,
+        os: null,
+        scaling: null,
         links: [],
         source: { file: "archidocs/platform/targets.yaml", line: 2 },
       },
-      expect.objectContaining({ id: "platform:eks-prod", parent: "platform:aws-eu", kind: "cluster", owner: "storefront-team", tags: [] }),
+      expect.objectContaining({ id: "platform:eks-prod", parent: "platform:aws-eu", category: "hosting", kind: "cluster", owner: "storefront-team", tags: [] }),
       expect.objectContaining({ id: "platform:eks-staging", parent: "platform:aws-eu", kind: "cluster", owner: "platform-team" }),
       expect.objectContaining({ id: "shop:shop-edge", parent: null, kind: "cdn", owner: "storefront-team" }),
     ]);
@@ -45,8 +51,9 @@ describe("Deployments", () => {
       url: "https://shop.example.com",
       endpoints: [{ name: "health", url: "https://shop.example.com/healthz" }],
       instances: 1,
+      networks: [],
       owner: "storefront-team",
-      source: { file: "archidocs/shop/model.yaml", line: 10 },
+      source: { file: "archidocs/shop/model.yaml", line: 11 },
     });
   });
 });
@@ -65,7 +72,7 @@ describe("duplicate-deployment", () => {
         "archidocs/shop/zz-more.yaml",
         2,
         "duplicate-deployment",
-        'Service "shop:web" is already deployed to "platform:eks-staging" in Environment "staging" at archidocs/shop/model.yaml:9',
+        'Service "shop:web" is already deployed to "platform:eks-staging" in Environment "staging" at archidocs/shop/model.yaml:10',
       ],
     ]);
   });
@@ -110,24 +117,25 @@ describe("a Deployment's references", () => {
 
 describe("Deployment Target declarations", () => {
   it("share the Element id namespace within a Project", async () => {
-    expect(await issuesOf({ "shop/zz-more.yaml": "targets:\n  web:\n    name: Web host\n    kind: vm\n" })).toEqual([
+    expect(await issuesOf({ "shop/zz-more.yaml": "targets:\n  web:\n    name: Web host\n    kind: vm\n    category: hosting\n" })).toEqual([
       ["archidocs/shop/zz-more.yaml", 2, "duplicate-id", 'Id "web" is already declared in Project "shop" at archidocs/shop/model.yaml:2'],
     ]);
   });
 
   it("may reuse an id declared in another Project", async () => {
-    expect(await issuesOf({ "shop/zz-more.yaml": "targets:\n  aws-eu:\n    name: Shop's own region\n    kind: region\n" })).toEqual([]);
+    expect(await issuesOf({ "shop/zz-more.yaml": "targets:\n  aws-eu:\n    name: Shop's own region\n    kind: region\n    category: location\n" })).toEqual([]);
   });
 
-  it("report an unknown owner, a missing kind and unknown fields at any depth", async () => {
+  it("report an unknown owner, a missing category and kind and unknown fields at any depth", async () => {
     expect(
       await issuesOf({
-        "shop/zz-more.yaml": "targets:\n  dc:\n    name: DC\n    kind: datacenter\n    owner: platfrom-team\n    targets:\n      rack:\n        name: Rack\n        knd: rack\n",
+        "shop/zz-more.yaml": "targets:\n  dc:\n    name: DC\n    kind: datacenter\n    category: location\n    owner: platfrom-team\n    targets:\n      rack:\n        name: Rack\n        knd: rack\n",
       }),
     ).toEqual([
-      ["archidocs/shop/zz-more.yaml", 5, "unknown-team", 'Unknown Team "platfrom-team"; did you mean "platform-team"?'],
-      ["archidocs/shop/zz-more.yaml", 7, "missing-field", 'Missing required field "kind"'],
-      ["archidocs/shop/zz-more.yaml", 9, "unknown-field", 'Unknown field "knd"; did you mean "kind"?'],
+      ["archidocs/shop/zz-more.yaml", 6, "unknown-team", 'Unknown Team "platfrom-team"; did you mean "platform-team"?'],
+      ["archidocs/shop/zz-more.yaml", 8, "missing-field", 'Missing required field "category"'],
+      ["archidocs/shop/zz-more.yaml", 8, "missing-field", 'Missing required field "kind"'],
+      ["archidocs/shop/zz-more.yaml", 10, "unknown-field", 'Unknown field "knd"; did you mean "kind"?'],
     ]);
   });
 });
@@ -180,5 +188,32 @@ deployments:
     ["{ min: 5, max: 2 }", 'Invalid value for "instances.max": `max` must be at least `min`'],
   ])("reports instances: %s as an error", async (instances, message) => {
     expect(await issuesOf(withInstances(instances))).toEqual([["archidocs/payments/api.yaml", 9, "invalid-value", message]]);
+  });
+});
+
+describe("invalid-target-nesting", () => {
+  const nest = (parent: string, child: string) =>
+    issuesOf({ "shop/zz-nest.yaml": `targets:\n  outer:\n    name: Outer\n    category: ${parent}\n    kind: x\n    targets:\n      inner:\n        name: Inner\n        category: ${child}\n        kind: y\n` });
+
+  it.each([
+    ["location", "location"],
+    ["location", "network"],
+    ["location", "hosting"],
+    ["network", "network"],
+    ["network", "hosting"],
+    ["hosting", "hosting"],
+  ])("lets a %s Target hold a %s Target", async (parent, child) => {
+    expect(await nest(parent, child)).toEqual([]);
+  });
+
+  it.each([
+    ["network", "location"],
+    ["hosting", "location"],
+    ["hosting", "network"],
+  ])("reports a %s Target holding a %s Target, with a fix hint", async (parent, child) => {
+    const issues = await nest(parent, child);
+    expect(issues).toEqual([
+      ["archidocs/shop/zz-nest.yaml", 7, "invalid-target-nesting", expect.stringContaining(`"inner" is a ${child} Target, which cannot be nested in "outer", a ${parent} Target. A ${child} Target nests in`)],
+    ]);
   });
 });

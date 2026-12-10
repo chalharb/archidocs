@@ -61,6 +61,7 @@ targets:
   eu:
     name: EU
     kind: region
+    category: location
 `,
 };
 

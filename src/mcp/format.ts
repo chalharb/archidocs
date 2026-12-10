@@ -25,7 +25,7 @@ export const changeLine = (c: Change) => `${changeSign[c.type]} ${c.kind} ${c.id
 /** ` (×3)` or ` (2–10 instances)`; empty for a single instance. */
 export const instancesLabel = (i: BundleDeployment["instances"]) => (!isScaled(i) ? "" : typeof i === "number" ? ` (×${i})` : ` (${i.min}–${i.max} instances)`);
 
-const nodeKind = (n: ViewNode) => (n.kind === "deployment" ? `Deployment of ${n.element}` : n.kind === "target" ? "Deployment Target" : kindName[n.kind]);
+const nodeKind = (n: ViewNode) => (n.kind === "deployment" ? `Deployment of ${n.element}` : n.kind === "target" ? `Deployment Target${n.address ? ` ${n.address}` : ""}` : kindName[n.kind]);
 export const nodeLine = (n: ViewNode) =>
   `- ${label(n)}: ${nodeKind(n)}${n.instances === undefined ? "" : instancesLabel(n.instances)}${n.external ? ", external" : ""}${n.parent ? ` in ${n.parent}` : ""}${n.collapsed ? ", collapsed" : ""}${n.mark?.hit ? `, hit${n.mark.distance === undefined ? "" : ` at distance ${n.mark.distance}`}${n.mark.side === undefined || n.mark.side === "origin" ? "" : ` ${n.mark.side}`}` : ""}`;
 

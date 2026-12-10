@@ -6,12 +6,12 @@ import { combineTwoWay, compareView, pickedView, resolveView, type ResolvedStep,
 import { AdrReader } from "./AdrReader.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen } from "./DynamicScreen.tsx";
-import { ElementPanel } from "./ElementPanel.tsx";
+import { ElementPanel, TargetPanel } from "./ElementPanel.tsx";
 import { RelationshipPanel } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
-import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, togglePick, viewFromRail, viewOf } from "./navigate.ts";
+import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
 import { HOME, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens } from "./place.ts";
@@ -134,6 +134,9 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     const systems = (view?.nodes ?? []).filter((n) => !n.collapsed && closesIntoClosed(workspace, place.view, n.id) && workspace.children(n.id).length > 0).map((n) => n.id);
     return [...new Set([...place.open, ...systems])];
   }, [view, workspace, place.view, place.open]);
+  // The last Environment a View was of, for the switch to land on when it leaves Logical.
+  const [lastEnvironment, setLastEnvironment] = useState<string>();
+  if (view?.environment && view.environment !== lastEnvironment) setLastEnvironment(view.environment);
   if (view) resolvedFor.set(view, `${place.view}|${openKey}|${place.at ?? ""}|${place.vs ?? ""}`);
   // Keyed by what its Layout was made for, not the place now, so a Layout still in flight never takes the new place's key.
   const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}`;
@@ -269,7 +272,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   // The panel shows the selected node's Element: a Deployment's is its Service.
   const selectedElement = place.selected === null ? undefined : (view?.nodes.find((n) => n.id === place.selected)?.element ?? place.selected);
-  const panelFor = useOpensAfterDoubleClick(selectedElement !== undefined && workspace.byId.has(selectedElement) ? selectedElement : undefined);
+  const panelFor = useOpensAfterDoubleClick(selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined);
+  const panelTarget = panelFor === undefined ? undefined : workspace.targets.get(panelFor);
   // The selected edge, while the View on screen still draws it; a two-way edge's link may name its ends either way round.
   const edge =
     place.edge === null ? undefined : view?.edges.find((e) => (e.from === place.edge!.from && e.to === place.edge!.to) || (e.back !== undefined && e.from === place.edge!.to && e.to === place.edge!.from));
@@ -347,6 +351,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           onPicks={(picks) => go({ ...place, picks }, { replace: true })}
           onExport={exportPicture}
           onSaveAsView={() => setSaving(true)}
+          environment={view.environment}
+          lastEnvironment={lastEnvironment}
           onTime={(time) => go({ ...place, ...time })}
         />
         {saving && (
@@ -387,21 +393,26 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 onSettled={setSettled}
               />
             )}
-            {panelFor !== undefined && (
-              <ElementPanel
-                workspace={workspace}
-                id={panelFor}
-                timeline={timeline}
-                comparison={comparison}
-                onLens={setLens}
-                onConnect={setConnectFrom}
-                onFocus={focus}
-                onOpenView={openView}
-                onOpenAdr={openAdr}
-                onTime={(time) => go({ ...place, ...time })}
-                onDeployed={(target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes })}
-                onClose={() => select(null)}
-              />
+            {panelTarget ? (
+              <TargetPanel workspace={workspace} target={panelTarget} onClose={() => select(null)} />
+            ) : (
+              panelFor !== undefined && (
+                <ElementPanel
+                  workspace={workspace}
+                  id={panelFor}
+                  timeline={timeline}
+                  comparison={comparison}
+                  logical={switchOf(workspace, place.view) === "logical"}
+                  onLens={setLens}
+                  onConnect={setConnectFrom}
+                  onFocus={focus}
+                  onOpenView={openView}
+                  onOpenAdr={openAdr}
+                  onTime={(time) => go({ ...place, ...time })}
+                  onDeployed={(target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes })}
+                  onClose={() => select(null)}
+                />
+              )
             )}
             {edge && panelFor === undefined && (
               <RelationshipPanel

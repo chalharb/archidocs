@@ -1,9 +1,10 @@
-import { describeLens, instancesChip, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
+import { describeLens, instancesChip, targetLabel, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleElement, BundleLens, TwoWay } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
 import { chipWidth, NAME_LINE, namesTwoLines, type Layout, type LaidOutNode } from "./layout.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
+import { midpoint } from "./polyline.ts";
 import { flatten, PALETTES, targetStep, type Palette, type Theme } from "./tokens.ts";
 import { LABEL_SIZE, lineOffset, midHeads, twoWayMark } from "./two-way.ts";
 
@@ -84,7 +85,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
     const element = elements.get(n.element ?? n.id);
     const target = n.kind === "target" ? targets.get(n.id) : undefined;
     const team = teams.get(element?.owner ?? target?.owner ?? "");
-    return containers.has(n.id) ? drawContainer(c, n, box, team, groundOf(n), n.kind === "target" ? targetGround(n) : undefined, target?.kind) : drawNode(c, n, box, element, team, ring, `clip-${clips++}`);
+    return containers.has(n.id) ? drawContainer(c, n, box, team, groundOf(n), n.kind === "target" ? targetGround(n) : undefined, target && targetLabel(target)) : drawNode(c, n, box, element, team, ring, `clip-${clips++}`);
   };
 
   return [
@@ -240,9 +241,9 @@ function countChip(c: Palette, l: Look, chip: string, right: number, top: number
 /**
  * An open box: a quiet line frame on the open-box tint (flattened onto `under`,
  * what it sits on), its head row at the top. A Deployment Target is a quiet
- * frame on its Target Depth ground, headed by its name and kind alone.
+ * frame on its Target Depth ground, headed by its name and `targetLabel`.
  */
-function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyle | undefined, under: string, targetGround: string | undefined, targetKind?: string): string {
+function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyle | undefined, under: string, targetGround: string | undefined, targetHead?: string): string {
   const { x, y, width: w, height: h } = box;
   const target = n.kind === "target";
   const dimmed = n.mark && !n.mark.hit;
@@ -255,7 +256,7 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
     `<g>`,
     `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="${fill}" stroke="${frame}" stroke-width="${FRAME}"${dash}/>`,
     ...(target ? [] : [`<rect x="${fmt(x - FRAME / 2)}" y="${fmt(y - FRAME / 2)}" width="${EDGE}" height="${fmt(h + FRAME)}" fill="${frame}"/>`]),
-    text(left, y + 22, cut(`${n.name} · ${targetKind ?? kindName(n)}`, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: dimmed ? c.faint : c.ink, weight: 700 }),
+    text(left, y + 22, cut(`${n.name} · ${targetHead ?? kindName(n)}`, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: dimmed ? c.faint : c.ink, weight: 700 }),
     ...(team ? [codeTile(c, team, x + w - 10, y + 9)] : []),
     ...badge(c, n, box),
     `</g>`,
@@ -263,11 +264,15 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
 }
 
 /**
- * A Relationship line: lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it.
+ * A Relationship line, or a Network Connection (a plain line labeled with its kind): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it.
  * A two-way edge has a head at each end, or with `marker: mid` two at its middle, and its label there.
  */
 function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge, twoWay: TwoWay | undefined): string {
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ");
+  if (edge.connection) {
+    const mid = midpoint(points);
+    return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
+  }
   const [stroke, width, head] = edge.lit ? [c.ink, 2.5, "arrow-lit"] : edge.lit === false ? [c["edge-faint"], FRAME, "arrow-faint"] : [c.edge, FRAME, "arrow"];
   if (!edge.back || !twoWay) return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" marker-end="url(#${head})"/>`;
   const ends = twoWay.marker === "ends" ? ` marker-start="url(#${head}-start)" marker-end="url(#${head})"` : "";

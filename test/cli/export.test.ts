@@ -8,7 +8,7 @@ import { archidocs } from "../support/cli.ts";
 import { checkoutScenarioWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
 import { writeWorkspace } from "../support/workspace.ts";
 
-/** The landscape fixture plus Saved Views in an `architecture` Project, one of them a Deployment View. */
+/** The landscape fixture plus Saved Views in an `architecture` Project, one of them an Infrastructure View. */
 const withSavedViews = {
   ...landscapeWorkspace,
   "architecture/project.yaml": "id: architecture\nname: Architecture\nowner: platform-team\n",
@@ -25,7 +25,7 @@ const withSavedViews = {
       level: c1
     runtime:
       title: Runtime
-      level: deployment
+      level: infrastructure
       environment: prod
 `,
 };
@@ -112,7 +112,7 @@ describe("archidocs export", () => {
     expect(tb[0]! / tb[1]!).toBeLessThan(lr[0]! / lr[1]!);
   });
 
-  it("--all-saved writes every Saved View into --out, Deployment Views included", async () => {
+  it("--all-saved writes every Saved View into --out, Infrastructure Views included", async () => {
     const { repoRoot } = await committedLandscape(withSavedViews);
     const { code, stdout, stderr } = await archidocs(repoRoot, "export", "--all-saved", "--out", "docs/views", "--format", "png");
 
@@ -122,13 +122,13 @@ describe("archidocs export", () => {
     expect((await readdir(join(repoRoot, "docs/views"))).sort()).toEqual(["architecture_purchase.png", "architecture_runtime.png", "architecture_systems.png"]);
   });
 
-  it("draws an Environment's Deployment View top to bottom, with its Targets, System boxes and Deployments", async () => {
+  it("draws an Environment's Infrastructure View top to bottom, with its Targets, System boxes and Deployments", async () => {
     const { repoRoot } = await committedLandscape();
-    const { code, stdout } = await archidocs(repoRoot, "export", "deployment/prod");
+    const { code, stdout } = await archidocs(repoRoot, "export", "infrastructure/prod");
 
-    expect([code, stdout]).toEqual([0, "Wrote deployment-prod.svg\n"]);
-    const svg = await readFile(join(repoRoot, "deployment-prod.svg"), "utf8");
-    expect(texts(svg)[0]).toBe("Production (Deployment)");
+    expect([code, stdout]).toEqual([0, "Wrote infrastructure-prod.svg\n"]);
+    const svg = await readFile(join(repoRoot, "infrastructure-prod.svg"), "utf8");
+    expect(texts(svg)[0]).toBe("Production (Infrastructure)");
     expect(texts(svg)).toEqual(expect.arrayContaining(["AWS eu-west-1 · region", "EKS prod · cluster", "Checkout · System", "Cart", "Payments API"]));
   });
 

@@ -2,13 +2,16 @@ targets:
   aws-eu-west-2:
     name: AWS eu-west-2 (London)
     kind: region
+    category: location
     targets:
       eks-prod:
         name: EKS prod
         kind: eks
+        category: hosting
       eks-staging:
         name: EKS staging
         kind: eks
+        category: hosting
 deployments:
   - service: api
     environment: prod

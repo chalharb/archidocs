@@ -65,7 +65,7 @@ export function applyLens(bundle: Bundle, model: ModelIndex, view: ResolvedView,
   }
 
   // Each reached Element marks the nearest node holding it; an impact or path Lens also marks the nodes inside it.
-  // A node stands for its own id, or for the Element it draws: a Deployment View draws one Service as several Deployments.
+  // A node stands for its own id, or for the Element it draws: an Infrastructure or Networking View draws one Service as several Deployments.
   const standing = new Map<string, string[]>();
   for (const n of view.nodes) standing.set(n.element ?? n.id, [...(standing.get(n.element ?? n.id) ?? []), n.id]);
   const marks = new Map(view.nodes.map((n) => [n.id, { hit: false } as NodeMark]));

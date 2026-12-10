@@ -2,24 +2,31 @@ targets:
   aws-eu-west-2:
     name: AWS eu-west-2 (London)
     kind: region
+    category: location
     targets:
       eks-prod:
         name: EKS prod
         kind: eks
+        category: hosting
       eks-staging:
         name: EKS staging
         kind: eks
+        category: hosting
       msk-prod:
         name: MSK prod
         kind: msk
+        category: hosting
   london-dc:
     name: London data center
     kind: dc
+    category: location
     owner: core-banking
     targets:
       zos-prod:
         name: z/OS production LPAR
         kind: lpar
+        category: hosting
       zos-test:
         name: z/OS test LPAR
         kind: lpar
+        category: hosting
