@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { formatPlace } from "../viewer/src/place.ts";
+import { formatPlace } from "../src/place/index.ts";
 import { WORKED_LINKS } from "../website/src/reference/viewer-urls.ts";
 import { PORT, SITES } from "./sites.ts";
 import { hash, node, open } from "./support.ts";

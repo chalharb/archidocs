@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Change } from "../../src/core/diff.ts";
 import type { Bundle } from "../../src/schema/bundle.ts";
-import { formatPlace, type Place } from "./place.ts";
+import { formatPlace, type Place } from "../../src/place/index.ts";
 import { HistoryUnavailable, loadBundle, pointLabel, shortDate, type Timeline } from "./revisions.ts";
 import type { RevisionEntry } from "../../src/revisions/index.ts";
 import { Icon } from "./Icon.tsx";

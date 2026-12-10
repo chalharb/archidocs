@@ -106,7 +106,7 @@ export function registerModelTools(host: ToolHost): void {
         derived: derivedEdges,
         dynamicViews,
         adrs: listAdrs(bundle, { element: id }).map(adrSummary),
-        ...viewerLink(viewerUrl, id),
+        ...viewerLink(viewerUrl, bundle, id),
       };
       const fields: [string, unknown][] = [
         ["description", element.description],
@@ -173,7 +173,7 @@ export function registerModelTools(host: ToolHost): void {
         owner: e.owner,
         parent: e.parent,
         ...(deployment ? { deployment } : {}),
-        ...viewerLink(viewerUrl, e.id),
+        ...viewerLink(viewerUrl, bundle, e.id),
       }));
       const { items, total, truncated } = page(ranked, limit);
       const head =

@@ -1,11 +1,11 @@
 /**
  * The viewer URL reference: the route and every query parameter, from the
- * list in `viewer/src/place.ts` that the viewer itself parses and formats
+ * list in `src/place/index.ts` that the viewer itself parses and formats
  * URLs with, and worked links into the Big Bank demo, one per question on the
  * introduction page. The viewer's end-to-end tests open each worked link on a
  * build of the Big Bank demo.
  */
-import { formatPlace, viewPlace, URL_PARAMETERS, VIEW_ROUTE, type Place } from "../../../viewer/src/place.ts";
+import { formatPlace, viewPlace, URL_PARAMETERS, VIEW_ROUTE, type Place } from "../../../src/place/index.ts";
 import { findExample } from "../lib/examples.ts";
 import { blocks, fence, table, text, type GeneratedPage } from "./page.ts";
 
@@ -99,7 +99,7 @@ export function viewerUrlPages(): GeneratedPage[] {
       id: VIEWER_URLS_ID,
       title: "Viewer URLs",
       description: "The viewer's URL: the route to a View and every query parameter that sets what is on screen.",
-      source: "viewer/src/place.ts",
+      source: "src/place/index.ts",
       body: blocks(
         "Every screen in the viewer is a link. Its URL holds the View and everything on it: the open boxes, the selection, the Lens, the picks, the Revision and the open ADR. Open the link and you see the same screen.",
         "These URLs are meant to be shared: paste them into a ticket, a chat or a page. A link keeps opening the same screen within a major release.",

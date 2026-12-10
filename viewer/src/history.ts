@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { formatPlace, parsePlace, type Place } from "./place.ts";
+import { formatPlace, parsePlace, type Place } from "../../src/place/index.ts";
 
 const CHANGED = "archidocs:place";
 

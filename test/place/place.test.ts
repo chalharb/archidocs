@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatPlace, HOME, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../viewer/src/place.ts";
+import { elementPlace, formatPlace, HOME, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../src/place/index.ts";
+import { elementTreeWorkspace, validWorkspace } from "../support/fixtures.ts";
+import { loadWorkspace } from "../support/workspace.ts";
 
 /**
  * One hash per listed parameter, with what it needs beside it (`way` reads
@@ -164,5 +166,27 @@ describe("the selected edge", () => {
   it("ignores a rel that isn't exactly two nodes", () => {
     expect(parsePlace(hash("c2", "rel=shop:web")).edge).toBeNull();
     expect(parsePlace(hash("c2", "rel=a,b,c")).edge).toBeNull();
+  });
+});
+
+describe("elementPlace", () => {
+  const cases: [string, string, string][] = [
+    ["a Component, on its Service's View", "shop:cart-api", "#/view/c3/shop:cart?sel=shop:cart-api"],
+    ["a Service with Components, on its own View", "shop:cart", "#/view/c3/shop:cart?sel=shop:cart"],
+    ["a Service in a System, on the System's View", "shop:payments", "#/view/c2/shop:checkout?sel=shop:payments"],
+    ["a Person, on the C1 Landscape", "shop:shopper", "#/view/c1?sel=shop:shopper"],
+  ];
+  it.each(cases)("puts %s", async (_, id, hash) => {
+    const { bundle } = await loadWorkspace(elementTreeWorkspace);
+    const place = elementPlace(bundle, id);
+    expect(formatPlace(place)).toBe(hash);
+    expect(parsePlace(formatPlace(place))).toEqual(place);
+  });
+
+  it("puts an Element outside any System on the C2 Landscape", async () => {
+    const { bundle } = await loadWorkspace(validWorkspace);
+    const place = elementPlace(bundle, "shop:web");
+    expect(formatPlace(place)).toBe("#/view/c2?sel=shop:web");
+    expect(parsePlace(formatPlace(place))).toEqual(place);
   });
 });

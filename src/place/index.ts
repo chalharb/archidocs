@@ -1,6 +1,7 @@
-import type { Direction } from "../../src/render/layout.ts";
-import type { BundleLens } from "../../src/schema/bundle.ts";
-import { POINT_GRAMMAR } from "../../src/revisions/index.ts";
+import type { Direction } from "../render/layout.ts";
+import { ownViewId } from "../core/views/index.ts";
+import type { Bundle, BundleLens } from "../schema/bundle.ts";
+import { POINT_GRAMMAR } from "../revisions/index.ts";
 
 export type { Direction };
 export type Lens = BundleLens;
@@ -233,3 +234,15 @@ export const viewPlace = (view: string, selected: string | null = null, lens: Le
   vs: from?.vs ?? null,
   adr: null,
 });
+
+/**
+ * The Place for an Element with no View on screen: a Component lands on its
+ * Service's View, a Person on `c1`, any other on its own View, with the
+ * Element selected. `from` and `lens` carry over as in `viewPlace`.
+ */
+export function elementPlace(bundle: Bundle, id: string, lens: Lens | null = null, from?: Pick<Place, "at" | "vs">): Place {
+  const element = bundle.elements.find((e) => e.id === id);
+  const home = element?.kind === "component" ? ownViewId(bundle, element.parent!) : element?.kind === "person" ? "c1" : ownViewId(bundle, id);
+  // An Element outside any System has no View of its own; it sits on the C2 Landscape, which C1 (home) leaves out.
+  return viewPlace(home ?? "c2", id, lens, from);
+}
