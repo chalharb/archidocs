@@ -2,7 +2,12 @@
 
 Judgement calls that `/code-review` and the review-gate reviewers enforce. A rule a linter, type check or test can enforce belongs there instead, so it is not written here.
 
-Rules land here through `docs/agents/lessons/README.md`.
+Rules land here through the Lessons section of `AGENTS.md`.
+
+## Comments and slop
+
+- Comment only what the code can't say: a why, a gotcha, a link. No comments that restate the code, narrate the change, or label sections.
+- No defensive slop: no try/catch, null checks, casts or fallbacks for cases that can't happen; no `any` or `as` to quiet the type checker; no helper or wrapper with a single caller.
 
 ## Placement
 
