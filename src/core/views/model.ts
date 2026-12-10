@@ -28,8 +28,12 @@ export function build(
     if (from === undefined || to === undefined || from === to) continue;
     const kind: EdgeKind = r.interaction === "bidirectional" ? "bidirectional" : r.via === null ? "call" : "event";
     const key = `${from}\0${to}\0${kind}`;
-    const edge = edges.get(key) ?? { from, to, kind, relationships: [] };
+    const edge = edges.get(key) ?? { from, to, kind, drawn: kind === "event" ? { from: to, to: from } : { from, to }, relationships: [] };
     edge.relationships.push(r);
+    if (r.via !== null) {
+      const via = `via ${model.byId.get(r.via)?.name ?? r.via}${r.channel === null ? "" : ` · ${r.channel}`}`;
+      if (!edge.label?.split(", ").includes(via)) edge.label = edge.label ? `${edge.label}, ${via}` : via;
+    }
     edges.set(key, edge);
   }
   const nodes = [...shown]

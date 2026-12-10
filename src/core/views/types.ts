@@ -62,6 +62,9 @@ export type EdgeKind = "call" | "event" | "bidirectional";
 /** What identifies an edge within a View: its two ends and kind (a Network Connection counts as a call), since a call and an event may join the same pair. */
 export const edgeId = (e: { from: string; to: string; kind?: EdgeKind }) => `${e.from}>${e.to}>${e.kind ?? "call"}`;
 
+/** The ends an edge's arrow is drawn between: `drawn`, else `from` → `to`. */
+export const drawnEnds = (e: Pick<ViewEdge, "from" | "to" | "drawn">) => e.drawn ?? { from: e.from, to: e.to };
+
 /** An edge between two nodes, with the declared Relationships beneath it. */
 export interface ViewEdge {
   from: string;
@@ -69,6 +72,10 @@ export interface ViewEdge {
   /** Relationships merge per pair and kind, so a call and an event between two nodes are two edges. Absent on a Network Connection. */
   kind?: EdgeKind;
   relationships: BundleRelationship[];
+  /** The ends the arrow is drawn between: an event runs Publisher → Subscriber, against `from` → `to`, which stay the stored direction analysis follows. Absent on a Network Connection. */
+  drawn?: { from: string; to: string };
+  /** An event edge's `via <broker> · <channel>`, each distinct pair once. */
+  label?: string;
   /** Set on a Network Connection (a Networking View edge): drawn without an arrowhead, labeled with its `kind`. */
   connection?: { kind: string; description?: string };
   /** Set on every edge of a View with a Lens: whether the Lens lights it. */

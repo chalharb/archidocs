@@ -32,7 +32,7 @@ Each Project declares only its own outbound Relationships. To name a provider in
 
 A Relationship is a call by default: `interaction: sync`, which waits for an answer. An event that goes through a message broker is `async`. The [Subscriber](/docs/reference/glossary/#term-subscriber), the Element that receives the events, declares it. It points `to` the [Publisher](/docs/reference/glossary/#term-publisher) that sends them, with `via` naming the broker Service and `channel` the topic or queue.
 
-Impact and path questions count the broker as a hop, and as something both sides depend on. An async Relationship with no broker, such as a webhook, leaves out `via`.
+Views draw an event the way it travels, from the Publisher to the Subscriber, dotted and labeled `via <broker> · <channel>`. Arrows show how things talk, while the Relationship, impact and path questions follow dependencies, so the arrow of an event points against the stored Relationship. Impact and path questions count the broker as a hop, and as something both sides depend on. An async Relationship with no broker, such as a webhook, leaves out `via`.
 
 ## Two-way connections
 

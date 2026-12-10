@@ -47,6 +47,7 @@ describe("renderSvg", () => {
     await expect(svg).toMatchFileSnapshot("golden/events-dotted.svg");
     expect(svg.match(/<path d="[^"]*" fill="none"[^>]*stroke-dasharray="2 4" marker-end/g)).toHaveLength(1);
     expect(texts(svg)).toContain("Dotted: event (points the way it travels)");
+    expect(texts(svg)).toContain("via Events · payment.captured");
   });
 
   it("draws a bidirectional edge solid with an arrowhead at both ends, and explains it in the key", async () => {

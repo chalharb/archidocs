@@ -49,6 +49,17 @@ describe("the C1 Landscape", () => {
 
     expect(edges.map((e) => [e.kind, e.relationships.map((r) => [r.from, r.to, r.interaction])])).toContainEqual(["bidirectional", [["shop:live", "payments:payments-api", "bidirectional"]]]);
     expect(edges.map((e) => e.kind)).toContain("call");
+    expect(edges.find((e) => e.kind === "bidirectional")!.drawn).toEqual({ from: "shop:checkout", to: "payments:payments" });
+  });
+
+  it("draws an event from Publisher to Subscriber, labeled with its broker and channel, while from and to stay stored", async () => {
+    const { bundle } = await loadWorkspace(relationshipWorkspace);
+    const edges = structuralView(bundle, "c1")!.edges.filter((e) => e.from === "shop:checkout" && e.to === "payments:payments");
+
+    expect(edges.map((e) => [e.kind, e.drawn, e.label])).toEqual([
+      ["call", { from: "shop:checkout", to: "payments:payments" }, undefined],
+      ["event", { from: "payments:payments", to: "shop:checkout" }, "via Events · payment.captured"],
+    ]);
   });
 
   it("flags External Elements", async () => {
