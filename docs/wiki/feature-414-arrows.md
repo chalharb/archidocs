@@ -13,3 +13,5 @@ The `/implement-spec 414` run. Spec: chalharb/archidocs#414; design in ADR 0012 
 - #396 and PR #409 were still open after #416, so the run stopped there to check with the user.
 - On 2026-12-09 the user chose to wait for PR #409 to merge before starting #415, #417 and #418.
 - On 2026-12-09 #409 merged (`chalharb/archidocs@a65bf6f`); the integration branch was rebased onto it and force-pushed with lease. #415 started first, on sonnet, because #417 and #418 extend its edge kind; they follow in parallel once it merges.
+- #415 merged at `chalharb/archidocs@097b147`. As of that commit, `EdgeKind = "call" | "event"`, `ViewEdge.kind` and `edgeId` (`from>to>kind`) live in `src/core/views/types.ts`; an edge is an event when its Relationship has a `via` (the rule `dynamic.ts` already used), so an async Relationship with no `via` (a webhook) is still drawn as a call. Network Connection edges carry no kind. Viewer URL `rel=a,b,event` selects the event edge.
+- #417 and #418 started in parallel on sonnet, both on top of #415; they touch the same edge files, so the second merge may conflict.
