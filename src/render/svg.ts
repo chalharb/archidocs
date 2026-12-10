@@ -1,8 +1,9 @@
-import { describeLens, EDGE_STYLE, instancesChip, targetLabel, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
-import type { Bundle, BundleElement, BundleLens } from "../schema/bundle.ts";
+import { EDGE_STYLE, edgeId, type ResolvedView, type ViewNode } from "../core/views/index.ts";
+import type { Bundle } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
 import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
-import { teamStyles, type TeamStyle } from "./teams.ts";
+import { structuralDrawing, type DrawnBox, type DrawnEdge, type KeyRow } from "./structural.ts";
+import type { TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
 import { flatten, PALETTES, targetStep, type Palette, type Theme } from "./tokens.ts";
 
@@ -54,47 +55,37 @@ export const opening = (width: number, height: number, ground: string, defs: str
  */
 export function renderSvg({ bundle, view, layout, source, theme = "light", label }: RenderInput): string {
   const c = PALETTES[theme];
-  const elements = new Map(bundle.elements.map((e) => [e.id, e]));
-  const targets = new Map(bundle.targets.map((t) => [t.id, t]));
-  const teams = teamStyles(bundle);
+  const drawing = structuralDrawing(view, bundle);
   const boxes = new Map(layout.nodes.map((n) => [n.id, n]));
-  const containers = new Set(view.nodes.map((n) => n.parent).filter((p) => p !== null));
+  const box = (n: ViewNode) => drawing.boxes.get(n.id)!;
+  const rows = new Set(drawing.key.map((r) => r.row));
 
   const title = view.title;
   const subtitle = sourceLine(source, label);
-  const kinds = new Set(view.edges.map((e) => e.kind));
-  const key = drawKey(c, bundle, view.lens, view.nodes.some((n) => n.instances !== undefined), kinds);
+  const key = drawKey(c, drawing.key);
   const width = Math.ceil(Math.max(layout.width, key.width, textWidth(title, 20, 700), textWidth(subtitle, 12)) + 2 * PAD);
   const height = Math.ceil(HEADER + layout.height + PAD + KEY);
 
   const depth = (n: ViewNode): number => (n.parent === null ? 0 : 1 + depth(view.nodes.find((p) => p.id === n.parent)!));
   const byDepth = view.nodes.map((n) => ({ n, d: depth(n) })).sort((a, b) => a.d - b.d).map(({ n }) => n);
   const ring = view.lens !== undefined && "team" in view.lens;
-  const byId = new Map(view.nodes.map((n) => [n.id, n]));
-  const targetDepth = (n: ViewNode): number => (n.kind !== "target" ? 0 : 1 + (n.parent === null ? 0 : targetDepth(byId.get(n.parent)!)));
+  const targetGround = (b: DrawnBox) => (b.targetDepth === undefined ? undefined : c[`target-${targetStep(b.targetDepth)}`]);
   /** What a box is drawn on: its nearest enclosing Target's Target Depth ground, else the canvas. */
-  const groundOf = (n: ViewNode): string => {
-    const parent = n.parent === null ? undefined : byId.get(n.parent);
-    return parent === undefined ? c.ground : parent.kind === "target" ? c[`target-${targetStep(targetDepth(parent))}`] : groundOf(parent);
+  const groundOf = (b: DrawnBox): string => {
+    const parent = b.node.parent === null ? undefined : drawing.boxes.get(b.node.parent)!;
+    return parent === undefined ? c.ground : (targetGround(parent) ?? groundOf(parent));
   };
-  const targetGround = (n: ViewNode) => c[`target-${targetStep(targetDepth(n))}`];
   let clips = 0;
-  const drawn = (n: ViewNode) => {
-    const box = boxes.get(n.id)!;
-    const element = elements.get(n.element ?? n.id);
-    const target = n.kind === "target" ? targets.get(n.id) : undefined;
-    const team = teams.get(element?.owner ?? target?.owner ?? "");
-    return containers.has(n.id) ? drawContainer(c, n, box, team, groundOf(n), n.kind === "target" ? targetGround(n) : undefined, target && targetLabel(target)) : drawNode(c, n, box, element, team, ring, `clip-${clips++}`);
-  };
+  const drawn = (n: ViewNode) => (box(n).container ? drawContainer(c, box(n), boxes.get(n.id)!, groundOf(box(n))) : drawNode(c, box(n), boxes.get(n.id)!, ring, `clip-${clips++}`));
 
   return [
-    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${kinds.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
+    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${rows.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
     text(PAD, 34, title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
-    ...byDepth.filter((n) => containers.has(n.id)).map(drawn),
-    ...layout.edges.map((e) => drawEdge(c, e)),
-    ...byDepth.filter((n) => !containers.has(n.id)).map(drawn),
+    ...byDepth.filter((n) => box(n).container).map(drawn),
+    ...layout.edges.map((e) => drawEdge(c, e, drawing.edges.get(edgeId(e))!)),
+    ...byDepth.filter((n) => !box(n).container).map(drawn),
     `</g>`,
     `<g transform="translate(${PAD},${fmt(HEADER + layout.height + PAD)})">`,
     ...key.parts,
@@ -176,9 +167,8 @@ function badge(c: Palette, n: ViewNode, box: LaidOutNode): string[] {
   ];
 }
 
-function drawNode(c: Palette, n: ViewNode, box: LaidOutNode, element: BundleElement | undefined, team: TeamStyle | undefined, ringLens: boolean, clip: string): string {
+function drawNode(c: Palette, { node: n, type, team, chip, sublabel }: DrawnBox, box: LaidOutNode, ringLens: boolean, clip: string): string {
   const { x, y, width: w, height: h } = box;
-  const type = element?.kind === "service" ? element.type : undefined;
   const system = n.kind === "system";
   const l = look(c, n, system ? c.tint : c.paper, team, ringLens);
   const r = n.kind === "person" ? Math.min(36, h / 2) : 0;
@@ -186,7 +176,6 @@ function drawNode(c: Palette, n: ViewNode, box: LaidOutNode, element: BundleElem
   const dash = n.external ? ` stroke-dasharray="6 4"` : "";
   const frameWidth = system ? 2 : FRAME;
   const tileWidth = team ? textWidth(team.code, 10, 700) + 16 + 8 : 0;
-  const chip = n.instances === undefined ? undefined : instancesChip(n.instances);
   const chipRoom = chip === undefined ? 0 : chipWidth(chip) + 8;
   const left = x + EDGE + (n.kind === "person" ? 12 : 8);
   const right = n.kind === "person" ? x + w - 16 : x + w - 10;
@@ -206,7 +195,7 @@ function drawNode(c: Palette, n: ViewNode, box: LaidOutNode, element: BundleElem
     `<rect x="${fmt(x - 1)}" y="${fmt(y - 1)}" width="${EDGE + 1}" height="${fmt(h + 2)}" fill="${l.edge}" clip-path="url(#${clip})"/>`,
     text(left, mid - 4, first, { size: 13, fill: l.name, weight: 700 }),
     ...(rest ? [text(left, mid - 4 + NAME_LINE, cut(rest, 13, room, 700), { size: 13, fill: l.name, weight: 700 })] : []),
-    text(left, mid + 13 + shift, cut(subLabel(n, element), 11, right - left), { size: 11, fill: l.sub }),
+    text(left, mid + 13 + shift, cut(sublabel, 11, right - left), { size: 11, fill: l.sub }),
     ...(team ? [codeTile(c, team, right, y + 8)] : []),
     ...(chip === undefined ? [] : [countChip(c, l, chip, right - tileWidth, y + 8)]),
     ...badge(c, n, box),
@@ -235,12 +224,13 @@ function countChip(c: Palette, l: Look, chip: string, right: number, top: number
 
 /**
  * An open box: a quiet line frame on the open-box tint (flattened onto `under`,
- * what it sits on), its head row at the top. A Deployment Target is a quiet
- * frame on its Target Depth ground, headed by its name and `targetLabel`.
+ * what it sits on), its head row at the top: its name and sub-label. A
+ * Deployment Target is a quiet frame on its Target Depth ground.
  */
-function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyle | undefined, under: string, targetGround: string | undefined, targetHead?: string): string {
+function drawContainer(c: Palette, { node: n, team, sublabel, targetDepth }: DrawnBox, box: LaidOutNode, under: string): string {
   const { x, y, width: w, height: h } = box;
-  const target = n.kind === "target";
+  const target = targetDepth !== undefined;
+  const targetGround = target ? c[`target-${targetStep(targetDepth)}`] : undefined;
   const dimmed = n.mark && !n.mark.hit;
   const frame = n.external ? c.ink : c.line;
   const fill = targetGround ?? (dimmed ? "none" : flatten(c.container, under));
@@ -251,7 +241,7 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
     `<g>`,
     `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="${fill}" stroke="${frame}" stroke-width="${FRAME}"${dash}/>`,
     ...(target ? [] : [`<rect x="${fmt(x - FRAME / 2)}" y="${fmt(y - FRAME / 2)}" width="${EDGE}" height="${fmt(h + FRAME)}" fill="${frame}"/>`]),
-    text(left, y + 22, cut(`${n.name} · ${targetHead ?? kindName(n)}`, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: dimmed ? c.faint : c.ink, weight: 700 }),
+    text(left, y + 22, cut(`${n.name} · ${sublabel}`, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: dimmed ? c.faint : c.ink, weight: 700 }),
     ...(team ? [codeTile(c, team, x + w - 10, y + 9)] : []),
     ...badge(c, n, box),
     `</g>`,
@@ -259,15 +249,13 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
 }
 
 /** A Relationship line, or a Network Connection (a plain line labeled with its kind): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it. */
-function drawEdge(c: Palette, edge: LaidOutEdge): string {
+function drawEdge(c: Palette, edge: LaidOutEdge, { kind, head, tail, label: words }: DrawnEdge): string {
   const { points } = edge;
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ");
-  if (edge.connection) {
-    return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + midLabel(c, points, edge.connection.kind);
-  }
-  const dash = edge.kind === "event" ? ` stroke-dasharray="${EDGE_STYLE.event.dash}"` : "";
-  const markers = (id: string) => ` marker-end="url(#${id})"${edge.kind === "bidirectional" ? ` marker-start="url(#${id}-start)"` : ""}`;
-  const label = edge.label ? midLabel(c, points, edge.label) : "";
+  const label = words ? midLabel(c, points, words) : "";
+  if (!head) return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>${label}`;
+  const dash = kind === "event" ? ` stroke-dasharray="${EDGE_STYLE.event.dash}"` : "";
+  const markers = (id: string) => ` marker-end="url(#${id})"${tail ? ` marker-start="url(#${id}-start)"` : ""}`;
   if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash}${markers("arrow-lit")}/>${label}`;
   if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash}${markers("arrow-faint")}/>${label}`;
   return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash}${markers("arrow")}/>${label}`;
@@ -278,8 +266,8 @@ function midLabel(c: Palette, points: { x: number; y: number }[], s: string): st
   return text(mid.x, mid.y - 5, s, { size: 11, fill: c.muted, anchor: "middle" });
 }
 
-/** The key, in the canvas's own vocabulary: the Team tile, External, broker, one line per edge kind drawn, the stack when a Deployment is scaled, and the Lens if there is one. */
-function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean, kinds: ReadonlySet<EdgeKind>): { parts: string[]; width: number } {
+/** The key: a swatch and its words for each of the View's Key rows. */
+function drawKey(c: Palette, rows: KeyRow[]): { parts: string[]; width: number } {
   const parts: string[] = [];
   let x = 0;
   const label = (s: string) => {
@@ -290,54 +278,49 @@ function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scale
     parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" ${attrs}/>`);
     x += 36;
   };
-  parts.push(codeTile(c, { code: "ABC", color: c.muted }, x + textWidth("ABC", 10, 700) + 16, 4));
-  x += textWidth("ABC", 10, 700) + 24;
-  label("Team (stripe and code)");
-  swatch(`fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}" stroke-dasharray="6 4"`);
-  label("External");
-  parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c.paper}"/><rect x="${fmt(x)}" y="15" width="28" height="5" fill="url(#broker)"/><rect x="${fmt(x)}" y="4" width="28" height="16" fill="none" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
-  x += 36;
-  label("Broker");
-  if (kinds.has("call")) {
-    parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-end="url(#arrow)"/>`);
-    x += 36;
-    label(EDGE_STYLE.call.key);
-  }
-  if (kinds.has("event")) {
-    parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 28)}" stroke="${c.edge}" stroke-width="${FRAME}" stroke-dasharray="${EDGE_STYLE.event.dash}"/>`);
-    x += 36;
-    label(EDGE_STYLE.event.key);
-  }
-  if (kinds.has("bidirectional")) {
-    parts.push(`<path d="M${fmt(x + 6)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>`);
-    x += 36;
-    label(EDGE_STYLE.bidirectional.key);
-  }
-  if (scaled) {
-    for (const i of [2, 1, 0]) parts.push(`<rect x="${fmt(x + i * 3)}" y="${fmt(1 + i * 3)}" width="22" height="12" fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
-    x += 36;
-    label("Stacked: scaled (×3 fixed, 2–10 autoscale)");
-  }
-  if (lens) {
-    if ("impact" in lens) {
-      swatch(`fill="${c.herebg}" stroke="${c.here}" stroke-width="2.5"`);
-      label("Origin");
-      swatch(`fill="${c.up}"`);
-      label("Upstream");
-      swatch(`fill="${c.down}"`);
-      label("Downstream");
-    } else if ("team" in lens) swatch(`fill="${c.paper}" stroke="${c.muted}" stroke-width="3"`);
-    else swatch(`fill="${c.pathbg}" stroke="${c.path}" stroke-width="${FRAME}"`);
-    label(`Lens: ${describeLens(bundle, lens)}`);
+  const draw = (r: KeyRow) => {
+    switch (r.row) {
+      case "team":
+        parts.push(codeTile(c, { code: "ABC", color: c.muted }, x + textWidth("ABC", 10, 700) + 16, 4));
+        x += textWidth("ABC", 10, 700) + 24;
+        return;
+      case "external":
+        return swatch(`fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}" stroke-dasharray="6 4"`);
+      case "broker":
+        parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c.paper}"/><rect x="${fmt(x)}" y="15" width="28" height="5" fill="url(#broker)"/><rect x="${fmt(x)}" y="4" width="28" height="16" fill="none" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
+        x += 36;
+        return;
+      case "call":
+        parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-end="url(#arrow)"/>`);
+        x += 36;
+        return;
+      case "event":
+        parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 28)}" stroke="${c.edge}" stroke-width="${FRAME}" stroke-dasharray="${EDGE_STYLE.event.dash}"/>`);
+        x += 36;
+        return;
+      case "bidirectional":
+        parts.push(`<path d="M${fmt(x + 6)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>`);
+        x += 36;
+        return;
+      case "scaled":
+        for (const i of [2, 1, 0]) parts.push(`<rect x="${fmt(x + i * 3)}" y="${fmt(1 + i * 3)}" width="22" height="12" fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
+        x += 36;
+        return;
+      case "origin":
+        return swatch(`fill="${c.herebg}" stroke="${c.here}" stroke-width="2.5"`);
+      case "upstream":
+        return swatch(`fill="${c.up}"`);
+      case "downstream":
+        return swatch(`fill="${c.down}"`);
+      case "lens":
+        // An impact Lens's swatches are its own rows, just before.
+        if ("team" in r.lens) swatch(`fill="${c.paper}" stroke="${c.muted}" stroke-width="3"`);
+        else if ("path" in r.lens) swatch(`fill="${c.pathbg}" stroke="${c.path}" stroke-width="${FRAME}"`);
+    }
+  };
+  for (const r of rows) {
+    draw(r);
+    label(r.label);
   }
   return { parts, width: x - 24 };
-}
-
-const kindName = (n: ViewNode) => ({ person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" })[n.kind];
-
-/** The line under a node's name: External, its kind (or Service type), and its technology. */
-function subLabel(n: ViewNode, element: BundleElement | undefined): string {
-  const type = n.kind !== "deployment" && element?.kind === "service" && element.type !== "app" ? { datastore: "Datastore", broker: "Broker" }[element.type] : kindName(n);
-  const technology = element && "technology" in element ? element.technology : null;
-  return [`${n.external ? "External " : ""}${type}`, ...(technology ? [technology] : [])].join(" · ");
 }

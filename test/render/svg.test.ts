@@ -96,7 +96,7 @@ describe("renderSvg", () => {
     expect(seen).toContain("Fraud check");
     expect(seen).toContain("PAY");
     expect(seen).toContain("Cart DB");
-    expect(seen).toContain("Datastore");
+    expect(seen).toContain("datastore");
   });
 
   it("orients arrowheads with plain `auto`, which every viewer supports", async () => {
@@ -109,7 +109,7 @@ describe("renderSvg", () => {
   it("has a key for the Team stripe and code, External and broker", async () => {
     const svg = await render(workspace, "c1");
 
-    expect(texts(svg)).toEqual(expect.arrayContaining(["Team (stripe and code)", "External", "Broker"]));
+    expect(texts(svg)).toEqual(expect.arrayContaining(["Left edge and code: owning Team", "Dashed: External", "Striped base: broker"]));
   });
 
   it("draws a broker's stripes as a band along its base, under a label on the plain fill", async () => {
@@ -193,7 +193,7 @@ describe("renderSvg with a Lens", () => {
   it("badges each hit node with its distance and names the Lens in the key", async () => {
     const svg = await render(lensed, "shop:cart-impact");
 
-    expect(texts(svg)).toEqual(expect.arrayContaining(["ORIGIN", "UPSTREAM 1", "UPSTREAM 2", "Origin", "Upstream", "Lens: Impact of Cart, upstream"]));
+    expect(texts(svg)).toEqual(expect.arrayContaining(["ORIGIN", "UPSTREAM 1", "UPSTREAM 2", "Lens origin", "Upstream", "Lens: Impact of Cart, upstream"]));
   });
 
   it("steps back what the Lens misses in solid faint colours, never fading it, and lights what it hits", async () => {
@@ -278,11 +278,11 @@ describe("an Infrastructure View", () => {
     expect(["Data centre", "Depth two", "Depth three", "Depth four", "Depth five"].map(fillOf)).toEqual([one, two, three, three, three]);
   });
 
-  it("labels Targets with their kind, System boxes as Systems and Deployments as Deployments", async () => {
+  it("labels Targets with their kind, System boxes as Systems and Deployments by their URL host, else their Target", async () => {
     const t = texts(await renderInfrastructure());
 
     expect(t[0]).toBe("Production (Infrastructure)");
-    expect(t).toEqual(expect.arrayContaining(["AWS eu-west-1 · region", "EKS eu · cluster", "shop namespace · namespace", "Checkout · System", "Web", "Deployment · Next.js"]));
+    expect(t).toEqual(expect.arrayContaining(["AWS eu-west-1 · region", "EKS eu · cluster", "shop namespace · namespace", "Checkout · System", "Web", "shop.example.com", "EKS us"]));
   });
 });
 
