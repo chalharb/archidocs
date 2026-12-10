@@ -1,4 +1,5 @@
-import { ownViewId, type ResolvedStep, type ResolvedView } from "../../src/core/views/index.ts";
+import { deploymentNodeId, formatViewId, ownViewId, type ResolvedStep, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
+import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { viewPlace, type Lens, type Place } from "./place.ts";
 import { structuralView, type Workspace } from "./workspace.ts";
 
@@ -82,3 +83,32 @@ export function stepViewPlace(workspace: Workspace, place: Place, target: string
 
 /** Picks a node for export, or unpicks it. */
 export const togglePick = (place: Place, id: string): Place => ({ ...place, picks: place.picks.includes(id) ? place.picks.filter((p) => p !== id) : [...place.picks, id] });
+
+/** The three ways of looking at the architecture. */
+export const VIEW_SWITCHES = ["logical", "networking", "infrastructure"] as const;
+export type ViewSwitch = (typeof VIEW_SWITCHES)[number];
+
+/** Which way the View on screen looks. */
+export function switchOf(workspace: Workspace, view: string): ViewSwitch {
+  const kind = structuralView(workspace.bundle, view, { lens: "none" })?.kind;
+  return isEnvironmentLevel(kind) ? kind : "logical";
+}
+
+/**
+ * Where the switch goes: Logical opens `c1`; Networking and Infrastructure open
+ * the Environment on screen, else `last` (the last one used), else the first.
+ * Picks carry over to the nodes that draw the same Deployment (or share an id);
+ * a Lens other than Team stays behind in Logical Views. Undefined with no Environment.
+ */
+export function switchTo(workspace: Workspace, place: Place, to: ViewSwitch, environment: string | undefined, last: string | undefined): Place | undefined {
+  const lens = to === "logical" || (place.lens && "team" in place.lens) ? place.lens : null;
+  if (to === "logical") return viewPlace("c1", null, lens, place);
+  const env = environment ?? last ?? workspace.bundle.environments[0]?.id;
+  if (env === undefined) return undefined;
+  const view = formatViewId({ form: to, environment: env });
+  const from = (structuralView(workspace.bundle, place.view, { lens: "none" })?.nodes ?? []).filter((n) => place.picks.includes(n.id));
+  const deployment = (n: ViewNode) => deploymentNodeId(n.element!, n.target!);
+  const drawn = new Set(from.filter((n) => n.kind === "deployment").map(deployment));
+  const picks = (structuralView(workspace.bundle, view, { lens: "none" })?.nodes ?? []).filter((n) => (n.kind === "deployment" ? drawn.has(deployment(n)) : from.some((f) => f.id === n.id))).map((n) => n.id);
+  return { ...viewPlace(view, null, lens, place), picks };
+}

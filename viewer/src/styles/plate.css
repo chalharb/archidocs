@@ -77,42 +77,6 @@
   text-transform: uppercase;
 }
 
-.arc-deployments {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.arc-deployments-label {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--plate-muted);
-}
-
-.arc-deployment-link {
-  padding: 3px 8px 2px;
-  border: 1.5px solid var(--plate-muted);
-  color: var(--on-plate);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-decoration: none;
-}
-
-.arc-deployment-link:hover {
-  border-color: var(--on-plate);
-}
-
-.arc-deployment-link.arc-current {
-  background: var(--here);
-  border-color: var(--here);
-  color: var(--on-here);
-}
-
 .arc-deployed {
   display: flex;
   flex-wrap: wrap;
@@ -280,7 +244,6 @@
   margin: 8px 12px;
   color: var(--muted);
 }
-
 
 /* On the plate the Sequence | Graph switch and Show brokers reverse like the other plate tools: the pressed option is the light one. */
 .arc-location .arc-check {

@@ -36,6 +36,7 @@ export const deploymentResult = (d: DeploymentDetail) => ({
   url: d.url,
   endpoints: d.endpoints,
   instances: d.instances,
+  networks: d.networks,
   owner: d.owner,
   source: d.source,
 });

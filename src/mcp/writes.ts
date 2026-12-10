@@ -123,9 +123,10 @@ export function registerWriteTools(host: ToolHost): void {
     {
       title: "Add or update a Deployment Target",
       description: [
-        "Adds a Deployment Target, or updates the fields of an existing one (name, kind, description, owner, tags, links); comments and formatting are kept.",
+        "Adds a Deployment Target, or updates the fields of an existing one (name, category, kind, address, connections, size, os, scaling, description, owner, tags, links); comments and formatting are kept.",
         "A new Target nests under `parent` in the parent's file. A new top-level one goes into `file` (relative to the Project's folder), else `model.yaml`.",
-        "`kind` is free text printed as written in the Target's header, so keep it short: `region`, `az`, `vnet`, `snet`, `vm`, `aks`, `ns`, `asp`, not `availability-zone` or `subnet`.",
+        "`category` (required for a new Target) is `location`, `network` or `hosting`; a location nests only in a location, a network in a location or network, a hosting Target in a location, hosting Target or network. A network Target may have an `address` (a CIDR, such as 10.0.0.0/16), shown in its box; no other category may. A network Target may also have `connections`, [{to, kind, description?}] where `to` is another Network Target (an id in this Project or project:id) and `kind` is free text such as `peering`, `hub`, `private-link`, `vpn` or `dedicated`; the Networking View draws each as a line without an arrowhead, labeled with its kind, and the declaring Target's Owner owns it. `kind` is free text printed as written in the Target's header, so keep it short: `region`, `zone`, `network`, `subnet`, `plan`, `cluster`, `node-pool`.",
+        "A `hosting` Target, and no other, may have `size` (such as `P1v3`), `os` and `scaling`: a whole number, or {min, max, rules?} for an autoscale range, with `rules` saying what drives it. A Deployment's `target` must be a `hosting` Target.",
       ].join(" "),
       input: z.object({
         project: Project,
@@ -161,9 +162,9 @@ export function registerWriteTools(host: ToolHost): void {
     {
       title: "Add or update a Deployment",
       description: [
-        "Adds a Deployment, or updates the fields (url, endpoints, instances) of the one its (service, environment, target) triple names, in this Project's YAML; comments and formatting are kept.",
-        "`instances` is a whole number for a fixed count, such as 3, or {min, max} for an autoscale range, such as {min: 2, max: 10}; leave it out for one instance.",
-        "Use it for interchangeable copies on one Target (an App Service plan running N workers); when placement matters (one per availability zone or VM), add separate Deployments on separate Targets instead.",
+        "Adds a Deployment, or updates the fields (url, endpoints, instances, networks) of the one its (service, environment, target) triple names, in this Project's YAML; comments and formatting are kept.",
+        "`instances` is a whole number for a fixed count, such as 3, or {min, max} for an autoscale range, such as {min: 2, max: 10}; leave it out for one instance. Use it for interchangeable copies on one Target (an App Service plan running N workers); when placement matters (one per availability zone or VM), add separate Deployments on separate Targets instead.",
+        "`networks` lists the Network Targets (subnets) the Deployment is attached to, each once, as ids in this Project or project:id; the Networking View draws the Deployment in each.",
         "A new one goes into `file` (relative to the Project's folder), else beside the Project's other Deployments, else into `model.yaml`.",
       ].join(" "),
       input: z.object({
@@ -214,7 +215,7 @@ export function registerWriteTools(host: ToolHost): void {
       title: "Add or update a Saved View",
       description: [
         "Adds a Saved View to a Project's YAML, or replaces an existing one's definition; comments on keys left unchanged are kept.",
-        "`definition` has the YAML structure. A structural or Deployment View (under `views: structural:`): title, folder?, level (c1|c2|c3|deployment), include/exclude selectors (an id; {element, with, upstream, downstream}; {team}; {tag}; {from, to, paths}), expand, collapse, direction, lens, and for a Deployment View environment and targets.",
+        "`definition` has the YAML structure. A structural View (under `views: structural:`): title, folder?, level (c1|c2|c3|infrastructure|networking), include/exclude selectors (an id; {element, with, upstream, downstream}; {team}; {tag}; {from, to, paths}), expand, collapse, direction, lens, and for an Infrastructure or Networking View environment and targets.",
         "A Dynamic View (under `views: dynamic:`, chosen by `steps`): title, folder?, participants? (fixes their order), and steps, each a Step {from, to, relationship?, description?, note?, return?} or a fragment, a UML combined fragment holding Steps of its own, written as a map with the operator as its only key. Multi-operand operators take a list of operands, `alt`, `par`, `strict` and `seq`: `{alt: [{when: cache hit, steps: [...]}, {else: true, steps: [...]}]}`; the others take one operand, `opt`, `loop`, `break`, `critical`, `neg`, `assert`, `ignore` and `consider`: `{loop: {when: each page, steps: [...]}}`. An operand's `when` is its guard; `else: true` (instead of `when`, on the last `alt` operand only) is the case no guard covers. Steps count in document order through every fragment. Each Step must resolve to one Relationship: a call from → to, an event written publisher → subscriber (resolving to the subscriber's `via` subscription), or with return: true the reply to a sync Relationship to → from; name `relationship` (its id) when several match.",
         "`folder` (optional, `/` nests, such as Providers/Sync) is where the viewer lists the View. Ids are bare in this Project, or project:id.",
         "A new View goes into `file` (relative to the Project's folder), else `model.yaml`.",

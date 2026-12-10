@@ -11,6 +11,7 @@ import { viewFileName } from "../src/core/index.ts";
 import { archidocs } from "../test/support/cli.ts";
 import { checkoutScenarioWorkspace, decisionsWorkspace, fragmentsScenarioWorkspace, historyAfter, historyBefore, viewerWorkspace } from "../test/support/fixtures.ts";
 import { inWorkspace, scriptedRepo } from "../test/support/git-history.ts";
+import { networkingWorkspace } from "../test/support/networking.ts";
 import { writeWorkspace, type Files } from "../test/support/workspace.ts";
 import { syntheticWorkspace } from "../test/render/synthetic.ts";
 import { PORT, SITES } from "./sites.ts";
@@ -73,6 +74,7 @@ const roots = new Map<string, string>([
   [SITES.history, await historySite()],
   [SITES.preview, await previewSite()],
   [SITES.decisions, await site(decisionsWorkspace)],
+  [SITES.networking, await site(networkingWorkspace)],
   [SITES.bigBank, await bigBankSite()],
 ]);
 

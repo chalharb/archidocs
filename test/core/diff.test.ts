@@ -20,10 +20,12 @@ describe("diff between two Bundles", () => {
 targets:
   aws-eu:
     kind: region
+    category: location
     name: AWS eu-west-1
     targets:
       eks-prod:
         kind: cluster
+        category: hosting
         name: EKS prod
 `,
     };

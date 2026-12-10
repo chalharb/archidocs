@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { parseViewId } from "../../src/core/views/index.ts";
+import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
 import { SidebarResizer } from "./panel-width.tsx";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
@@ -296,7 +297,7 @@ function viewTag(row: TreeRow): string | undefined {
   if (row.glyph === "▶") return "Dyn";
   if (row.glyph === "◇") return "Saved";
   const ref = parseViewId(row.view);
-  if (row.glyph === "⛁" || ref?.form === "deployment") return "Env";
+  if (row.glyph === "⛁" || isEnvironmentLevel(ref?.form)) return "Env";
   if (ref?.form === "landscape" || ref?.form === "focused") return ref.level.toUpperCase();
   return undefined;
 }

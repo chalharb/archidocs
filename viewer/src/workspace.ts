@@ -1,5 +1,6 @@
 import { formatViewId, listViews, ownViewId, parseViewId, resolveView, type ResolvedView, type ResolveOptions, type ViewSummary } from "../../src/core/views/index.ts";
 import { teamStyles, type TeamStyle } from "../../src/render/teams.ts";
+import { isEnvironmentLevel, type EnvironmentLevel } from "../../src/schema/workspace.ts";
 import type { Bundle, BundleElement, BundleTarget } from "../../src/schema/bundle.ts";
 
 export interface Crumb {
@@ -131,22 +132,22 @@ export class Workspace {
     });
   }
 
-  /** The Environments a Service has Deployments in, in the Bundle's order, each with its Deployment View and the nodes there that draw them. */
+  /** The Environments a Service has Deployments in, in the Bundle's order, each with its Infrastructure View and the nodes there that draw them. */
   deployedIn(service: string): { environment: string; label: string; view: string; nodes: string[] }[] {
     return this.bundle.environments
-      .map((env) => ({ environment: env.id, label: env.name, view: formatViewId({ form: "deployment", environment: env.id }) }))
+      .map((env) => ({ environment: env.id, label: env.name, view: formatViewId({ form: "infrastructure", environment: env.id }) }))
       .map((e) => ({ ...e, nodes: structuralView(this.bundle, e.view, { lens: "none" })?.nodes.filter((n) => n.kind === "deployment" && n.element === service).map((n) => n.id) ?? [] }))
       .filter((e) => e.nodes.length > 0);
   }
 
-  /** The scope ladder up to a View: C1 › C2 Landscape › System › Service; a Deployment View hangs off C1. */
+  /** The scope ladder up to a View: C1 › C2 Landscape › System › Service; an Infrastructure or Networking View hangs off C1. */
   crumbs(view: string): Crumb[] {
     const saved = this.bundle.views.find((v) => v.id === view);
     if (saved) return [{ label: "Saved" }, { label: this.bundle.projects.find((p) => p.id === saved.project)?.name ?? saved.project }, { label: saved.title, view }];
     const ladder: Crumb[] = [{ label: "C1", view: "c1" }];
     if (view === "c1") return ladder;
     const ref = parseViewId(view);
-    if (ref?.form === "deployment") return [...ladder, { label: this.title(view) ?? view, view }];
+    if (isEnvironmentLevel(ref?.form)) return [...ladder, { label: this.title(view) ?? view, view }];
     ladder.push({ label: "C2 Landscape", view: "c2" });
     const focus = ref?.form === "focused" ? this.byId.get(ref.element) : undefined;
     if (!focus) return ladder;
@@ -193,9 +194,9 @@ export class Workspace {
   /** The Views tree by kind: Landscapes, then Systems with the C3 Views of their Services nested. */
   viewsByKind(): TreeRow[] {
     return [
-      { key: "views:landscapes", label: "Landscapes", children: this.landscapeRows() },
-      ...this.systemViewGroup("Systems", () => true),
-      { key: "views:deployment", label: "Deployment", children: this.deploymentRows() },
+      { key: "views:logical", label: "Logical", children: [{ key: "views:landscapes", label: "Landscapes", children: this.landscapeRows() }, ...this.systemViewGroup("Systems", () => true)].filter((g) => g.children.length > 0) },
+      { key: "views:networking", label: "Networking", children: this.environmentRows("networking") },
+      { key: "views:infrastructure", label: "Infrastructure", children: this.environmentRows("infrastructure") },
       { key: "views:dynamic", label: "Dynamic Views", children: inFolders("views:dynamic", this.dynamicRows(() => true)) },
       { key: "views:saved", label: "Saved Views", children: this.savedByProject() },
     ].filter((g) => g.children.length > 0);
@@ -210,7 +211,7 @@ export class Workspace {
       const folders = views.filter((r) => r.view === undefined);
       return [{ ...group!, children: [...folders, ...group!.children, ...views.filter((r) => r.view !== undefined)] }];
     });
-    return [{ key: "views:workspace", label: "Workspace", children: [...this.landscapeRows(), ...this.deploymentRows()] }, ...teams].filter((g) => g.children.length > 0);
+    return [{ key: "views:workspace", label: "Workspace", children: [...this.landscapeRows(), ...this.environmentRows("networking"), ...this.environmentRows("infrastructure")] }, ...teams].filter((g) => g.children.length > 0);
   }
 
   private landscapeRows(): TreeRow[] {
@@ -235,9 +236,9 @@ export class Workspace {
       .map((v) => ({ folder: v.folder, row: { key: v.id, label: v.title, view: v.id, glyph: "◇", team: team ? this.teams.get(team) : undefined, children: [] } }));
   }
 
-  /** One row per Environment's Deployment View, which no Team owns. */
-  private deploymentRows(): TreeRow[] {
-    return this.views.filter((v) => parseViewId(v.id)?.form === "deployment").map((v) => ({ key: v.id, label: v.title, view: v.id, glyph: "⛁", children: [] }));
+  /** One row per Environment's Infrastructure or Networking View, which no Team owns. */
+  private environmentRows(form: EnvironmentLevel): TreeRow[] {
+    return this.views.filter((v) => parseViewId(v.id)?.form === form).map((v) => ({ key: v.id, label: v.title, view: v.id, glyph: "⛁", children: [] }));
   }
 
   /** The Dynamic Views whose Project a kept Team owns, by title. */

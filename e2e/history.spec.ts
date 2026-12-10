@@ -164,14 +164,13 @@ test.describe("Place is kept", () => {
     await expect(page.getByRole("status", { name: "Compare" })).toHaveCount(0);
   });
 
-  test("a Deployment link keeps `at`, `vs` and the Lens", async ({ page }) => {
-    await open(page, "#/view/c2?impact=shop:cart&way=both&at=v1&vs=v1");
-    const staging = page.getByRole("navigation", { name: "Deployment Views" }).getByRole("link", { name: "Staging" });
-    await staging.click();
+  test("the view switch keeps `at` and `vs`", async ({ page }) => {
+    await open(page, "#/view/c2?team=storefront-team&at=v1&vs=v1");
+    await page.getByRole("button", { name: /^View:/ }).click();
+    await page.getByRole("menu", { name: "View" }).getByRole("menuitemradio", { name: "Infrastructure" }).click();
     await settled(page);
 
-    expect(hash(page)).toBe("#/view/deployment/staging?impact=shop:cart&way=both&at=v1&vs=v1");
+    expect(hash(page)).toBe("#/view/infrastructure/prod?team=storefront-team&at=v1&vs=v1");
     await expect(page.getByRole("status", { name: "Past Revision" })).toBeVisible();
-    expect(await staging.getAttribute("href")).toBe(hash(page));
   });
 });

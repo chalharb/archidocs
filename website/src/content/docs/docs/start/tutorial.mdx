@@ -97,7 +97,7 @@ A [Deployment](/docs/reference/glossary/#term-deployment) is one Service running
 ```yaml file="examples/tutorial/archidocs/digital/deployments.yaml"
 ```
 
-The Targets nest: two EKS clusters in one AWS region. The API runs in both Environments, each with its own URL. Check again:
+The Targets nest: two EKS clusters (`category: hosting`) in one AWS region (`category: location`). The API runs in both Environments, each with its own URL. Check again:
 
 ```bash
 archidocs check
@@ -113,7 +113,7 @@ Open `http://localhost:4321`. The viewer starts on the C1 Landscape. Choose **Go
 
 - Select **API Application**: the panel shows its Owner, its Relationships and its URL in each Environment.
 - Turn on the **Impact** Lens for **Database**: everything that depends on it lights up, the customer included.
-- Switch to the **Production** Deployment View to see the Services on their Targets.
+- Switch the location bar from **Logical** to **Infrastructure** to see the Services on their clusters in Production. **Networking** shows the networks they are attached to.
 
 The viewer reloads as you edit. Stop it with Ctrl+C. [Use the viewer](/docs/guides/viewer/) shows what each part answers.
 

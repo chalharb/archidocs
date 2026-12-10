@@ -7,7 +7,7 @@ sidebar:
 
 import Diagram from "../../../../components/Diagram.astro";
 
-A [Deployment](/docs/reference/glossary/#term-deployment) is one Service running in one Environment, such as `prod`, on one Deployment Target, a place such as a cluster. It is where the Service's URL lives, because the URL is different in every Environment.
+A [Deployment](/docs/reference/glossary/#term-deployment) is one Service running in one Environment, such as `prod`, on one Deployment Target that runs it, such as a cluster. It is where the Service's URL lives, because the URL is different in every Environment.
 
 ```yaml file="examples/big-bank/archidocs/digital/deployments.yaml"
 ```
@@ -16,7 +16,13 @@ A [Deployment](/docs/reference/glossary/#term-deployment) is one Service running
 
 An [Environment](/docs/reference/glossary/#term-environment) is a named stage, such as `prod` or `staging`. It is defined once in `workspace.yaml`, so `prod` means the same thing in every Project.
 
-A [Deployment Target](/docs/reference/glossary/#term-deployment-target) is a place a Service runs: a region, a cluster in it, a namespace or a platform. Targets nest to any depth, and each has a `kind` that says what it is. Big Bank's Platform Team declares an AWS region with its clusters, and the Core Banking Team declares its own data center.
+A [Deployment Target](/docs/reference/glossary/#term-deployment-target) is a place in an Environment that a Deployment runs on or is attached to. Each has a `category`:
+
+- `location`: a region or a zone. Locations hold the other two.
+- `network`: a virtual network or a subnet. A network can list its Network Connections to other networks, such as peering.
+- `hosting`: what runs Services, such as a cluster, a node pool or a hosting plan.
+
+Targets nest, and each has a `kind` that says what it is. Big Bank's Platform Team declares an AWS region with its clusters, and the Core Banking Team declares its own data center.
 
 Targets aren't Elements. Nothing depends on a cluster, so a Deployment Target never shows on a Structural View of Elements. Targets do have an Owner of their own, and other Projects use them by Qualified id, as `platform:eks-prod` above.
 
@@ -24,7 +30,7 @@ A Target isn't tied to one Environment. The Deployments on it say which Environm
 
 ## Deployments
 
-A Deployment names its Service, Environment and Deployment Target, and those three identify it. The same three can appear only once: `archidocs check` reports a second one as [`duplicate-deployment`](/docs/reference/rules/duplicate-deployment/).
+A Deployment names its Service, Environment and the Hosting Target that runs it, and those three identify it. Its `networks` can list the subnets it is attached to. The same three can appear only once: `archidocs check` reports a second one as [`duplicate-deployment`](/docs/reference/rules/duplicate-deployment/).
 
 Only a Service can be deployed. Systems and Components run as part of their Services. A Service can have several Deployments in one Environment, such as one per region.
 
@@ -38,24 +44,25 @@ That answers the QA Tester's question, "what is this Service's URL in staging?".
 
 Agents can go the other way too. [`search_elements`](/docs/reference/mcp/search_elements/) finds the Service deployed at a URL or host name.
 
-## Deployment Views
+## Networking and Infrastructure Views
 
-Each Environment has a [Deployment View](/docs/reference/glossary/#term-deployment-view), a diagram that places every Deployment on its Target. Targets nest in it as they nest in the YAML. A Saved View can narrow one down, as Big Bank's view of internet banking in production does:
+Each Environment has a Networking View and an Infrastructure View. The Infrastructure View draws the Hosting Targets, inside their Locations, with the Deployments on each. The Networking View draws every Deployment inside each subnet in its `networks`, and inside the subnet its Hosting Target sits in, such as a node pool's, with the Network Connections between networks. Targets have no Environment of their own, so each view draws the Targets that Environment's Deployments use, and those no Deployment uses yet, and leaves out those only other Environments use. A Saved View can narrow either one down, as Big Bank's view of internet banking in production does:
 
-<Diagram view="big-bank/digital:prod-deployment" alt="Big Bank's internet banking Services in production, placed on the EKS prod cluster inside the AWS London region." />
+<Diagram view="big-bank/digital:prod-infrastructure" alt="Big Bank's internet banking Services in production, placed on the EKS prod cluster inside the AWS London region." />
 
-The edges between Deployments come from the Relationships between their Services. There are no Relationships that exist only in one Environment.
+Neither View draws Relationships. What depends on what is the same in every Environment, so the Views of Elements show it.
 
 ## Why it works this way
 
 - **URLs live on Deployments, not on Services.** A Service has a different URL in every Environment, and can have several in one, such as one per region. A single `url` on the Service would be right for one of them at most.
-- **Targets aren't Elements.** A cluster runs software, but nothing calls it. Keeping Deployment Targets out of the Element tree keeps C1 to C3 Views about software, and Deployment Views about where it runs.
+- **Targets aren't Elements.** A cluster runs software, but nothing calls it. Keeping Deployment Targets out of the Element tree keeps C1 to C3 Views about software, and the Networking and Infrastructure Views about where it runs.
 - **A Deployment has no id to invent.** Its Service, Environment and Target already say which Deployment it is. A second id would only be one more thing to keep in step.
-- **Environments are defined once.** Every Project's `prod` is the same `prod`, so a Deployment View of `prod` can show every Team's Services together.
-- **Relationships are declared once.** Deployment Views take their edges from the Relationships, so there is one place to say what depends on what.
+- **Environments are defined once.** Every Project's `prod` is the same `prod`, so an Infrastructure View of `prod` can show every Team's Services together.
+- **Hosting and networks are separate placements.** An app on a hosting plan can sit in no subnet and still be attached to two. One chain of nesting can't say that, so `target` says what runs a Deployment and `networks` says what it is attached to.
 
 ## Related
 
 - [Add Deployments](/docs/guides/model/add-deployments/)
+- [Move to the Networking and Infrastructure Views](/docs/guides/model/move-to-networking-and-infrastructure-views/)
 - [Deployment Targets and Deployments reference](/docs/reference/model/deployments-yaml/)
 - [Views](/docs/concepts/views/)

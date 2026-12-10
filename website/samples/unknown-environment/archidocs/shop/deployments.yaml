@@ -1,7 +1,8 @@
 targets:
   eu-west-1:
-    name: EU West 1
-    kind: region
+    name: EU West 1 cluster
+    kind: cluster
+    category: hosting
 deployments:
   - service: web
     environment: production

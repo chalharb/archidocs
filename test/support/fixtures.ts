@@ -134,14 +134,17 @@ owner: platform-team
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     tags: [aws]
     targets:
       eks-staging:
         name: EKS staging
         kind: cluster
+        category: hosting
       eks-prod:
         name: EKS prod
         kind: cluster
+        category: hosting
         owner: storefront-team
 `,
   "shop/project.yaml": `id: shop
@@ -155,6 +158,7 @@ targets:
   shop-edge:
     name: Shop edge
     kind: cdn
+    category: hosting
 deployments:
   - { service: web, environment: staging, target: platform:eks-staging, url: https://staging.shop.example.com }
   - service: web
@@ -299,10 +303,12 @@ owner: platform-team
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       eks-prod:
         name: EKS prod
         kind: cluster
+        category: hosting
 `,
 };
 
@@ -310,7 +316,7 @@ owner: platform-team
  * The landscape the viewer's Playwright suite serves: the landscape Workspace
  * with a staging Environment and URLs on Cart's Deployments, so a URL can be
  * found and copied, a Saved View carrying an Impact Lens, and a Saved
- * Deployment View of staging with no direction of its own. Payments API
+ * Infrastructure View of staging with no direction of its own. Payments API
  * runs on one Target in both Environments, with a URL only in staging.
  */
 export const viewerWorkspace: Files = {
@@ -353,13 +359,16 @@ deployments:
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       eks-prod:
         name: EKS prod
         kind: cluster
+        category: hosting
       eks-staging:
         name: EKS staging
         kind: cluster
+        category: hosting
 `,
   "shop/views.yaml": `views:
   structural:
@@ -368,9 +377,9 @@ deployments:
       level: c2
       include: [shopper, web, { element: checkout, with: children }]
       lens: { impact: cart, direction: upstream }
-    staging-deployment:
-      title: Staging deployment
-      level: deployment
+    staging-infrastructure:
+      title: Staging infrastructure
+      level: infrastructure
       environment: staging
 `,
 };
@@ -647,11 +656,11 @@ ${fullCheckoutSteps.map(stepYaml).join("\n")}
 
 /**
  * A prod Environment over nested Targets (region › cluster › namespace in
- * two regions, plus a separate data-centre), for Deployment Views: Web and
+ * two regions, plus a separate data-centre), for Infrastructure Views: Web and
  * Cart run in both regions, Payments API in its own namespace and in the US,
  * Analytics only in the data-centre, Search nowhere, and Stripe is External.
  */
-export const deploymentViewWorkspace: Files = {
+export const infrastructureWorkspace: Files = {
   "workspace.yaml": `teams:
   storefront-team:
     name: Storefront
@@ -673,27 +682,34 @@ owner: platform-team
   aws-eu:
     name: AWS eu-west-1
     kind: region
+    category: location
     targets:
       eks-eu:
         name: EKS eu
         kind: cluster
+        category: hosting
         targets:
           ns-shop:
             name: shop namespace
             kind: namespace
+            category: hosting
           ns-pay:
             name: payments namespace
             kind: namespace
+            category: hosting
   aws-us:
     name: AWS us-east-1
     kind: region
+    category: location
     targets:
       eks-us:
         name: EKS us
         kind: cluster
+        category: hosting
   dc:
     name: Data centre
     kind: datacentre
+    category: hosting
 `,
   "shop/project.yaml": `id: shop
 name: Shop

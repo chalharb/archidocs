@@ -6,7 +6,7 @@ import { scopeMatcher } from "../../src/core/history-scope.ts";
 import { getImpact, type ImpactRing } from "../../src/core/impact.ts";
 import { ownViewId } from "../../src/core/views/index.ts";
 import { touching } from "../../src/revisions/index.ts";
-import type { BundleRelationship } from "../../src/schema/bundle.ts";
+import type { BundleRelationship, BundleTarget } from "../../src/schema/bundle.ts";
 import type { Comparison } from "./App.tsx";
 import { AdrStatusBadge } from "./AdrReader.tsx";
 import { RevisionSummary } from "./History.tsx";
@@ -22,12 +22,14 @@ const TABS: readonly Tab[] = ["Overview", "URLs", "ADRs", "Links", "History"];
 export interface ElementPanelProps {
   workspace: Workspace;
   id: string;
+  /** Whether the View on screen is a Logical View: only there are the impact and path Lenses offered. */
+  logical: boolean;
   onLens: (lens: Lens) => void;
   onConnect: (from: string) => void;
   onFocus: (id: string) => void;
   onOpenView: (id: string) => void;
   onOpenAdr: (id: string) => void;
-  /** Opens an Environment's Deployment View with these nodes marked. */
+  /** Opens an Environment's Infrastructure View with these nodes marked. */
   onDeployed: (view: string, nodes: string[]) => void;
   timeline: Timeline;
   comparison: Comparison | undefined;
@@ -37,7 +39,7 @@ export interface ElementPanelProps {
 }
 
 /** Everything about the selected Element: Overview with the persona actions, URLs per Environment, its ADRs, Links and its History. */
-export function ElementPanel({ workspace, id, onLens, onConnect, onFocus, onOpenView, onOpenAdr, onDeployed, timeline, comparison, onTime, onClose }: ElementPanelProps) {
+export function ElementPanel({ workspace, id, logical, onLens, onConnect, onFocus, onOpenView, onOpenAdr, onDeployed, timeline, comparison, onTime, onClose }: ElementPanelProps) {
   const [tab, setTab] = useState<Tab>("Overview");
   // Counts beside the ADRs and Links tabs, as the prototype shows them.
   const counts = useMemo<Partial<Record<Tab, number>>>(
@@ -149,14 +151,18 @@ export function ElementPanel({ workspace, id, onLens, onConnect, onFocus, onOpen
               </section>
             )}
             <section className="arc-actions" aria-label="Ask">
-              <button type="button" className="arc-action" aria-label="Both ways impact" onClick={() => onLens({ impact: id, direction: "both" })}>
-                <Icon name="impact" />
-                Upstream &amp; downstream
-              </button>
-              <button type="button" className="arc-action" title="Lights the paths to the node you pick next, and picks every node on them" onClick={() => onConnect(id)}>
-                <Icon name="connect" />
-                Connect to…
-              </button>
+              {logical && (
+                <>
+                  <button type="button" className="arc-action" aria-label="Both ways impact" onClick={() => onLens({ impact: id, direction: "both" })}>
+                    <Icon name="impact" />
+                    Upstream &amp; downstream
+                  </button>
+                  <button type="button" className="arc-action" title="Lights the paths to the node you pick next, and picks every node on them" onClick={() => onConnect(id)}>
+                    <Icon name="connect" />
+                    Connect to…
+                  </button>
+                </>
+              )}
               {ownViewId(workspace.bundle, id) !== undefined && (
                 <button type="button" className="arc-action" onClick={() => onOpenView(id)}>
                   <Icon name="open" />
@@ -176,12 +182,74 @@ export function ElementPanel({ workspace, id, onLens, onConnect, onFocus, onOpen
   );
 }
 
+/** A Hosting Target's scaling in words: `3`, or `2–6 (CPU above 70%)`. */
+const scalingLabel = (s: NonNullable<BundleTarget["scaling"]>) => (typeof s === "number" ? `${s}` : `${s.min}–${s.max}${s.rules ? ` (${s.rules})` : ""}`);
+
+/** The selected Deployment Target: its category and kind, and its Owner. */
+export function TargetPanel({ workspace, target, onClose }: { workspace: Workspace; target: BundleTarget; onClose: () => void }) {
+  return (
+    <aside className="arc-panel" aria-label="Deployment Target">
+      <PanelResizer />
+      <header className="arc-panel-head">
+        <div className="arc-panel-title">
+          <h2>{target.name}</h2>
+          <p className="arc-panel-kind">
+            Deployment Target · <code className="arc-panel-id">{target.id}</code>
+          </p>
+        </div>
+        <button type="button" className="arc-flyout-close" aria-label="Close panel" onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </header>
+      <div className="arc-panel-body">
+        {target.description && (
+          <section className="arc-markdown arc-description" role="region" aria-label="Description">
+            <Markdown source={target.description} shift={2} />
+          </section>
+        )}
+        <dl className="arc-facts" aria-label="Details">
+          <dt>Category</dt>
+          <dd>{target.category}</dd>
+          <dt>Kind</dt>
+          <dd>{target.kind}</dd>
+          {target.size && (
+            <>
+              <dt>Size</dt>
+              <dd>{target.size}</dd>
+            </>
+          )}
+          {target.os && (
+            <>
+              <dt>OS</dt>
+              <dd>{target.os}</dd>
+            </>
+          )}
+          {target.scaling !== null && (
+            <>
+              <dt>Scaling</dt>
+              <dd>{scalingLabel(target.scaling)}</dd>
+            </>
+          )}
+          {target.address && (
+            <>
+              <dt>Address</dt>
+              <dd>{target.address}</dd>
+            </>
+          )}
+          <dt>Owner</dt>
+          <dd>{workspace.name(target.owner)}</dd>
+        </dl>
+      </div>
+    </aside>
+  );
+}
+
 /** A repository URL without its scheme, such as `github.com/acme/checkout`: short enough to sit in the panel, long enough to know where it goes. */
 function repositoryLabel(url: string): string {
   return url.replace(/^[a-z+]+:\/\//i, "").replace(/\.git$/, "").replace(/\/$/, "");
 }
 
-/** "Where is it deployed?": one button per Environment the Service runs in, opening its Deployment View with the Service's Deployments marked. */
+/** "Where is it deployed?": one button per Environment the Service runs in, opening its Infrastructure View with the Service's Deployments marked. */
 function WhereDeployed({ workspace, id, onDeployed }: { workspace: Workspace; id: string; onDeployed: (view: string, nodes: string[]) => void }) {
   const places = useMemo(() => workspace.deployedIn(id), [workspace, id]);
   return (

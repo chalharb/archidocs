@@ -1,17 +1,20 @@
 import type { Bundle } from "../../schema/bundle.ts";
+import { isEnvironmentLevel } from "../../schema/workspace.ts";
 import { ModelIndex } from "../model-index.ts";
 
 /**
  * A View id taken apart. The grammar:
  * - `c1`, `c2`: the two Landscapes;
  * - `c2/<system>`, `c3/<service>`: one Element's Generated View;
- * - `deployment/<environment>`: one Environment's Generated Deployment View;
+ * - `infrastructure/<environment>`: one Environment's Generated Infrastructure View;
+ * - `networking/<environment>`: one Environment's Generated Networking View;
  * - `project:view-id`: a Saved View, by its Qualified id.
  */
 export type ViewRef =
   | { form: "landscape"; level: "c1" | "c2" }
   | { form: "focused"; level: "c2" | "c3"; element: string }
-  | { form: "deployment"; environment: string }
+  | { form: "infrastructure"; environment: string }
+  | { form: "networking"; environment: string }
   | { form: "saved"; id: string };
 
 /**
@@ -25,7 +28,7 @@ export function parseViewId(id: string): ViewRef | undefined {
   const scope = slash < 0 ? undefined : id.slice(0, slash);
   const rest = id.slice(slash + 1);
   if (scope === "c2" || scope === "c3") return rest === "" ? undefined : { form: "focused", level: scope, element: rest };
-  if (scope === "deployment") return rest === "" ? undefined : { form: "deployment", environment: rest };
+  if (isEnvironmentLevel(scope)) return rest === "" ? undefined : { form: scope, environment: rest };
   return slash < 0 && id.includes(":") ? { form: "saved", id } : undefined;
 }
 
@@ -33,8 +36,8 @@ export function parseViewId(id: string): ViewRef | undefined {
 export function formatViewId(ref: ViewRef): string {
   if (ref.form === "landscape") return ref.level;
   if (ref.form === "focused") return `${ref.level}/${ref.element}`;
-  if (ref.form === "deployment") return `deployment/${ref.environment}`;
-  return ref.id;
+  if (ref.form === "saved") return ref.id;
+  return `${ref.form}/${ref.environment}`;
 }
 
 /**

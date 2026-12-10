@@ -27,7 +27,7 @@ export function SaveAsView({ workspace, screen, title: initialTitle, onClose }: 
   const [project, setProject] = useState(own ?? projects[0]?.id ?? "");
   const [title, setTitle] = useState(initialTitle);
   const [id, setId] = useState(slug(initialTitle));
-  // The core engine refuses a screen it can't save (picks on a Deployment View); the dialog says why.
+  // The core engine refuses a screen it can't save (picks on an Infrastructure or Networking View); the dialog says why.
   const saved = useMemo(() => {
     if (!project) return undefined;
     try {

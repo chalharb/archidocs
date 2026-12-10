@@ -1,19 +1,23 @@
 import type { BundleDeployment, BundleElement, BundleLens, BundleRelationship } from "../../schema/bundle.ts";
+import type { EnvironmentLevel } from "../../schema/workspace.ts";
 
 /** The most nodes a View may have before `oversized-view` warns. */
 export const MAX_VIEW_NODES = 150;
 
-/** The kinds of Structural View: the three levels, and the Deployment View. */
-export type ViewKind = "c1" | "c2" | "c3" | "deployment";
+/** The kinds of Structural View: the three levels, the Infrastructure and Networking Views. */
+export type ViewKind = "c1" | "c2" | "c3" | EnvironmentLevel;
+
+/** The kinds of Logical View: the three levels. */
+export type LogicalViewKind = Exclude<ViewKind, EnvironmentLevel>;
 
 /** How Compare marks a node or edge of a View between two Bundles. */
 export type CompareMark = "added" | "removed" | "changed" | "unchanged";
 
 /**
  * One node of a resolved View: an Element, drawn as a box or as a container.
- * A Deployment View also has Deployment Targets (`target`), Deployments
- * (`deployment`, id `<service>@<target>`) and the System boxes inside each
- * Target (`system`, id `<system>@<target>`).
+ * An Infrastructure or Networking View also has Deployment Targets (`target`),
+ * Deployments (`deployment`, id `<service>@<target>`) and the System boxes
+ * inside each Target (`system`, id `<system>@<target>`).
  */
 export interface ViewNode {
   id: string;
@@ -23,6 +27,8 @@ export interface ViewNode {
   element?: string;
   /** A Deployment's Deployment Target. */
   target?: string;
+  /** A Network Target's CIDR range, when it has one. */
+  address?: string;
   /** A scaled Deployment's `instances` (a count above 1, or an autoscale range); absent for one instance. */
   instances?: BundleDeployment["instances"];
   /** The nearest ancestor that is itself a node of this View, else null. */
@@ -55,6 +61,8 @@ export interface ViewEdge {
   from: string;
   to: string;
   relationships: BundleRelationship[];
+  /** Set on a Network Connection (a Networking View edge): drawn without an arrowhead, labeled with its `kind`. */
+  connection?: { kind: string; description?: string };
   /** Set on every edge of a View with a Lens: whether the Lens lights it. */
   lit?: boolean;
   /** Set on every edge of a View drawn for Compare (`compareView`). */
@@ -66,9 +74,9 @@ export interface ResolvedView {
   id: string;
   kind: ViewKind;
   title: string;
-  /** The way the View draws: a Saved View's own, else `TB` for a Deployment View, else `LR`. */
+  /** The way the View draws: a Saved View's own, else `TB` for an Infrastructure or Networking View, else `LR`. */
   direction: ViewDirection;
-  /** A Deployment View's Environment. */
+  /** An Infrastructure or Networking View's Environment. */
   environment?: string;
   /** A Saved View's Lens, if it carries one. */
   lens?: BundleLens;

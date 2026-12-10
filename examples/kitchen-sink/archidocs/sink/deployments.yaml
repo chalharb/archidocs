@@ -3,10 +3,38 @@ targets:
   cloud:
     name: Cloud region
     kind: region
+    category: location
     targets:
       cluster:
         name: Kubernetes cluster
         kind: k8s
+        category: hosting
+      managed:
+        name: Managed services
+        kind: paas
+        category: hosting
+        size: P1v3
+        scaling: { min: 2, max: 10, rules: CPU above 70% for 5 minutes }
+  network:
+    name: Sink network
+    kind: network
+    category: network
+    address: 10.0.0.0/16
+    connections:
+      - to: network-dr
+        kind: peering
+        description: Replication to the recovery region
+    targets:
+      subnet:
+        name: App subnet
+        kind: subnet
+        category: network
+        address: 10.0.1.0/24
+  network-dr:
+    name: Recovery network
+    kind: network
+    category: network
+    address: 10.1.0.0/16
 #endregion
 
 #region deployments
@@ -14,10 +42,12 @@ deployments:
   - service: web
     environment: prod
     target: cluster
+    networks: [subnet]
     url: https://shop.sink.example
   - service: api
     environment: prod
     target: cluster
+    networks: [subnet]
     url: https://api.sink.example
     instances: 3
     endpoints:
@@ -25,14 +55,14 @@ deployments:
         url: https://api.sink.example/healthz
   - service: orders-db
     environment: prod
-    target: cloud
+    target: managed
   - service: events
     environment: prod
-    target: cloud
+    target: managed
   - service: mailer
     environment: prod
     target: cluster
   - service: search
     environment: prod
-    target: cloud
+    target: managed
 #endregion

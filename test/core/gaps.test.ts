@@ -11,7 +11,7 @@ import { loadWorkspace, type Files } from "../support/workspace.ts";
 const shop = (model: string): Files => ({
   "workspace.yaml": "teams:\n  storefront-team:\n    name: Storefront\n  payments-team:\n    name: Payments\nenvironments:\n  prod:\n    name: Production\n",
   "shop/project.yaml": "id: shop\nname: Shop\nowner: storefront-team\n",
-  "shop/targets.yaml": "targets:\n  k8s:\n    name: Kubernetes\n    kind: cluster\n    description: The cluster\n",
+  "shop/targets.yaml": "targets:\n  k8s:\n    name: Kubernetes\n    kind: cluster\n    category: hosting\n    description: The cluster\n",
   "shop/model.yaml": model,
 });
 

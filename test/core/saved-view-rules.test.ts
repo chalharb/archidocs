@@ -20,10 +20,16 @@ describe("Saved View schema", () => {
     ]);
   });
 
-  it("needs an environment for a Deployment View, and takes environment and targets only there", async () => {
-    expect(await issuesOf(`v:\n  title: V\n  level: deployment\nw:\n  title: W\n  level: c2\n  environment: prod`)).toEqual([
-      { line: 3, rule: "missing-field", severity: "error", message: 'Missing required field "environment": a Deployment View names its Environment' },
-      { line: 9, rule: "invalid-value", severity: "error", message: 'Invalid value for "environment": only a `level: deployment` View takes `environment`' },
+  it("needs an environment for an Infrastructure or Networking View, and takes environment and targets only there", async () => {
+    expect(await issuesOf(`v:\n  title: V\n  level: infrastructure\nw:\n  title: W\n  level: c2\n  environment: prod`)).toEqual([
+      { line: 3, rule: "missing-field", severity: "error", message: 'Missing required field "environment": an Infrastructure or Networking View names its Environment' },
+      { line: 9, rule: "invalid-value", severity: "error", message: 'Invalid value for "environment": only a `level: infrastructure` or `networking` View takes `environment`' },
+    ]);
+  });
+
+  it("rejects level: deployment with a hint to use infrastructure, and nothing about its environment and targets", async () => {
+    expect(await issuesOf(`v:\n  title: V\n  level: deployment\n  environment: prod\n  targets: [platform:eks-prod]`)).toEqual([
+      { line: 5, rule: "invalid-value", severity: "error", message: 'Invalid value for "level": `deployment` is no longer a level; use `infrastructure` for where Deployments run, or `networking` for the subnets they attach to' },
     ]);
   });
 });
@@ -57,7 +63,7 @@ describe("references in Saved Views", () => {
   include: [paymnts:payments-api, shop:web, { team: payment-team }]
 d:
   title: D
-  level: deployment
+  level: infrastructure
   environment: prd
   targets: [platform:eks-prd]`);
 
@@ -81,8 +87,8 @@ describe("View rules", () => {
   });
 
   it("target-outside-environment: a targets entry has no Deployment in the View's Environment", async () => {
-    const extra = { "platform/more.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n" };
-    const issues = await issuesOf(`d:\n  title: D\n  level: deployment\n  environment: prod\n  targets: [platform:aws-eu, platform:eks-prod, platform:eks-staging]`, extra);
+    const extra = { "platform/more.yaml": "targets:\n  eks-staging:\n    name: EKS staging\n    kind: cluster\n    category: hosting\n" };
+    const issues = await issuesOf(`d:\n  title: D\n  level: infrastructure\n  environment: prod\n  targets: [platform:aws-eu, platform:eks-prod, platform:eks-staging]`, extra);
 
     expect(issues).toEqual([
       { line: 7, rule: "target-outside-environment", severity: "error", message: 'Deployment Target "platform:eks-staging" has no Deployment in Environment "prod"' },
@@ -90,8 +96,8 @@ describe("View rules", () => {
   });
 
   it("target-outside-environment: a duplicate Target id resolves to the same Target as its Deployment", async () => {
-    const extra = { "platform/zz-targets.yaml": "targets:\n  eks-prod:\n    name: EKS prod copy\n    kind: cluster\n" };
-    const issues = await issuesOf(`d:\n  title: D\n  level: deployment\n  environment: prod\n  targets: [platform:eks-prod]`, extra);
+    const extra = { "platform/zz-targets.yaml": "targets:\n  eks-prod:\n    name: EKS prod copy\n    kind: cluster\n    category: hosting\n" };
+    const issues = await issuesOf(`d:\n  title: D\n  level: infrastructure\n  environment: prod\n  targets: [platform:eks-prod]`, extra);
 
     expect(issues.filter((i) => i.rule === "target-outside-environment")).toEqual([]);
   });

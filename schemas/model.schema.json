@@ -141,6 +141,15 @@
               }
             ],
             "description": "How many interchangeable copies of the Service run on this Deployment Target: a whole number for a fixed count, such as `3`, or `{ min, max }` for an autoscale range, such as `{ min: 2, max: 10 }`. Use it for identical workers on one Target, such as an App Service plan running N instances. When where each copy runs matters, such as one per availability zone or VM, declare separate Deployments on separate Targets instead. Default: 1."
+          },
+          "networks": {
+            "description": "The Network Targets (subnets) it is attached to, each an id in this Project, or `project:id`, with no repeats. The Networking View draws the Deployment inside each; one with no `networks` is left out of it.",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$",
+              "description": "An id in this Project, or `project:id` for one in another Project."
+            }
           }
         },
         "required": [
@@ -156,7 +165,7 @@
       "type": "object",
       "properties": {
         "structural": {
-          "description": "Structural Views and Deployment Views, keyed by id. Other Projects name a View as `project:id`.",
+          "description": "Structural Views, Infrastructure and Networking Views among them, keyed by id. Other Projects name a View as `project:id`.",
           "type": "object",
           "propertyNames": {
             "type": "string",
@@ -191,12 +200,13 @@
                   "c1",
                   "c2",
                   "c3",
-                  "deployment"
+                  "infrastructure",
+                  "networking"
                 ],
-                "description": "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `deployment`: a Deployment View, which places Deployments on their Deployment Targets in one Environment and needs `environment`."
+                "description": "The level every selected Element is collapsed to. `c1`: Persons and Systems. `c2`: Services, grouped in their Systems. `c3`: Components, inside their Services. `infrastructure`: an Infrastructure View, which places Deployments on the Hosting Targets in one Environment, inside their Locations, with no edges, and needs `environment`. `networking`: a Networking View, which draws the Network Targets of one Environment with the Deployments attached to each, and needs `environment`."
               },
               "expand": {
-                "description": "Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it.",
+                "description": "Elements to open one level deeper than `level`, showing their children. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. An Infrastructure or Networking View ignores it.",
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -205,7 +215,7 @@
                 }
               },
               "collapse": {
-                "description": "Elements to close, hiding everything inside them. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. A Deployment View ignores it.",
+                "description": "Elements to close, hiding everything inside them. Each is an id in this Project, or `project:id`, and must be a node of the View that has children. An Infrastructure or Networking View ignores it.",
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -214,7 +224,7 @@
                 }
               },
               "direction": {
-                "description": "The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for a Deployment View.",
+                "description": "The way the diagram runs. `TB`: top to bottom. `BT`: bottom to top. `LR`: left to right. `RL`: right to left. Default: `LR`, or `TB` for an Infrastructure or Networking View.",
                 "type": "string",
                 "enum": [
                   "TB",
@@ -224,12 +234,12 @@
                 ]
               },
               "environment": {
-                "description": "For a Deployment View (`level: deployment`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`.",
+                "description": "For an Infrastructure or Networking View (`level: infrastructure` or `networking`), which must have it, and for no other View: the Environment shown, as the id of an Environment in `workspace.yaml`.",
                 "type": "string",
                 "pattern": "^[a-z0-9][a-z0-9-]*$"
               },
               "targets": {
-                "description": "For a Deployment View (`level: deployment`) only: shows only the Deployments on these Deployment Targets and on the Targets inside them. Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
+                "description": "For an Infrastructure or Networking View only: shows only the Deployments on these Deployment Targets and on the Targets inside them (for a Networking View, attached to these Network Targets and those inside them). Each is an id in this Project, or `project:id`. Default: every Deployment Target.",
                 "type": "array",
                 "items": {
                   "type": "string",
@@ -260,7 +270,7 @@
               "level"
             ],
             "additionalProperties": false,
-            "description": "A structural Saved View: the Elements its selectors pick, drawn at one `level`. With `level: deployment` it is a Deployment View. Its key is the View's id, unique among the Project's Saved Views."
+            "description": "A structural Saved View: the Elements its selectors pick, drawn at one `level`. With `level: infrastructure` or `networking` it is an Infrastructure or Networking View of one Environment. Its key is the View's id, unique among the Project's Saved Views."
           }
         },
         "dynamic": {
@@ -320,7 +330,7 @@
         }
       },
       "additionalProperties": false,
-      "description": "The Project's Saved Views: `structural` ones, which include Deployment Views, and `dynamic` ones."
+      "description": "The Project's Saved Views: `structural` ones, which include Infrastructure and Networking Views, and `dynamic` ones."
     }
   },
   "additionalProperties": false,
@@ -719,13 +729,79 @@
           "type": "string",
           "description": "The Deployment Target's display name."
         },
+        "category": {
+          "type": "string",
+          "enum": [
+            "location",
+            "network",
+            "hosting"
+          ],
+          "description": "What the Deployment Target is for. `location`: a place, such as a region or a zone. `network`: a network or a subnet. `hosting`: what runs Services, such as a plan, a cluster or a node pool."
+        },
         "kind": {
           "type": "string",
-          "description": "What the Deployment Target is, in a short word you choose, printed as written in its header: prefer short forms such as `region`, `az`, `vnet`, `snet`, `vm`, `aks`, `ns` or `asp` over long names like `availability-zone` or `subnet`."
+          "description": "What the Deployment Target is, in a short word you choose, printed as written in its header, such as `region`, `zone`, `network`, `subnet`, `plan`, `cluster` or `node-pool`."
+        },
+        "size": {
+          "description": "For a `hosting` Target only: its size or SKU as the platform names it, such as `P1v3` or `Standard_D4s_v5`.",
+          "type": "string"
+        },
+        "os": {
+          "description": "For a `hosting` Target only: the operating system it runs, such as `linux` or `windows`.",
+          "type": "string"
+        },
+        "scaling": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "A fixed number of instances, such as `3`."
+            },
+            {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "The fewest instances the Hosting Target runs."
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991,
+                  "description": "The most instances the Hosting Target runs. At least `min`."
+                },
+                "rules": {
+                  "description": "What drives the scaling, in a sentence, such as `CPU above 70% for 5 minutes`.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "min",
+                "max"
+              ],
+              "additionalProperties": false,
+              "description": "An autoscale range, such as `{ min: 2, max: 10 }`."
+            }
+          ],
+          "description": "How many instances a Hosting Target runs, such as the workers of an App Service plan or the nodes of a node pool: a whole number for a fixed count, or `{ min, max, rules? }` for an autoscale range. It applies to every Deployment on the Target. Only a `hosting` Target takes it."
         },
         "description": {
           "description": "What the Deployment Target is, in a sentence or two.",
           "type": "string"
+        },
+        "address": {
+          "description": "Only for a `network` Target: its address range as a CIDR, such as `10.0.0.0/16`, shown in its box.",
+          "type": "string"
+        },
+        "connections": {
+          "description": "Only for a `network` Target: its Network Connections to other Network Targets, drawn as lines in the Networking View, owned by this Target's Owner.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/NetworkConnection"
+          }
         },
         "owner": {
           "description": "The Team that owns the Deployment Target: the id of a Team in `workspace.yaml`. Default: the Project's `owner`.",
@@ -760,11 +836,37 @@
       },
       "required": [
         "name",
+        "category",
         "kind"
       ],
       "additionalProperties": false,
       "title": "Deployment Target",
       "description": "A Deployment Target: a place Services run, such as a region, a cluster in it or a platform. Deployment Targets nest to any depth and are not Elements."
+    },
+    "NetworkConnection": {
+      "type": "object",
+      "properties": {
+        "to": {
+          "type": "string",
+          "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$",
+          "description": "The Network Target it joins: an id in this Project, or `project:id`."
+        },
+        "kind": {
+          "type": "string",
+          "description": "What the connection is, in a short word you choose, printed on its line: `peering`, `hub`, `private-link`, `vpn` or `dedicated`."
+        },
+        "description": {
+          "description": "What the connection is for, in a sentence or two.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "to",
+        "kind"
+      ],
+      "additionalProperties": false,
+      "title": "Network Connection",
+      "description": "A Network Connection: a line between two Network Targets, owned by the Target that declares it."
     },
     "Selector": {
       "anyOf": [

@@ -24,7 +24,8 @@ A [Generated View](/docs/reference/glossary/#term-generated-view) exists for eve
 | `c2` | The Service landscape: every Service, grouped in its System. |
 | `c2/<system>` | One System's Services, with what they connect to. |
 | `c3/<service>` | One Service's Components, with what they connect to. |
-| `deployment/<environment>` | Every Deployment in one Environment, on its Targets. |
+| `networking/<environment>` | The Network Targets of one Environment, with each Deployment drawn inside every subnet it is attached to, and the Network Connections between networks. |
+| `infrastructure/<environment>` | The Hosting Targets of one Environment, inside their Locations, with each Deployment drawn inside the Target that runs it. No edges. |
 
 They cover most questions. The viewer opens on `c2`.
 
@@ -48,11 +49,16 @@ A [Lens](/docs/reference/glossary/#term-lens) highlights part of a View without 
 - **Team**: what one Team owns.
 - **Path**: the paths between two Elements.
 
-The viewer turns Lenses on and off. A Saved View can open with one, as `mainframe-outage` opens with Impact.
+The viewer turns Lenses on and off. A Saved View can open with one, as `mainframe-outage` opens with Impact. Impact and Path follow Relationships, so the viewer offers them only on the Views of Elements; the Networking and Infrastructure Views take the Team Lens alone.
 
-## Deployment Views
+## Networking and Infrastructure Views
 
-A [Deployment View](/docs/reference/glossary/#term-deployment-view) places Deployments on their Deployment Targets in one Environment. Each Environment has a Generated one, and a Saved View can narrow it to some Services or Targets. See [Deployments](/docs/concepts/deployments/#deployment-views).
+Each Environment has two more Generated Views, one per question about where Services run:
+
+- The **Networking View**, `networking/<environment>`, draws the Locations and Network Targets, nested, with each Deployment inside every subnet it is attached to, through its `networks` or through the subnet its Hosting Target sits in. Its lines are the Network Connections between networks, such as peering, labeled with their kind.
+- The **Infrastructure View**, `infrastructure/<environment>`, draws the Locations and Hosting Targets, nested, each with its size, OS and scaling, and each Deployment inside the Target that runs it. It has no lines.
+
+Neither View draws Relationships. A Saved View at `level: networking` or `level: infrastructure` narrows one to some Services or Targets. The viewer's location bar switches between Logical, Networking and Infrastructure. See [Deployments](/docs/concepts/deployments/#networking-and-infrastructure-views).
 
 ## Dynamic Views
 

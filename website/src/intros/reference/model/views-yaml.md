@@ -1,4 +1,4 @@
-`views` holds a Project's [Saved Views](/docs/concepts/views/): `structural` ones, picked by selectors and drawn at a `level` (`deployment` for a Deployment View), and `dynamic` ones, a scenario as Steps. Each View's id is unique among the Project's Views, and others name it as `project:id`.
+`views` holds a Project's [Saved Views](/docs/concepts/views/): `structural` ones, picked by selectors and drawn at a `level` (`networking` or `infrastructure` for a View of one Environment), and `dynamic` ones, a scenario as Steps. Each View's id is unique among the Project's Views, and others name it as `project:id`.
 
 ## Example
 

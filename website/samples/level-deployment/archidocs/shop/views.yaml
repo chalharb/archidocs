@@ -1,0 +1,6 @@
+views:
+  structural:
+    runtime:
+      title: Shop in production
+      level: deployment
+      environment: prod

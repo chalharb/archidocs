@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatViewId, ownViewId, parseViewId, resolveView, viewFileName } from "../../src/core/index.ts";
-import { checkoutScenarioWorkspace, deploymentViewWorkspace, relationshipWorkspace, viewerWorkspace } from "../support/fixtures.ts";
+import { checkoutScenarioWorkspace, infrastructureWorkspace, relationshipWorkspace, viewerWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 
 describe("the View id grammar", () => {
@@ -9,22 +9,23 @@ describe("the View id grammar", () => {
     expect(parseViewId("c2")).toEqual({ form: "landscape", level: "c2" });
     expect(parseViewId("c2/shop:checkout")).toEqual({ form: "focused", level: "c2", element: "shop:checkout" });
     expect(parseViewId("c3/shop:cart")).toEqual({ form: "focused", level: "c3", element: "shop:cart" });
-    expect(parseViewId("deployment/prod")).toEqual({ form: "deployment", environment: "prod" });
+    expect(parseViewId("infrastructure/prod")).toEqual({ form: "infrastructure", environment: "prod" });
+    expect(parseViewId("networking/prod")).toEqual({ form: "networking", environment: "prod" });
     expect(parseViewId("shop:cart-flow")).toEqual({ form: "saved", id: "shop:cart-flow" });
   });
 
   it("reads nothing from a string in none of the forms", () => {
-    for (const id of ["", "c3", "c4", "nonsense", "c2/", "c3/", "deployment/", "c1/shop:checkout"]) expect(parseViewId(id), id).toBeUndefined();
+    for (const id of ["", "c3", "c4", "nonsense", "c2/", "c3/", "infrastructure/", "deployment/prod", "c1/shop:checkout"]) expect(parseViewId(id), id).toBeUndefined();
   });
 
   it("writes back the id it read", () => {
-    for (const id of ["c1", "c2", "c2/shop:checkout", "c3/shop:cart", "deployment/prod", "shop:cart-flow"]) expect(formatViewId(parseViewId(id)!)).toBe(id);
+    for (const id of ["c1", "c2", "c2/shop:checkout", "c3/shop:cart", "infrastructure/prod", "networking/prod", "shop:cart-flow"]) expect(formatViewId(parseViewId(id)!)).toBe(id);
   });
 
   it("names an exported file after the View id, with `-` for `/` and `_` for `:`", () => {
     expect(viewFileName("c1")).toBe("c1");
     expect(viewFileName("c2/shop:checkout")).toBe("c2-shop_checkout");
-    expect(viewFileName("deployment/prod")).toBe("deployment-prod");
+    expect(viewFileName("infrastructure/prod")).toBe("infrastructure-prod");
     expect(viewFileName("shop:cart-flow")).toBe("shop_cart-flow");
   });
 });
@@ -63,14 +64,15 @@ describe("resolving any View id", () => {
   });
 
   it("gives a Structural View for each Generated form", async () => {
-    const { bundle } = await loadWorkspace(deploymentViewWorkspace);
+    const { bundle } = await loadWorkspace(infrastructureWorkspace);
     const system = bundle.elements.find((e) => e.kind === "system")!;
     const service = bundle.elements.find((e) => e.kind === "service" && bundle.elements.some((c) => c.parent === e.id));
     expect(resolveView(bundle, "c1")?.kind).toBe("c1");
     expect(resolveView(bundle, "c2")?.kind).toBe("c2");
     expect(resolveView(bundle, `c2/${system.id}`)?.kind).toBe("c2");
     if (service) expect(resolveView(bundle, `c3/${service.id}`)?.kind).toBe("c3");
-    expect(resolveView(bundle, `deployment/${bundle.environments[0]!.id}`)?.kind).toBe("deployment");
+    expect(resolveView(bundle, `infrastructure/${bundle.environments[0]!.id}`)?.kind).toBe("infrastructure");
+    expect(resolveView(bundle, `networking/${bundle.environments[0]!.id}`)?.kind).toBe("networking");
   });
 
   it("gives a Structural View at its level for a Saved Structural View", async () => {
@@ -82,6 +84,6 @@ describe("resolving any View id", () => {
 
   it("gives nothing for an unknown id", async () => {
     const { bundle } = await loadWorkspace(checkoutScenarioWorkspace);
-    for (const id of ["shop:nope", "c2/shop:nope", "deployment/nope", "nonsense"]) expect(resolveView(bundle, id), id).toBeUndefined();
+    for (const id of ["shop:nope", "c2/shop:nope", "infrastructure/nope", "deployment/prod", "nonsense"]) expect(resolveView(bundle, id), id).toBeUndefined();
   });
 });

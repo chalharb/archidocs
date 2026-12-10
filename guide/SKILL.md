@@ -18,7 +18,7 @@ The CLI commands in this guide, such as `archidocs check`, assume a global insta
   - An External System or Service runs outside the organization and has no declared Components.
 - **Relationships** sit under their consumer and point `to` the provider it depends on. Edges between higher-level Elements are derived, never declared.
 - **Ownership**: one Owner Team per Element, defaulting to the Project's `owner`. Set `owner` only when it differs.
-- **Deployment Targets** nest to any depth, have a `kind`, and are not Elements. A **Deployment** is one Service in one Environment on one Target, and carries the `url` and `endpoints`. URLs live only on Deployments.
+- **Deployment Targets** nest to any depth, have a `category` (`location`, `network` or `hosting`) and a `kind`, and are not Elements. A **Deployment** is one Service in one Environment on one Target, and carries the `url` and `endpoints`. URLs live only on Deployments.
 - **Ids** are lowercase slugs, unique per Project across Elements and Targets. Within a Project write bare ids; name another Project's Element as `project:id`. Teams and Environments are always bare.
 
 ## Edit loop

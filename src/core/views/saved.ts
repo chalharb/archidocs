@@ -1,12 +1,13 @@
-import type { Bundle, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
+import type { Bundle, BundleDeployment, BundleSelector, BundleStructuralView } from "../../schema/bundle.ts";
+import { isEnvironmentLevel, type EnvironmentLevel } from "../../schema/workspace.ts";
 import { getImpact } from "../impact.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { pathsBetween } from "../paths.ts";
 import { lifter, type Level } from "../query.ts";
-import { resolveDeployment } from "./deployment.ts";
+import { environmentViews } from "./generated.ts";
 import { applyLens, nodesOn } from "./lens.ts";
 import { build, shallowestFirst } from "./model.ts";
-import type { ResolvedView, ViewKind } from "./types.ts";
+import type { LogicalViewKind, ResolvedView } from "./types.ts";
 
 /** An `expand` or `collapse` entry that can't apply: its id is not a node of the View, or it has no children. */
 export interface BadExpand {
@@ -31,7 +32,7 @@ export interface SavedResolution {
   unresolvedPaths: UnresolvedPath[];
 }
 
-const levelOf: Record<Exclude<ViewKind, "deployment">, Level> = { c1: "system", c2: "service", c3: "component" };
+const levelOf: Record<LogicalViewKind, Level> = { c1: "system", c2: "service", c3: "component" };
 
 /**
  * Resolves a Saved structural View:
@@ -41,10 +42,10 @@ const levelOf: Record<Exclude<ViewKind, "deployment">, Level> = { c1: "system", 
  * 4. open each `expand` Element one level deeper, then close each `collapse` Element;
  * 5. derive edges, leaving out Relationships of excluded Elements.
  * The Lens marks nodes and lights edges but never changes membership.
- * A Deployment View is resolved by `savedDeployment` instead.
+ * An Infrastructure or Networking View is resolved by `savedEnvironment` instead.
  */
 export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStructuralView): SavedResolution {
-  if (def.level === "deployment") return savedDeployment(bundle, model, def);
+  if (isEnvironmentLevel(def.level)) return savedEnvironment(bundle, model, def, def.level);
   const kind = def.level;
   const unresolvedPaths: UnresolvedPath[] = [];
   const select = (selectors: BundleSelector[], field: string) => {
@@ -88,14 +89,14 @@ export function resolveSaved(bundle: Bundle, model: ModelIndex, def: BundleStruc
 }
 
 /**
- * Resolves a Saved Deployment View over its `environment`: `include` and
+ * Resolves a Saved Infrastructure or Networking View over its `environment`: `include` and
  * `exclude` select Services (a System or Component selects the Services in
- * it or holding it), and `targets` keeps the Deployments in those Target
- * subtrees. A Service that is selected but has no Deployment kept is drawn,
- * when related, as a logical node; an excluded one is left out altogether.
- * `expand` and `collapse` don't apply to a Deployment View.
+ * it or holding it), and `targets` keeps the Hosting Targets (for a Networking
+ * View, the Network Targets) in those Target subtrees, with their Deployments. An excluded
+ * Service is left out altogether.
+ * `expand` and `collapse` don't apply to either.
  */
-function savedDeployment(bundle: Bundle, model: ModelIndex, def: BundleStructuralView): SavedResolution {
+function savedEnvironment(bundle: Bundle, model: ModelIndex, def: BundleStructuralView, level: EnvironmentLevel): SavedResolution {
   const unresolvedPaths: UnresolvedPath[] = [];
   const services = (selectors: BundleSelector[], field: string) => {
     const ids = new Set<string>();
@@ -111,10 +112,11 @@ function savedDeployment(bundle: Bundle, model: ModelIndex, def: BundleStructura
   const included = def.include === null ? undefined : services(def.include, "include");
   const excluded = services(def.exclude, "exclude");
   const under = (target: string) => model.ancestry(target).some((t) => def.targets.includes(t));
-  const view = resolveDeployment(bundle, model, { id: def.id, title: def.title }, def.environment ?? "", {
-    keep: (s) => !excluded.has(s),
-    deployed: (d) => (included === undefined || included.has(d.service)) && (def.targets.length === 0 || under(d.target)),
-  });
+  const keep = (s: string) => !excluded.has(s);
+  const head = { id: def.id, title: def.title };
+  const deployed = (d: BundleDeployment) => included === undefined || included.has(d.service);
+  const inTargets = (t: string) => def.targets.length === 0 || under(t);
+  const view = environmentViews[level].resolve(bundle, model, head, def.environment ?? "", { keep, deployed, target: inTargets });
   if (def.direction !== null) view.direction = def.direction;
   if (def.lens !== null) {
     const lensed = applyLens(bundle, model, view, def.lens);

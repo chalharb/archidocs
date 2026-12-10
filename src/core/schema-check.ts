@@ -36,7 +36,7 @@ export function checkSchema(
           message: `Unknown field "${key}"${didYouMean(key, allowed)}`,
         });
       }
-    } else if (issue.code === "invalid_type" && valueAt(data, issue.path) === undefined) {
+    } else if ((issue.code === "invalid_type" || issue.code === "invalid_value") && valueAt(data, issue.path) === undefined) {
       const field = String(issue.path.at(-1));
       findings.push({
         rule: "missing-field",
