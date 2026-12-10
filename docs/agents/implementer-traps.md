@@ -17,15 +17,15 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 
 - View node id formats (`<service>@<target>@<network>`) are hard-coded in `e2e/`, `test/mcp/` and the description in `src/mcp/view-tools.ts`. Grep all three when an id format changes.
 - Fixtures hold a call and an event between the same two Elements (`relationshipWorkspace`, the landscape and checkout fixtures), so edge counts and goldens over them change whenever edges split or merge by kind. For a View with no event, use `infrastructure/prod` on the landscape e2e site, not `c1`.
-- An event edge is drawn against its stored direction. Layout and geometry checks (`src/render/layout.ts`, `test/render/geometry.ts`, `e2e/support.ts`) use `drawnEnds(e)`, not `from` and `to`. An arrow-direction change re-routes every golden whose fixture has an event, not only the ticket's own.
+- An event edge is drawn against its stored direction. Layout and geometry checks use the drawn ends, not `from` and `to`: `drawnEnds(e)` in `src/render/layout.ts` and `test/render/geometry.ts`, `data-drawn-from`/`data-drawn-to` in `e2e/support.ts`. An arrow-direction change re-routes every golden whose fixture has an event, not only the ticket's own.
 - Layout route pieces carry the edge kind in their id, or two edges between one pair share a route. Ports are still shared per container, direction and branch, so twin edges overlap for about 36px at the port.
 - A new arrow style in `src/render/svg.ts` gets its own marker ids, emitted only when an edge of that kind is drawn. Changing the shared `marker()` or its `orient` rewrites every golden.
 - A new field on a built View edge goes in `get_view`'s strict output schema in `src/mcp/view-tools.ts`, or the tool's response fails validation.
-- A new Dynamic View message style in `MESSAGE_STYLES` (`src/render/sequence.ts`) also needs an `.arc-glyph.arc-step-<style>` rule in `viewer/src/styles/dynamic.css` for the Legend's glyph; nothing checks it. It adds a Key entry to every sequence golden: regenerate them with `pnpm vitest run test/render/sequence-svg.test.ts -u`.
+- A new Dynamic View message style in `MESSAGE_STYLES` (`src/render/sequence.ts`) also needs an `.arc-glyph.arc-step-<style>` rule in `viewer/src/styles/dynamic.css` for the Legend's glyph. It adds a Key entry to every sequence golden: regenerate them with `pnpm vitest run test/render/sequence-svg.test.ts -u`.
 
 ## Rules
 
-- A new rule id goes in the ordered id list in `website/test/reference.test.ts`; an example that needs another Service passes its YAML as `scenario(views, extra)`.
+- A rule example that needs another Service passes its YAML as the second argument of `scenario(views, extra)` (`src/core/rules/examples.ts`).
 
 ## Guide
 
