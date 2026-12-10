@@ -13,9 +13,10 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
-import { drawnEnds, EDGE_KINDS, EDGE_STYLE, edgeId, instancesChip, targetLabel, type DrawnEnds, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
-import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
+import { Fragment, memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
+import { edgeId, type DrawnEnds, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
+import type { BundleRelationship } from "../../src/schema/bundle.ts";
+import { KIND_NAMES, structuralDrawing, type KeyRow } from "../../src/render/structural.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
 import { midpoint, NODE_SIZES } from "../../src/render/layout.ts";
@@ -28,26 +29,6 @@ import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "../../src/place/index.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
-/** The sub-label under a box's name, as the Variant D prototype writes it: "System · 4 Services", "datastore · Postgres", "External System". */
-function describe(node: ViewNode, element: BundleElement | undefined, technology: string | null, holds: string | undefined, deployedAt: string | undefined): string {
-  const ext = node.external ? "EXT · " : "";
-  if (node.kind === "deployment" && deployedAt) return deployedAt;
-  if (node.kind === "system") return node.external ? `${ext}External System` : ["System", holds].filter(Boolean).join(" · ");
-  if (node.kind === "service" || node.kind === "deployment") {
-    const type = element?.kind === "service" && element.type !== "app" ? element.type : KIND_LABEL[node.kind];
-    return ext + [`${node.external ? "External " : ""}${type}`, technology].filter(Boolean).join(" · ");
-  }
-  return [KIND_LABEL[node.kind], technology].filter(Boolean).join(" · ");
-}
-
-const deploymentKey = (service?: string, target?: string) => `${service}>${target}`;
-
-/** A Deployment's sub-label, as the prototype writes it: its URL's host and path, else the Deployment Target it runs on. */
-function deployedAt(workspace: Workspace, deployment: BundleDeployment | undefined, node: ViewNode): string | undefined {
-  if (deployment?.url) return deployment.url.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  return node.target === undefined ? undefined : workspace.targets.get(node.target)?.name;
-}
-
 /** Each kind's pictogram, and a Service's type when it isn't a plain app. */
 const KIND_ICON: Record<string, IconName> = { person: "person", system: "system", service: "service", component: "component", deployment: "deployment", target: "target", datastore: "datastore", broker: "broker" };
 
@@ -57,15 +38,6 @@ const MINIMAP_MIN_NODES = 40;
 /** An impact badge's sign and words: the origin, or the side and distance from it. */
 const SIDE_LABEL: Record<ImpactSide, string> = { origin: "origin", upstream: "upstream", downstream: "downstream" };
 const SIDE_ICON: Record<ImpactSide, IconName> = { origin: "origin", upstream: "up", downstream: "down" };
-
-/** What a collapsed box holds, as the prototype shows it: "4 Services", "1 Component". */
-function countInside(workspace: Workspace, id: string | undefined): string | undefined {
-  if (id === undefined) return undefined;
-  const kids = workspace.children(id);
-  if (kids.length === 0) return undefined;
-  const noun = kids[0]!.kind === "service" ? "Service" : kids[0]!.kind === "component" ? "Component" : "Element";
-  return `${kids.length} ${noun}${kids.length === 1 ? "" : "s"}`;
-}
 
 /** Animated transitions run up to this many nodes, and never with `prefers-reduced-motion`. */
 export const ANIMATE_MAX_NODES = 100;
@@ -110,6 +82,8 @@ interface BoxData extends Record<string, unknown> {
   type: "datastore" | "broker" | undefined;
   sublabel: string;
   team: TeamStyle | undefined;
+  /** A scaled Deployment's count chip; set, the box draws its stack. */
+  chip: string | undefined;
   container: boolean;
   /** A Deployment Target's Target Depth ground: 1 for an outermost Target, one step more per Target it nests in, capped. */
   targetStep: number | undefined;
@@ -144,17 +118,17 @@ interface RouteData extends Record<string, unknown> {
   from: string;
   to: string;
   kind: EdgeKind;
-  /** The ends the arrow runs between, when not `from` → `to`. */
-  drawn?: DrawnEnds;
+  /** The ends the arrow runs between. */
+  drawn: DrawnEnds;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
   /** A Network Connection's kind, or an event's `via <broker> · <channel>`, written on its line. */
   label?: string;
   /** A Network Connection has no direction, so no head. */
   head: boolean;
+  /** A bidirectional edge has a head at both ends. */
+  tail: boolean;
 }
-
-const KIND_LABEL: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
 
 export function Canvas(props: CanvasProps) {
   return (
@@ -201,19 +175,13 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     return { depth, edgeZ: 1 + Math.max(0, ...depth.values()) };
   }, [view]);
 
+  // The Lens's own View lends only its Lens, for the Key; the boxes stay this Layout's.
+  const drawing = useMemo(() => structuralDrawing(lensed ? { ...view, lens: lensed.lens } : view, workspace.bundle), [view, lensed, workspace]);
+
   const boxes = useMemo<Node<BoxData>[]>(() => {
-    const byId = new Map(view.nodes.map((n) => [n.id, n]));
-    const containers = new Set(view.nodes.map((n) => n.parent).filter((p) => p !== null));
-    const deployments = new Map(workspace.bundle.deployments.filter((d) => d.environment === view.environment).map((d) => [deploymentKey(d.service, d.target), d]));
-    const targetDepth = (id: string): number => {
-      const node = byId.get(id);
-      return node?.kind !== "target" ? 0 : 1 + (node.parent === null ? 0 : targetDepth(node.parent));
-    };
     return layout.nodes.map((box) => {
-      const node = byId.get(box.id)!;
+      const { node, container, sublabel, type, team, chip, targetDepth } = drawing.boxes.get(box.id)!;
       const element = workspace.byId.get(node.element ?? box.id);
-      const target = node.kind === "target" ? workspace.targets.get(box.id) : undefined;
-      const technology = element && "technology" in element ? element.technology : null;
       const canOpen = view.kind !== "c1" && !isEnvironmentLevel(view.kind) && node.collapsed && (node.kind === "system" || node.kind === "service");
       const wayIn = element && workspace.wayIn(element.id);
       return {
@@ -225,19 +193,18 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
         style: { width: box.width, height: box.height },
         // A rebuilt node without `measured` loses its handle bounds, and React Flow hides its edges until it measures it again.
         measured: { width: box.width, height: box.height },
-        zIndex: containers.has(box.id) ? depth.get(box.id)! : edgeZ + 1,
+        zIndex: container ? depth.get(box.id)! : edgeZ + 1,
         draggable: false,
         connectable: false,
         data: {
           node,
-          type: element?.kind === "service" && element.type !== "app" ? element.type : undefined,
-          sublabel: target
-            ? targetLabel(target)
-            : describe(node, element, technology, containers.has(box.id) ? undefined : countInside(workspace, element?.id), node.kind === "deployment" ? deployedAt(workspace, deployments.get(deploymentKey(node.element, node.target)), node) : undefined),
-          team: workspace.teams.get(element?.owner ?? target?.owner ?? ""),
-          container: containers.has(box.id),
-          targetStep: node.kind === "target" ? targetStep(targetDepth(box.id)) : undefined,
-          twoLine: !containers.has(box.id) && box.height > NODE_SIZES[node.kind].height,
+          type,
+          sublabel,
+          team,
+          chip,
+          container,
+          targetStep: targetDepth === undefined ? undefined : targetStep(targetDepth),
+          twoLine: !container && box.height > NODE_SIZES[node.kind].height,
           toggle: canOpen ? "expand" : open.includes(box.id) ? "collapse" : null,
           onToggle,
           wayIn: wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element?.kind === "system" ? "landscape" : "own",
@@ -246,7 +213,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
         },
       };
     });
-  }, [view, layout, workspace, open, onToggle, onOpenView, depth, edgeZ]);
+  }, [view, layout, workspace, drawing, open, onToggle, onOpenView, depth, edgeZ]);
 
   const marked = useMemo(
     () =>
@@ -263,20 +230,20 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   );
 
   const keyIcons = useMemo(() => iconsOn(nodes.map((n) => n.data.type ?? n.data.node.kind)), [nodes]);
-  const edgeKinds = useMemo(() => new Set(view.edges.map((e) => e.kind)), [view]);
 
   const tooltips = useMemo(() => {
     const names = new Map(view.nodes.map((n) => [n.id, n.name]));
     return layout.edges.map((e) => {
-      const ends = drawnEnds(e);
+      const { ends } = drawing.edges.get(edgeId(e))!;
       return edgeTooltip(names.get(ends.from) ?? ends.from, names.get(ends.to) ?? ends.to, e.relationships, e.connection);
     });
-  }, [view, layout]);
+  }, [view, layout, drawing]);
   const pickedEdge = selectedEdge ? edgeId(selectedEdge) : null;
   const drawn = useMemo<Edge<RouteData>[]>(
     () =>
       layout.edges.map((e, i): Edge<RouteData> => {
         const id = edgeId(e);
+        const { kind, ends, label, head, tail } = drawing.edges.get(id)!;
         return {
           id,
           source: e.from,
@@ -292,15 +259,16 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             change: e.change,
             from: e.from,
             to: e.to,
-            kind: e.kind,
-            drawn: e.drawn,
+            kind,
+            drawn: ends,
             tooltip: tooltips[i]!,
-            label: e.connection?.kind ?? e.label,
-            head: !e.connection,
+            label,
+            head,
+            tail,
           },
         };
       }),
-    [layout, selected, pickedEdge, litEdges, tooltips, edgeZ],
+    [layout, drawing, selected, pickedEdge, litEdges, tooltips, edgeZ],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
@@ -335,7 +303,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       onPaneClick={() => onSelect(null)}
     >
       <Panel position="bottom-left" className="arc-key-panel">
-        <Key lens={lensed !== undefined} icons={keyIcons} scaled={view.nodes.some((n) => n.instances !== undefined)} kinds={edgeKinds} />
+        <Key rows={drawing.key} icons={keyIcons} />
       </Panel>
       {view.nodes.length > MINIMAP_MIN_NODES && <MiniMap position="top-right" className="arc-minimap" pannable zoomable ariaLabel="Overview" nodeStrokeWidth={0} />}
       <Controls position="bottom-right" showInteractive={false} />
@@ -348,14 +316,14 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
 
 /** The Key's icon rows, in reading order, each with the kind name it stands for. */
 const KEY_ICONS: { kind: string; label: string }[] = [
-  { kind: "person", label: KIND_LABEL.person },
-  { kind: "system", label: KIND_LABEL.system },
-  { kind: "service", label: KIND_LABEL.service },
+  { kind: "person", label: KIND_NAMES.person },
+  { kind: "system", label: KIND_NAMES.system },
+  { kind: "service", label: KIND_NAMES.service },
   { kind: "datastore", label: "Datastore" },
   { kind: "broker", label: "Broker" },
-  { kind: "component", label: KIND_LABEL.component },
-  { kind: "deployment", label: KIND_LABEL.deployment },
-  { kind: "target", label: KIND_LABEL.target },
+  { kind: "component", label: KIND_NAMES.component },
+  { kind: "deployment", label: KIND_NAMES.deployment },
+  { kind: "target", label: KIND_NAMES.target },
 ];
 
 /** The icon rows for the kinds a View actually draws, so a C1 Key lists no datastore or Target. */
@@ -364,11 +332,26 @@ function iconsOn(kinds: string[]): { icon: IconName; label: string }[] {
   return KEY_ICONS.filter((k) => drawn.has(k.kind)).map((k) => ({ icon: KIND_ICON[k.kind]!, label: k.label }));
 }
 
+/** Each Key row's swatch class; a Lens's own row has none. */
+const SWATCH: Record<KeyRow["row"], string | undefined> = {
+  team: "arc-key-team",
+  external: "arc-key-external",
+  broker: "arc-key-broker",
+  call: "arc-key-call",
+  event: "arc-key-event",
+  bidirectional: "arc-key-bidirectional",
+  scaled: "arc-key-stacked",
+  origin: "arc-key-origin",
+  upstream: "arc-key-up",
+  downstream: "arc-key-down",
+  lens: undefined,
+};
+
 /**
  * The map key: what every mark and icon on the canvas means, and the canvas's gestures.
  * It starts folded so it never covers the drawing; a visitor's own toggle is remembered.
  */
-function Key({ lens, icons, scaled, kinds }: { lens: boolean; icons: { icon: IconName; label: string }[]; scaled: boolean; kinds: ReadonlySet<EdgeKind> }) {
+function Key({ rows, icons }: { rows: KeyRow[]; icons: { icon: IconName; label: string }[] }) {
   const [open, setOpen] = useState(() => readKeyOpen());
   return (
     <details
@@ -401,54 +384,24 @@ function Key({ lens, icons, scaled, kinds }: { lens: boolean; icons: { icon: Ico
         </ul>
       )}
       <ul>
-        <li>
-          <span className="arc-key-swatch arc-key-team" aria-hidden="true">
-            <span>COR</span>
-          </span>
-          Left edge and code: owning Team
-        </li>
-        <li>
-          <span className="arc-key-swatch arc-key-way-in" aria-hidden="true" />
-          Arrow tile: goes a level down
-        </li>
-        <li>
-          <span className="arc-key-swatch arc-key-external" aria-hidden="true" />
-          Dashed: External
-        </li>
-        <li>
-          <span className="arc-key-swatch arc-key-broker" aria-hidden="true" />
-          Striped base: broker
-        </li>
-        {EDGE_KINDS.map(
-          (kind) =>
-            kind !== "connection" &&
-            kinds.has(kind) && (
-              <li key={kind} data-testid={`key-${kind}`}>
-                <span className={`arc-key-swatch arc-key-${kind}`} aria-hidden="true" />
-                {EDGE_STYLE[kind].key}
+        {rows.map((r) => (
+          <Fragment key={r.row}>
+            <li data-testid={`key-${r.row}`}>
+              {SWATCH[r.row] && (
+                <span className={`arc-key-swatch ${SWATCH[r.row]}`} aria-hidden="true">
+                  {r.row === "team" && <span>COR</span>}
+                </span>
+              )}
+              {r.label}
+            </li>
+            {r.row === "team" && (
+              <li>
+                <span className="arc-key-swatch arc-key-way-in" aria-hidden="true" />
+                Arrow tile: goes a level down
               </li>
-            ),
-        )}
-        {scaled && (
-          <li data-testid="key-scaled">
-            <span className="arc-key-swatch arc-key-stacked" aria-hidden="true" />
-            Stacked: scaled (×3 fixed, 2–10 autoscale)
-          </li>
-        )}
-        {lens && (
-          <>
-            <li>
-              <span className="arc-key-swatch arc-key-origin" aria-hidden="true" />
-              Lens origin
-            </li>
-            <li>
-              <span className="arc-key-swatch arc-key-up" aria-hidden="true" />
-              Upstream
-              <span className="arc-key-swatch arc-key-down" aria-hidden="true" />
-              Downstream
-            </li>
-          </>
-        )}
+            )}
+          </Fragment>
+        ))}
       </ul>
       <p className="arc-key-gestures">+ shows what is inside, here · the arrow tile (or a double-click) goes a level down · Shift-click picks for export · / finds</p>
     </details>
@@ -572,7 +525,7 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
 }
 
 const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
-  const { node, type, sublabel, team, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
+  const { node, type, sublabel, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
   // A hovered edge's ends light, and everything else fades, over a Lens's marks.
   const mark = hover ? undefined : lensMark;
   const stop = (e: MouseEvent) => e.stopPropagation();
@@ -624,7 +577,6 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
     hover ? "arc-hover-end" : "",
   ];
   // A scaled Deployment: two framed copies behind the box, and its count chip beside the Team code.
-  const chip = node.instances === undefined ? undefined : instancesChip(node.instances);
   const faint = (mark !== undefined && !mark.hit) || change === "unchanged" || change === "removed";
   return (
     <>
@@ -707,13 +659,13 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
     <EdgeLine
       className={classes.filter(Boolean).join(" ")}
       head={data!.head}
-      tail={kind === "bidirectional"}
+      tail={data!.tail}
       d={d}
       data-edge-from={data!.from}
       data-edge-to={data!.to}
       data-edge-kind={kind}
-      data-drawn-from={data!.drawn?.from}
-      data-drawn-to={data!.drawn?.to}
+      data-drawn-from={data!.drawn.from}
+      data-drawn-to={data!.drawn.to}
       data-lit={lit === undefined ? undefined : String(lit)}
       data-change={change}
     />
