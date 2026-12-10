@@ -10,8 +10,10 @@ export type Theme = (typeof themes)[number];
 
 /** Each token by its CSS custom property name, without the leading `--`. */
 export interface Palette {
-  /** The canvas: the pale stone ground the map sits on. */
+  /** The page ground: pale blue-grey in light. */
   ground: string;
+  /** What a drawn View sits on: paper in light, the ground in dark. */
+  canvas: string;
   /** Nodes, headers, the key. */
   paper: string;
   /** Station Slate: text and every 1.5px frame. */
@@ -61,14 +63,15 @@ export function targetStep(depth: number): 1 | 2 | 3 {
 
 export const PALETTES: Record<Theme, Palette> = {
   light: {
-    ground: "#f3f4f1",
-    paper: "#ffffff",
+    ground: "#e3ebf2",
+    canvas: "#fbfdff",
+    paper: "#fbfdff",
     ink: "#1c2633",
-    muted: "#4f5966",
-    faint: "#616a76",
-    line: "#c4c9c1",
-    rule: "#e2e4df",
-    tint: "#e8eae5",
+    muted: "#37444f",
+    faint: "#43525f",
+    line: "#7f9ab0",
+    rule: "#c0d0dc",
+    tint: "#d3e0ea",
     here: "#ffc629",
     "on-here": "#1c2633",
     herebg: "#fff4cc",
@@ -80,15 +83,16 @@ export const PALETTES: Record<Theme, Palette> = {
     downbg: "#e8f0fa",
     path: "#5b3aa8",
     pathbg: "#efeaf9",
-    edge: "#5b6573",
-    "edge-faint": "#80878f",
-    container: "rgba(232, 234, 229, 0.6)",
-    "target-1": "#ebede8",
-    "target-2": "#e2e5df",
-    "target-3": "#d9ddd6",
+    edge: "#3a4f61",
+    "edge-faint": "#4f6477",
+    container: "rgba(11, 95, 138, 0.11)",
+    "target-1": "#d4e4ef",
+    "target-2": "#c1d8e8",
+    "target-3": "#aecde2",
   },
   dark: {
     ground: "#10151c",
+    canvas: "#10151c",
     paper: "#18202a",
     ink: "#e6eaef",
     muted: "#a9b2bd",

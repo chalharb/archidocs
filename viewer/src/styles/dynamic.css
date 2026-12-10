@@ -359,7 +359,7 @@
 
 .arc-seq-header.arc-external {
   border-style: dashed;
-  background: var(--ground);
+  background: var(--canvas);
 }
 
 .arc-seq-name {

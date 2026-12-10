@@ -47,7 +47,7 @@
 .arc-box.arc-dim,
 .arc-box.arc-unchanged,
 :where(.arc-hovering) .arc-box:not(.arc-hover-end) {
-  background-color: var(--ground);
+  background-color: var(--canvas);
   border-color: var(--line);
   color: var(--faint);
 }

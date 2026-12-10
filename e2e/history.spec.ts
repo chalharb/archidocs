@@ -60,6 +60,16 @@ test.describe("Compare", () => {
     await expect(edge(page, "shop:old-cart", "payments:payments")).toHaveAttribute("data-change", "removed");
   });
 
+  test("in light mode a removed open box keeps its red dashed frame", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await open(page, "#/view/c2?vs=v1");
+
+    const legacy = node(page, "shop:legacy");
+    await expect(legacy).toHaveClass(/arc-container/);
+    await expect(legacy).toHaveCSS("border-top-color", "rgb(179, 38, 30)");
+    await expect(legacy).toHaveCSS("border-top-style", "dashed");
+  });
+
   test("✕ on the Compare chip clears it", async ({ page }) => {
     await open(page, "#/view/c2?vs=v1");
     await page.getByRole("button", { name: "Clear compare" }).click();

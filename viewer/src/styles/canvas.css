@@ -5,8 +5,8 @@
 }
 
 .arc-flow {
-  background: var(--ground);
-  --xy-background-color: var(--ground);
+  background: var(--canvas);
+  --xy-background-color: var(--canvas);
   --xy-controls-button-background-color: var(--paper);
   --xy-controls-button-background-color-hover: var(--tint);
   --xy-controls-button-color: var(--ink);
@@ -125,13 +125,13 @@
   justify-content: flex-start;
   padding-top: 10px;
   background: var(--container);
-  border-color: var(--line);
+  border-color: var(--container-line);
   border-width: 1.5px;
   border-left-width: 6px;
 }
 
-.arc-box.arc-container.arc-external {
-  border-color: var(--nodeline);
+.arc-box.arc-container:where(.arc-external) {
+  border-color: var(--external-line);
   border-style: dashed;
   border-left-style: solid;
 }
@@ -156,9 +156,9 @@
   text-align: right;
 }
 
-/* A Deployment Target is a solid, quiet frame on its Target Depth ground, one step off its parent's, so nesting reads at a glance. */
+/* A Deployment Target is a solid frame on its Target Depth ground, one step off its parent's, so nesting reads at a glance. */
 .arc-box.arc-target.arc-container {
-  border: 1.5px solid var(--line);
+  border-left-width: 1.5px;
 }
 
 .arc-box.arc-target.arc-container.arc-target-step-1 {
@@ -200,7 +200,7 @@
 
 .arc-stack-faint::before,
 .arc-stack-faint::after {
-  background: var(--ground);
+  background: var(--canvas);
   border-color: var(--line);
 }
 
@@ -214,11 +214,8 @@
   white-space: nowrap;
 }
 
-/* Selected: an ink frame inside the yellow you-are-here ring. */
 .arc-box.arc-selected {
-  box-shadow:
-    0 0 0 2px var(--ink),
-    0 0 0 6px var(--here);
+  box-shadow: var(--selected-ring);
 }
 
 .arc-visually-hidden {

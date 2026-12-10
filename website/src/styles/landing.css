@@ -1,5 +1,5 @@
 /* The landing page at /: the viewer's Wayfinding Plate world (DESIGN.md), light only.
-   Slate plate fields hold the hero and the close, stone ground between; white panes in 1.5px
+   Slate plate fields hold the hero and the close, blue-grey ground between; paper panes in 1.5px
    frames, square corners, no shadows. Yellow marks only the viewer's you-are-here tile. */
 
 /* Overpass and Overpass Mono (SIL OFL 1.1), the viewer's own files, served from the site. */
@@ -57,14 +57,14 @@
 }
 
 :root {
-  --ground: #f3f4f1;
-  --paper: #ffffff;
+  --ground: #e3ebf2;
+  --paper: #fbfdff;
   --ink: #1c2633;
-  --muted: #4f5966;
-  --faint: #616a76;
-  --line: #c4c9c1;
-  --rule: #e2e4df;
-  --tint: #e8eae5;
+  --muted: #37444f;
+  --faint: #43525f;
+  --line: #7f9ab0;
+  --rule: #c0d0dc;
+  --tint: #d3e0ea;
   --plate: #1c2633;
   --on-plate: #ffffff;
   --plate-muted: #c3cbd6;

@@ -137,11 +137,11 @@ test.describe("selection", () => {
 });
 
 test.describe("edge hover", () => {
-  /** The faded box ground and edge stroke, as the canvas resolves them. */
+  /** The faded box canvas and edge stroke, as the canvas resolves them. */
   const faintColors = (page: Page) =>
     page.evaluate(() => {
       const probe = document.createElement("div");
-      probe.style.backgroundColor = "var(--ground)";
+      probe.style.backgroundColor = "var(--canvas)";
       probe.style.color = "var(--edge-faint)";
       document.querySelector(".arc-flow")!.append(probe);
       const { backgroundColor, color } = getComputedStyle(probe);
@@ -235,6 +235,15 @@ test.describe("edge hover", () => {
     expect(titles.length).toBeGreaterThan(0);
     for (const t of titles) expect(t).toMatch(/.+ → .+/);
     expect(titles.some((t) => t.includes("\n"))).toBe(true);
+  });
+});
+
+test.describe("Lens", () => {
+  test("in light mode the Impact origin ring wins over the selection ring", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart&impact=shop:cart&way=both");
+
+    await expect(node(page, "shop:cart")).toHaveCSS("box-shadow", "rgb(255, 198, 41) 0px 0px 0px 4px");
   });
 });
 

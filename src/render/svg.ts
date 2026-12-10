@@ -74,7 +74,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   /** What a box is drawn on: its nearest enclosing Target's Target Depth ground, else the canvas. */
   const groundOf = (n: ViewNode): string => {
     const parent = n.parent === null ? undefined : byId.get(n.parent);
-    return parent === undefined ? c.ground : parent.kind === "target" ? c[`target-${targetStep(targetDepth(parent))}`] : groundOf(parent);
+    return parent === undefined ? c.canvas : parent.kind === "target" ? c[`target-${targetStep(targetDepth(parent))}`] : groundOf(parent);
   };
   const targetGround = (n: ViewNode) => c[`target-${targetStep(targetDepth(n))}`];
   let clips = 0;
@@ -87,7 +87,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   };
 
   return [
-    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
+    ...opening(width, height, c.canvas, `${marker("arrow", c.edge)}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
     text(PAD, 34, title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
@@ -149,7 +149,7 @@ function look(c: Palette, n: ViewNode, fill: string, team: TeamStyle | undefined
   const plain: Look = { frame: c.ink, fill, name: c.ink, sub: c.muted, edge: team?.color ?? c.ink };
   const mark = n.mark;
   if (!mark) return plain;
-  if (!mark.hit) return { frame: c.line, fill: c.ground, name: c.faint, sub: c.faint, edge: c.line };
+  if (!mark.hit) return { frame: c.line, fill: c.canvas, name: c.faint, sub: c.faint, edge: c.line };
   if (ringLens) return { ...plain, fill: c.paper, ring: team?.color ?? c.ink };
   if (mark.side === "origin") return { ...plain, fill: c.herebg, edge: c.ink, ring: c.here };
   if (mark.side === "upstream") return { ...plain, frame: c.up, fill: c.upbg, edge: c.up };
@@ -278,7 +278,7 @@ function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scale
     parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" ${attrs}/>`);
     x += 36;
   };
-  parts.push(codeTile(c, { code: "ABC", color: c.muted }, x + textWidth("ABC", 10, 700) + 16, 4));
+  parts.push(codeTile(c, { code: "ABC", color: c.line }, x + textWidth("ABC", 10, 700) + 16, 4));
   x += textWidth("ABC", 10, 700) + 24;
   label("Team (stripe and code)");
   swatch(`fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}" stroke-dasharray="6 4"`);
