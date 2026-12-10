@@ -245,26 +245,26 @@
   color: var(--muted);
 }
 
-/* On the plate the Sequence | Graph switch and Show brokers reverse like the other plate tools: the pressed option is the light one. */
-.arc-location .arc-check {
+/* In the plate's tools the Sequence | Graph switch and Show brokers reverse: the pressed option is the light one. Scoped to .arc-tools so the paper state strip keeps ink on paper. */
+.arc-location .arc-tools .arc-check {
   color: var(--on-plate);
 }
 
-.arc-location .arc-segmented {
+.arc-location .arc-tools .arc-segmented {
   border-color: var(--plate-line);
   background: transparent;
 }
 
-.arc-location .arc-segmented button {
+.arc-location .arc-tools .arc-segmented button {
   background: transparent;
   color: var(--on-plate);
 }
 
-.arc-location .arc-segmented button + button {
+.arc-location .arc-tools .arc-segmented button + button {
   border-left-color: var(--plate-line);
 }
 
-.arc-location .arc-segmented button[aria-pressed="true"] {
+.arc-location .arc-tools .arc-segmented button[aria-pressed="true"] {
   background: var(--on-plate);
   color: var(--plate);
 }
