@@ -8,7 +8,7 @@ GitHub issues typed Epic → Feature → Task: a spec is a `Feature` issue and i
 
 ### Working an issue
 
-Before working any issue, read its `Model` field on the Project and hand the work to a subagent or new session on that model; the session that was asked claims the issue and checks the result, but doesn't do the work. The steps are under "Working a ticket" in `docs/agents/issue-tracker.md`.
+**Small work** is a change touching 3 files or fewer and about 50 changed lines or fewer, or a docs- or config-only change. The main session works small issues itself, in its own named worktree (below). Before working anything larger, read the issue's `Model` field on the Project and hand the work to a subagent or new session on that model; the session that was asked claims the issue and checks the result. The steps are under "Working a ticket" in `docs/agents/issue-tracker.md`.
 
 Never open a pull request without an issue it closes. Work that has no issue gets one first, a `Task` or a `Bug` made as `docs/agents/issue-tracker.md` describes, and the PR body starts `Closes #<n>`. This holds for one-line and docs-only changes too.
 
@@ -26,9 +26,11 @@ Two skill packs, one owner each: Matt Pocock's skills orchestrate, ponytail sets
 
 ### Main session is the chief of staff
 
-Read `.agents/skills/chief-of-staff/SKILL.md` and `docs/wiki/index.md` before running any other skill, `/implement-spec` included; the wiki is `docs/wiki/`. The main session grills, plans, decides, and relays results. Everything else goes to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content: code, codebase exploration, research, review. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one. Brief each with the `docs/agents/lessons/` files whose Applies to matches the ticket.
+Read `.agents/skills/chief-of-staff/SKILL.md` and `docs/wiki/index.md` before running any other skill, `/implement-spec` included; the wiki is `docs/wiki/`. Where this section and the `chief-of-staff` skill disagree, this section wins.
 
-Not working from a chief-of-staff brief? Before editing, grep `docs/agents/lessons/` for each path you'll touch and its parent folders.
+The main session does grilling, planning, decisions, relaying results, quick lookups (a few reads or greps), and small work. It delegates features and other larger changes, parallel tickets, broad codebase sweeps, research, and reviews to a fresh background subagent briefed with context pointers (issue numbers, spec paths, commits), not pasted content. Any subagent that writes code gets its own named worktree (below). Read-only subagents (exploration, research, review) don't need one.
+
+Working without a brief, the main session on small work included? Before editing, read the sections of `docs/agents/implementer-traps.md` for the areas you'll touch.
 
 ### Worktrees
 
@@ -63,7 +65,8 @@ Parallel PRs whose files overlap are stacked: plan the stacks before starting wo
 | ----------------------------------- | ------------------------------------------------------------------- |
 | Huge or foggy effort                | `/wayfinder`, then `/to-spec`                                       |
 | An idea to build                    | `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement-spec` |
-| Small, well-scoped change           | `/implement` in one worktree subagent                               |
+| Small work (see Working an issue)   | `/implement`, done by the main session in its own worktree          |
+| Larger, well-scoped change          | `/implement` in one worktree subagent                               |
 | Bug that resists a first look       | `/diagnosing-bugs`                                                  |
 | Incoming issues                     | `/triage`                                                           |
 | Interface or module shape undecided | `/codebase-design`                                                  |
@@ -71,26 +74,43 @@ Parallel PRs whose files overlap are stacked: plan the stacks before starting wo
 
 ### Implementer briefs
 
+This section binds every implementer, the main session on small work included; only the brief line below is for subagents.
+
 Every code-writing subagent brief starts with: "Read `.agents/skills/ponytail/SKILL.md` and work in its full mode." SessionStart hooks don't reach subagents, so the brief is the only way the style arrives. Implementers drive `/tdd`. Brief them with `docs/agents/implementer-traps.md` for the areas the ticket touches.
 
 Before writing a helper, search for an existing one (`nodeFileSystem().writeFile` already writes atomically). When a change alters user-visible output (filenames, CLI text), grep `e2e/` and `website/` for the old output and update those expectations in the same change.
 
-List candidate lessons (traps a later agent would hit again) in your final report, one line each: the paths it applies to, then the trap.
+List candidate lessons (traps a later agent would hit again) in your final report, one line each: the paths it applies to, then the trap (see Lessons).
 
 Report exactly once, after every command you started has finished, with the full report in the final message. Subagents stop any dev, preview, or Playwright server and any watcher they started before reporting, so `git worktree remove` doesn't trip on caches.
 
 ### Review gate
 
-After `/code-review` and before any PR, run `ponytail-review` as a subagent on the branch diff, always, and fix accepted findings. When the diff touches auth, data, money, or more than ~300 lines, brief it to also hunt for security holes, data loss and breaking changes.
+Before any PR, review the branch diff and fix accepted findings. Take the first tier that matches:
 
-`/code-review` and `ponytail-review` both enforce these code rules (they move into `CODING_STANDARDS.md` once #411 merges):
+- **Risky diffs** (touching auth, data or money, or more than ~300 changed lines of code), even small ones: `/code-review`, then `ponytail-review` on `opus`, briefed to also hunt for security holes, data loss and breaking changes.
+- **Small work:** `ponytail-review` only.
+- **Everything else:** `/code-review`, then `ponytail-review`.
 
-- Comment only what the code can't say: a why, a gotcha, a link. No comments that restate the code, narrate the change, or label sections.
-- No defensive slop: no try/catch, null checks, casts or fallbacks for cases that can't happen; no `any` or `as` to quiet the type checker; no helper or wrapper with a single caller.
+Run each as a subagent.
 
-Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip), plus the `docs/agents/lessons/` files matching the diff; a reviewer flags a repeated lesson.
+Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip), plus the sections of `docs/agents/implementer-traps.md` matching the diff; a reviewer flags a repeated trap or rule (see Lessons).
 
-Then `/pr` for the body; visual changes carry screenshots or a GIF where it helps (optional, see `docs/agents/pr-visuals.md`). After a spec lands, run `/retro` on the session, starting from `docs/agents/lessons/`; drain that inbox there once it holds 10 or more files (see its README).
+Then `/pr` for the body; visual changes carry screenshots or a GIF where it helps (optional, see `docs/agents/pr-visuals.md`). After a spec lands, run `/retro` on the session.
+
+### Lessons
+
+A lesson is a trap a later agent would hit again. A decision isn't one: it goes to `docs/adr/` or `docs/wiki/review-decisions.md`.
+
+The session that hits a lesson, or receives one (from an implementer's report, `/retro`, or the follow-up of `/diagnosing-bugs`), writes each one worth keeping into its home on the branch that found it, so it ships in the PR that found it. There is no inbox. Take the first home that fits:
+
+1. A check: a lint rule, test or hook.
+2. A rule in `CODING_STANDARDS.md`.
+3. A trap in `docs/agents/implementer-traps.md`, under its area.
+4. A pointer in `AGENTS.md` or another `docs/agents/*.md` file.
+5. An upstream issue against a vendored skill's source repo. Never edit `.agents/skills/` or `.claude/skills/`: `skills-lock.json` pins them by hash.
+
+Otherwise drop it. When a reviewer flags a repeated trap or rule, move it one home up the list in that same PR.
 
 ### Models
 
@@ -101,7 +121,8 @@ Pass `model` on every `Agent` call.
 | Read-only exploration, search, research, and single simple commands (a conflict-free merge) | `haiku`                        |
 | Feature and refactor implementers, mechanical edits                                         | `sonnet`                       |
 | Bug, perf, and fix-round implementers                                                       | `opus`                         |
-| Reviewers and judgment                                                                      | `opus`                         |
+| Reviewers                                                                                   | `sonnet`                       |
+| Reviewers of risky diffs (see Review gate), and judgment                                    | `opus`                         |
 | `fable`                                                                                     | only when the user asks for it |
 
 Any subagent that edits a file, even one line, uses `sonnet` or higher.
