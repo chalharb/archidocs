@@ -236,9 +236,10 @@ export const viewPlace = (view: string, selected: string | null = null, lens: Le
 });
 
 /**
- * The Place for an Element with no View on screen: a Component lands on its
- * Service's View, a Person on `c1`, any other on its own View, with the
- * Element selected. `from` and `lens` carry over as in `viewPlace`.
+ * The Place that shows an Element without reference to any View on screen: a
+ * Component lands on its Service's View, a Person on `c1`, any other on its
+ * own View, or the C2 Landscape when it has none; the Element is selected.
+ * `from` and `lens` carry over as in `viewPlace`.
  */
 export function elementPlace(bundle: Bundle, id: string, lens: Lens | null = null, from?: Pick<Place, "at" | "vs">): Place {
   const element = bundle.elements.find((e) => e.id === id);
