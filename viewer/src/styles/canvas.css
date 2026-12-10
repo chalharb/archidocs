@@ -344,12 +344,36 @@
   background: none;
 }
 
-.arc-key-twoway {
+.arc-key-call,
+.arc-key-bidirectional {
+  position: relative;
   height: 0;
   align-self: center;
   border: 0;
   border-top: 2px solid var(--edge);
   background: none;
+}
+
+/* Filled heads, as the canvas draws them: at the end of a call, at both ends of a two-way connection. */
+.arc-key-call::after,
+.arc-key-bidirectional::after,
+.arc-key-bidirectional::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+}
+
+.arc-key-call::after,
+.arc-key-bidirectional::after {
+  right: -1px;
+  border-left: 8px solid var(--edge);
+}
+
+.arc-key-bidirectional::before {
+  left: -1px;
+  border-right: 8px solid var(--edge);
 }
 
 /* Three small frames, back to front, as a scaled Deployment stacks. */

@@ -117,11 +117,12 @@ describe("get_view", () => {
 
 describe("a bidirectional Relationship", () => {
   it("is written by upsert_relationship and read back by get_view as kind bidirectional", async () => {
-    const { call } = await connect(relationshipWorkspace);
+    const { call, text } = await connect(relationshipWorkspace);
     const written = await call("upsert_relationship", { project: "shop", from: "cart", to: "payments:payments-api", fields: { interaction: "bidirectional", technology: "WebSocket" } });
     expect(written.isError).toBeFalsy();
 
     const view = await call("get_view", { id: "c3/payments:payments-api" });
     expect(view.structuredContent).toMatchObject({ edges: expect.arrayContaining([expect.objectContaining({ kind: "bidirectional", relationships: [expect.objectContaining({ interaction: "bidirectional" })] })]) });
+    expect(text(view)).toContain("- shop:checkout → payments:payments-api: shop:cart → payments:payments-api (bidirectional)");
   });
 });

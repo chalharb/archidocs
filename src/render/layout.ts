@@ -1,6 +1,6 @@
 import ElkBundled from "elkjs/lib/elk.bundled.js";
 import type { ELK, ElkExtendedEdge, ElkNode, LayoutOptions } from "elkjs/lib/elk-api.js";
-import { drawnEnds, instancesChip, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
+import { drawnEnds, instancesChip, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
 import { textWidth } from "./text.ts";
 
 /** Which way a View's edges flow: top to bottom, bottom to top, left to right or right to left. */
@@ -23,7 +23,7 @@ export interface LaidOutEdge {
   to: string;
   kind?: EdgeKind;
   /** The ends the line is drawn between, when not `from` → `to`: it starts on `drawn.from` and ends on `drawn.to`. */
-  drawn?: { from: string; to: string };
+  drawn?: DrawnEnds;
   points: { x: number; y: number }[];
 }
 

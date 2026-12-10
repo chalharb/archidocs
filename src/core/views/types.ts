@@ -57,13 +57,20 @@ export type ImpactSide = "origin" | "upstream" | "downstream";
 export type ViewDirection = "TB" | "BT" | "LR" | "RL";
 
 /** How an edge's Relationships talk: a call is solid, an event (a Relationship with a `via` broker) is dotted, a bidirectional (a two-way connection) is solid with an arrowhead at both ends. */
-export type EdgeKind = "call" | "event" | "bidirectional";
+export const EDGE_KINDS = ["call", "event", "bidirectional"] as const;
+export type EdgeKind = (typeof EDGE_KINDS)[number];
+
+/** The two nodes an edge's arrow is drawn between: it starts on `from` and ends on `to`. */
+export interface DrawnEnds {
+  from: string;
+  to: string;
+}
 
 /** What identifies an edge within a View: its two ends and kind (a Network Connection counts as a call), since a call and an event may join the same pair. */
 export const edgeId = (e: { from: string; to: string; kind?: EdgeKind }) => `${e.from}>${e.to}>${e.kind ?? "call"}`;
 
 /** The ends an edge's arrow is drawn between: `drawn`, else `from` → `to`. */
-export const drawnEnds = (e: Pick<ViewEdge, "from" | "to" | "drawn">) => e.drawn ?? { from: e.from, to: e.to };
+export const drawnEnds = (e: Pick<ViewEdge, "from" | "to" | "drawn">): DrawnEnds => e.drawn ?? { from: e.from, to: e.to };
 
 /** An edge between two nodes, with the declared Relationships beneath it. */
 export interface ViewEdge {
@@ -73,7 +80,7 @@ export interface ViewEdge {
   kind?: EdgeKind;
   relationships: BundleRelationship[];
   /** The ends the arrow is drawn between: an event runs Publisher → Subscriber, against `from` → `to`, which stay the stored direction analysis follows. Absent on a Network Connection. */
-  drawn?: { from: string; to: string };
+  drawn?: DrawnEnds;
   /** An event edge's `via <broker> · <channel>`, each distinct pair once. */
   label?: string;
   /** Set on a Network Connection (a Networking View edge): drawn without an arrowhead, labeled with its `kind`. */

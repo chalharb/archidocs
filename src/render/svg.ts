@@ -1,4 +1,4 @@
-import { describeLens, edgeId, instancesChip, targetLabel, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
+import { describeLens, edgeId, instancesChip, targetLabel, type EdgeKind, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleElement, BundleLens } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
 import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutNode } from "./layout.ts";
@@ -62,8 +62,8 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
 
   const title = view.title;
   const subtitle = sourceLine(source, label);
-  const twoWay = view.edges.some((e) => e.kind === "bidirectional");
-  const key = drawKey(c, bundle, view.lens, view.nodes.some((n) => n.instances !== undefined), view.edges.some((e) => e.kind === "event"), twoWay);
+  const kinds = new Set(view.edges.map((e) => e.kind));
+  const key = drawKey(c, bundle, view.lens, view.nodes.some((n) => n.instances !== undefined), kinds);
   const width = Math.ceil(Math.max(layout.width, key.width, textWidth(title, 20, 700), textWidth(subtitle, 12)) + 2 * PAD);
   const height = Math.ceil(HEADER + layout.height + PAD + KEY);
 
@@ -88,7 +88,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   };
 
   return [
-    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${twoWay ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
+    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${kinds.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
     text(PAD, 34, title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
@@ -270,16 +270,16 @@ function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge
     return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
   }
   const dash = edge.kind === "event" ? ` stroke-dasharray="${EVENT_DASH}"` : "";
-  const both = (id: string) => ` marker-end="url(#${id})"${edge.kind === "bidirectional" ? ` marker-start="url(#${id}-start)"` : ""}`;
+  const markers = (id: string) => ` marker-end="url(#${id})"${edge.kind === "bidirectional" ? ` marker-start="url(#${id}-start)"` : ""}`;
   const mid = midpoint(points);
   const label = edge.label ? text(mid.x, mid.y - 5, edge.label, { size: 11, fill: c.muted, anchor: "middle" }) : "";
-  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash}${both("arrow-lit")}/>${label}`;
-  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash}${both("arrow-faint")}/>${label}`;
-  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash}${both("arrow")}/>${label}`;
+  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash}${markers("arrow-lit")}/>${label}`;
+  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash}${markers("arrow-faint")}/>${label}`;
+  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash}${markers("arrow")}/>${label}`;
 }
 
-/** The key, in the canvas's own vocabulary: the Team tile, External, broker, a dotted line when an event is drawn, the stack when a Deployment is scaled, and the Lens if there is one. */
-function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean, events: boolean, twoWay: boolean): { parts: string[]; width: number } {
+/** The key, in the canvas's own vocabulary: the Team tile, External, broker, one line per edge kind drawn, the stack when a Deployment is scaled, and the Lens if there is one. */
+function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scaled: boolean, kinds: ReadonlySet<EdgeKind | undefined>): { parts: string[]; width: number } {
   const parts: string[] = [];
   let x = 0;
   const label = (s: string) => {
@@ -298,12 +298,17 @@ function drawKey(c: Palette, bundle: Bundle, lens: BundleLens | undefined, scale
   parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c.paper}"/><rect x="${fmt(x)}" y="4" width="28" height="16" fill="url(#broker)" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
   x += 36;
   label("Broker");
-  if (events) {
+  if (kinds.has("call")) {
+    parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-end="url(#arrow)"/>`);
+    x += 36;
+    label("Solid: call (points to what it calls)");
+  }
+  if (kinds.has("event")) {
     parts.push(`<path d="M${fmt(x)},12 H${fmt(x + 28)}" stroke="${c.edge}" stroke-width="${FRAME}" stroke-dasharray="${EVENT_DASH}"/>`);
     x += 36;
     label("Dotted: event (points the way it travels)");
   }
-  if (twoWay) {
+  if (kinds.has("bidirectional")) {
     parts.push(`<path d="M${fmt(x + 6)},12 H${fmt(x + 22)}" stroke="${c.edge}" stroke-width="${FRAME}" marker-start="url(#arrow-start)" marker-end="url(#arrow)"/>`);
     x += 36;
     label("Solid, both ends: two-way connection (from the side that opens it)");

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { dynamicViewsUsing, fragmentTrail, stepViews, type ResolvedDynamicView, type ResolvedStep } from "../../src/core/views/index.ts";
-import { layoutSequence, type MessageStyle } from "../../src/render/sequence.ts";
+import { layoutSequence, messageStyle, type MessageStyle } from "../../src/render/sequence.ts";
 import { go } from "./history.ts";
 import { fileName, sequencePicture } from "./export.ts";
 import { CopyLink, ExportMenu, RecentMenu, useExport } from "./LocationBar.tsx";
@@ -25,7 +25,6 @@ export interface DynamicScreenProps {
   onOpenView: (view: string) => void;
 }
 
-const STYLE_OF = (s: ResolvedStep): MessageStyle => (s.kind === "return" ? "return" : s.kind === "event" ? "event" : s.interaction === "async" || s.interaction === "bidirectional" ? s.interaction : "sync");
 const STYLE_NAME: Record<MessageStyle, string> = { sync: "Sync call", async: "Async", return: "Return", event: "Event", bidirectional: "Two-way" };
 
 /**
@@ -131,7 +130,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
                 <span className="arc-outline-text">
                   <span className="arc-outline-label">{s.description}</span>
                   <span className="arc-outline-ends">
-                    {workspace.name(s.from)} <Glyph style={STYLE_OF(s)} /> {workspace.name(s.to)}
+                    {workspace.name(s.from)} <Glyph style={messageStyle(s)} /> {workspace.name(s.to)}
                   </span>
                   {s.path.length > 0 && <span className="arc-outline-fragment">{fragmentTrail(view, s).join(" › ")}</span>}
                 </span>
@@ -215,7 +214,7 @@ function StepDetail({ workspace, view, step, onOpenStepView, onOpenView }: { wor
       <p className="arc-panel-kind">{KIND_NAME[step.kind]}</p>
       <p className="arc-description">{step.description}</p>
       <p className="arc-outline-ends">
-        {workspace.name(step.from)} <Glyph style={STYLE_OF(step)} /> {workspace.name(step.to)}
+        {workspace.name(step.from)} <Glyph style={messageStyle(step)} /> {workspace.name(step.to)}
       </p>
       {step.note && <p className="arc-note">{step.note}</p>}
       {step.path.length > 0 && (

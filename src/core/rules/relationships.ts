@@ -3,7 +3,7 @@ import { cart, events, relating, twoToCart, withServices } from "./examples.ts";
 import { ancestors, at, named } from "./helpers.ts";
 import type { RuleDefinition } from "./types.ts";
 
-const isSync = (r: RelationshipDecl) => r.data.interaction !== "async";
+const isNotAsync = (r: RelationshipDecl) => r.data.interaction !== "async";
 
 export const relationshipsRules: RuleDefinition[] = [
   {
@@ -103,7 +103,7 @@ export const relationshipsRules: RuleDefinition[] = [
       passing: relating("to: cart\ninteraction: async\nvia: events\nchannel: cart.updated", `${cart}${events("broker")}`),
     },
     check: ({ ws }) =>
-      ws.relationships.filter(isSync).flatMap((r) =>
+      ws.relationships.filter(isNotAsync).flatMap((r) =>
         (["via", "channel"] as const)
           .filter((field) => r.data[field] !== undefined)
           .map((field) =>

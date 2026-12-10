@@ -249,11 +249,25 @@ test.describe("bidirectional edges", () => {
 
     await page.locator(".arc-key summary").click();
     await expect(page.getByTestId("key-bidirectional")).toHaveText("Solid, both ends: two-way connection (from the side that opens it)");
+    // Heads at both ends, so the swatch differs from a call's by shape, not colour alone.
+    const heads = await page.locator(".arc-key-bidirectional").evaluate((s) => [getComputedStyle(s, "::before").content, getComputedStyle(s, "::after").content]);
+    expect(heads).toEqual(['""', '""']);
+    await expect(page.getByTestId("key-call")).toHaveText("Solid: call (points to what it calls)");
   });
 
-  test("the Key leaves the two-way entry out of a View with none", async ({ page }) => {
+  test("the Relationship panel names a two-way connection's interaction bidirectional", async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?open=shop:checkout`);
+    await settled(page);
+    const ref = await page.locator("path[data-edge-kind='bidirectional']").evaluate((p) => `${p.getAttribute("data-edge-from")},${p.getAttribute("data-edge-to")},bidirectional`);
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?open=shop:checkout&rel=${ref}`);
+    await settled(page);
+    await expect(page.locator(".arc-facts dt", { hasText: "Interaction" }).locator("+ dd")).toHaveText("Bidirectional");
+  });
+
+  test("the Key leaves the two-way and call entries out of a View with neither", async ({ page }) => {
     await open(page, "#/view/infrastructure/prod");
     await expect(page.getByTestId("key-bidirectional")).toHaveCount(0);
+    await expect(page.getByTestId("key-call")).toHaveCount(0);
   });
 });
 

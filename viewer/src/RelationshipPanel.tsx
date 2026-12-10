@@ -7,9 +7,8 @@ import type { Workspace } from "./workspace.ts";
 export interface RelationshipPanelProps {
   workspace: Workspace;
   edge: ViewEdge;
-  /** The names of the boxes at the edge's two ends, as the canvas draws them. */
-  fromName: string;
-  toName: string;
+  /** The name of a box on the canvas, for the edge's two ends. */
+  nodeName: (id: string) => string;
   /** Selects one of the edge's end nodes on the canvas. */
   onSelectNode: (id: string) => void;
   /** Focuses an Element, as the Element panel's links do. */
@@ -23,7 +22,9 @@ const CHANGE_LABEL = { added: "Added in this comparison", removed: "Removed in t
  * Everything about the selected edge: the Relationships declared beneath it. An edge between
  * collapsed boxes stands for every Relationship between what they hold, so each is listed with its own ends.
  */
-export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectNode, onFocus, onClose }: RelationshipPanelProps) {
+export function RelationshipPanel({ workspace, edge, nodeName, onSelectNode, onFocus, onClose }: RelationshipPanelProps) {
+  const ends = drawnEnds(edge);
+  const [fromName, toName] = [nodeName(ends.from), nodeName(ends.to)];
   const count = edge.relationships.length;
   // A single Relationship drawn between its own two Elements needs no ends of its own: the title already names them.
   const direct = count === 1 && edge.relationships[0]!.from === edge.from && edge.relationships[0]!.to === edge.to;
@@ -33,11 +34,11 @@ export function RelationshipPanel({ workspace, edge, fromName, toName, onSelectN
       <header className="arc-panel-head">
         <div className="arc-panel-title">
           <h2 className="arc-rel-title">
-            <button type="button" className="arc-rel-end" title={`Select ${fromName}`} onClick={() => onSelectNode(drawnEnds(edge).from)}>
+            <button type="button" className="arc-rel-end" title={`Select ${fromName}`} onClick={() => onSelectNode(ends.from)}>
               {fromName}
             </button>
             <Icon name="arrow" className="arc-rel-arrow" />
-            <button type="button" className="arc-rel-end" title={`Select ${toName}`} onClick={() => onSelectNode(drawnEnds(edge).to)}>
+            <button type="button" className="arc-rel-end" title={`Select ${toName}`} onClick={() => onSelectNode(ends.to)}>
               {toName}
             </button>
           </h2>
@@ -83,7 +84,7 @@ function Relationship({ workspace, relationship: r, showEnds, onFocus }: { works
       {r.description ? <p className="arc-description">{r.description}</p> : <p className="arc-empty">No description.</p>}
       <dl className="arc-facts">
         {r.technology && <Fact term="Technology">{r.technology}</Fact>}
-        <Fact term="Interaction">{r.interaction === "async" ? "Asynchronous" : "Synchronous"}</Fact>
+        <Fact term="Interaction">{INTERACTION_NAME[r.interaction]}</Fact>
         {r.via && <Fact term="Via">{link(r.via)}</Fact>}
         {r.channel && (
           <Fact term="Channel">
@@ -115,6 +116,8 @@ function Relationship({ workspace, relationship: r, showEnds, onFocus }: { works
     </section>
   );
 }
+
+const INTERACTION_NAME: Record<BundleRelationship["interaction"], string> = { sync: "Synchronous", async: "Asynchronous", bidirectional: "Bidirectional" };
 
 function Fact({ term, children }: { term: string; children: React.ReactNode }) {
   return (

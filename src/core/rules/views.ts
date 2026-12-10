@@ -142,7 +142,7 @@ export const viewsRules: RuleDefinition[] = [
     id: "return-on-bidirectional",
     severity: "error",
     area: "views",
-    since: "1.0.0",
+    since: "1.7.0",
     summary: "A Dynamic View return Step resolves to a bidirectional Relationship, which has no reply.",
     why: "A bidirectional Relationship is a connection both ends send on, so a Step over it already goes either way. There is no call for a return to answer.",
     fix: "Remove `return: true`; a Step may go client to server or server to client over the Relationship.",

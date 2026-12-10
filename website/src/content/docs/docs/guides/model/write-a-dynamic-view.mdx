@@ -28,7 +28,7 @@ Add the View under `views` › `dynamic` in a Project's `views.yaml`. Each Step 
 ```yaml file="examples/big-bank/archidocs/digital/views.yaml" region="sign-in"
 ```
 
-An event is drawn the way it travels, from the Publisher, though its Relationship points the other way. To fix the order of the lifelines, list them in `participants`. To list the View in a folder of the viewer's Views panel, add `folder: Providers/Sync`; `/` nests folders. Every field of a Step is in the [Saved Views reference](/docs/reference/model/views-yaml/#views).
+An event is drawn dotted, the way it travels, from the Publisher, though its Relationship points the other way. A Step over a two-way connection (`interaction: bidirectional`) may go either way, from the client to the server or back, and is drawn solid with an open head. It is never a reply, so leave out `return: true`; `check` reports [`return-on-bidirectional`](/docs/reference/rules/return-on-bidirectional/) for one. To fix the order of the lifelines, list them in `participants`. To list the View in a folder of the viewer's Views panel, add `folder: Providers/Sync`; `/` nests folders. Every field of a Step is in the [Saved Views reference](/docs/reference/model/views-yaml/#views).
 
 ## 3. Group Steps in fragments
 

@@ -79,6 +79,15 @@ describe("get_view for a Dynamic View", () => {
     expect(out).toContain("3. shop:api ⇠ shop:web (return): Places an order");
     expect(out).toContain("4. shop:orders → shop:mailer (event via shop:bus · order-placed): order-placed");
   });
+
+  it("marks a Step over a bidirectional Relationship two-way, whichever way it goes", async () => {
+    const live = "  live:\n    name: Live\n    relationships:\n      - to: orders\n        description: Streams order updates\n        interaction: bidirectional\n";
+    const views = "views:\n  dynamic:\n    stream:\n      title: Stream\n      steps:\n        - { from: live, to: orders }\n        - { from: orders, to: live }\n";
+    const { call, text } = await setup({ ...workspace, "shop/model.yaml": workspace["shop/model.yaml"] + live, "shop/views.yaml": views });
+    const out = text(await call("get_view", { id: "shop:stream" }));
+    expect(out).toContain("1. shop:live → shop:orders (bidirectional): Streams order updates");
+    expect(out).toContain("2. shop:orders → shop:live (bidirectional): Streams order updates");
+  });
 });
 
 describe("fragments in a Dynamic View", () => {

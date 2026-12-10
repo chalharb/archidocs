@@ -15,7 +15,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { drawnEnds, edgeId, instancesChip, targetLabel, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
+import { drawnEnds, edgeId, instancesChip, targetLabel, type DrawnEnds, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleDeployment, BundleElement, BundleRelationship } from "../../src/schema/bundle.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
@@ -146,7 +146,7 @@ interface RouteData extends Record<string, unknown> {
   to: string;
   kind?: EdgeKind;
   /** The ends the arrow runs between, when not `from` → `to`. */
-  drawn?: { from: string; to: string };
+  drawn?: DrawnEnds;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
   /** A Network Connection's kind, or an event's `via <broker> · <channel>`, written on its line. */
@@ -337,7 +337,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       onPaneClick={() => onSelect(null)}
     >
       <Panel position="bottom-left" className="arc-key-panel">
-        <Key lens={lensed !== undefined} icons={keyIcons} scaled={view.nodes.some((n) => n.instances !== undefined)} events={view.edges.some((e) => e.kind === "event")} twoWay={view.edges.some((e) => e.kind === "bidirectional")} />
+        <Key lens={lensed !== undefined} icons={keyIcons} scaled={view.nodes.some((n) => n.instances !== undefined)} kinds={new Set(view.edges.map((e) => e.kind))} />
       </Panel>
       {view.nodes.length > MINIMAP_MIN_NODES && <MiniMap position="top-right" className="arc-minimap" pannable zoomable ariaLabel="Overview" nodeStrokeWidth={0} />}
       <Controls position="bottom-right" showInteractive={false} />
@@ -370,7 +370,7 @@ function iconsOn(kinds: string[]): { icon: IconName; label: string }[] {
  * The map key: what every mark and icon on the canvas means, and the canvas's gestures.
  * It starts folded so it never covers the drawing; a visitor's own toggle is remembered.
  */
-function Key({ lens, icons, scaled, events, twoWay }: { lens: boolean; icons: { icon: IconName; label: string }[]; scaled: boolean; events: boolean; twoWay: boolean }) {
+function Key({ lens, icons, scaled, kinds }: { lens: boolean; icons: { icon: IconName; label: string }[]; scaled: boolean; kinds: ReadonlySet<EdgeKind | undefined> }) {
   const [open, setOpen] = useState(() => readKeyOpen());
   return (
     <details
@@ -421,15 +421,21 @@ function Key({ lens, icons, scaled, events, twoWay }: { lens: boolean; icons: { 
           <span className="arc-key-swatch arc-key-broker" aria-hidden="true" />
           Striped: broker
         </li>
-        {events && (
+        {kinds.has("call") && (
+          <li data-testid="key-call">
+            <span className="arc-key-swatch arc-key-call" aria-hidden="true" />
+            Solid: call (points to what it calls)
+          </li>
+        )}
+        {kinds.has("event") && (
           <li data-testid="key-event">
             <span className="arc-key-swatch arc-key-event" aria-hidden="true" />
             Dotted: event (points the way it travels)
           </li>
         )}
-        {twoWay && (
+        {kinds.has("bidirectional") && (
           <li data-testid="key-bidirectional">
-            <span className="arc-key-swatch arc-key-twoway" aria-hidden="true" />
+            <span className="arc-key-swatch arc-key-bidirectional" aria-hidden="true" />
             Solid, both ends: two-way connection (from the side that opens it)
           </li>
         )}

@@ -16,6 +16,8 @@ export {
   MAX_VIEW_NODES,
   drawnEnds,
   edgeId,
+  EDGE_KINDS,
+  type DrawnEnds,
   type EdgeKind,
   type CompareMark,
   type ImpactSide,

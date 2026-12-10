@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { unionBundle } from "../../src/core/compare.ts";
 import { diff, type Change } from "../../src/core/diff.ts";
-import { compareView, drawnEnds, edgeId, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
+import { compareView, edgeId, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { AdrReader } from "./AdrReader.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen } from "./DynamicScreen.tsx";
@@ -411,8 +411,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 key={edgeId(edge)}
                 workspace={workspace}
                 edge={edge}
-                fromName={nodeName(drawnEnds(edge).from)}
-                toName={nodeName(drawnEnds(edge).to)}
+                nodeName={nodeName}
                 onSelectNode={select}
                 onFocus={focus}
                 onClose={() => go({ ...place, edge: null }, { replace: true })}

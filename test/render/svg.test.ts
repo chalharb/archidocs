@@ -58,6 +58,14 @@ describe("renderSvg", () => {
     expect(texts(svg)).toContain("Solid, both ends: two-way connection (from the side that opens it)");
   });
 
+  it("explains the solid call line in the key when the View has a call", async () => {
+    expect(texts(await render(workspace, "c3/shop:cart"))).toContain("Solid: call (points to what it calls)");
+  });
+
+  it("leaves the call entry out of the key when the View has no call", async () => {
+    expect(texts(await render(infrastructureWorkspace, "infrastructure/prod")).join()).not.toContain("Solid: call");
+  });
+
   it("leaves the two-way entry out of the key when the View has none", async () => {
     expect(texts(await render(workspace, "c3/shop:cart")).join()).not.toContain("two-way");
   });

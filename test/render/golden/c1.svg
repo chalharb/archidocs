@@ -24,7 +24,9 @@
 <text x="217.61" y="16" font-size="11" fill="#4f5966">External</text>
 <rect x="283.1" y="4" width="28" height="16" fill="#ffffff"/><rect x="283.1" y="4" width="28" height="16" fill="url(#broker)" stroke="#1c2633" stroke-width="1.5"/>
 <text x="319.1" y="16" font-size="11" fill="#4f5966">Broker</text>
-<path d="M376.77,12 H404.77" stroke="#5b6573" stroke-width="1.5" stroke-dasharray="2 4"/>
-<text x="412.77" y="16" font-size="11" fill="#4f5966">Dotted: event (points the way it travels)</text>
+<path d="M376.77,12 H398.77" stroke="#5b6573" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="412.77" y="16" font-size="11" fill="#4f5966">Solid: call (points to what it calls)</text>
+<path d="M598.06,12 H626.06" stroke="#5b6573" stroke-width="1.5" stroke-dasharray="2 4"/>
+<text x="634.06" y="16" font-size="11" fill="#4f5966">Dotted: event (points the way it travels)</text>
 </g>
 </svg>
