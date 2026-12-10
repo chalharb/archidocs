@@ -1,4 +1,5 @@
-import type { ElementKind } from "../schema/workspace.ts";
+import type { z } from "zod";
+import type { ElementKind, ViewerSettings } from "../schema/workspace.ts";
 import type { SchemaFinding } from "./schema-check.ts";
 import type { ParsedYaml, Position } from "./yaml.ts";
 
@@ -144,8 +145,8 @@ export interface LoadedWorkspace {
   projects: Project[];
   teams: Located<Record<string, unknown>>[];
   environments: Located<Record<string, unknown>>[];
-  /** `workspace.yaml`'s `viewer:` settings, defaults filled in. */
-  viewer: { brokers: boolean };
+  /** `workspace.yaml`'s `viewer:` settings: `brokers` with its default filled in, and `twoWay` and `flow` as written, when valid. */
+  viewer: { brokers: boolean } & Pick<z.infer<typeof ViewerSettings>, "twoWay" | "flow">;
   /** Sorted by file, then line. */
   elements: ElementDecl[];
   /** Sorted by file, then line. */

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { unionBundle } from "../../src/core/compare.ts";
 import { diff, type Change } from "../../src/core/diff.ts";
-import { compareView, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
+import { combineTwoWay, compareView, pickedView, resolveView, type ResolvedStep, type ResolvedView } from "../../src/core/views/index.ts";
 import { AdrReader } from "./AdrReader.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen } from "./DynamicScreen.tsx";
@@ -116,8 +116,11 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const place = usePlace();
   const openKey = `${place.open.join(",")}|${place.closed.join(",")}`;
   const boxes = { expand: place.open, collapse: place.closed };
+  // The Workspace's `twoWay: combine` draws each two-way pair as one edge, before layout, as `archidocs export` does.
+  const combine = workspace.bundle.viewer.twoWay?.combine === true;
+  const combined = (v: ResolvedView | undefined) => (v && combine ? combineTwoWay(v) : v);
   const view = useMemo(
-    () => (comparison ? compareView(comparison.before, comparison.after, place.view, { ...boxes, lens: "none" }) : structuralView(workspace.bundle, place.view, { ...boxes, lens: "none" })),
+    () => combined(comparison ? compareView(comparison.before, comparison.after, place.view, { ...boxes, lens: "none" }) : structuralView(workspace.bundle, place.view, { ...boxes, lens: "none" })),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- openKey stands for place.open and place.closed, so the View is only resolved again when they change.
     [workspace, comparison, place.view, openKey],
   );
@@ -143,7 +146,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const lensKey = place.lens ? JSON.stringify(place.lens) : "";
   // The Lens is drawn over the Layout of the plain View, so turning it on never moves a node.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- openKey and lensKey stand for place.open, place.closed and place.lens.
-  const lensed = useMemo(() => (place.lens ? structuralView(workspace.bundle, place.view, { ...boxes, lens: place.lens }) : undefined), [workspace, place.view, openKey, lensKey]);
+  const lensed = useMemo(() => (place.lens ? combined(structuralView(workspace.bundle, place.view, { ...boxes, lens: place.lens })) : undefined), [workspace, place.view, openKey, lensKey]);
   const [finding, setFinding] = useState(false);
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
 
@@ -271,9 +274,14 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const selectedElement = place.selected === null ? undefined : (view?.nodes.find((n) => n.id === place.selected)?.element ?? place.selected);
   const panelFor = useOpensAfterDoubleClick(selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined);
   const panelTarget = panelFor === undefined ? undefined : workspace.targets.get(panelFor);
-  // The selected edge, while the View on screen still draws it.
-  const edge = place.edge === null ? undefined : view?.edges.find((e) => e.from === place.edge!.from && e.to === place.edge!.to);
+  // The selected edge, while the View on screen still draws it; a two-way edge's link may name its ends either way round.
+  const edge =
+    place.edge === null ? undefined : view?.edges.find((e) => (e.from === place.edge!.from && e.to === place.edge!.to) || (e.back !== undefined && e.from === place.edge!.to && e.to === place.edge!.from));
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
+  // A link to a two-way line with its ends reversed is rewritten in the line's own order, lower id first.
+  useEffect(() => {
+    if (edge && place.edge && edge.from !== place.edge.from) go({ ...place, edge: { from: edge.from, to: edge.to } }, { replace: true });
+  }, [edge, place]);
 
   if (dynamic) {
     return (
@@ -371,7 +379,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 workspace={workspace}
                 laidOut={laidOut}
                 selected={place.selected}
-                selectedEdge={edge ? place.edge : null}
+                selectedEdge={edge ? { from: edge.from, to: edge.to } : null}
                 open={closable}
                 fitKey={fitKey!}
                 lensed={lensed}

@@ -61,6 +61,8 @@ export interface ViewEdge {
   from: string;
   to: string;
   relationships: BundleRelationship[];
+  /** Set on a two-way edge drawn as one line (`combineTwoWay`): the Relationships from `to` back to `from`, while `relationships` holds those from `from` to `to`. */
+  back?: BundleRelationship[];
   /** Set on a Network Connection (a Networking View edge): drawn without an arrowhead, labeled with its `kind`. */
   connection?: { kind: string; description?: string };
   /** Set on every edge of a View with a Lens: whether the Lens lights it. */

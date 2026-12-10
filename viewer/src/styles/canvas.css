@@ -428,6 +428,95 @@
   pointer-events: none;
 }
 
+/* A combined two-way edge's heads at its midpoint, with `marker: mid`, in its line's colour. */
+.arc-two-way-heads {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* A combined two-way edge's label at its midpoint. */
+.arc-two-way-mark {
+  pointer-events: none;
+  font: 11px var(--sans);
+}
+
+.arc-two-way-mark rect {
+  fill: var(--canvas);
+}
+
+.arc-two-way-mark rect.arc-two-way-count {
+  fill: var(--paper);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.arc-two-way-mark text {
+  fill: var(--muted);
+}
+
+.arc-two-way-mark text.arc-two-way-count {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+.react-flow__edge:has(.arc-faded) .arc-two-way-mark,
+:where(.arc-hovering) .react-flow__edge:has(.arc-edge:not(.arc-hovered, .arc-edge-picked)) .arc-two-way-mark {
+  opacity: 0.45;
+}
+
+/* With a `flow` style on, a hovered, focused or highlighted line draws at twice the stroke; a selected one already does. */
+.arc-flow-on .arc-edge:is(.arc-hovered, .arc-route) {
+  stroke-width: 3;
+}
+
+/* A line's flow, drawn over it while it moves: see FlowLine.tsx. */
+.arc-flowing {
+  pointer-events: none;
+  fill: none;
+}
+
+/* dash: gaps in the canvas color march along the line. */
+.arc-flowing-dash {
+  stroke: var(--canvas);
+  stroke-width: 3;
+  stroke-dasharray: 5 11;
+}
+
+.arc-flowing-dash path {
+  animation: arc-flowing-dash 600ms linear infinite;
+}
+
+@keyframes arc-flowing-dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+
+/* dots: ink circles moved along the line by SMIL. */
+.arc-flowing-dots {
+  fill: var(--ink);
+  stroke: none;
+}
+
+/* pulse: one stroke in `--pulse` sweeps the line; FlowLine sets its length, speed and easing. */
+.arc-flowing-pulse {
+  stroke: var(--pulse);
+  stroke-linecap: round;
+}
+
+.arc-flowing-pulse path {
+  animation: arc-flowing-pulse 1s linear infinite;
+}
+
+@keyframes arc-flowing-pulse {
+  from {
+    stroke-dashoffset: var(--seg);
+  }
+  to {
+    stroke-dashoffset: calc(-1 * var(--length));
+  }
+}
+
 /* Below 45% zoom, sub-labels and Team codes hide. */
 .arc-zoomed-out .arc-sublabel,
 .arc-zoomed-out .arc-team {

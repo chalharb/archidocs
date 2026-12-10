@@ -8,6 +8,7 @@
  * for Service), or else in a section of its own (Relationship, Link), and
  * linked from every other place it is used.
  */
+import { COLOR } from "../../../src/schema/workspace.ts";
 import { readRepoFile } from "../lib/repo.ts";
 import { describedRows, describedShape, describedTable, sharedProperties, usedShapes, type DescribeOptions, type JsonSchema, type ShapeLink } from "./json-schema.ts";
 import { blocks, text, type GeneratedPage } from "./page.ts";
@@ -88,6 +89,7 @@ const PATTERNS: Readonly<Record<string, string>> = {
   "^([a-z0-9][a-z0-9-]*:)?\\d{4}$": "ADR reference",
   "^[A-Z0-9]{1,3}$": "Team code",
   "^[^/\\s](?:[^/]*[^/\\s])?(?:\\/[^/\\s](?:[^/]*[^/\\s])?)*$": "folder path",
+  [COLOR.source]: "color",
 };
 
 /** What each named type means, said once on every page that uses it, in this order. */
@@ -99,6 +101,7 @@ const TYPES: Readonly<Record<string, string>> = {
   "folder path": "folder names separated by `/`, each non-empty with no space at either end, such as `Providers/Sync`",
   URL: "a full URL with its scheme, such as `https://shop.example.com`",
   date: "a calendar date written `YYYY-MM-DD`",
+  color: "a hex color, `#rgb`, `#rgba`, `#rrggbb` or `#rrggbbaa`, or an `rgb()` or `rgba()` value with three channels that are all numbers or all percentages",
 };
 
 /** The id Starlight gives a heading. */

@@ -74,7 +74,8 @@ const roots = new Map<string, string>([
   [SITES.history, await historySite()],
   [SITES.preview, await previewSite()],
   [SITES.decisions, await site(decisionsWorkspace)],
-  [SITES.networking, await site(networkingWorkspace)],
+  // With two-way lines and flow on, to show a Network Connection takes neither.
+  [SITES.networking, await site({ ...networkingWorkspace, "workspace.yaml": `${networkingWorkspace["workspace.yaml"]}viewer:\n  twoWay:\n    combine: true\n  flow:\n    style: dots\n` })],
   [SITES.bigBank, await bigBankSite()],
 ]);
 

@@ -1,10 +1,12 @@
 import { describeLens, instancesChip, targetLabel, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
-import type { Bundle, BundleElement, BundleLens } from "../schema/bundle.ts";
+import type { Bundle, BundleElement, BundleLens, TwoWay } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
-import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutNode } from "./layout.ts";
+import { chipWidth, NAME_LINE, namesTwoLines, type Layout, type LaidOutNode } from "./layout.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
+import { midpoint } from "./polyline.ts";
 import { flatten, PALETTES, targetStep, type Palette, type Theme } from "./tokens.ts";
+import { LABEL_SIZE, lineOffset, midHeads, twoWayMark } from "./two-way.ts";
 
 /** Where a picture comes from, for its source line: the Workspace's name, the commit and its date (both null before the first commit). */
 export interface RenderSource {
@@ -87,12 +89,12 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   };
 
   return [
-    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
+    ...opening(width, height, c.ground, `${markers(c, view)}${brokerPattern(c)}`),
     text(PAD, 34, title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
     ...byDepth.filter((n) => containers.has(n.id)).map(drawn),
-    ...layout.edges.map((e) => drawEdge(c, e.points, view.edges.find((v) => v.from === e.from && v.to === e.to)!)),
+    ...layout.edges.map((e) => drawEdge(c, e.points, view.edges.find((v) => v.from === e.from && v.to === e.to)!, bundle.viewer.twoWay)),
     ...byDepth.filter((n) => !containers.has(n.id)).map(drawn),
     `</g>`,
     `<g transform="translate(${PAD},${fmt(HEADER + layout.height + PAD)})">`,
@@ -103,8 +105,15 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   ].join("\n");
 }
 
-const marker = (id: string, fill: string) =>
-  `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`;
+const marker = (id: string, fill: string, orient = "auto") =>
+  `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="${orient}"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`;
+
+/** The arrowheads a View's edges use: the plain one, the Lens's lit and faint ones, and each at the start of a two-way edge's line. */
+function markers(c: Palette, view: ResolvedView): string {
+  const heads: [string, string][] = [["arrow", c.edge], ...(view.lens ? ([["arrow-faint", c["edge-faint"]], ["arrow-lit", c.ink]] as [string, string][]) : [])];
+  const twoWay = view.edges.some((e) => e.back);
+  return heads.map(([id, fill]) => marker(id, fill) + (twoWay ? marker(`${id}-start`, fill, "auto-start-reverse") : "")).join("");
+}
 
 /** A broker's vertical stripes, drawn as a band along the box's base. */
 const brokerPattern = (c: Palette) => `<pattern id="broker" width="8" height="9" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="9" fill="${c.edge}"/></pattern>`;
@@ -254,16 +263,30 @@ function drawContainer(c: Palette, n: ViewNode, box: LaidOutNode, team: TeamStyl
   ].join("");
 }
 
-/** A Relationship line, or a Network Connection (a plain line labeled with its kind): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it. */
-function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge): string {
+/**
+ * A Relationship line, or a Network Connection (a plain line labeled with its kind): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it.
+ * A two-way edge has a head at each end, or with `marker: mid` two at its middle, and its label there.
+ */
+function drawEdge(c: Palette, points: { x: number; y: number }[], edge: ViewEdge, twoWay: TwoWay | undefined): string {
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ");
   if (edge.connection) {
     const mid = midpoint(points);
     return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>` + text(mid.x, mid.y - 5, edge.connection.kind, { size: 11, fill: c.muted, anchor: "middle" });
   }
-  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5" marker-end="url(#arrow-lit)"/>`;
-  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}" marker-end="url(#arrow-faint)"/>`;
-  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}" marker-end="url(#arrow)"/>`;
+  const [stroke, width, head] = edge.lit ? [c.ink, 2.5, "arrow-lit"] : edge.lit === false ? [c["edge-faint"], FRAME, "arrow-faint"] : [c.edge, FRAME, "arrow"];
+  if (!edge.back || !twoWay) return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" marker-end="url(#${head})"/>`;
+  const ends = twoWay.marker === "ends" ? ` marker-start="url(#${head}-start)" marker-end="url(#${head})"` : "";
+  const { at, angle, lines, width: w, height: h, gap, bold } = twoWayMark(edge, points, twoWay);
+  return [
+    `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}"${ends}/>`,
+    ...(twoWay.marker === "mid" ? [`<path transform="translate(${fmt(at.x)} ${fmt(at.y)}) rotate(${fmt(angle)})" d="${midHeads(gap)}" fill="${stroke}"/>`] : []),
+    ...(lines.length === 0
+      ? []
+      : [
+          `<rect x="${fmt(at.x - w / 2)}" y="${fmt(at.y - h / 2)}" width="${fmt(w)}" height="${fmt(h)}"${bold ? ` rx="${fmt(h / 2)}" fill="${c.paper}" stroke="${stroke}" stroke-width="${FRAME}"` : ` fill="${c.ground}"`}/>`,
+          ...lines.map((l, i) => text(at.x, at.y + lineOffset(i, lines.length) + 4, l, { size: LABEL_SIZE, fill: bold ? c.ink : c.muted, anchor: "middle", weight: bold ? 700 : 400 })),
+        ]),
+  ].join("");
 }
 
 /** The key, in the canvas's own vocabulary: the Team tile, External, broker, the stack when a Deployment is scaled, and the Lens if there is one. */

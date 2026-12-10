@@ -302,17 +302,3 @@ function simplify(points: { x: number; y: number }[]): { x: number; y: number }[
 const same = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const byId = <T extends { id: string }>(a: T, b: T) => cmp(a.id, b.id);
-
-/** The point halfway along a polyline. */
-export function midpoint(points: { x: number; y: number }[]): { x: number; y: number } {
-  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i]!.x, p.y - points[i]!.y));
-  let left = lengths.reduce((a, b) => a + b, 0) / 2;
-  for (let i = 0; i < lengths.length; i++) {
-    if (left <= lengths[i]! && lengths[i]! > 0) {
-      const t = left / lengths[i]!;
-      return { x: points[i]!.x + t * (points[i + 1]!.x - points[i]!.x), y: points[i]!.y + t * (points[i + 1]!.y - points[i]!.y) };
-    }
-    left -= lengths[i]!;
-  }
-  return points[0] ?? { x: 0, y: 0 };
-}

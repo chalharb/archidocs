@@ -20,3 +20,10 @@ environments:
     name: Staging
   prod:
     name: Production
+viewer:
+  # One line for two boxes with Relationships both ways; opening either box splits it.
+  twoWay:
+    combine: true
+  # Highlighted lines carry dots the way they flow, and a picked route or Lens plays as a relay.
+  flow:
+    style: dots

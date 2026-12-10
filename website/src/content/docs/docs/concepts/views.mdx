@@ -51,6 +51,8 @@ A [Lens](/docs/reference/glossary/#term-lens) highlights part of a View without 
 
 The viewer turns Lenses on and off. A Saved View can open with one, as `mainframe-outage` opens with Impact. Impact and Path follow Relationships, so the viewer offers them only on the Views of Elements; the Networking and Infrastructure Views take the Team Lens alone.
 
+A Workspace can make the lit lines of an Impact or Connect to… Lens, and of a picked route, move in the direction they flow, with `viewer: flow` in `workspace.yaml`. See [Draw two-way lines and show flow](/docs/guides/viewer/two-way-lines-and-flow/).
+
 ## Networking and Infrastructure Views
 
 Each Environment has two more Generated Views, one per question about where Services run:
@@ -75,6 +77,8 @@ In the viewer, a Dynamic View opens with its Steps listed beside it, and follows
 ## Layout
 
 The [Layout](/docs/reference/glossary/#term-layout), where each node sits on the diagram, is computed every time a View is drawn. It is never stored. A View says only which way it runs: top to bottom, left to right, or the reverse of either.
+
+With `viewer: twoWay: combine` in `workspace.yaml`, two boxes with Relationships both ways get one line, so the Layout routes one line instead of two. It happens after the edges are derived, so the line splits when either box opens.
 
 ## Why it works this way
 

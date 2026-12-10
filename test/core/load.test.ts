@@ -6,7 +6,7 @@ import { nodeFileSystem } from "../../src/core/index.ts";
 import type { ParsedYaml } from "../../src/core/yaml.ts";
 import { serializeBundle } from "../../src/revisions/index.ts";
 import { loadWorkspace, writeWorkspace } from "../support/workspace.ts";
-import { validWorkspace } from "../support/fixtures.ts";
+import { acceptedColors, rejectedColors, validWorkspace } from "../support/fixtures.ts";
 
 describe("Load of a valid Workspace", () => {
   it("builds a Bundle with qualified ids and source locations, and no issues", async () => {
@@ -166,5 +166,49 @@ describe("the Workspace's viewer settings", () => {
   it("reject an unknown setting", async () => {
     const { issues } = await loadWorkspace(files("viewer:\n  brokrs: true\n"));
     expect(issues.map((i) => i.rule)).toEqual(["unknown-field"]);
+  });
+
+  it("fill in the defaults of `twoWay` and `flow` when they are given, and leave them out when not", async () => {
+    const on = await loadWorkspace(files("viewer:\n  twoWay:\n    combine: true\n  flow:\n    style: dots\n"));
+    expect(on.issues).toEqual([]);
+    expect(on.bundle.viewer).toEqual({
+      brokers: false,
+      twoWay: { combine: true, marker: "ends", label: "none" },
+      flow: { style: "dots", speed: "normal", ease: "linear", relay: true, dots: { rate: 3 }, pulse: { size: "m", glow: "soft" } },
+    });
+  });
+
+  it("read every `twoWay` and `flow` setting", async () => {
+    const all = await loadWorkspace(
+      files(
+        "viewer:\n  twoWay:\n    combine: true\n    marker: mid\n    label: stack\n  flow:\n    style: pulse\n    speed: 300\n    ease: ease-out\n    relay: false\n    dots:\n      rate: 5\n    pulse:\n      size: l\n      color: '#7c3aed'\n      glow: strong\n",
+      ),
+    );
+    expect(all.issues).toEqual([]);
+    expect(all.bundle.viewer).toEqual({
+      brokers: false,
+      twoWay: { combine: true, marker: "mid", label: "stack" },
+      flow: { style: "pulse", speed: 300, ease: "ease-out", relay: false, dots: { rate: 5 }, pulse: { size: "l", color: "#7c3aed", glow: "strong" } },
+    });
+  });
+
+  it.each(acceptedColors)("accept the pulse color %s", async (color) => {
+    const { issues, bundle } = await loadWorkspace(files(`viewer:\n  flow:\n    pulse:\n      color: '${color}'\n`));
+    expect(issues).toEqual([]);
+    expect(bundle.viewer.flow?.pulse.color).toBe(color);
+  });
+
+  it.each(rejectedColors)("reject the pulse color %s with a clear message", async (color) => {
+    const { issues } = await loadWorkspace(files(`viewer:\n  flow:\n    pulse:\n      color: '${color}'\n`));
+    expect(issues.map((i) => [i.rule, i.message])).toEqual([
+      ["invalid-value", 'Invalid value for "viewer.flow.pulse.color": must be a hex color (#rgb, #rgba, #rrggbb or #rrggbbaa) or an rgb() or rgba() value'],
+    ]);
+  });
+
+  it("reject a dot rate outside 1 to 5, an unknown style and a speed outside 10 to 2000 px/s", async () => {
+    const { issues } = await loadWorkspace(files("viewer:\n  flow:\n    style: ripple\n    speed: 5\n    dots:\n      rate: 6\n"));
+    expect(issues.map((i) => i.rule)).toEqual(["invalid-value", "invalid-value", "invalid-value"]);
+    expect((await loadWorkspace(files("viewer:\n  flow:\n    speed: 2001\n"))).issues.map((i) => i.rule)).toEqual(["invalid-value"]);
+    expect((await loadWorkspace(files("viewer:\n  flow:\n    speed: 2000\n"))).issues).toEqual([]);
   });
 });

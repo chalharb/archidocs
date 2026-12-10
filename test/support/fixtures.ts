@@ -835,3 +835,39 @@ export const fragmentsScenarioWorkspace: Files = {
         - { from: payments:payments-api, to: checkout-api, return: true, relationship: authorize }
 `,
 };
+
+/** Web calls Identity's Auth twice, and Auth calls back to Web's App twice. */
+export const twoWayWorkspace: Files = {
+  "workspace.yaml": "teams:\n  core:\n    name: Core\n",
+  "bank/project.yaml": "id: bank\nname: Bank\nowner: core\n",
+  "bank/model.yaml": `systems:
+  web:
+    name: Web
+    services:
+      app:
+        name: App
+        relationships:
+          - to: api
+      api:
+        name: API
+        relationships:
+          - { to: auth, id: sign-in, description: Signs customers in with }
+          - { to: auth, id: refresh, description: Refreshes tokens with }
+  identity:
+    name: Identity
+    services:
+      auth:
+        name: Auth
+        relationships:
+          - { to: app, id: return, description: Returns signed-in customers to }
+          - { to: app, id: sign-out, description: Signs customers out of }
+          - to: dir
+      dir:
+        name: Directory
+`,
+};
+
+/** Pulse colors `check` and the shipped JSON Schema accept. */
+export const acceptedColors = ["#abc", "#abcd", "#7C3AED", "#7c3aed80", "rgb(124, 58, 237)", "RGB(124, 58, 237)", "rgba(124,58,237,0.5)", "rgb(124 58 237 / 50%)", "rgba(100%, 0%, 50%, 1)"];
+/** Pulse colors both reject, including mixed number and percent channels, which CSS rejects. */
+export const rejectedColors = ["purple", "#abcde", "#ggg", "7c3aed", "rgb(300, 0, 0)", "rgb(1, 2)", "hsl(0, 0%, 0%)", "rgb(1,2,3);background:red", "rgb(100%, 0, 0)", "rgb(0 50% 0)"];

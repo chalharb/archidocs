@@ -672,3 +672,27 @@
   border: 1px solid var(--rule);
   font: 400 12px var(--mono);
 }
+
+/* A two-way edge's panel: its Relationships by direction. */
+span.arc-rel-arrow {
+  display: inline-flex;
+}
+
+span.arc-rel-arrow .arc-icon {
+  width: 100%;
+  height: 100%;
+}
+
+.arc-rel-way + .arc-rel-way {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--ink);
+}
+
+.arc-panel-body .arc-rel-way-head {
+  margin: 0 0 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
