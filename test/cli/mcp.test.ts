@@ -135,7 +135,7 @@ describe("archidocs mcp", () => {
     const { repoRoot } = await writeWorkspace(validWorkspace);
     const client = await serve(repoRoot, "--workspace", join(repoRoot, "archidocs"), "--viewer-url", "https://arch.example.com/");
     const result = await client.callTool({ name: "get_element", arguments: { id: "shop:web" } });
-    expect(result.structuredContent).toMatchObject({ element: { name: "Web" }, viewerUrl: "https://arch.example.com/#/element/shop:web" });
+    expect(result.structuredContent).toMatchObject({ element: { name: "Web" }, viewerUrl: "https://arch.example.com/#/view/c2?sel=shop:web" });
   });
 
   it("serves and edits the Workspace named by --workspace from a separate folder, such as a code repo", async () => {

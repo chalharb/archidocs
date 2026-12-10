@@ -10,7 +10,7 @@ import type { BundleRelationship, BundleTarget } from "../../src/schema/bundle.t
 import type { Comparison } from "./App.tsx";
 import { AdrStatusBadge } from "./AdrReader.tsx";
 import { RevisionSummary } from "./History.tsx";
-import type { Lens, Place } from "./place.ts";
+import type { Lens, Place } from "../../src/place/index.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
