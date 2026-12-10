@@ -206,6 +206,10 @@ _Avoid_: Branch, section, case
 A highlighting over a View, such as impact around an Element, a Team's ownership or the paths between two Elements, that marks nodes without changing which ones the View contains.
 _Avoid_: Filter, overlay, mode
 
+**Key**:
+The legend drawn with a **View** that explains each mark and line style it uses.
+_Avoid_: Legend
+
 **Place**:
 Where the viewer is and what it shows: a **View**, its open boxes, the selection, the **Lens**, the **Revision** and the open **ADR**, as its URL holds them; every viewer link names one.
 _Avoid_: Route, deep link, view state
