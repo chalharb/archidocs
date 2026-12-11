@@ -18,10 +18,12 @@ const dark = window.matchMedia("(prefers-color-scheme: dark)");
 
 function read(): Preferences {
   try {
-    const stored = JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Partial<Preferences>;
+    const stored = JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as unknown;
+    if (typeof stored !== "object" || stored === null) return DEFAULTS;
+    const { theme, shortcuts } = stored as Record<string, unknown>;
     return {
-      theme: stored.theme === "light" || stored.theme === "dark" ? stored.theme : "system",
-      shortcuts: stored.shortcuts !== false,
+      theme: theme === "light" || theme === "dark" ? theme : DEFAULTS.theme,
+      shortcuts: typeof shortcuts === "boolean" ? shortcuts : DEFAULTS.shortcuts,
     };
   } catch {
     return DEFAULTS;

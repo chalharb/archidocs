@@ -11,6 +11,8 @@ type Panel = "Model" | "Views" | "Teams" | "Agent" | "Prefs";
 const ICONS: Record<Panel, IconName> = { Model: "model", Teams: "teams", Views: "views", Agent: "agent", Prefs: "prefs" };
 const LABELS: Record<Panel, string> = { Model: "Model", Teams: "Teams", Views: "Views", Agent: "Connect an agent", Prefs: "Preferences" };
 
+const THEMES = { system: "System", light: "Light", dark: "Dark" } as const;
+
 const GUIDE_URL = "https://archidocs.dev/docs/guides/agents/connect-mcp/";
 type Grouping = "kind" | "team";
 
@@ -247,10 +249,10 @@ function PreferencesFlyout({ onClose }: { onClose: () => void }) {
       </header>
       <div className="arc-prefs">
         <div className="arc-segmented" role="radiogroup" aria-label="Theme">
-          {(["system", "light", "dark"] as const).map((t) => (
+          {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((t) => (
             <label key={t}>
               <input type="radio" name="theme" checked={theme === t} onChange={() => setPreferences({ theme: t })} />
-              <span>{t[0]!.toUpperCase() + t.slice(1)}</span>
+              <span>{THEMES[t]}</span>
             </label>
           ))}
         </div>

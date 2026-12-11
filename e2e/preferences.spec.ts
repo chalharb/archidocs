@@ -90,6 +90,7 @@ test.describe("Preferences", () => {
     await flyout(page).getByRole("switch", { name: "Single-key shortcuts" }).uncheck();
     await page.keyboard.press("Escape");
 
+    await expect(page.getByText("the up and down arrows to step")).toBeVisible();
     const selected = () => page.getByRole("list", { name: "Steps" }).locator('[aria-current="step"]');
     await page.keyboard.press("j");
     await expect(selected()).toHaveCount(0);

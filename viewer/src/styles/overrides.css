@@ -242,7 +242,7 @@
     height: 32px;
   }
 
-  /* Six buttons and the mark share a phone's width, so they flex instead of holding 64px each. */
+  /* The rail buttons and the mark share a phone's width, so they flex instead of holding 64px each. */
   .arc-rail-button {
     flex: 1 1 0;
     width: auto;

@@ -294,13 +294,14 @@ function StepDetail({ workspace, view, step, onOpenStepView, onOpenView }: { wor
 /** With no Step selected: the View, its participants and the legend. */
 function Summary({ workspace, view }: { workspace: Workspace; view: ResolvedDynamicView }) {
   const description = workspace.description(view.id);
+  const { shortcuts } = usePreferences();
   return (
     <div className="arc-panel-body">
       <h2>{view.title}</h2>
       <p className="arc-panel-kind">Dynamic View</p>
       {description && <p className="arc-description">{description}</p>}
       <p className="arc-muted">
-        {view.steps.length} Steps across {view.participants.length} participants. Press Space to play, J and K to step, Esc to clear.
+        {view.steps.length} Steps across {view.participants.length} participants. Press Space to play, {shortcuts ? "J and K" : "the up and down arrows"} to step, Esc to clear.
       </p>
       <h3 id="arc-participants">Participants</h3>
       <ul aria-labelledby="arc-participants">
