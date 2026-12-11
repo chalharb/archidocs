@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { unionBundle } from "../../src/core/compare.ts";
 import { diff, type Change } from "../../src/core/diff.ts";
@@ -15,7 +15,7 @@ import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
-import { HOME, backPlace, isBase, findEdge, formatPlace, isPlaceHash, panelStack, viewPlace, type Direction, type PanelLevel, type EdgeRef, type Lens, type BaseContent } from "../../src/place/index.ts";
+import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type BaseContent } from "../../src/place/index.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, changesContent, Unavailable, useTimes } from "./History.tsx";
@@ -23,6 +23,7 @@ import { SITE_FILE_PATH, type RevisionEntry, type SiteFile } from "../../src/rev
 import { loadTimeline, pointLabel, site, type Timeline } from "./revisions.ts";
 import { setBaseHidden, usePreferences } from "./preferences.ts";
 import { remember } from "./recent.ts";
+import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
 
@@ -127,14 +128,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     const resolved = resolveView(plain.bundle, place.view);
     return resolved?.kind === "dynamic" ? resolved : undefined;
   }, [plain, place.view]);
-  const { shortcuts, hidden } = usePreferences();
-  const stack: PanelLevel[] = panelStack(place, dynamic !== undefined);
-  const base = isBase(stack[0]) ? stack[0] : undefined;
-  const baseHidden = base !== undefined && hidden.includes(base);
-  // Hidden base content leaves the stack; what is stacked on it still shows.
-  const shown = baseHidden ? stack.slice(1) : stack;
-  const level = shown.at(-1);
-  const below = shown.at(-2);
+  const { shortcuts } = usePreferences();
+  const { base, baseHidden, level, below, back, close } = usePanelStack(place, dynamic !== undefined);
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
   const closable = useMemo(() => {
@@ -207,7 +202,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
         setFinding(true);
       } else if (e.key === "Escape" && !finding && !saving && !e.defaultPrevented) {
         // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
-        const back = backPlace(place);
         if (connectFrom !== null) setConnectFrom(null);
         else if (back) go(back, { replace: true });
         else if (base && level === base) setBaseHidden(base, true);
@@ -216,25 +210,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [finding, saving, connectFrom, place, shortcuts, setLens, base, level]);
-
-  // Close over base content leaves the Panel open, so focus goes back to the canvas node or edge here, not in the Panel's unmount.
-  const closedFrom = useRef<string>(undefined);
-  // Back, by button or Escape, returns focus to what opened the level it left: the Element's button in the Step, or the Step's row in the walkthrough.
-  const previous = useRef(place);
-  useEffect(() => {
-    const was = previous.current;
-    previous.current = place;
-    const closed = closedFrom.current && document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(closedFrom.current)}"]`);
-    closedFrom.current = undefined;
-    if (closed) {
-      closed.focus();
-      return;
-    }
-    const opener =
-      was.selected !== null && place.selected === null && place.step !== null ? `[data-element="${CSS.escape(was.selected)}"]` : was.step !== null && place.step === null ? `[data-step="${was.step}"]` : was.selected !== null && place.selected === null && place.vs !== null ? `[data-change-of="${CSS.escape(was.selected)}"]` : undefined;
-    if (opener) document.querySelector<HTMLElement>(`.arc-panel ${opener}`)?.focus();
-  }, [place]);
+  }, [finding, saving, connectFrom, place, shortcuts, setLens, base, level, back]);
 
   const [elementTab, setElementTab] = useState<Tab>("Overview");
   // The ADR link that opened the Panel's ADR from its Element: Back returns focus to it.
@@ -359,7 +335,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
   // "← Back to {item}" names the level below the one shown.
   const backTo = below === "walkthrough" ? "walkthrough" : below === "changes" ? "Changes" : below === "step" ? `Step ${place.step}` : below === "element" && place.selected !== null ? nodeName(place.selected) : below === "edge" ? element?.name : undefined;
-  const back = backPlace(place);
   const panel = content && level && (
     <Panel
       content={content}
@@ -373,12 +348,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           </button>
         )
       }
-      // Close on base content hides it (a Preference, ADR 0014); anywhere else it clears the whole stack.
-      onClose={() => {
-        if (base && level === base) return setBaseHidden(base, true);
-        closedFrom.current = selection || undefined;
-        go({ ...place, selected: null, edge: null, adr: null, step: null }, { replace: true });
-      }}
+      onClose={() => close(selection || undefined)}
     />
   );
   const baseToggle = base && (
