@@ -95,21 +95,7 @@
   fill: var(--changed);
 }
 
-.arc-changes {
-  width: 280px;
-  flex: none;
-  overflow: auto;
-  background: var(--panel);
-  border-right: 1.5px solid var(--ink);
-  padding: 12px 10px;
-}
-
-.arc-changes h2 {
-  margin: 0 0 2px;
-  font-size: 14px;
-}
-
-.arc-changes ul,
+.arc-changes,
 .arc-timeline ol,
 .arc-history-list {
   list-style: none;

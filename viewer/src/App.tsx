@@ -18,7 +18,7 @@ import { LocationBar, useExport } from "./LocationBar.tsx";
 import { HOME, backPlace, findEdge, formatPlace, isPlaceHash, panelStack, viewPlace, type Direction, type PanelLevel, type EdgeRef, type Lens } from "../../src/place/index.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
-import { AtBanner, ChangesList, Unavailable, useTimes } from "./History.tsx";
+import { AtBanner, changesContent, Unavailable, useTimes } from "./History.tsx";
 import { SITE_FILE_PATH, type RevisionEntry, type SiteFile } from "../../src/revisions/index.ts";
 import { loadTimeline, pointLabel, site, type Timeline } from "./revisions.ts";
 import { setBaseHidden, usePreferences, type BaseContent } from "./preferences.ts";
@@ -127,9 +127,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     const resolved = resolveView(plain.bundle, place.view);
     return resolved?.kind === "dynamic" ? resolved : undefined;
   }, [plain, place.view]);
-  // shortcut: Compare's Changes list isn't in the Panel yet (#461), so `changes` isn't a level here until it is.
   const { shortcuts, hidden } = usePreferences();
-  const stack: PanelLevel[] = panelStack(place, dynamic !== undefined).filter((l) => l !== "changes");
+  const stack: PanelLevel[] = panelStack(place, dynamic !== undefined);
   const base = stack[0] === "walkthrough" || stack[0] === "changes" ? stack[0] : undefined;
   const baseHidden = base !== undefined && hidden.includes(base);
   // Hidden base content leaves the stack; what is stacked on it still shows.
@@ -225,7 +224,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     const was = previous.current;
     previous.current = place;
     const opener =
-      was.selected !== null && place.selected === null && place.step !== null ? `[data-element="${CSS.escape(was.selected)}"]` : was.step !== null && place.step === null ? `[data-step="${was.step}"]` : undefined;
+      was.selected !== null && place.selected === null && place.step !== null ? `[data-element="${CSS.escape(was.selected)}"]` : was.step !== null && place.step === null ? `[data-step="${was.step}"]` : was.selected !== null && place.selected === null && place.vs !== null ? `[data-change-of="${CSS.escape(was.selected)}"]` : undefined;
     if (opener) document.querySelector<HTMLElement>(`.arc-panel ${opener}`)?.focus();
   }, [place]);
 
@@ -345,11 +344,13 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           ? dynamic && step && stepContent({ workspace: plain, view: dynamic, step, onSelectElement: select, onOpenStepView: openStepView, onOpenView: (v) => go(viewPlace(v, null, null, place)) })
           : level === "walkthrough" && dynamic
             ? walkthroughContent({ workspace: plain, view: dynamic, onSelectStep: (n) => go({ ...place, step: n }, { replace: true }) })
-            : undefined;
+            : level === "changes" && comparison
+              ? changesContent({ changes: comparison.changes, label: comparison.label, onElement: focus, onView: (v) => go(viewPlace(v, null, place.lens, place)) })
+              : undefined;
   // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
   // "← Back to {item}" names the level below the one shown.
-  const backTo = below === "walkthrough" ? "walkthrough" : below === "step" ? `Step ${place.step}` : below === "element" && place.selected !== null ? nodeName(place.selected) : undefined;
+  const backTo = below === "walkthrough" ? "walkthrough" : below === "changes" ? "Changes" : below === "step" ? `Step ${place.step}` : below === "element" && place.selected !== null ? nodeName(place.selected) : undefined;
   const panel = content && level && (
     <Panel
       content={content}
@@ -471,6 +472,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           environment={view.environment}
           lastEnvironment={lastEnvironment}
           onTime={(time) => go({ ...place, ...time })}
+          modeTools={baseToggle}
         />
         {saving && (
           <SaveAsView
@@ -488,7 +490,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           </p>
         )}
         <div className="arc-stage">
-          {comparison && <ChangesList changes={comparison.changes} label={comparison.label} onElement={focus} onView={(v) => go(viewPlace(v, null, place.lens, place))} />}
           <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
             {error && <p className="arc-error">Layout failed: {error}</p>}
             {laidOut && (
