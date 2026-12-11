@@ -674,3 +674,20 @@
     font-size: 16px;
   }
 }
+
+/* Phones: the Panel is a bottom sheet, so it rises from the bottom edge instead of sliding in from the right. */
+@media (max-width: 640px) {
+  @starting-style {
+    .arc-panel:not(.arc-rel-panel) {
+      transform: translateY(8px);
+    }
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .arc-panel:not(.arc-rel-panel) {
+      transform: none;
+    }
+  }
+}

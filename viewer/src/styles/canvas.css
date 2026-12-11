@@ -488,14 +488,14 @@
 /* Animated transitions: on up to 100 nodes, and never with reduced motion. */
 .arc-animate .react-flow__node {
   transition:
-    transform 300ms var(--ease),
-    width 300ms var(--ease),
-    height 300ms var(--ease),
+    transform 300ms var(--ease-move),
+    width 300ms var(--ease-move),
+    height 300ms var(--ease-move),
     opacity 200ms var(--ease);
 }
 
 .arc-animate .arc-edge > path {
-  transition: d 300ms var(--ease);
+  transition: d 300ms var(--ease-move);
 }
 
 /* Boxes and arrows a change brings in fade in while the ones already drawn glide to their new places. */

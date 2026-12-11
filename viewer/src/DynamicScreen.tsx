@@ -129,7 +129,7 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
               {step ? `Step ${step.n} of ${steps.length}${step.path.length > 0 ? `, in ${fragmentTrail(view, step).at(-1)}` : ""}` : `${steps.length} Steps`}
             </p>
             <div className="arc-progress" role="group" aria-label="Progress">
-              <span className="arc-progress-fill" style={{ width: `${steps.length === 0 ? 0 : ((index + 1) / steps.length) * 100}%` }} />
+              <span className="arc-progress-fill" style={{ transform: `scaleX(${steps.length === 0 ? 0 : (index + 1) / steps.length})` }} />
               {steps.map((s) => (
                 <button key={s.n} type="button" className="arc-tick" aria-label={`Go to Step ${s.n}`} aria-current={s.n === step?.n ? "step" : undefined} onClick={() => select(s.n)} />
               ))}

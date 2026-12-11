@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { node, open, settled } from "./support.ts";
+import { entered, node, open, settled } from "./support.ts";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -11,6 +11,7 @@ test.describe("the Panel as a phone bottom sheet", () => {
   test("opens at half height with the selected node still visible above it, and has no resize handle", async ({ page }) => {
     await open(page, "#/view/c2?open=shop:checkout");
     await node(page, "shop:cart").click();
+    await entered(panel(page));
     const sheet = (await panel(page).boundingBox())!;
     const canvas = (await page.locator("[data-canvas]").boundingBox())!;
     expect(sheet.width).toBe(390);
