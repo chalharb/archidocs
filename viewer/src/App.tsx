@@ -7,7 +7,7 @@ import { adrContent } from "./AdrPanel.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen, stepContent, walkthroughContent } from "./DynamicScreen.tsx";
 import { elementContent, targetContent, type Tab } from "./ElementPanel.tsx";
-import { Panel } from "./Panel.tsx";
+import { Panel, type PanelContent } from "./Panel.tsx";
 import { relationshipContent } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
 import { Find } from "./Find.tsx";
@@ -15,7 +15,7 @@ import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
-import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type BaseContent } from "../../src/place/index.ts";
+import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type PanelLevel } from "../../src/place/index.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, changesContent, Unavailable, useTimes } from "./History.tsx";
@@ -318,23 +318,19 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
         })
       : edge && relationshipContent({ workspace, edge, nodeName, onSelectNode: select, onFocus: focus });
   const step = dynamic?.steps.find((s) => s.n === place.step);
-  // The deepest level of the Panel's stack shown (ADR 0014).
-  const content =
-    level === "adr" && place.adr !== null
-      ? adrContent({ workspace, id: place.adr, onOpenAdr: openAdr, onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)) })
-      : level === "element" || level === "edge"
-        ? element
-        : level === "step"
-          ? dynamic && step && stepContent({ workspace: plain, view: dynamic, step, onSelectElement: select, onOpenStepView: openStepView, onOpenView: (v) => go(viewPlace(v, null, null, place)) })
-          : level === "walkthrough" && dynamic
-            ? walkthroughContent({ workspace: plain, view: dynamic, onSelectStep: (n) => go({ ...place, step: n }, { replace: true }) })
-            : level === "changes" && comparison
-              ? changesContent({ changes: comparison.changes, label: comparison.label, onElement: focus, onView: (v) => go(viewPlace(v, null, place.lens, place)) })
-              : undefined;
+  // Each level of the Panel's stack (ADR 0014): what it shows, what "← Back to {item}" calls it, and base content's plate toggle.
+  const levels: Record<PanelLevel, { content: () => PanelContent | undefined; name: string | undefined; toggle?: string }> = {
+    walkthrough: { content: () => dynamic && walkthroughContent({ workspace: plain, view: dynamic, onSelectStep: (n) => go({ ...place, step: n }, { replace: true }) }), name: "walkthrough", toggle: "Walkthrough" },
+    changes: { content: () => comparison && changesContent({ changes: comparison.changes, label: comparison.label, onElement: focus, onView: (v) => go(viewPlace(v, null, place.lens, place)) }), name: "Changes", toggle: "Changes" },
+    step: { content: () => dynamic && step && stepContent({ workspace: plain, view: dynamic, step, onSelectElement: select, onOpenStepView: openStepView, onOpenView: (v) => go(viewPlace(v, null, null, place)) }), name: `Step ${place.step}` },
+    element: { content: () => element, name: place.selected === null ? undefined : nodeName(place.selected) },
+    edge: { content: () => element, name: element?.name },
+    adr: { content: () => (place.adr === null ? undefined : adrContent({ workspace, id: place.adr, onOpenAdr: openAdr, onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)) })), name: undefined },
+  };
+  const content = level && levels[level].content();
   // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
-  // "← Back to {item}" names the level below the one shown.
-  const backTo = below === "walkthrough" ? "walkthrough" : below === "changes" ? "Changes" : below === "step" ? `Step ${place.step}` : below === "element" && place.selected !== null ? nodeName(place.selected) : below === "edge" ? element?.name : undefined;
+  const backTo = below && levels[below].name;
   const panel = content && level && (
     <Panel
       content={content}
@@ -353,7 +349,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   );
   const baseToggle = base && (
     <button type="button" className="arc-tool" aria-pressed={!baseHidden} onClick={() => setBaseHidden(base, !baseHidden)}>
-      {BASE_NAME[base]}
+      {levels[base].toggle}
     </button>
   );
 
@@ -500,8 +496,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     </div>
   );
 }
-
-const BASE_NAME: Record<BaseContent, string> = { walkthrough: "Walkthrough", changes: "Changes" };
 
 function Message({ title, children }: { title: string; children?: React.ReactNode }) {
   return (

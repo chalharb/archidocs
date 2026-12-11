@@ -3,6 +3,16 @@ import { backPlace, isBase, panelStack, type BaseContent, type PanelLevel, type 
 import { go } from "./history.ts";
 import { setBaseHidden, usePreferences } from "./preferences.ts";
 
+/** Per level, the control in it that opened the level above, for focus to return to on the way back up; `left` is the Place before. An ADR's link is App's. */
+const OPENER: Record<PanelLevel, (left: Place) => string | undefined> = {
+  walkthrough: (left) => (left.step === null ? undefined : `[data-step="${left.step}"]`),
+  changes: (left) => (left.selected === null ? undefined : `[data-change-of="${CSS.escape(left.selected)}"]`),
+  step: (left) => (left.selected === null ? undefined : `[data-element="${CSS.escape(left.selected)}"]`),
+  element: () => undefined,
+  edge: () => undefined,
+  adr: () => undefined,
+};
+
 export interface PanelStack {
   /** The base content under the stack, on a View that has one. */
   base: BaseContent | undefined;
@@ -30,7 +40,7 @@ export function usePanelStack(place: Place, dynamic: boolean): PanelStack {
 
   // Close over base content leaves the Panel open, so focus goes back to the canvas node or edge here, not in the Panel's unmount.
   const closedFrom = useRef<string>(undefined);
-  // Back, by button or Escape, returns focus to what opened the level it left: the Element's button in the Step, or the Step's row in the walkthrough.
+  // Back, by button or Escape, returns focus to what opened the level it left: the Element's button in the Step, the Step's row in the walkthrough, or the Change's row.
   const previous = useRef(place);
   useEffect(() => {
     const was = previous.current;
@@ -41,10 +51,12 @@ export function usePanelStack(place: Place, dynamic: boolean): PanelStack {
       closed.focus();
       return;
     }
-    const opener =
-      was.selected !== null && place.selected === null && place.step !== null ? `[data-element="${CSS.escape(was.selected)}"]` : was.step !== null && place.step === null ? `[data-step="${was.step}"]` : was.selected !== null && place.selected === null && place.vs !== null ? `[data-change-of="${CSS.escape(was.selected)}"]` : undefined;
+    const [left, now] = [panelStack(was, dynamic), panelStack(place, dynamic)];
+    const at = now.at(-1);
+    // Only on the way up the stack: the new stack is the old one cut short.
+    const opener = at && now.length < left.length && now.every((l, i) => l === left[i]) ? OPENER[at](was) : undefined;
     if (opener) document.querySelector<HTMLElement>(`.arc-panel ${opener}`)?.focus();
-  }, [place]);
+  }, [place, dynamic]);
 
   const close = (selection: string | undefined) => {
     if (base && level === base) return setBaseHidden(base, true);
