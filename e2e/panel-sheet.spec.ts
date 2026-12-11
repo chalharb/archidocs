@@ -72,7 +72,8 @@ test.describe("the Panel as a phone bottom sheet", () => {
   test("dragging the head up expands the sheet and down collapses it", async ({ page }) => {
     await open(page, "#/view/c2?open=shop:checkout");
     await node(page, "shop:cart").click();
-    const head = panel(page).locator(".arc-panel-head");
+    // The heading sits in the head, so a drag on it drags the head.
+    const head = panel(page).getByRole("heading", { level: 2 });
     const { x, y } = (await head.boundingBox())!;
     await page.mouse.move(x + 40, y + 20);
     await page.mouse.down();

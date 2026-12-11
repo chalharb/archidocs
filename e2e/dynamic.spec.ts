@@ -17,14 +17,13 @@ async function openDynamic(page: Page, place: string) {
 
 /** The Step controls and "Step n of m", in the plate's state strip. */
 const transport = (page: Page) => page.getByRole("group", { name: "Step controls" });
-const plate = (page: Page) => page.locator(".arc-plate");
 const outlineRow = (page: Page, n: number) => page.getByRole("list", { name: "Steps" }).locator(`[data-step="${n}"]`);
 const arrow = (page: Page, key: string) => page.locator(`[data-step-edge="${key}"]`);
 const tick = (page: Page, n: number) => page.getByRole("button", { name: `Go to Step ${n}`, exact: true });
 /** The Panel: the walkthrough, or the Step, Element or ADR stacked on it. */
 const detail = (page: Page) => page.getByRole("complementary", { name: "Panel" });
 const heading = (page: Page) => detail(page).getByRole("heading", { level: 2 });
-const backButton = (page: Page) => detail(page).locator(".arc-panel-back");
+const backButton = (page: Page) => detail(page).getByRole("button", { name: /^← Back to / });
 const panelWidth = async (page: Page) => Math.round((await detail(page).boundingBox())!.width);
 
 const zoomControl = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -102,7 +101,7 @@ test.describe("the walkthrough in the Panel", () => {
 
   test("Close on the walkthrough hides it across a reload, never in the URL, and the Walkthrough plate button reopens it", async ({ page }) => {
     await openDynamic(page, PAY);
-    const toggle = plate(page).getByRole("button", { name: "Walkthrough", exact: true });
+    const toggle = page.getByRole("button", { name: "Walkthrough", exact: true });
     await expect(toggle).toHaveAttribute("aria-pressed", "true");
     await detail(page).getByRole("button", { name: "Close Pay for an order" }).click();
     await expect(detail(page)).toHaveCount(0);
@@ -119,7 +118,7 @@ test.describe("the walkthrough in the Panel", () => {
     await page.keyboard.press("Escape");
     await expect(detail(page)).toHaveCount(0);
 
-    await plate(page).getByRole("button", { name: "Walkthrough", exact: true }).click();
+    await page.getByRole("button", { name: "Walkthrough", exact: true }).click();
     await expect(heading(page)).toHaveText("Pay for an order");
     await page.reload();
     await settled(page);
@@ -162,7 +161,7 @@ test.describe("Dynamic View screen", () => {
     await expectStack();
     await expect(page.getByRole("button", { name: "Fit whole chart" })).toHaveCount(0);
     await page.getByRole("button", { name: "Graph", exact: true }).click();
-    await expect(page.locator(".arc-graph")).toBeVisible();
+    await expect(page.getByRole("button", { name: "1", exact: true })).toBeVisible();
     await expectStack();
   });
 
@@ -189,12 +188,12 @@ test.describe("Dynamic View screen", () => {
   test("shows the shared Location plate, whose Back and Forward walk between Views", async ({ page }) => {
     await openDynamic(page, PAY);
     await expect(page.getByRole("navigation", { name: "Breadcrumbs" }).getByRole("listitem").last()).toHaveText("Pay for an order");
-    for (const name of ["Back", "Forward", "Copy link"]) await expect(plate(page).getByRole("button", { name, exact: true })).toBeVisible();
+    for (const name of ["Back", "Forward", "Copy link"]) await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
     // A Dynamic View can't be saved yet (#466).
     await expect(page.getByRole("button", { name: "Save as View" })).toHaveCount(0);
-    for (const title of ["Recent", "Export"]) await expect(plate(page).getByTitle(title, { exact: true })).toBeVisible();
-    await expect(plate(page).getByRole("button", { name: "Show brokers" })).toBeVisible();
-    await expect(plate(page).getByRole("group", { name: "Chart" })).toBeVisible();
+    for (const title of ["Recent", "Export"]) await expect(page.getByTitle(title, { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Show brokers" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Chart" })).toBeVisible();
     // The separate Dynamic View header, with its own title, is gone: the breadcrumb names the View.
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
 
@@ -202,10 +201,10 @@ test.describe("Dynamic View screen", () => {
     await settled(page);
     await page.goto(`./${FULL}`);
     await settled(page);
-    await plate(page).getByRole("button", { name: "Back", exact: true }).click();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
     await settled(page);
     expect(hash(page)).toBe("#/view/c2");
-    await plate(page).getByRole("button", { name: "Forward", exact: true }).click();
+    await page.getByRole("button", { name: "Forward", exact: true }).click();
     await settled(page);
     expect(hash(page)).toBe(FULL);
   });
@@ -321,7 +320,7 @@ test.describe("Dynamic View screen", () => {
 
   test("Show brokers splits each event Step into legs na and nb through the broker, sharing Step n", async ({ page }) => {
     await openDynamic(page, FULL);
-    const brokers = plate(page).getByRole("button", { name: "Show brokers" });
+    const brokers = page.getByRole("button", { name: "Show brokers" });
     await expect(brokers).toHaveAttribute("aria-pressed", "false");
     await brokers.click();
     await settled(page);
@@ -361,7 +360,7 @@ test.describe("Dynamic View screen", () => {
 
   test("Sequence | Graph shows the same Steps as a numbered graph with returns folded onto their call, keeping the selection", async ({ page }) => {
     await openDynamic(page, `${PAY}?step=4`);
-    await plate(page).getByRole("group", { name: "Chart" }).getByRole("button", { name: "Graph" }).click();
+    await page.getByRole("group", { name: "Chart" }).getByRole("button", { name: "Graph" }).click();
     await settled(page);
 
     expect(hash(page)).toBe(`${PAY}?step=4&mode=graph`);
