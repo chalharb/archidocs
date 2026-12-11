@@ -12,8 +12,15 @@
   color: inherit;
 }
 
-.arc-adr-row:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-adr-row:active {
   background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-adr-row:hover {
+    background: var(--tint);
+  }
 }
 
 .arc-adr-id {

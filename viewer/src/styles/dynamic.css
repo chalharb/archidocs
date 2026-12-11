@@ -89,9 +89,19 @@
   background: none;
 }
 
-.arc-tick:hover,
 .arc-tick[aria-current="step"] {
   background: var(--accent);
+}
+
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-tick:active {
+  background: var(--accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-tick:hover {
+    background: var(--accent);
+  }
 }
 
 /* The Steps run to the Panel's edges; the Panel body scrolls them. */
@@ -115,8 +125,15 @@
   text-align: left;
 }
 
-.arc-outline button:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-outline button:active {
   background: var(--canvas);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-outline button:hover {
+    background: var(--canvas);
+  }
 }
 
 .arc-outline-n {

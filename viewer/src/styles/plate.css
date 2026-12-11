@@ -62,9 +62,17 @@
   padding: 4px 0;
 }
 
-.arc-crumbs a:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-crumbs a:active {
   color: var(--on-plate);
   text-decoration: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-crumbs a:hover {
+    color: var(--on-plate);
+    text-decoration: underline;
+  }
 }
 
 /* You are here. */
@@ -107,8 +115,15 @@
   color: var(--ink);
 }
 
-.arc-tool:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-tool:active {
   background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-tool:hover {
+    background: var(--tint);
+  }
 }
 
 .arc-location .arc-tool {
@@ -117,9 +132,17 @@
   color: var(--on-plate);
 }
 
-.arc-location .arc-tool:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-location .arc-tool:active {
   border-color: var(--plate-muted);
   background: rgba(255, 255, 255, 0.06);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-location .arc-tool:hover {
+    border-color: var(--plate-muted);
+    background: rgba(255, 255, 255, 0.06);
+  }
 }
 
 .arc-menu-button::after {
@@ -137,11 +160,21 @@
   color: var(--plate);
 }
 
-.arc-primary:hover,
-.arc-location .arc-primary:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-primary:active,
+.arc-location .arc-primary:active {
   background: var(--plate-muted);
   border-color: var(--plate-muted);
   color: var(--plate);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-primary:hover,
+  .arc-location .arc-primary:hover {
+    background: var(--plate-muted);
+    border-color: var(--plate-muted);
+    color: var(--plate);
+  }
 }
 
 /* The state strip under the plate: open boxes, Compare, the Lens and picks. */
@@ -231,9 +264,19 @@
   white-space: nowrap;
 }
 
-.arc-menu a:hover,
 .arc-menu a:focus-visible {
   background: var(--tint);
+}
+
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-menu a:active {
+  background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-menu a:hover {
+    background: var(--tint);
+  }
 }
 
 .arc-menu [aria-checked="true"] {

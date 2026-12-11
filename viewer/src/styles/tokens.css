@@ -171,6 +171,29 @@ button {
   cursor: pointer;
 }
 
+/* Phones: no gray tap flash (every control has its own :active), no font inflation in landscape, and no
+   pull-to-refresh or page bounce behind the canvas, which pans on its own. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+/* Controls fire on tap without the double-tap wait, and a long press doesn't select their labels. */
+button,
+a,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"],
+[role="tab"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 a {
   color: inherit;
   text-underline-offset: 3px;

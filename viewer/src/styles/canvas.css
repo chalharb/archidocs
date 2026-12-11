@@ -88,9 +88,17 @@
   stroke-width: 2.25;
 }
 
-.arc-toggle:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-toggle:active {
   background: var(--ink);
   color: var(--paper);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-toggle:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
 }
 
 .arc-box.arc-person {

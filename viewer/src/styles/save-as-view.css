@@ -72,8 +72,18 @@
   cursor: pointer;
 }
 
-.arc-menu button:hover,
 .arc-menu button:focus-visible {
   background: var(--tint);
+}
+
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-menu button:active {
+  background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-menu button:hover {
+    background: var(--tint);
+  }
 }
 

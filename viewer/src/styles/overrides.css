@@ -312,9 +312,17 @@
   stroke-width: 2.25;
 }
 
-.arc-way-in:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-way-in:active {
   background: var(--paper);
   color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-way-in:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
 }
 
 .arc-way-in:active,
@@ -582,8 +590,15 @@
   cursor: pointer;
 }
 
-.arc-rel-end:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-rel-end:active {
   text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-rel-end:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 .arc-rel-arrow {
@@ -646,4 +661,16 @@
   padding: 0 6px;
   border: 1px solid var(--rule);
   font: 400 12px var(--mono);
+}
+
+/* Touch screens: iOS zooms into any field under 16px and never zooms back, so fields grow to 16px there. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea,
+  .arc-find-input,
+  .arc-form input,
+  .arc-form select {
+    font-size: 16px;
+  }
 }
