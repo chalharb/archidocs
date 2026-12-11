@@ -11,7 +11,7 @@ export interface RelationshipPanelProps {
   nodeName: (id: string) => string;
   /** Selects one of the edge's end nodes on the canvas. */
   onSelectNode: (id: string) => void;
-  /** Focuses an Element, as the Element panel's links do. */
+  /** Focuses an Element, as an Element's links in the Panel do. */
   onFocus: (id: string) => void;
 }
 

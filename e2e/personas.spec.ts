@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { hash, node, open, settled } from "./support.ts";
 
-/** The Element panel shown while something is selected. */
+/** The Panel, shown while something is selected. */
 const panel = (page: Page) => page.getByRole("complementary", { name: "Panel" });
 /** The ids of the nodes a Lens hits, sorted. */
 const hits = (page: Page) => page.locator('[data-node][data-hit="true"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-node")!).sort());
@@ -17,7 +17,7 @@ async function find(page: Page, query: string) {
 }
 
 test.describe("Product Owner: what is upstream and downstream of an outage?", () => {
-  test("an Impact Lens from the Element panel badges each node with its distance and lights only edges one hop closer", async ({ page }) => {
+  test("an Impact Lens from the Panel badges each node with its distance and lights only edges one hop closer", async ({ page }) => {
     await open(page, "#/view/c2?open=shop:checkout");
     await node(page, "shop:cart").click();
     await panel(page).getByRole("button", { name: "Both ways impact" }).click();
@@ -111,7 +111,7 @@ test.describe("Developer: what does my Team own?", () => {
     await expect(node(page, "payments:payments")).toHaveClass(/arc-ringed/);
   });
 
-  test("the Owner chip in the Element panel opens the Team Lens", async ({ page }) => {
+  test("the Owner chip in the Panel opens the Team Lens", async ({ page }) => {
     await open(page, "#/view/c2?sel=shop:fraud-check");
     await panel(page).getByRole("button", { name: "Team lens: Payments" }).click();
     await settled(page);
@@ -194,7 +194,7 @@ test.describe("Find keyboard", () => {
   });
 });
 
-test.describe("the Element panel", () => {
+test.describe("an Element in the Panel", () => {
   test("Overview shows description and technology; it closes when nothing is selected", async ({ page }) => {
     await open(page, "#/view/c2?sel=shop:events");
     await expect(panel(page).getByRole("heading", { name: "Events" })).toBeVisible();

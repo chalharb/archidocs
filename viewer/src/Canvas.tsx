@@ -47,7 +47,7 @@ const DURATION = 300;
 export const DETAIL_ZOOM = 0.45;
 /** A fit never shrinks the drawing below this; a bigger View opens at its start, readable, and pans for the rest. */
 export const MIN_FIT_ZOOM = 0.6;
-/** The space kept between the drawing and the canvas edges, or the Element panel. */
+/** The space kept between the drawing and the canvas edges, or the Panel. */
 const FIT_PAD = 32;
 /** How long a selection waits before panning, so a double-click's second click still lands on the same box. */
 const DOUBLE_CLICK_WAIT = 400;
@@ -56,7 +56,7 @@ export interface CanvasProps {
   workspace: Workspace;
   laidOut: LaidOut;
   selected: string | null;
-  /** The selected edge, shown in the Relationship panel. */
+  /** The selected edge, shown in the Panel. */
   selectedEdge: Required<EdgeRef> | null;
   open: readonly string[];
   /** Changes when the screen should fit the drawing again, such as a new View or direction. */
@@ -110,7 +110,7 @@ interface BoxData extends Record<string, unknown> {
 interface RouteData extends Record<string, unknown> {
   points: { x: number; y: number }[];
   faded: boolean;
-  /** The edge is the one shown in the Relationship panel. */
+  /** The edge is the one shown in the Panel. */
   picked: boolean;
   /** Set while a Lens is on: whether it lights this edge. */
   lit: boolean | undefined;
@@ -391,7 +391,7 @@ function Key({ rows, icons }: { rows: KeyRow[]; icons: { icon: IconName; label: 
   );
 }
 
-/** The canvas width the Element panel leaves free, or the whole width on a canvas too narrow to spare it. */
+/** The canvas width the Panel leaves free, or the whole width on a canvas too narrow to spare it. */
 function besidePanel(width: number, panel: number): number {
   return width - panel >= width / 2 ? width - panel : width;
 }
@@ -400,7 +400,7 @@ function besidePanel(width: number, panel: number): number {
  * Fits the drawing to the screen when a new Layout arrives for a new fitKey, then reports it settled once any
  * transition has finished. A new Layout under the same fitKey (a new Bundle swapped in by `archidocs dev`) keeps
  * the camera where the reader left it.
- * The fit uses the whole canvas unless something is selected (the Element panel then takes the right edge), never
+ * The fit uses the whole canvas unless something is selected (the Panel then takes the right edge), never
  * zooms past 1:1, and never below MIN_FIT_ZOOM: a View too big for that opens on its selected box, or else at its
  * start, and pans for the rest.
  */
@@ -458,8 +458,9 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
 }
 
 /**
- * When a selection opens the Element panel over the drawing, pans just enough to bring the whole drawing out
- * beside it when there is room for that, so the panel covers no box; otherwise the selected box alone.
+ * When a selection opens the Panel over the drawing, pans just enough to bring the whole drawing out
+ * beside it when there is room for that, so the Panel covers no box; otherwise the selected box alone.
+ * On a phone the Panel is a sheet over the lower half, so the box moves up instead.
  */
 function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string | null; animate: boolean; drawingWidth: number }) {
   const { getInternalNode, getViewport, setViewport } = useReactFlow();

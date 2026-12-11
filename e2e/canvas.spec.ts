@@ -265,7 +265,7 @@ test.describe("bidirectional edges", () => {
     await expect(page.getByTestId("key-call")).toHaveText("Solid: call (points to what it calls)");
   });
 
-  test("the Relationship panel names a two-way connection's interaction bidirectional", async ({ page }) => {
+  test("the Panel names a two-way connection's interaction bidirectional", async ({ page }) => {
     await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/c2?open=shop:checkout`);
     await settled(page);
     const ref = await page.locator("path[data-edge-kind='bidirectional']").evaluate((p) => `${p.getAttribute("data-edge-from")},${p.getAttribute("data-edge-to")},bidirectional`);

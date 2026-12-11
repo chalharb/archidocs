@@ -20,7 +20,7 @@
   }
 }
 
-/* The Element panel overlays the canvas's right edge; keep the zoom controls beside it, not under it. */
+/* The Panel overlays the canvas's right edge; keep the zoom controls beside it, not under it. */
 .arc-canvas:has(> .arc-panel) .react-flow__panel.react-flow__controls {
   right: var(--arc-panel-w, 340px);
 }
@@ -537,7 +537,7 @@
   min-width: 0;
 }
 
-/* The Element panel's Links: the arrow and the other end on one row, what the Relationship does under it. */
+/* An Element's Links in the Panel: the arrow and the other end on one row, what the Relationship does under it. */
 .arc-link-row {
   display: grid;
   grid-template-columns: 1.25em 1fr;

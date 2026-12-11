@@ -38,12 +38,12 @@ test.describe("the side panel's width", () => {
     expect(await width()).toBe(340);
   });
 
-  test("the left sidebar's handle resizes by keyboard and drag, clamps, keeps the width across a reload, and double-click resets it", async ({ page }) => {
+  test("the Flyout's handle resizes by keyboard and drag, clamps, keeps the width across a reload, and double-click resets it", async ({ page }) => {
     await open(page, "#/view/c2");
     await page.getByRole("button", { name: "Views" }).click();
-    const sidebar = page.getByRole("dialog", { name: "Views" });
-    const handle = page.getByRole("separator", { name: "Resize sidebar" });
-    const width = async () => Math.round((await sidebar.boundingBox())!.width);
+    const flyout = page.getByRole("dialog", { name: "Views" });
+    const handle = page.getByRole("separator", { name: "Resize Flyout" });
+    const width = async () => Math.round((await flyout.boundingBox())!.width);
     expect(await width()).toBe(320);
     await expect(handle).toHaveAttribute("aria-valuemin", "240");
 

@@ -103,11 +103,11 @@ function resizable({ key, cssVar, label, min, initial, share, handle }: Sizing) 
 }
 
 const panel = resizable({ key: "archidocs.panelWidth", cssVar: "--arc-panel-w", label: "Resize panel", min: 340, initial: 340, share: 0.6, handle: "left" });
-const sidebar = resizable({ key: "archidocs.sidebarWidth", cssVar: "--arc-sidebar-w", label: "Resize sidebar", min: 240, initial: 320, share: 0.5, handle: "right" });
+const flyout = resizable({ key: "archidocs.sidebarWidth", cssVar: "--arc-sidebar-w", label: "Resize Flyout", min: 240, initial: 320, share: 0.5, handle: "right" });
 
-/** The Element panel's width in pixels, kept within the window as it resizes. */
+/** The Panel's width in pixels, kept within the window as it resizes. */
 export const usePanelWidth = panel.useWidth;
 /** The drag handle on a right panel's left edge; every such panel shares one width. */
 export const PanelResizer = panel.Resizer;
-/** The drag handle on the left sidebar's right edge. */
-export const SidebarResizer = sidebar.Resizer;
+/** The drag handle on a Flyout's right edge; every Flyout shares one width. */
+export const FlyoutResizer = flyout.Resizer;

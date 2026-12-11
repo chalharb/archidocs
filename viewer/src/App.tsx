@@ -188,7 +188,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     [place, connectFrom, connect],
   );
 
-  /** Selects an edge, which shows its Relationships in place of the Element panel; ignored while Connect to… waits for a node. */
+  /** Selects an edge, which shows its Relationships in the Panel; ignored while Connect to… waits for a node. */
   const selectEdge = useCallback(
     (edge: EdgeRef) => {
       if (connectFrom !== null) return;

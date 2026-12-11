@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "reac
 import { parseViewId } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
-import { SidebarResizer } from "./panel-width.tsx";
+import { FlyoutResizer } from "./panel-width.tsx";
 import { setPreferences, usePreferences } from "./preferences.ts";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
 
@@ -110,7 +110,7 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
       case "Views":
         return (
           <section className="arc-flyout" role="dialog" aria-label={open}>
-            <SidebarResizer />
+            <FlyoutResizer />
             <header className="arc-flyout-head">
               <h2>{open}</h2>
               <Close onClose={() => setPanel(null)} />
