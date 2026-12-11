@@ -8,6 +8,7 @@ import type { Place } from "../../src/place/index.ts";
 import { SequenceChart } from "./SequenceChart.tsx";
 import { StepGraph } from "./StepGraph.tsx";
 import { useReducedMotion } from "./motion.ts";
+import { usePreferences } from "./preferences.ts";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
 
@@ -39,6 +40,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
   const step = index < 0 ? undefined : steps[index];
   const activeFragments = useMemo(() => new Set(step?.path.map((p) => p.fragment)), [step]);
   const [playing, setPlaying] = useState(false);
+  const { shortcuts } = usePreferences();
   const reducedMotion = useReducedMotion();
   const name = useCallback((id: string) => workspace.name(id), [workspace]);
   const layout = useMemo(() => layoutSequence(view, { name, brokers }), [view, name, brokers]);
@@ -74,8 +76,8 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === " ") play();
-      else if (e.key === "j" || e.key === "ArrowDown") next();
-      else if (e.key === "k" || e.key === "ArrowUp") previous();
+      else if ((e.key === "j" && shortcuts) || e.key === "ArrowDown") next();
+      else if ((e.key === "k" && shortcuts) || e.key === "ArrowUp") previous();
       else if (e.key === "Escape") {
         setPlaying(false);
         select(null);
@@ -84,7 +86,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [keys, play, next, previous, select]);
+  }, [keys, play, next, previous, select, shortcuts]);
 
   // The outline keeps the selected Step in view.
   useEffect(() => {

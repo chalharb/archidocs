@@ -3,12 +3,13 @@ import { parseViewId } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
 import { SidebarResizer } from "./panel-width.tsx";
+import { setPreferences, usePreferences } from "./preferences.ts";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
 
-type Panel = "Model" | "Views" | "Teams" | "Agent";
+type Panel = "Model" | "Views" | "Teams" | "Agent" | "Prefs";
 
-const ICONS: Record<Panel, IconName> = { Model: "model", Teams: "teams", Views: "views", Agent: "agent" };
-const LABELS: Record<Panel, string> = { Model: "Model", Teams: "Teams", Views: "Views", Agent: "Connect an agent" };
+const ICONS: Record<Panel, IconName> = { Model: "model", Teams: "teams", Views: "views", Agent: "agent", Prefs: "prefs" };
+const LABELS: Record<Panel, string> = { Model: "Model", Teams: "Teams", Views: "Views", Agent: "Connect an agent", Prefs: "Preferences" };
 
 const GUIDE_URL = "https://archidocs.dev/docs/guides/agents/connect-mcp/";
 type Grouping = "kind" | "team";
@@ -31,9 +32,10 @@ export interface RailProps {
   onOpenPanel: () => void;
 }
 
-/** The rail: Find, then Model, Views and Teams open as a flyout over the canvas, and close on a pick or Escape. */
+/** The rail: Find, then Model, Views and Teams open as a flyout over the canvas, and close on a pick or Escape; Prefs sits at the foot. */
 export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPickView, onPickTeam, finding, onFind, onOpenPanel }: RailProps) {
   const [panel, setPanel] = useState<Panel | null>(null);
+  const { shortcuts } = usePreferences();
   const [grouping, setGrouping] = useState<Record<"Model" | "Views", Grouping>>({ Model: "kind", Views: "kind" });
 
   // Find opened (from its button or the / key) closes any flyout.
@@ -95,6 +97,8 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
         );
       case "Agent":
         return <ConnectAnAgent mcp={mcp} onClose={() => setPanel(null)} />;
+      case "Prefs":
+        return <PreferencesFlyout onClose={() => setPanel(null)} />;
       case "Model":
       case "Views":
         return (
@@ -141,17 +145,17 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
             <path className="arc-logo-key" d="M26.5 12.5H37.5L35.5 21H28.5Z" />
           </svg>
         </a>
-        <button type="button" className="arc-rail-button" title="Find ( / )" aria-label="Find" aria-keyshortcuts="/" aria-pressed={finding} onClick={() => (setPanel(null), onFind())}>
+        <button type="button" className="arc-rail-button" title={shortcuts ? "Find ( / )" : "Find"} aria-label="Find" aria-keyshortcuts={shortcuts ? "/" : undefined} aria-pressed={finding} onClick={() => (setPanel(null), onFind())}>
           <Icon name="find" />
           <span className="arc-rail-label" aria-hidden="true">
             Find
           </span>
         </button>
-        {(["Model", "Teams", "Views", "Agent"] as const).map((name) => (
+        {(["Model", "Teams", "Views", "Agent", "Prefs"] as const).map((name) => (
           <button
             key={name}
             type="button"
-            className="arc-rail-button"
+            className={name === "Prefs" ? "arc-rail-button arc-rail-foot" : "arc-rail-button"}
             title={LABELS[name]}
             aria-label={LABELS[name]}
             aria-expanded={panel === name}
@@ -229,6 +233,33 @@ function Copyable({ label, text }: { label: string; text: string }) {
         {copied ? "Copied" : "Copy"}
       </button>
     </div>
+  );
+}
+
+/** The reader's Preferences: they change only how the viewer looks and responds, never what a Place shows (ADR 0014). */
+function PreferencesFlyout({ onClose }: { onClose: () => void }) {
+  const { theme, shortcuts } = usePreferences();
+  return (
+    <section className="arc-flyout" role="dialog" aria-label="Preferences">
+      <header className="arc-flyout-head">
+        <h2>Preferences</h2>
+        <Close onClose={onClose} />
+      </header>
+      <div className="arc-prefs">
+        <div className="arc-segmented" role="radiogroup" aria-label="Theme">
+          {(["system", "light", "dark"] as const).map((t) => (
+            <label key={t}>
+              <input type="radio" name="theme" checked={theme === t} onChange={() => setPreferences({ theme: t })} />
+              <span>{t[0]!.toUpperCase() + t.slice(1)}</span>
+            </label>
+          ))}
+        </div>
+        <label className="arc-check">
+          <input type="checkbox" role="switch" checked={shortcuts} onChange={(e) => setPreferences({ shortcuts: e.target.checked })} />
+          Single-key shortcuts
+        </label>
+      </div>
+    </section>
   );
 }
 

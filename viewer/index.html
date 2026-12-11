@@ -6,6 +6,17 @@
     <title>Archidocs</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <script>
+      // The reader's Theme, before first paint, so a chosen Dark never flashes Light (viewer/src/preferences.ts owns it after).
+      (function () {
+        var theme;
+        try {
+          theme = JSON.parse(localStorage.getItem("archidocs.preferences") || "{}").theme;
+        } catch (e) {}
+        if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+    <script>
       // If the app fails before it draws anything (an unsupported browser feature, a failed script load),
       // say why on the page instead of leaving it blank. Plain script, so it runs even when the module can't.
       (function () {

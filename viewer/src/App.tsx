@@ -20,6 +20,7 @@ import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, ChangesList, Unavailable, useTimes } from "./History.tsx";
 import { SITE_FILE_PATH, type RevisionEntry, type SiteFile } from "../../src/revisions/index.ts";
 import { loadTimeline, pointLabel, site, type Timeline } from "./revisions.ts";
+import { usePreferences } from "./preferences.ts";
 import { remember } from "./recent.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
@@ -145,6 +146,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // eslint-disable-next-line react-hooks/exhaustive-deps -- openKey and lensKey stand for place.open, place.closed and place.lens.
   const lensed = useMemo(() => (place.lens ? structuralView(workspace.bundle, place.view, { ...boxes, lens: place.lens }) : undefined), [workspace, place.view, openKey, lensKey]);
   const [finding, setFinding] = useState(false);
+  const { shortcuts } = usePreferences();
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
 
   useEffect(() => {
@@ -191,7 +193,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
-      if (e.key === "/" && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
       } else if (e.key === "Escape" && !finding) {
@@ -201,7 +203,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [finding, connectFrom, place]);
+  }, [finding, connectFrom, place, shortcuts]);
 
   /** Opens an ADR in the reader, or closes it with null; like selection, it replaces the history entry. */
   const openAdr = useCallback((adr: string | null) => go({ ...place, adr }, { replace: true }), [place]);
