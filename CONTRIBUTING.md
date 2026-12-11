@@ -99,7 +99,7 @@ Everything is tracked in GitHub issues, on the [Archidocs Project](https://githu
 
 Specs and tickets from before the move were Markdown files under `.scratch/`. They're in git at [`.scratch/` @ 2ada153](https://github.com/chalharb/archidocs/tree/2ada153/.scratch).
 
-The conventions are in [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md) and [docs/agents/triage-labels.md](docs/agents/triage-labels.md). Design and product notes are in [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md).
+The conventions are in [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md) and [docs/agents/triage-labels.md](docs/agents/triage-labels.md). Design and product notes are in [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md), a summary whose full text is in [.impeccable/design-full.md](.impeccable/design-full.md).
 
 ## License
 

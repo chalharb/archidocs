@@ -16,5 +16,10 @@
         "reason": "Claude: metric-matched local fallback @font-face for the documented Overpass Mono font (brand.css)"
       }
     ]
-  }
+  },
+  "projectRoots": [
+    "viewer",
+    "website"
+  ],
+  "buildPath": "code"
 }
