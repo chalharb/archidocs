@@ -291,19 +291,42 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             }}
           />
         )}
-        <main className={at || place.vs ? "arc-main arc-main-dynamic arc-has-notes" : "arc-main arc-main-dynamic"}>
-          {(at || place.vs) && (
-            <div>
-              {at && <AtBanner revision={at} place={place} />}
-              {place.vs && (
-                <p className="arc-at" role="status" aria-label="Compare">
-                  <span>Compare isn't shown on Dynamic Views.</span>
-                  <a href={formatPlace({ ...place, vs: null })}>Clear compare</a>
-                </p>
-              )}
-            </div>
-          )}
-          <DynamicScreen workspace={plain} view={dynamic} place={place} keys={!finding} onOpenStepView={openStepView} onOpenView={(v) => go(viewPlace(v, null, null, place))} />
+        <main className="arc-main arc-main-dynamic">
+          <DynamicScreen
+            workspace={plain}
+            view={dynamic}
+            place={place}
+            keys={!finding && !saving}
+            onOpenStepView={openStepView}
+            onOpenView={(v) => go(viewPlace(v, null, null, place))}
+            plate={(mode) => (
+              <>
+                <LocationBar
+                  workspace={plain}
+                  place={place}
+                  compare={undefined}
+                  timeline={timeline}
+                  onCollapse={collapse}
+                  onDirection={setDirection}
+                  onLens={setLens}
+                  onPicks={(picks) => go({ ...place, picks }, { replace: true })}
+                  onSaveAsView={() => setSaving(true)}
+                  environment={undefined}
+                  lastEnvironment={lastEnvironment}
+                  onTime={(time) => go({ ...place, ...time })}
+                  {...mode}
+                />
+                {saving && <SaveAsView workspace={plain} screen={place} title={dynamic.title} onClose={() => setSaving(false)} />}
+                {at && <AtBanner revision={at} place={place} />}
+                {place.vs && (
+                  <p className="arc-at" role="status" aria-label="Compare">
+                    <span>Compare isn't shown on Dynamic Views.</span>
+                    <a href={formatPlace({ ...place, vs: null })}>Clear compare</a>
+                  </p>
+                )}
+              </>
+            )}
+          />
         </main>
       </div>
     );

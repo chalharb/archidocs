@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { describeLens } from "../../src/core/views/index.ts";
 import { save, type ExportFormat } from "./export.ts";
 import { directions, formatPlace, viewPlace, type Direction, type Lens, type Place } from "../../src/place/index.ts";
@@ -13,7 +13,8 @@ import { pointLabel, type Timeline } from "./revisions.ts";
 export interface LocationBarProps {
   workspace: Workspace;
   place: Place;
-  direction: Direction;
+  /** The layout direction; a Dynamic View has none, so its plate shows no direction toggle. */
+  direction?: Direction;
   onCollapse: (ids: string[]) => void;
   onDirection: (direction: Direction) => void;
   onLens: (lens: Lens | null) => void;
@@ -29,10 +30,14 @@ export interface LocationBarProps {
   /** The Environment the View on screen is of, and the last one any View was of. */
   environment: string | undefined;
   lastEnvironment: string | undefined;
+  /** The canvas mode's own tools, beside the direction toggle: a Dynamic View's Show brokers and Sequence/Graph. */
+  modeTools?: ReactNode;
+  /** The canvas mode's controls at the front of the state strip, which then shows: a Dynamic View's Step controls. */
+  strip?: ReactNode;
 }
 
 /** Where am I: breadcrumbs up the scope ladder, chips for open boxes, the Lens and picks, then direction, Recent and Copy link. */
-export function LocationBar({ workspace, place, direction, compare, timeline, onCollapse, onDirection, onLens, onPicks, onTime, onExport, onSaveAsView, environment, lastEnvironment }: LocationBarProps) {
+export function LocationBar({ workspace, place, direction, compare, timeline, onCollapse, onDirection, onLens, onPicks, onTime, onExport, onSaveAsView, environment, lastEnvironment, modeTools, strip }: LocationBarProps) {
   const crumbs = workspace.crumbs(place.view);
   const compact = useMediaQuery(COMPACT_TOOLS);
   const name = (id: string) => workspace.byId.get(id)?.name ?? id;
@@ -71,15 +76,17 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
       <div className="arc-tools">
         <RevisionsMenu timeline={timeline} onAt={(r) => onTime({ at: timeline.isLatest(r) ? null : pointLabel(r) })} onVs={(r) => onTime({ vs: pointLabel(r) })} />
         <RecentMenu />
-        <DirectionMenu direction={direction} compact={compact} onDirection={onDirection} />
+        {modeTools}
+        {direction && <DirectionMenu direction={direction} compact={compact} onDirection={onDirection} />}
         <CopyLink />
         <ExportMenu picks={place.picks.length} onExport={onExport} />
         <button type="button" className="arc-tool arc-primary" onClick={onSaveAsView}>
           Save as View
         </button>
       </div>
-      {(place.open.length > 0 || compare || place.lens || place.picks.length > 0) && (
+      {(strip || place.open.length > 0 || compare || place.lens || place.picks.length > 0) && (
         <div className="arc-state">
+      {strip}
       {place.open.length > 0 && (
         <section className="arc-chips" role="region" aria-label="Open boxes">
           {place.open.map((id) => (
