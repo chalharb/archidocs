@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Theme } from "../../src/render/index.ts";
+import { isBase, type BaseContent } from "../../src/place/index.ts";
 
 /**
  * The reader's Preferences: how the viewer looks and responds to them, kept in their browser.
@@ -9,21 +10,25 @@ export interface Preferences {
   theme: "system" | Theme;
   /** Whether `/`, `j` and `k` work: single-character shortcuts must be switchable off (WCAG 2.2 SC 2.1.4). */
   shortcuts: boolean;
+  /** The Panel's base content the reader closed; it stays closed on every View until reopened (ADR 0014). */
+  hidden: BaseContent[];
 }
+
 
 // viewer/index.html reads this same key before first paint; keep the two in step.
 const KEY = "archidocs.preferences";
-const DEFAULTS: Preferences = { theme: "system", shortcuts: true };
+const DEFAULTS: Preferences = { theme: "system", shortcuts: true, hidden: [] };
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
 
 function read(): Preferences {
   try {
     const stored = JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as unknown;
     if (typeof stored !== "object" || stored === null) return DEFAULTS;
-    const { theme, shortcuts } = stored as Record<string, unknown>;
+    const { theme, shortcuts, hidden } = stored as Record<string, unknown>;
     return {
       theme: theme === "light" || theme === "dark" ? theme : DEFAULTS.theme,
       shortcuts: typeof shortcuts === "boolean" ? shortcuts : DEFAULTS.shortcuts,
+      hidden: Array.isArray(hidden) ? hidden.filter(isBase) : DEFAULTS.hidden,
     };
   } catch {
     return DEFAULTS;
@@ -52,6 +57,9 @@ export function setPreferences(change: Partial<Preferences>) {
   apply();
   for (const listener of listeners) listener();
 }
+
+/** Hides or shows one kind of base content. */
+export const setBaseHidden = (base: BaseContent, hide: boolean) => setPreferences({ hidden: [...current.hidden.filter((b) => b !== base), ...(hide ? [base] : [])] });
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);

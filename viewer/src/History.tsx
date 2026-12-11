@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Change } from "../../src/core/diff.ts";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { formatPlace, type Place } from "../../src/place/index.ts";
 import { HistoryUnavailable, loadBundle, pointLabel, shortDate, type Timeline } from "./revisions.ts";
 import type { RevisionEntry } from "../../src/revisions/index.ts";
 import { Icon } from "./Icon.tsx";
+import type { PanelContent } from "./Panel.tsx";
+import { useDismiss } from "./dismiss.ts";
 
 /** The Bundles a place's `at` and `vs` name, once loaded; `before` only while Comparing. */
 export interface Times {
@@ -170,48 +172,53 @@ export function changeTarget(change: Change): { element: string } | { view: stri
   return undefined;
 }
 
-/** The Changes list beside the canvas while Comparing; clicking a Change focuses it. */
-export function ChangesList({ changes, label, onElement, onView }: { changes: Change[]; label: string; onElement: (id: string) => void; onView: (id: string) => void }) {
-  return (
-    <aside className="arc-changes" aria-label="Changes">
-      <h2>Changes</h2>
+/** The Panel's base content while Comparing: the Changes list; clicking a Change focuses it. */
+export function changesContent({ changes, label, onElement, onView }: { changes: Change[]; label: string; onElement: (id: string) => void; onView: (id: string) => void }): PanelContent {
+  return {
+    name: "Changes",
+    kind: "Compare",
+    meta: (
       <p className="arc-revision-meta">
         {label}: {changes.length === 0 ? "nothing changed" : `${changes.length} Change${changes.length === 1 ? "" : "s"}`}
       </p>
-      <ul>
-        {changes.map((c) => {
-          const target = changeTarget(c);
-          const body = (
-            <>
-              <span className="arc-change-sign" aria-hidden="true">
-                {SIGNS[c.type]}
-              </span>
-              <span>
-                {changeName(c)}
-                <br />
-                <span className="arc-change-kind">
-                  {KIND_NAMES[c.kind]} {c.type}
-                  {c.fields.length > 0 ? `: ${c.fields.join(", ")}` : ""}
+    ),
+    body: (
+      <div className="arc-panel-body">
+        <ul className="arc-changes">
+          {changes.map((c) => {
+            const target = changeTarget(c);
+            const body = (
+              <>
+                <span className="arc-change-sign" aria-hidden="true">
+                  {SIGNS[c.type]}
                 </span>
-              </span>
-            </>
-          );
-          const className = `arc-change arc-change-${c.type}`;
-          return (
-            <li key={`${c.kind} ${c.id} ${c.type}`}>
-              {target ? (
-                <button type="button" className={className} onClick={() => ("element" in target ? onElement(target.element) : onView(target.view))}>
-                  {body}
-                </button>
-              ) : (
-                <span className={className}>{body}</span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </aside>
-  );
+                <span>
+                  {changeName(c)}
+                  <br />
+                  <span className="arc-change-kind">
+                    {KIND_NAMES[c.kind]} {c.type}
+                    {c.fields.length > 0 ? `: ${c.fields.join(", ")}` : ""}
+                  </span>
+                </span>
+              </>
+            );
+            const className = `arc-change arc-change-${c.type}`;
+            return (
+              <li key={`${c.kind} ${c.id} ${c.type}`}>
+                {target ? (
+                  <button type="button" className={className} data-change-of={"element" in target ? target.element : undefined} onClick={() => ("element" in target ? onElement(target.element) : onView(target.view))}>
+                    {body}
+                  </button>
+                ) : (
+                  <span className={className}>{body}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ),
+  };
 }
 
 /** One Revision in words: tags, short sha, date and subject. */
@@ -236,19 +243,7 @@ export function RevisionSummary({ revision }: { revision: RevisionEntry }) {
 /** The Revision timeline: every Revision, newest first, tags marked; open one with `at`, or Compare from it with `vs`. */
 export function RevisionsMenu({ timeline, onAt, onVs }: { timeline: Timeline; onAt: (revision: RevisionEntry) => void; onVs: (revision: RevisionEntry) => void }) {
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener("keydown", close);
-    window.addEventListener("pointerdown", close);
-    return () => {
-      window.removeEventListener("keydown", close);
-      window.removeEventListener("pointerdown", close);
-    };
-  }, [open]);
+  const root = useDismiss(open, () => setOpen(false));
   if (timeline.revisions.length === 0) return null;
   return (
     <div className="arc-menu-root" ref={root}>

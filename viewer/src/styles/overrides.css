@@ -13,45 +13,6 @@
   }
 }
 
-/* Phones: the Dynamic View screen stacks the chart over the walkthrough and the Step detail, and scrolls. */
-@media (max-width: 640px) {
-  .arc-main-dynamic,
-  .arc-main-dynamic.arc-has-notes {
-    grid-template-rows: none;
-    overflow-y: auto;
-  }
-
-  .arc-dynamic {
-    display: flex;
-    flex-direction: column;
-    height: auto;
-  }
-
-  .arc-dyn-main {
-    order: -1;
-    flex: none;
-    height: 60vh;
-    min-height: 320px;
-  }
-
-  .arc-dyn-left,
-  .arc-dyn-detail {
-    flex: none;
-  }
-
-  /* The page scrolls instead of the Step list, so the list shows every Step. */
-  .arc-outline {
-    flex: none;
-    overflow: visible;
-  }
-
-  .arc-dyn-left,
-  .arc-dyn-detail {
-    border: 0;
-    border-top: 1px solid var(--line);
-  }
-}
-
 /* Phones: no overview map; the canvas needs the room. */
 @media (max-width: 640px) {
   .react-flow__panel.arc-minimap {
@@ -59,23 +20,64 @@
   }
 }
 
-/* The Element panel overlays the canvas's right edge; keep the zoom controls beside it, not under it. */
+/* The Panel overlays the canvas's right edge; keep the zoom controls beside it, not under it. */
 .arc-canvas:has(> .arc-panel) .react-flow__panel.react-flow__controls {
   right: var(--arc-panel-w, 340px);
 }
 
-/* Phones: the panel keeps its fixed width and the handle goes. */
+/* Phones: the Panel is a bottom sheet, half the canvas high; its head toggles it to full height. No handle. */
+.arc-panel-grip {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .arc-panel {
-    width: 340px;
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 50%;
+    border-left: 0;
+    border-top: 1.5px solid var(--ink);
+  }
+
+  .arc-panel-full {
+    height: 100%;
   }
 
   .arc-resizer {
     display: none;
   }
 
+  .arc-panel-grip {
+    display: block;
+    flex-shrink: 0;
+    height: 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .arc-panel-grip::after {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 6px auto 0;
+    background: var(--rule);
+  }
+
+  /* A drag handle: a drag must not select its text, or the next drag on that text starts a native drag-and-drop and cancels the pointer. */
+  .arc-panel-head {
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+  }
+
+  /* Above the half-height sheet, not under it. */
   .arc-canvas:has(> .arc-panel) .react-flow__panel.react-flow__controls {
-    right: 340px;
+    right: 12px;
+    bottom: 50%;
   }
 }
 
@@ -136,51 +138,9 @@
   stroke-width: 2.25;
 }
 
-.arc-transport-buttons button {
+.arc-transport-buttons > button {
   display: inline-grid;
   place-items: center;
-}
-
-/* The Dynamic View's sign: the kind, a yellow arrow, and the View itself as the you-are-here tile. */
-.arc-location .arc-dyn-title {
-  align-items: center;
-  gap: 8px;
-}
-
-.arc-location .arc-dyn-title .arc-panel-kind {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  color: var(--plate-muted);
-}
-
-.arc-location .arc-dyn-title .arc-panel-kind::after {
-  content: "";
-  width: 14px;
-  height: 14px;
-  background: var(--here);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8h11M9 4l4 4-4 4' fill='none' stroke='%23000' stroke-width='2.25'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-
-.arc-location .arc-dyn-title h1 {
-  padding: 4px 10px 3px;
-  background: var(--here);
-  color: var(--on-here);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.arc-reader-head .arc-panel-id {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-}
-
-.arc-dyn-detail .arc-panel-body h2 {
-  margin-bottom: 4px;
 }
 
 /* Phones: the tools row scrolls, and fades at its right edge to say so. */
@@ -546,6 +506,16 @@
     position: static;
   }
 
+  /* A Dynamic View's mode tools carry words, so they lead on a row of their own. */
+  .arc-main-dynamic .arc-plate .arc-tools {
+    flex-wrap: wrap;
+  }
+
+  .arc-main-dynamic .arc-plate .arc-tools > :is([aria-pressed], .arc-segmented) {
+    flex: 1 1 40%;
+    order: -2;
+  }
+
   .arc-plate .arc-menu,
   .arc-plate .arc-menu.arc-menu-start {
     left: 12px;
@@ -569,7 +539,7 @@
   min-width: 0;
 }
 
-/* The Element panel's Links: the arrow and the other end on one row, what the Relationship does under it. */
+/* An Element's Links in the Panel: the arrow and the other end on one row, what the Relationship does under it. */
 .arc-link-row {
   display: grid;
   grid-template-columns: 1.25em 1fr;
@@ -586,11 +556,7 @@
   font-size: 13px;
 }
 
-/* Relationship panel: the selected edge's declared Relationships. */
-.arc-panel-head h2.arc-rel-title {
-  font-size: 18px;
-}
-
+/* The selected edge's declared Relationships in the Panel. */
 .arc-rel-title {
   display: flex;
   flex-wrap: wrap;

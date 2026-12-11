@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { describeLens } from "../../src/core/views/index.ts";
 import { save, type ExportFormat } from "./export.ts";
 import { directions, formatPlace, viewPlace, type Direction, type Lens, type Place } from "../../src/place/index.ts";
@@ -8,12 +8,14 @@ import { Icon } from "./Icon.tsx";
 import { useMediaQuery } from "./motion.ts";
 import { VIEW_SWITCHES, switchOf, switchTo, type ViewSwitch } from "./navigate.ts";
 import { RevisionsMenu } from "./History.tsx";
+import { useDismiss } from "./dismiss.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
 
 export interface LocationBarProps {
   workspace: Workspace;
   place: Place;
-  direction: Direction;
+  /** The layout direction; a Dynamic View has none, so its plate shows no direction toggle. */
+  direction?: Direction;
   onCollapse: (ids: string[]) => void;
   onDirection: (direction: Direction) => void;
   onLens: (lens: Lens | null) => void;
@@ -25,14 +27,19 @@ export interface LocationBarProps {
   onTime: (time: Partial<Pick<Place, "at" | "vs">>) => void;
   /** Exports the whole View, or only the picks, as SVG or PNG. */
   onExport: (what: "view" | "picks", format: ExportFormat) => void;
-  onSaveAsView: () => void;
+  /** Absent on a Dynamic View, which can't be saved yet (#466). */
+  onSaveAsView?: () => void;
   /** The Environment the View on screen is of, and the last one any View was of. */
   environment: string | undefined;
   lastEnvironment: string | undefined;
+  /** The canvas mode's own tools, beside the direction toggle: a Dynamic View's Show brokers and Sequence/Graph. */
+  modeTools?: ReactNode;
+  /** The canvas mode's controls at the front of the state strip, which then shows: a Dynamic View's Step controls. */
+  strip?: ReactNode;
 }
 
 /** Where am I: breadcrumbs up the scope ladder, chips for open boxes, the Lens and picks, then direction, Recent and Copy link. */
-export function LocationBar({ workspace, place, direction, compare, timeline, onCollapse, onDirection, onLens, onPicks, onTime, onExport, onSaveAsView, environment, lastEnvironment }: LocationBarProps) {
+export function LocationBar({ workspace, place, direction, compare, timeline, onCollapse, onDirection, onLens, onPicks, onTime, onExport, onSaveAsView, environment, lastEnvironment, modeTools, strip }: LocationBarProps) {
   const crumbs = workspace.crumbs(place.view);
   const compact = useMediaQuery(COMPACT_TOOLS);
   const name = (id: string) => workspace.byId.get(id)?.name ?? id;
@@ -71,15 +78,19 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
       <div className="arc-tools">
         <RevisionsMenu timeline={timeline} onAt={(r) => onTime({ at: timeline.isLatest(r) ? null : pointLabel(r) })} onVs={(r) => onTime({ vs: pointLabel(r) })} />
         <RecentMenu />
-        <DirectionMenu direction={direction} compact={compact} onDirection={onDirection} />
+        {modeTools}
+        {direction && <DirectionMenu direction={direction} compact={compact} onDirection={onDirection} />}
         <CopyLink />
         <ExportMenu picks={place.picks.length} onExport={onExport} />
-        <button type="button" className="arc-tool arc-primary" onClick={onSaveAsView}>
-          Save as View
-        </button>
+        {onSaveAsView && (
+          <button type="button" className="arc-tool arc-primary" onClick={onSaveAsView}>
+            Save as View
+          </button>
+        )}
       </div>
-      {(place.open.length > 0 || compare || place.lens || place.picks.length > 0) && (
+      {(strip || place.open.length > 0 || compare || place.lens || place.picks.length > 0) && (
         <div className="arc-state">
+      {strip}
       {place.open.length > 0 && (
         <section className="arc-chips" role="region" aria-label="Open boxes">
           {place.open.map((id) => (
@@ -270,24 +281,6 @@ function ViewSwitchMenu({ workspace, place, environment, lastEnvironment }: { wo
   );
 }
 
-/** Closes a menu on Escape or a pointer down outside it; returns the ref for the menu's root. */
-function useDismiss(open: boolean, close: () => void) {
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onEvent = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node)) close();
-    };
-    window.addEventListener("keydown", onEvent);
-    window.addEventListener("pointerdown", onEvent);
-    return () => {
-      window.removeEventListener("keydown", onEvent);
-      window.removeEventListener("pointerdown", onEvent);
-    };
-  }, [open, close]);
-  return root;
-}
-
 /** The active Lens in words, with its own switches (impact direction, or Shortest / All ≤ 4 hops) and ✕ to clear it. */
 function LensChip({ workspace, lens, onLens }: { workspace: Workspace; lens: Lens; onLens: (lens: Lens | null) => void }) {
   return (
@@ -323,19 +316,7 @@ function LensChip({ workspace, lens, onLens }: { workspace: Workspace; lens: Len
 
 export function RecentMenu() {
   const [items, setItems] = useState<RecentPlace[] | null>(null);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!items) return;
-    const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node)) setItems(null);
-    };
-    window.addEventListener("keydown", close);
-    window.addEventListener("pointerdown", close);
-    return () => {
-      window.removeEventListener("keydown", close);
-      window.removeEventListener("pointerdown", close);
-    };
-  }, [items]);
+  const root = useDismiss(items !== null, () => setItems(null));
   return (
     <div className="arc-menu-root" ref={root}>
       <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={items !== null} title="Recent" onClick={() => setItems(items ? null : readRecent())}>

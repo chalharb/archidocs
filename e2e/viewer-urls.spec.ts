@@ -7,7 +7,7 @@ import { hash, node, open } from "./support.ts";
 // The docs' viewer URL reference links into the live Big Bank demo. Each link is opened here on a build of the same demo.
 test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.bigBank}` });
 
-const panel = (page: Page) => page.getByRole("complementary", { name: "Element" });
+const panel = (page: Page) => page.getByRole("complementary", { name: "Panel" });
 const lens = (page: Page) => page.getByRole("region", { name: "Lens" });
 
 /** What each worked link must show on screen, by its hash: the screen its row on the reference page describes. */
@@ -31,7 +31,7 @@ const checks: Record<string, (page: Page) => Promise<void>> = {
     await expect(panel(page).getByRole("region", { name: "Production" })).toContainText("https://payments.bigbank.example");
   },
   "#/view/c2?adr=digital:0002": async (page) => {
-    await expect(page.getByRole("article", { name: "ADR" })).toContainText("Delegate sign-in to the Identity Platform");
+    await expect(panel(page)).toContainText("Delegate sign-in to the Identity Platform");
   },
   "#/view/c2?vs=2025-07-21": async (page) => {
     await expect(page.getByRole("button", { name: "Clear compare" })).toBeVisible();

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { hash, node, open, renderedGeometry, settled } from "./support.ts";
 
-/** The Element panel shown while something is selected. */
-const panel = (page: Page) => page.getByRole("complementary", { name: "Element" });
+/** The Panel, shown while something is selected. */
+const panel = (page: Page) => page.getByRole("complementary", { name: "Panel" });
 const picked = (page: Page) => page.locator('[data-node][data-picked="true"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-node")!).sort());
 /** Whether box `a` lies inside box `b` on screen. */
 const inside = (a: DOMRect | { x: number; y: number; width: number; height: number }, b: typeof a) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.width <= b.x + b.width + 0.5 && a.y + a.height <= b.y + b.height + 0.5;

@@ -56,7 +56,7 @@ test.describe("the Logical / Networking / Infrastructure switch", () => {
   test("offers the Team lens alone in the Networking and Infrastructure Views", async ({ page }) => {
     await open(page, "#/view/c2?open=shop:web");
     await node(page, "shop:web").click();
-    const panel = page.getByRole("complementary", { name: "Element" });
+    const panel = page.getByRole("complementary", { name: "Panel" });
     await expect(panel.getByRole("button", { name: "Both ways impact" })).toBeVisible();
     await expect(panel.getByRole("button", { name: "Connect to…" })).toBeVisible();
 

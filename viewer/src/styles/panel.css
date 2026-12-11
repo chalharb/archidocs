@@ -76,7 +76,7 @@
   font-size: 13px;
 }
 
-/* Element panel */
+/* The Panel */
 .arc-panel {
   position: absolute;
   top: 0;
@@ -429,7 +429,7 @@
   margin-left: -20px;
 }
 
-/* Drag handle on a side panel's edge: the left edge of the right panel, the right edge of the left sidebar. */
+/* Drag handle on a side panel's edge: the Panel's left edge, a Flyout's right edge. */
 .arc-resizer {
   position: absolute;
   top: 0;

@@ -1,7 +1,8 @@
-import { Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
+import { Controls, Handle, Position, ReactFlow, ReactFlowProvider, useReactFlow, useViewportStore, type Edge, type EdgeProps, type Node, type NodeProps } from "@xyflow/react";
 import { memo, useEffect, useEffectEvent, useMemo, useRef, type CSSProperties } from "react";
 import { SEQUENCE, viaLine, type Activation, type SequenceColumn, type SequenceFrame, type SequenceLayout, type SequenceRow } from "../../src/render/sequence.ts";
 import type { Workspace } from "./workspace.ts";
+import { DynamicKey } from "./DynamicKey.tsx";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 /** The zoom never drops below this, so a wide chart pans sideways instead of shrinking out of reading size. */
@@ -138,6 +139,7 @@ function Chart({ workspace, layout, fitKey, selected, activeFragments, playing, 
       </svg>
       <Headers workspace={workspace} layout={layout} />
       <Camera layout={layout} fitKey={fitKey} selected={selected} playing={playing} reducedMotion={reducedMotion} onSettled={onSettled} />
+      <DynamicKey />
       <CtrlWheelZoom />
     </ReactFlow>
   );
@@ -187,11 +189,7 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
   });
   useEffect(() => follow(), [selected, playing, fitKey, sized]);
   return (
-    <div className="arc-seq-tools">
-      <button type="button" className="arc-action" onClick={() => void setViewport(fitViewport(layout, width, height), cameraMotion(reducedMotion))}>
-        Fit whole chart
-      </button>
-    </div>
+    <Controls position="bottom-right" showInteractive={false} onFitView={() => void setViewport(fitViewport(layout, width, height), cameraMotion(reducedMotion))} />
   );
 }
 

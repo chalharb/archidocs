@@ -195,10 +195,14 @@ components:
     textColor: "{colors.paper}"
     typography: "{typography.label}"
     padding: "10px 8px 9px"
-  element-panel:
+  panel:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     width: "340px"
+  state-strip:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    padding: "8px 16px"
   map-key:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
@@ -299,7 +303,7 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 
 ### Neutral
 - **Stone Ground** (ground): the canvas and page background.
-- **Paper** (paper): rail, flyouts, nodes, the Element panel, the Key, the lens strip.
+- **Paper** (paper): Rail, Flyouts, nodes, the Panel, the Key, the state strip.
 - **Muted Slate** (muted) and **Faint Slate** (faint): secondary text and sub-labels; both pass AA on paper and ground.
 - **Stone Line** (line): quiet frames such as tool buttons on paper and Deployment Target containers.
 - **Stone Rule** (rule): hairlines between sections.
@@ -325,15 +329,15 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 **Character:** Overpass descends from Highway Gothic, the road-sign face, so the chrome reads as signage rather than as an app. Tabular figures are on globally.
 
 ### Hierarchy
-- **Headline** (800, 22px, 1.15): the selected Element's name at the head of the Element panel. The only large type in the chrome.
-- **Plate Heading** (800, 13px, 0.08em, uppercase): flyout titles and the you-are-here tile.
+- **Headline** (800, 22px, 1.15): the name of whatever the Panel shows, at its head. The only large type in the chrome.
+- **Plate Heading** (800, 13px, 0.08em, uppercase): Flyout titles and the you-are-here tile.
 - **Body** (400, 13px, 1.45): the base size for everything; node names set it at 700, breadcrumbs at 600.
-- **Label** (700, 11px, 0.04–0.06em, uppercase): rail labels, tool buttons, tabs, Deployment tiles, segmented controls, Element kind, node sub-labels (sub-labels in sentence case, 400).
+- **Label** (700, 11px, 0.04–0.06em, uppercase): rail labels, tool buttons, tabs, Deployment tiles, segmented controls, the Panel's kind line, node sub-labels (sub-labels in sentence case, 400).
 - **Label Strong** (800, 11px, 0.06–0.1em, uppercase): Team code tiles, View tags, the Key summary, the lens kind tile, group headings in trees.
-- **Mono** (400, 11px): Element ids beside the kind label.
+- **Mono** (400, 11px): ids beside the Panel's kind label.
 
 ### Named Rules
-**The Two Sizes Rule.** Chrome is set in 13px and 11px only. Rank comes from weight (400 to 800), uppercase and reversal, never from a third size. The Element name headline (22px) and long-form reading surfaces (the ADR reader's Markdown) are content, not chrome.
+**The Two Sizes Rule.** Chrome is set in 13px and 11px only. Rank comes from weight (400 to 800), uppercase and reversal, never from a third size. The Element name headline (22px) and long-form reading content (an ADR's Markdown in the Panel) are content, not chrome.
 
 **The Signage Case Rule.** Controls and labels are uppercase with positive tracking; names of things in the Model (Elements, Views, scopes in the breadcrumb other than the current one) keep their own case.
 
@@ -355,15 +359,29 @@ The landing page is a reading surface, so it sits outside the Two Sizes Rule wit
 
 ## Layout
 
-A fixed shell: a 64px rail (56px under 640px) and a main column whose first row is the location plate (min 52px, wrapping rather than widening) and whose second row is the canvas. Flyouts (320px) open beside the rail over a 12% slate scrim. The Element panel (340px) sits on the right edge of the canvas only while something is selected. When a lens, Compare or open boxes are active, a paper state strip spans the plate's full width beneath it, ruled off in ink.
+Four parts make the shell, and every View uses the same four:
+- **Rail**: the left strip of icon buttons, 64px wide.
+- **Flyout**: the temporary left sheet a Rail button opens (Find, Model, Teams, Views, Connect an agent, Prefs).
+- **Location plate**: the dark top bar. It names where you are and holds the tools.
+- **Panel**: the one right-hand surface.
 
-Spacing runs on one 4px module: 4, 8, 12, 16, 20, 24. Controls are 32px tall, tree rows 32px, rail buttons 52px; the Key sits 16px in from the canvas corner. Under 640px the plate tightens its padding and its tools wrap below the breadcrumb, and the Dynamic View screen stacks chart, walkthrough and Step detail into one scrolling column.
+Avoid "sidebar" and "drawer": they do not say which part is meant. Also avoid "Element panel", "ADR reader" and "Changes column" for the Panel, which shows all of those.
+
+The shell is a fixed grid: the Rail, then a main column whose first row is the Location plate (min 52px, wrapping rather than widening) and whose second row is the canvas. Flyouts (320px, draggable between 240px and half the window) open beside the Rail over a 12% slate scrim. When a lens, Compare, open boxes or a Dynamic View's Steps are active, a paper state strip spans the plate's full width beneath it, ruled off in ink.
+
+The Panel sits on the right edge of the canvas and is there only while it has something to show. It is 340px wide by default, draggable from its left edge up to 60% of the window, and one width serves every kind of content. A Dynamic View is a mode of this shell, not a screen of its own: it keeps the Rail, plate, Panel, Key and zoom stack, and adds its Step controls to the state strip.
+
+The zoom stack sits bottom-left of the canvas above the Key; when the Panel is open it moves in beside the Panel's edge so it is never covered. The Key sits 16px in from the canvas corner. The stack and the Key are the same on every canvas: a Dynamic View's Key lists its message styles and Fragment frame where a diagram's lists nodes and edges.
+
+Under 640px the Rail becomes a bottom tab bar and Flyouts open full width above it. The Panel becomes a bottom sheet over the canvas, half the canvas high, and its head (or the grip above it) toggles it to full height; there is no drag handle for width, and the zoom stack sits above the half-height sheet. The Key is narrower (220px), the overview map is gone, and the plate keeps two rows: where you are, then the tools in one scrolling row.
+
+Spacing runs on one 4px module: 4, 8, 12, 16, 20, 24. Controls are 32px tall, tree rows 32px, rail buttons 52px. Chart, walkthrough and Step detail never stack into a column of their own: on a phone the walkthrough and Step are Panel content in the bottom sheet.
 
 The landing page runs in a 1256px wrap with a fluid gutter (20–40px, 2.8vw). A 60px top bar on the plate is ruled off in plate-line. The hero, the "asked twice" bar and the twin panes share one plate field; the source section and the persona table sit on stone; the close and footer return to the plate. The twin panes split 5/12 (agent transcript) to 7/12 (viewer pane) with a 1.5px plate-line gutter, and the source section splits file block, a 72px joint arrow and the output cards. Sections open with 64–104px of space. Under 960px the twin panes and the source split stack and the joint arrow turns down; under 720px buttons fill the width, the wide nav links drop, and the persona table becomes stacked rows with inline cell labels.
 
 ## Elevation & Depth
 
-The system is flat. Depth comes from reversal (the slate plate over stone, the reversed active tab and code tiles) and from 1.5px ink frames that separate rail, flyouts, panel and Key from the canvas. There are no drop shadows anywhere; the canvas library's control shadows are explicitly turned off. The landing page has no box-shadows at all; its panes are separated by 1.5px frames and by the plate field behind them.
+The system is flat. Depth comes from reversal (the slate plate over stone, the reversed active tab and code tiles) and from 1.5px ink frames that separate Rail, Flyouts, Panel and Key from the canvas. There are no drop shadows anywhere; the canvas library's control shadows are explicitly turned off. The landing page has no box-shadows at all; its panes are separated by 1.5px frames and by the plate field behind them.
 
 ### Shadow Vocabulary
 The only box-shadows are zero-blur state rings, drawn outside the frame so the frame never moves:
@@ -377,7 +395,7 @@ The only box-shadows are zero-blur state rings, drawn outside the frame so the f
 
 ## Shapes
 
-Every chrome surface has square corners (radius 0): buttons, tiles, tabs, flyouts, panels, the Key and the zoom stack. Corners are spent only on nodes, where shape is an encoding the Key explains: a Person is a pill (28px radius), a datastore Service has a rounded base (0 0 12px 12px), a broker carries a striped band along its base, an External has a dashed frame with a solid Team edge, an open box (container) is a dashed frame on a translucent tint, and a Deployment Target is a quiet solid line frame on its Target Depth ground. A collapsed System is tinted with a 2px frame.
+Every chrome surface has square corners (radius 0): buttons, tiles, tabs, Flyouts, the Panel, the Key and the zoom stack. Corners are spent only on nodes, where shape is an encoding the Key explains: a Person is a pill (28px radius), a datastore Service has a rounded base (0 0 12px 12px), a broker carries a striped band along its base, an External has a dashed frame with a solid Team edge, an open box (container) is a dashed frame on a translucent tint, and a Deployment Target is a quiet solid line frame on its Target Depth ground. A collapsed System is tinted with a 2px frame.
 
 **The Dash Means Something Rule.** A dash is reserved for External frames and open boxes on nodes, removed Relationships in Compare, and Return steps and lifelines in sequence charts. Nothing else is dashed, stepped-back edges included.
 
@@ -401,20 +419,41 @@ The station sign. Back and forward as square 32px tools, then the breadcrumb at 
 
 The plate reflows on purpose, never by accident. From 900px it is one row: the ladder takes what the Deployment tiles and tools leave, and gives up width before anything wraps (earlier scopes shorten to an ellipsis first, the you-are-here tile last; each keeps its full name in a tooltip). Under 1280px the secondary tools drop their words and keep their pictograms. Under 900px it is two rows: where you are, then Deployment tiles and tools. Under 640px the ladder shortens to the way up and where you are, the tools fill their row as equal 40px keys with nothing scrolled out of sight, and a menu opens as a sheet across the plate.
 
-### Rail and flyouts
-Paper rail with an ink rule on its right edge, the Archidocs mark at the top (the "Doorway tile": its tile drawn in ink so it follows light and dark mode, its keystone in brand indigo `#5146E5`; see `assets/brand/`), and icon-over-label buttons that reverse to the plate when their flyout is open. Prefs (a gear) sits apart at the rail's foot; its flyout holds the reader's Preferences: Theme (System, Light, Dark) as a segmented control, a Single-key shortcuts switch (its tooltip says what it turns off), and a Keyboard shortcuts list that drops the single keys while the switch is off. Night shift applies when the Theme, or the OS under System, is Dark. Flyouts have a plate-coloured head with an uppercase title and a framed square close button; tree rows are 32px, hover tint, current row in here-wash with an 800 label.
+### Rail and Flyouts
+Paper Rail with an ink rule on its right edge, the Archidocs mark at the top (the "Doorway tile": its tile drawn in ink so it follows light and dark mode, its keystone in brand indigo `#5146E5`; see `assets/brand/`), and icon-over-label buttons that reverse to the plate when their flyout is open. Prefs (a gear) sits apart at the rail's foot; its Flyout holds the Preferences: Theme (System, Light, Dark) as a segmented control, a Single-key shortcuts switch (its tooltip says what it turns off), and a Keyboard shortcuts list that drops the single keys while the switch is off. Night shift applies when the Theme, or the OS under System, is Dark. Flyouts have a plate-coloured head with an uppercase title and a framed square close button; tree rows are 32px, hover tint, current row in here-wash with an 800 label.
 
 ### Team code tile
-The reversed plate tile: ink fill, paper text, 11px 800 tracked code, with the Team colour as a 5px leading band. It appears on every node, in trees, in the Element panel owner line and in the Key.
+The reversed plate tile: ink fill, paper text, 11px 800 tracked code, with the Team colour as a 5px leading band. It appears on every node, in trees, in the Panel's owner line and in the Key.
 
 ### Nodes (signature)
 Paper box with a 1.5px ink frame and a 6px Team-coloured left edge; one head row of expand toggle, kind pictogram, bold name and Team code tile, with an 11px muted sub-label beneath. Shape encodes kind (see Shapes). A box is laid out wide enough for its name: its kind's size, widened in 10px steps up to 360px, past which the name takes a second line; an open box is at least as wide as its head row needs. Padding is 10px by 14px, so the head row breathes. Where a box has a View of its own, a reversed ink arrow tile (22px, the "way in") ends its foot row, or its head row on an open box; the + beside the name opens the box here, the tile goes down a level, and a double-click still does the same. Lens badges sit on the top edge as small filled tiles (Upstream rust, Downstream blue, Origin yellow), each with an arrow or mark and a word.
 
 ### Map Key
-Replaces the minimap, bottom-left. A 264px paper card with an ink frame and a plate-coloured summary bar ("KEY", 11px 800, 0.1em) that collapses it. Each row pairs a 28x16 swatch drawn in the canvas's own vocabulary (code tile, dashed, striped base, origin ring, up and down fills, held mark) with a sentence.
+One Key on every canvas, bottom-left, replacing the minimap. A 264px paper card with an ink frame and a plate-coloured summary bar ("KEY", 11px 800, 0.1em) that folds it. It starts folded so it never covers the drawing, and a visitor's own choice is remembered. Each row pairs a 28x16 swatch drawn in the canvas's own vocabulary (code tile, dashed, striped base, origin ring, up and down fills, held mark) with a sentence.
 
-### Element panel and tabs
-A 340px paper panel ruled in ink on its left. Head: the 22px headline name, an uppercase kind label with the mono id, the owner tile. Tabs run full width, uppercase 11px muted, ruled above by a hairline and below by ink; the active tab is reversed to ink. Actions in the panel body are full-width framed rows with a pictogram.
+### Panel
+One right-hand surface for everything that is looked at in detail, with one landmark, header, close button and resize handle. A 340px paper panel ruled in ink on its left. Head: the 22px headline name, an uppercase kind label with the mono id, and where the content has one, an owner tile. Close sits at the head's right; "← Back to {item}" sits above the head when something shallower is below.
+
+The Panel's content is a stack, shallowest to deepest, and it shows the deepest level the Place names (ADR 0014):
+1. Base content: the walkthrough in a Dynamic View, or the Changes list in Compare. Other Views have none, so the Panel is closed until something is picked.
+2. A Step.
+3. An Element, Deployment Target or Relationship.
+4. An ADR, in the same Panel and the same width.
+
+Back and Esc clear the deepest level that is set; there is no history of their own, so a link, browser Back and the Panel always agree. Closing base content hides it as a Preference (a plate toggle, below); closing anything deeper clears the stack.
+
+An Element's tabs run full width, uppercase 11px muted, ruled above by a hairline and below by ink; the active tab is reversed to ink. Actions in the body are full-width framed rows with a pictogram.
+
+On phones the Panel is a bottom sheet (see Layout): a 36px grip sits above the head, which toggles half and full height.
+
+### State strip
+A paper band under the plate, full width and ruled off in ink, shown only when it has content: open boxes, Compare, the Lens chip and picks, and in a Dynamic View the Step controls (previous, play, next, the Step count and a progress bar of ticks), which lead it.
+
+### Walkthrough and Changes toggles
+Base content is shown by default. Its toggle sits with the plate's tools, named for what it controls (Walkthrough in a Dynamic View, Changes in Compare) and pressed while the content shows. Hiding it is a Preference kept in the visitor's browser, applies to every View and is never part of a link (ADR 0013, ADR 0014).
+
+### Zoom stack
+React Flow's zoom in, zoom out and fit controls as a square-cornered stack of 1.5px ink-framed buttons, the same on every canvas, kept clear of an open Panel.
 
 ### Lens chip
 A framed chip whose leading cell is a reversed ink tile naming the lens kind (IMPACT, PATH), followed by the plain-language description and a clear control.

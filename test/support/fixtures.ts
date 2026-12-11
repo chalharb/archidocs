@@ -606,6 +606,14 @@ ${fullCheckoutSteps.map(stepYaml).join("\n")}
         - { from: payments:payments-api, to: checkout-api, return: true, relationship: authorize }
 `,
   "payments/project.yaml": "id: payments\nname: Payments\nowner: payments-team\n",
+  "payments/adr/0001-score-before-charging.md": `---
+status: accepted
+date: 2026-04-01
+elements: [fraud-scorer]
+---
+
+# Score before charging
+`,
   "payments/model.yaml": `systems:
   payments:
     name: Payments

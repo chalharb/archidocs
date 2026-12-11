@@ -1,62 +1,25 @@
-/* Dynamic View screen: walkthrough | chart | Step detail */
+/* Dynamic View: the shared plate and its notes over the chart, with the Panel over its right edge */
 .arc-main-dynamic {
-  grid-template-rows: 1fr;
-  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.arc-main-dynamic.arc-has-notes {
-  grid-template-rows: auto minmax(0, 1fr);
+/* The plate and notes keep their height; the plate's own min-height would otherwise let it shrink under its content. */
+.arc-main-dynamic > * {
+  flex: none;
 }
 
 .arc-dynamic {
+  flex: 1;
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 300px;
-  height: 100%;
   min-height: 0;
-}
-
-.arc-dyn-left,
-.arc-dyn-detail {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: var(--panel);
-}
-
-.arc-dyn-left {
-  border-right: 1px solid var(--line);
-}
-
-.arc-dyn-detail {
-  border-left: 1px solid var(--line);
-  overflow: auto;
-}
-
-.arc-dyn-detail h2 {
-  margin: 2px 0 6px;
-  font-size: 17px;
 }
 
 .arc-dyn-main {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-}
-
-.arc-dyn-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-}
-
-.arc-dyn-title h1 {
-  margin: 0;
-  font-size: 15px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .arc-check {
@@ -68,17 +31,15 @@
   cursor: pointer;
 }
 
-.arc-transport {
-  padding: 12px 14px 10px;
-  border-bottom: 1px solid var(--line);
-}
-
+/* The Step controls, at the front of the plate's state strip. */
 .arc-transport-buttons {
   display: flex;
+  flex: 1 1 auto;
+  align-items: center;
   gap: 6px;
 }
 
-.arc-transport-buttons button {
+.arc-transport-buttons > button {
   min-width: 36px;
   height: 32px;
   border: 1px solid var(--line);
@@ -94,14 +55,17 @@
 }
 
 .arc-transport-count {
-  margin: 8px 0 6px;
+  margin: 0 0 0 6px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
+/* The progress bar fills the rest of the Step controls' row. */
 .arc-progress {
   position: relative;
   display: flex;
+  flex: 1 1 120px;
+  min-width: 120px;
   height: 14px;
     background: var(--canvas);
   overflow: hidden;
@@ -130,19 +94,22 @@
   background: var(--accent);
 }
 
-.arc-outline {
-  flex: 1;
-  margin: 0;
-  padding: 6px 0;
+/* The Steps run to the Panel's edges; the Panel body scrolls them. */
+.arc-panel-body .arc-outline {
+  margin: 8px -20px 0;
+  padding: 0;
   list-style: none;
-  overflow: auto;
+}
+
+.arc-panel-body .arc-outline li {
+  padding: 0;
 }
 
 .arc-outline button {
   display: flex;
   gap: 10px;
   width: 100%;
-  padding: 6px 14px;
+  padding: 6px 20px;
   border: 0;
   background: none;
   text-align: left;
@@ -150,12 +117,6 @@
 
 .arc-outline button:hover {
   background: var(--canvas);
-}
-
-.arc-outline button[aria-current="step"] {
-  background: var(--herebg);
-  font-weight: 700;
-  border-left-color: var(--accent);
 }
 
 .arc-outline-n {
@@ -250,6 +211,14 @@
   margin: 0 9px;
   border: 1px solid var(--faint);
   background: var(--canvas);
+}
+
+.arc-legend-frame {
+  display: inline-block;
+  width: 22px;
+  height: 14px;
+  margin: 0 3px;
+  border: 1.5px solid var(--muted);
 }
 
 .arc-note {
@@ -379,13 +348,6 @@
 .arc-seq-header .arc-team {
   position: static;
   font-weight: 500;
-}
-
-.arc-seq-tools {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  z-index: 6;
 }
 
 .arc-step {

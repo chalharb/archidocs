@@ -108,10 +108,32 @@ test.describe("Preferences", () => {
     await page.keyboard.press("Escape");
 
     await expect(page.getByText("the up and down arrows to step")).toBeVisible();
-    const selected = () => page.getByRole("list", { name: "Steps" }).locator('[aria-current="step"]');
+    const selected = () => page.locator("[data-step-edge][data-selected=true]");
     await page.keyboard.press("j");
     await expect(selected()).toHaveCount(0);
     await page.keyboard.press("ArrowDown");
-    await expect(selected()).toHaveAttribute("data-step", "1");
+    await expect(selected().first()).toHaveAttribute("data-step", "1");
+  });
+
+  test("hiding a Dynamic View's walkthrough is kept with the Preferences, never in the URL, for every Dynamic View", async ({ page }) => {
+    const base = `http://127.0.0.1:${PORT}${SITES.checkout}`;
+    const panel = page.getByRole("complementary", { name: "Panel" });
+    await page.goto(`${base}#/view/shop:pay`);
+    await settled(page);
+    const before = page.url();
+    await panel.getByRole("button", { name: "Close Pay for an order" }).click();
+    await expect(panel).toHaveCount(0);
+    expect(page.url()).toBe(before);
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("archidocs.preferences") ?? "{}") as Record<string, unknown>);
+    expect(stored.hidden).toEqual(["walkthrough"]);
+
+    // The theme is kept beside it.
+    await openPreferences(page);
+    await flyout(page).getByRole("radio", { name: "Dark" }).check();
+    await page.keyboard.press("Escape");
+    await page.goto(`${base}#/view/shop:full-checkout`);
+    await settled(page);
+    await expect(panel).toHaveCount(0);
+    expect(await theme(page)).toBe("dark");
   });
 });

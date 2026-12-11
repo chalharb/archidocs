@@ -1,8 +1,8 @@
-import { useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { BundleAdr } from "../../src/schema/bundle.ts";
 import { Markdown } from "./markdown.tsx";
 import type { Workspace } from "./workspace.ts";
-import { Icon } from "./Icon.tsx";
+import type { PanelContent, PanelLinks } from "./Panel.tsx";
 
 const LABELS: Record<BundleAdr["status"], string> = { proposed: "Proposed", accepted: "Accepted", rejected: "Rejected", deprecated: "Deprecated", superseded: "Superseded" };
 
@@ -15,41 +15,21 @@ export function AdrStatusBadge({ status }: { status: BundleAdr["status"] }) {
   );
 }
 
-export interface AdrReaderProps {
+export interface AdrPanelProps {
   workspace: Workspace;
   id: string;
-  /** Whether the Element panel is open beside the reader. */
-  beside: boolean;
-  onClose: () => void;
-  onOpenAdr: (id: string) => void;
-  onFocus: (id: string) => void;
-  onOpenView: (id: string) => void;
+  links: PanelLinks;
 }
 
 /**
- * One ADR: its status (and effective status once superseded), date, people,
+ * One ADR in the Panel: its status (and effective status once superseded), date, people,
  * links to the Elements and Saved Views it covers, the ADRs it supersedes or
  * is superseded by, and its rendered body.
  */
-export function AdrReader({ workspace, id, beside, onClose, onOpenAdr, onFocus, onOpenView }: AdrReaderProps) {
-  const adrs = useMemo(() => new Map(workspace.bundle.adrs.map((a) => [a.id, a])), [workspace]);
+export function adrContent({ workspace, id, links: { onOpenAdr, onFocus, onOpenView } }: AdrPanelProps): PanelContent {
+  const adrs = new Map(workspace.bundle.adrs.map((a) => [a.id, a]));
   const adr = adrs.get(id);
-  const className = `arc-reader${beside ? " arc-reader-beside" : ""}`;
-  const close = (
-    <button type="button" className="arc-reader-close" aria-label="Close ADR" onClick={onClose}>
-      <Icon name="close" />
-    </button>
-  );
-  if (!adr) {
-    return (
-      <article className={className} aria-label="ADR">
-        <header className="arc-reader-head">
-          {close}
-          <p className="arc-empty">No ADR {id} in this Workspace.</p>
-        </header>
-      </article>
-    );
-  }
+  if (!adr) return { name: `ADR ${id}`, kind: "ADR", body: <p className="arc-empty">No ADR {id} in this Workspace.</p> };
 
   const adrLink = (other: string) => (
     <button key={other} type="button" className="arc-link" onClick={() => onOpenAdr(other)}>
@@ -77,14 +57,12 @@ export function AdrReader({ workspace, id, beside, onClose, onOpenAdr, onFocus, 
   );
   const superseded = adr.effectiveStatus !== adr.status;
 
-  return (
-    <article className={className} aria-label="ADR">
-      <header className="arc-reader-head">
-        {close}
-        <h2>{adr.title}</h2>
-        <code className="arc-panel-id">{adr.id}</code>
-      </header>
-      <div className="arc-reader-body">
+  return {
+    name: adr.title,
+    kind: "ADR",
+    id: adr.id,
+    body: (
+      <div className="arc-panel-body">
         {adr.supersededBy.length > 0 && (
           <p className="arc-reader-banner" role="status">
             Superseded by {join(adr.supersededBy.map(adrLink), " ")}
@@ -114,8 +92,8 @@ export function AdrReader({ workspace, id, beside, onClose, onOpenAdr, onFocus, 
         </section>
         <p className="arc-muted arc-reader-source">{adr.source.file}</p>
       </div>
-    </article>
-  );
+    ),
+  };
 }
 
 /** A term and its values, comma-separated unless they are links; nothing when there are none. */

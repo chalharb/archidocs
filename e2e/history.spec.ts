@@ -4,8 +4,8 @@ import { PORT, SITES } from "./sites.ts";
 
 test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.history}` });
 
-const panel = (page: Page) => page.getByRole("complementary", { name: "Element" });
-const changesList = (page: Page) => page.getByRole("complementary", { name: "Changes" });
+const panel = (page: Page) => page.getByRole("complementary", { name: "Panel" });
+const plate = (page: Page) => page.locator(".arc-plate");
 /** Each node's Compare mark, by id. */
 const marks = (page: Page) => page.locator("[data-node]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute("data-node")!, e.getAttribute("data-change")])));
 const edge = (page: Page, from: string, to: string) => page.locator(`path[data-edge-from="${from}"][data-edge-to="${to}"]`);
@@ -36,17 +36,60 @@ test.describe("Compare", () => {
     await expect(page.getByRole("region", { name: "Compare" })).toContainText("Compare v1 → latest");
   });
 
-  test("a Change in the Changes list focuses it, and the panel shows a changed Element's fields before and after", async ({ page }) => {
+  test("Compare shows Changes as the Panel's base content, with no fixed left column", async ({ page }) => {
     await open(page, "#/view/c2?vs=v1");
 
-    await changesList(page).getByRole("button", { name: /Web shop/ }).click();
+    await expect(panel(page).getByRole("heading", { level: 2, name: "Changes" })).toBeVisible();
+    await expect(panel(page)).toContainText("v1 → latest: 6 Changes");
+    await expect(page.getByRole("complementary", { name: "Changes" })).toHaveCount(0);
+    await expect(plate(page).getByRole("button", { name: "Changes", exact: true })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("a Change focuses its Element, the Panel shows it before and after, and Back to Changes returns focus to the row", async ({ page }) => {
+    await open(page, "#/view/c2?vs=v1");
+
+    const web = panel(page).getByRole("button", { name: /Web shop/ });
+    await web.click();
 
     expect(hash(page)).toContain("sel=shop:web");
+    await expect(panel(page).getByRole("heading", { level: 2, name: "Web shop" })).toBeFocused();
     await expect(panel(page).getByRole("region", { name: "Changed in this comparison" })).toContainText(/name\s*"Web"\s*→\s*"Web shop"/);
-    await changesList(page).getByRole("button", { name: /Old cart/ }).click();
+    await panel(page).getByRole("button", { name: "← Back to Changes" }).click();
+    await expect(panel(page).getByRole("heading", { level: 2, name: "Changes" })).toBeVisible();
+    await expect(web).toBeFocused();
+    expect(hash(page)).not.toContain("sel=");
+
+    await panel(page).getByRole("button", { name: /Old cart/ }).click();
     await settled(page);
     expect(hash(page)).toContain("sel=shop:old-cart");
     await expect(node(page, "shop:old-cart")).toHaveAttribute("data-change", "removed");
+  });
+
+  test("Close on an Element over Changes returns focus to its node on the canvas", async ({ page }) => {
+    await open(page, "#/view/c2?vs=v1");
+    await node(page, "shop:web").click();
+    await panel(page).getByRole("button", { name: "Close Web shop" }).click();
+    await expect(panel(page).getByRole("heading", { level: 2, name: "Changes" })).toBeVisible();
+    await expect(page.getByTestId("rf__node-shop:web")).toBeFocused();
+  });
+
+  test("Close hides Changes across a reload, never in the URL, and the Changes plate button reopens it", async ({ page }) => {
+    await open(page, "#/view/c2?vs=v1");
+    const toggle = plate(page).getByRole("button", { name: "Changes", exact: true });
+
+    await panel(page).getByRole("button", { name: "Close Changes" }).click();
+    await expect(panel(page)).toHaveCount(0);
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(hash(page)).toBe("#/view/c2?vs=v1");
+
+    await page.reload();
+    await settled(page);
+    await expect(panel(page)).toHaveCount(0);
+    await toggle.click();
+    await expect(panel(page).getByRole("heading", { level: 2, name: "Changes" })).toBeVisible();
+    await page.reload();
+    await settled(page);
+    await expect(panel(page).getByRole("heading", { level: 2, name: "Changes" })).toBeVisible();
   });
 
   test("a removed System's C2 opens from its ghost, drawn from the earlier side", async ({ page }) => {
@@ -158,6 +201,10 @@ test.describe("Place is kept", () => {
 
     await expect(page.getByRole("status", { name: "Past Revision" })).toContainText("Add the Legacy shop");
     await expect(page.getByRole("status", { name: "Compare" })).toContainText("Compare isn't shown on Dynamic Views");
+    // The notes sit under the shared plate, which offers Revisions here as on other Views.
+    const plate = page.locator(".arc-plate");
+    await expect(plate.getByTitle("Revisions", { exact: true })).toBeVisible();
+    expect((await page.getByRole("status", { name: "Past Revision" }).boundingBox())!.y).toBeGreaterThanOrEqual((await plate.boundingBox())!.y + (await plate.boundingBox())!.height - 1);
     await page.getByRole("link", { name: "Clear compare" }).click();
     await settled(page);
     expect(hash(page)).toBe("#/view/shop:fraud-flow?at=v1");

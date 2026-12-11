@@ -38,7 +38,7 @@
   z-index: 20;
 }
 
-/* With the Element panel open, centre the banner on the canvas beside it, not across the panel. */
+/* With the Panel open, centre the banner on the canvas beside it, not across the panel. */
 .arc-main:has(.arc-panel) .arc-banner {
   left: calc(50% - 170px);
 }

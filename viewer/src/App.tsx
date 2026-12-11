@@ -3,25 +3,27 @@ import type { Bundle } from "../../src/schema/bundle.ts";
 import { unionBundle } from "../../src/core/compare.ts";
 import { diff, type Change } from "../../src/core/diff.ts";
 import { compareView, edgeId, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
-import { AdrReader } from "./AdrReader.tsx";
+import { adrContent } from "./AdrPanel.tsx";
 import { Canvas } from "./Canvas.tsx";
-import { DynamicScreen } from "./DynamicScreen.tsx";
-import { ElementPanel, TargetPanel } from "./ElementPanel.tsx";
-import { RelationshipPanel } from "./RelationshipPanel.tsx";
+import { DynamicScreen, stepContent, walkthroughContent } from "./DynamicScreen.tsx";
+import { elementContent, targetContent, type Tab } from "./ElementPanel.tsx";
+import { Panel, type PanelContent, type PanelLinks } from "./Panel.tsx";
+import { relationshipContent } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
-import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens } from "../../src/place/index.ts";
+import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type PanelLevel } from "../../src/place/index.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
-import { AtBanner, ChangesList, Unavailable, useTimes } from "./History.tsx";
+import { AtBanner, changesContent, Unavailable, useTimes } from "./History.tsx";
 import { SITE_FILE_PATH, type RevisionEntry, type SiteFile } from "../../src/revisions/index.ts";
 import { loadTimeline, pointLabel, site, type Timeline } from "./revisions.ts";
-import { usePreferences } from "./preferences.ts";
+import { setBaseHidden, usePreferences } from "./preferences.ts";
 import { remember } from "./recent.ts";
+import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
 
@@ -126,6 +128,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     const resolved = resolveView(plain.bundle, place.view);
     return resolved?.kind === "dynamic" ? resolved : undefined;
   }, [plain, place.view]);
+  const { shortcuts } = usePreferences();
+  const { base, baseHidden, level, below, back, close } = usePanelStack(place, dynamic !== undefined);
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
   const closable = useMemo(() => {
@@ -146,8 +150,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // eslint-disable-next-line react-hooks/exhaustive-deps -- openKey and lensKey stand for place.open, place.closed and place.lens.
   const lensed = useMemo(() => (place.lens ? structuralView(workspace.bundle, place.view, { ...boxes, lens: place.lens }) : undefined), [workspace, place.view, openKey, lensKey]);
   const [finding, setFinding] = useState(false);
-  const { shortcuts } = usePreferences();
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     document.title = title ? `${title} · Archidocs` : "Archidocs";
@@ -179,7 +183,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     [place, connectFrom, connect],
   );
 
-  /** Selects an edge, which shows its Relationships in place of the Element panel; ignored while Connect to… waits for a node. */
+  /** Selects an edge, which shows its Relationships in the Panel; ignored while Connect to… waits for a node. */
   const selectEdge = useCallback(
     (edge: EdgeRef) => {
       if (connectFrom !== null) return;
@@ -196,17 +200,32 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
-      } else if (e.key === "Escape" && !finding) {
+      } else if (e.key === "Escape" && !finding && !saving && !e.defaultPrevented) {
+        // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
         if (connectFrom !== null) setConnectFrom(null);
-        else if (place.adr !== null) go({ ...place, adr: null }, { replace: true });
+        else if (back) go(back, { replace: true });
+        else if (base && level === base) setBaseHidden(base, true);
+        else if (place.lens !== null) setLens(null);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [finding, connectFrom, place, shortcuts]);
+  }, [finding, saving, connectFrom, place, shortcuts, setLens, base, level, back]);
 
-  /** Opens an ADR in the reader, or closes it with null; like selection, it replaces the history entry. */
-  const openAdr = useCallback((adr: string | null) => go({ ...place, adr }, { replace: true }), [place]);
+  const [elementTab, setElementTab] = useState<Tab>("Overview");
+  // The ADR link that opened the Panel's ADR from its Element: Back returns focus to it.
+  const [adrOpenedFrom, setAdrOpenedFrom] = useState<string | null>(null);
+  /** Opens an ADR in the Panel; like selection, it replaces the history entry. */
+  const openAdr = useCallback(
+    (adr: string) => {
+      if (place.adr === null) setAdrOpenedFrom(adr);
+      go({ ...place, adr }, { replace: true });
+    },
+    [place],
+  );
+  useEffect(() => {
+    if (place.adr === null && adrOpenedFrom !== null) document.querySelector<HTMLElement>(`[data-adr="${CSS.escape(adrOpenedFrom)}"]`)?.focus();
+  }, [place.adr, adrOpenedFrom]);
 
   const collapse = useCallback((ids: string[]) => go(collapseBoxes(workspace, place, ids)), [place, workspace]);
 
@@ -239,7 +258,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   const pickView = useCallback((v: string) => go(viewFromRail(workspace, place, v)), [workspace, place]);
 
-  const [saving, setSaving] = useState(false);
   const [exportFailure, runExport] = useExport(place.view);
   const exportPicture = useCallback(
     (what: "view" | "picks", format: ExportFormat) => {
@@ -271,11 +289,69 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   // The panel shows the selected node's Element: a Deployment's is its Service.
   const selectedElement = place.selected === null ? undefined : (view?.nodes.find((n) => n.id === place.selected)?.element ?? place.selected);
-  const panelFor = useOpensAfterDoubleClick(selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined);
+  const known = selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined;
+  const delayed = useOpensAfterDoubleClick(known);
+  // On a Dynamic View an Element is picked in the Panel, never by double-clicking the canvas.
+  const panelFor = dynamic ? known : delayed;
   const panelTarget = panelFor === undefined ? undefined : workspace.targets.get(panelFor);
   // The selected edge, while the View on screen still draws it.
   const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
+  const links: PanelLinks = { onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)), onOpenAdr: openAdr };
+  const element = panelTarget
+    ? targetContent(workspace, panelTarget)
+    : panelFor !== undefined
+      ? elementContent({
+          workspace,
+          id: panelFor,
+          timeline,
+          comparison,
+          logical: switchOf(workspace, place.view) === "logical",
+          onLens: setLens,
+          onConnect: setConnectFrom,
+          links,
+          onOpenItsView: openView,
+          tab: elementTab,
+          onTab: setElementTab,
+          onTime: (time) => go({ ...place, ...time }),
+          onDeployed: (target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes }),
+        })
+      : edge && relationshipContent({ workspace, edge, nodeName, onSelectNode: select, links });
+  const step = dynamic?.steps.find((s) => s.n === place.step);
+  // Each level of the Panel's stack (ADR 0014): what it shows, what "← Back to {item}" calls it, and base content's plate toggle.
+  const levels: Record<PanelLevel, { content: () => PanelContent | undefined; name: string | undefined; toggle?: string }> = {
+    walkthrough: { content: () => dynamic && walkthroughContent({ workspace: plain, view: dynamic, onSelectStep: (n) => go({ ...place, step: n }, { replace: true }) }), name: "walkthrough", toggle: "Walkthrough" },
+    changes: { content: () => comparison && changesContent({ changes: comparison.changes, label: comparison.label, onElement: focus, onView: (v) => go(viewPlace(v, null, place.lens, place)) }), name: "Changes", toggle: "Changes" },
+    step: { content: () => dynamic && step && stepContent({ workspace: plain, view: dynamic, step, onSelectElement: select, onOpenStepView: openStepView, links: { ...links, onOpenView: (v) => go(viewPlace(v, null, null, place)) } }), name: `Step ${place.step}` },
+    element: { content: () => element, name: place.selected === null ? undefined : nodeName(place.selected) },
+    edge: { content: () => element, name: element?.name },
+    adr: { content: () => (place.adr === null ? undefined : adrContent({ workspace, id: place.adr, links })), name: undefined },
+  };
+  const content = level && levels[level].content();
+  // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
+  const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
+  const backTo = below && levels[below].name;
+  const panel = content && level && (
+    <Panel
+      content={content}
+      level={level}
+      selection={selection || undefined}
+      back={
+        back &&
+        backTo && (
+          <button type="button" className="arc-panel-back" onClick={() => go(back, { replace: true })}>
+            ← Back to {backTo}
+          </button>
+        )
+      }
+      onClose={() => close(selection || undefined)}
+    />
+  );
+  const baseToggle = base && (
+    <button type="button" className="arc-tool" aria-pressed={!baseHidden} onClick={() => setBaseHidden(base, !baseHidden)}>
+      {levels[base].toggle}
+    </button>
+  );
 
   if (dynamic) {
     return (
@@ -291,19 +367,45 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             }}
           />
         )}
-        <main className={at || place.vs ? "arc-main arc-main-dynamic arc-has-notes" : "arc-main arc-main-dynamic"}>
-          {(at || place.vs) && (
-            <div>
-              {at && <AtBanner revision={at} place={place} />}
-              {place.vs && (
-                <p className="arc-at" role="status" aria-label="Compare">
-                  <span>Compare isn't shown on Dynamic Views.</span>
-                  <a href={formatPlace({ ...place, vs: null })}>Clear compare</a>
-                </p>
-              )}
-            </div>
-          )}
-          <DynamicScreen workspace={plain} view={dynamic} place={place} keys={!finding} onOpenStepView={openStepView} onOpenView={(v) => go(viewPlace(v, null, null, place))} />
+        <main className="arc-main arc-main-dynamic">
+          <DynamicScreen
+            workspace={plain}
+            view={dynamic}
+            place={place}
+            keys={!finding}
+            panel={panel}
+            plate={(mode) => (
+              <>
+                <LocationBar
+                  workspace={plain}
+                  place={place}
+                  compare={undefined}
+                  timeline={timeline}
+                  onCollapse={collapse}
+                  onDirection={setDirection}
+                  onLens={setLens}
+                  onPicks={(picks) => go({ ...place, picks }, { replace: true })}
+                  environment={undefined}
+                  lastEnvironment={lastEnvironment}
+                  onTime={(time) => go({ ...place, ...time })}
+                  {...mode}
+                  modeTools={
+                    <>
+                      {mode.modeTools}
+                      {baseToggle}
+                    </>
+                  }
+                />
+                {at && <AtBanner revision={at} place={place} />}
+                {place.vs && (
+                  <p className="arc-at" role="status" aria-label="Compare">
+                    <span>Compare isn't shown on Dynamic Views.</span>
+                    <a href={formatPlace({ ...place, vs: null })}>Clear compare</a>
+                  </p>
+                )}
+              </>
+            )}
+          />
         </main>
       </div>
     );
@@ -348,6 +450,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           environment={view.environment}
           lastEnvironment={lastEnvironment}
           onTime={(time) => go({ ...place, ...time })}
+          modeTools={baseToggle}
         />
         {saving && (
           <SaveAsView
@@ -365,7 +468,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           </p>
         )}
         <div className="arc-stage">
-          {comparison && <ChangesList changes={comparison.changes} label={comparison.label} onElement={focus} onView={(v) => go(viewPlace(v, null, place.lens, place))} />}
           <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
             {error && <p className="arc-error">Layout failed: {error}</p>}
             {laidOut && (
@@ -387,49 +489,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 onSettled={setSettled}
               />
             )}
-            {panelTarget ? (
-              <TargetPanel workspace={workspace} target={panelTarget} onClose={() => select(null)} />
-            ) : (
-              panelFor !== undefined && (
-                <ElementPanel
-                  workspace={workspace}
-                  id={panelFor}
-                  timeline={timeline}
-                  comparison={comparison}
-                  logical={switchOf(workspace, place.view) === "logical"}
-                  onLens={setLens}
-                  onConnect={setConnectFrom}
-                  onFocus={focus}
-                  onOpenView={openView}
-                  onOpenAdr={openAdr}
-                  onTime={(time) => go({ ...place, ...time })}
-                  onDeployed={(target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes })}
-                  onClose={() => select(null)}
-                />
-              )
-            )}
-            {edge && panelFor === undefined && (
-              <RelationshipPanel
-                key={edgeId(edge)}
-                workspace={workspace}
-                edge={edge}
-                nodeName={nodeName}
-                onSelectNode={select}
-                onFocus={focus}
-                onClose={() => go({ ...place, edge: null }, { replace: true })}
-              />
-            )}
-            {place.adr !== null && (
-              <AdrReader
-                workspace={workspace}
-                id={place.adr}
-                beside={panelFor !== undefined || edge !== undefined}
-                onClose={() => openAdr(null)}
-                onOpenAdr={openAdr}
-                onFocus={focus}
-                onOpenView={(v) => go(viewPlace(v, null, place.lens, place))}
-              />
-            )}
+            {panel}
           </div>
         </div>
       </main>
