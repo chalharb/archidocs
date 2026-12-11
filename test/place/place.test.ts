@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { elementPlace, findEdge, formatPlace, HOME, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../src/place/index.ts";
+import { backPlace, elementPlace, findEdge, formatPlace, HOME, panelStack, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../src/place/index.ts";
 import { elementTreeWorkspace, validWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 
@@ -222,5 +222,56 @@ describe("elementPlace", () => {
     const place = elementPlace(bundle, "shop:web");
     expect(formatPlace(place)).toBe("#/view/c2?sel=shop:web");
     expect(parsePlace(formatPlace(place))).toEqual(place);
+  });
+});
+
+describe("the Panel stack", () => {
+  const at = (query: string) => parsePlace(hash("c2", query));
+
+  it.each([
+    ["nothing on a Structural View", "", false, []],
+    ["nothing but the walkthrough on a Dynamic View", "", true, ["walkthrough"]],
+    ["Changes while Comparing", "vs=v1", false, ["changes"]],
+    ["the walkthrough, not Changes, on a Dynamic View with vs", "vs=v1", true, ["walkthrough"]],
+    ["the Element", "sel=shop:cart", false, ["element"]],
+    ["the edge", "rel=shop:web,shop:cart", false, ["edge"]],
+    ["the ADR alone", "adr=shop:0002", false, ["adr"]],
+    ["Changes, the Element and its ADR", "sel=shop:cart&vs=v1&adr=shop:0002", false, ["changes", "element", "adr"]],
+    ["the walkthrough, the Step, the Element and its ADR", "sel=shop:cart&step=2&adr=shop:0002", true, ["walkthrough", "step", "element", "adr"]],
+    ["the walkthrough, the Step and the edge", "rel=shop:web,shop:cart&step=2", true, ["walkthrough", "step", "edge"]],
+  ] as const)("holds %s", (_, query, dynamic, stack) => {
+    expect(panelStack(at(query), dynamic)).toEqual(stack);
+  });
+
+  it.each([
+    ["the ADR before the Element", "sel=shop:cart&step=2&adr=shop:0002", "sel=shop:cart&step=2"],
+    ["the Element before the Step", "sel=shop:cart&step=2", "step=2"],
+    ["the edge before the Step", "rel=shop:web,shop:cart&step=2&vs=v1", "step=2&vs=v1"],
+    ["the Step", "step=2&vs=v1", "vs=v1"],
+  ])("Back clears %s", (_, query, back) => {
+    expect(backPlace(at(query))).toEqual(at(back));
+  });
+
+  it("has no Back from the base content or an empty stack", () => {
+    expect(backPlace(at("vs=v1"))).toBeNull();
+    expect(backPlace(at(""))).toBeNull();
+  });
+
+  // Every combination of step, selected, edge, adr and vs, on both kinds of View.
+  const combinations = ["", "step=2"].flatMap((step) =>
+    ["", "sel=shop:cart", "rel=shop:web,shop:cart"].flatMap((selection) =>
+      ["", "adr=shop:0002"].flatMap((adr) => ["", "vs=v1"].flatMap((vs) => [true, false].map((dynamic) => ({ query: [step, selection, adr, vs].filter(Boolean).join("&"), dynamic })))),
+    ),
+  );
+  const ORDER = ["walkthrough", "changes", "step", "element", "edge", "adr"];
+
+  it.each(combinations)("Back from $query (dynamic: $dynamic) leaves the stack one level shallower, its order kept", ({ query, dynamic }) => {
+    const place = at(query);
+    const stack = panelStack(place, dynamic);
+    expect([...stack].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b))).toEqual(stack);
+    const back = backPlace(place);
+    const base = stack.filter((l) => l === "walkthrough" || l === "changes");
+    if (stack.length === base.length) expect(back).toBeNull();
+    else expect(panelStack(back!, dynamic)).toEqual(stack.slice(0, -1));
   });
 });
