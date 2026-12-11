@@ -1,6 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
 import { PanelResizer } from "./panel-width.tsx";
+
+/** Pixels a drag on the phone sheet head must travel to count as a drag, not a tap. */
+const DRAG = 24;
 
 /** What one kind of content (Element, Deployment Target, edge, …) puts in the Panel: its header and its body. */
 export interface PanelContent {
@@ -30,6 +33,15 @@ export function Panel({ content, selection, back, onClose }: PanelProps) {
   const aside = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const returnTo = useRef(selection);
+  // Phone only: the bottom sheet opens at half height and the head toggles it to full.
+  const [full, setFull] = useState(false);
+  const [sheetFor, setSheetFor] = useState(selection);
+  if (sheetFor !== selection) {
+    setSheetFor(selection);
+    setFull(false);
+  }
+  const dragFrom = useRef<number | null>(null);
+  const dragged = useRef(false);
 
   useEffect(() => {
     returnTo.current = selection;
@@ -43,11 +55,37 @@ export function Panel({ content, selection, back, onClose }: PanelProps) {
     [],
   );
 
+  const onHeadUp = (e: PointerEvent) => {
+    if (dragFrom.current === null) return;
+    const dy = e.clientY - dragFrom.current;
+    dragFrom.current = null;
+    dragged.current = Math.abs(dy) > DRAG;
+    if (dragged.current) setFull(dy < 0);
+  };
+  const onHeadClick = (e: MouseEvent) => {
+    // A drag already moved the sheet; the buttons and links in the head do their own thing.
+    if (dragged.current || (e.target as HTMLElement).closest("button, a")) return void (dragged.current = false);
+    setFull((f) => !f);
+  };
+
   return (
-    <aside ref={aside} className="arc-panel" aria-label="Panel">
+    <aside ref={aside} className={`arc-panel${full ? " arc-panel-full" : ""}`} aria-label="Panel">
       <PanelResizer />
+      <button type="button" className="arc-panel-grip" aria-expanded={full} aria-label={full ? "Collapse panel" : "Expand panel"} onClick={() => setFull(!full)} />
       {back}
-      <header className="arc-panel-head">
+      <header
+        className="arc-panel-head"
+        onClick={onHeadClick}
+        onPointerDown={(e) => {
+          // Capturing from a button would redirect its click to the head.
+          if ((e.target as HTMLElement).closest("button, a")) return;
+          dragFrom.current = e.clientY;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          dragged.current = false;
+        }}
+        onPointerUp={onHeadUp}
+        onPointerCancel={() => (dragFrom.current = null)}
+      >
         <div className="arc-panel-title">
           <h2 ref={heading} tabIndex={-1}>
             {content.heading ?? content.name}
