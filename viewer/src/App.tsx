@@ -7,7 +7,7 @@ import { adrContent } from "./AdrPanel.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen, stepContent, walkthroughContent } from "./DynamicScreen.tsx";
 import { elementContent, targetContent, type Tab } from "./ElementPanel.tsx";
-import { Panel, type PanelContent } from "./Panel.tsx";
+import { Panel, type PanelContent, type PanelLinks } from "./Panel.tsx";
 import { relationshipContent } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
 import { Find } from "./Find.tsx";
@@ -297,6 +297,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // The selected edge, while the View on screen still draws it.
   const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
+  const links: PanelLinks = { onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)), onOpenAdr: openAdr };
   const element = panelTarget
     ? targetContent(workspace, panelTarget)
     : panelFor !== undefined
@@ -308,24 +309,23 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           logical: switchOf(workspace, place.view) === "logical",
           onLens: setLens,
           onConnect: setConnectFrom,
-          onFocus: focus,
-          onOpenView: openView,
-          onOpenAdr: openAdr,
+          links,
+          onOpenItsView: openView,
           tab: elementTab,
           onTab: setElementTab,
           onTime: (time) => go({ ...place, ...time }),
           onDeployed: (target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes }),
         })
-      : edge && relationshipContent({ workspace, edge, nodeName, onSelectNode: select, onFocus: focus });
+      : edge && relationshipContent({ workspace, edge, nodeName, onSelectNode: select, links });
   const step = dynamic?.steps.find((s) => s.n === place.step);
   // Each level of the Panel's stack (ADR 0014): what it shows, what "← Back to {item}" calls it, and base content's plate toggle.
   const levels: Record<PanelLevel, { content: () => PanelContent | undefined; name: string | undefined; toggle?: string }> = {
     walkthrough: { content: () => dynamic && walkthroughContent({ workspace: plain, view: dynamic, onSelectStep: (n) => go({ ...place, step: n }, { replace: true }) }), name: "walkthrough", toggle: "Walkthrough" },
     changes: { content: () => comparison && changesContent({ changes: comparison.changes, label: comparison.label, onElement: focus, onView: (v) => go(viewPlace(v, null, place.lens, place)) }), name: "Changes", toggle: "Changes" },
-    step: { content: () => dynamic && step && stepContent({ workspace: plain, view: dynamic, step, onSelectElement: select, onOpenStepView: openStepView, onOpenView: (v) => go(viewPlace(v, null, null, place)) }), name: `Step ${place.step}` },
+    step: { content: () => dynamic && step && stepContent({ workspace: plain, view: dynamic, step, onSelectElement: select, onOpenStepView: openStepView, links: { ...links, onOpenView: (v) => go(viewPlace(v, null, null, place)) } }), name: `Step ${place.step}` },
     element: { content: () => element, name: place.selected === null ? undefined : nodeName(place.selected) },
     edge: { content: () => element, name: element?.name },
-    adr: { content: () => (place.adr === null ? undefined : adrContent({ workspace, id: place.adr, onOpenAdr: openAdr, onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)) })), name: undefined },
+    adr: { content: () => (place.adr === null ? undefined : adrContent({ workspace, id: place.adr, links })), name: undefined },
   };
   const content = level && levels[level].content();
   // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.

@@ -1,7 +1,7 @@
 import { drawnEnds, type ViewEdge } from "../../src/core/views/index.ts";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import { Icon } from "./Icon.tsx";
-import type { PanelContent } from "./Panel.tsx";
+import type { PanelContent, PanelLinks } from "./Panel.tsx";
 import type { Workspace } from "./workspace.ts";
 
 export interface RelationshipPanelProps {
@@ -11,8 +11,7 @@ export interface RelationshipPanelProps {
   nodeName: (id: string) => string;
   /** Selects one of the edge's end nodes on the canvas. */
   onSelectNode: (id: string) => void;
-  /** Focuses an Element, as an Element's links in the Panel do. */
-  onFocus: (id: string) => void;
+  links: PanelLinks;
 }
 
 const CHANGE_LABEL = { added: "Added in this comparison", removed: "Removed in this comparison", changed: "Changed in this comparison" } as const;
@@ -21,7 +20,7 @@ const CHANGE_LABEL = { added: "Added in this comparison", removed: "Removed in t
  * The selected edge in the Panel: the Relationships declared beneath it. An edge between
  * collapsed boxes stands for every Relationship between what they hold, so each is listed with its own ends.
  */
-export function relationshipContent({ workspace, edge, nodeName, onSelectNode, onFocus }: RelationshipPanelProps): PanelContent {
+export function relationshipContent({ workspace, edge, nodeName, onSelectNode, links: { onFocus } }: RelationshipPanelProps): PanelContent {
   const ends = drawnEnds(edge);
   const [fromName, toName] = [nodeName(ends.from), nodeName(ends.to)];
   const count = edge.relationships.length;

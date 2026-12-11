@@ -6,6 +6,14 @@ import { isBase, type PanelLevel } from "../../src/place/index.ts";
 /** Pixels a drag on the phone sheet head must travel to count as a drag, not a tap. */
 const DRAG = 24;
 
+/** Where the Panel's links go, shared by every kind of content: an Element, a View, an ADR. */
+export interface PanelLinks {
+  /** Focuses an Element: in the View on screen when it can show it, else in its own View. */
+  onFocus: (element: string) => void;
+  onOpenView: (view: string) => void;
+  onOpenAdr: (adr: string) => void;
+}
+
 /** What one kind of content (Element, Deployment Target, edge, …) puts in the Panel: its header and its body. */
 export interface PanelContent {
   /** The thing shown, as the heading reads and as "Close {name}" names it. */

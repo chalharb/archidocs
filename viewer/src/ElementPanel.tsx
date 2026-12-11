@@ -13,7 +13,7 @@ import type { Lens, Place } from "../../src/place/index.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
-import type { PanelContent } from "./Panel.tsx";
+import type { PanelContent, PanelLinks } from "./Panel.tsx";
 import { Markdown } from "./markdown.tsx";
 
 export type Tab = "Overview" | "URLs" | "ADRs" | "Links" | "History";
@@ -26,9 +26,9 @@ export interface ElementPanelProps {
   logical: boolean;
   onLens: (lens: Lens) => void;
   onConnect: (from: string) => void;
-  onFocus: (id: string) => void;
-  onOpenView: (id: string) => void;
-  onOpenAdr: (id: string) => void;
+  links: PanelLinks;
+  /** Opens the Element's own View. */
+  onOpenItsView: (id: string) => void;
   /** The open tab is kept by the caller, so Back from an ADR returns to the ADRs tab. */
   tab: Tab;
   onTab: (tab: Tab) => void;
@@ -60,7 +60,7 @@ export function elementContent(props: ElementPanelProps): PanelContent | undefin
 }
 
 /** Everything about the selected Element: Overview with the persona actions, URLs per Environment, its ADRs, Links and its History. */
-function ElementBody({ workspace, id, element, logical, onLens, onConnect, onFocus, onOpenView, onOpenAdr, onDeployed, timeline, comparison, onTime, tab, onTab }: ElementPanelProps & { element: BundleElement }) {
+function ElementBody({ workspace, id, element, logical, onLens, onConnect, links, onOpenItsView, onDeployed, timeline, comparison, onTime, tab, onTab }: ElementPanelProps & { element: BundleElement }) {
   // Counts beside the ADRs and Links tabs, as the prototype shows them.
   const counts = useMemo<Partial<Record<Tab, number>>>(
     () => ({
@@ -162,7 +162,7 @@ function ElementBody({ workspace, id, element, logical, onLens, onConnect, onFoc
                 </>
               )}
               {ownViewId(workspace.bundle, id) !== undefined && (
-                <button type="button" className="arc-action" onClick={() => onOpenView(id)}>
+                <button type="button" className="arc-action" onClick={() => onOpenItsView(id)}>
                   <Icon name="open" />
                   Open its View
                 </button>
@@ -172,8 +172,8 @@ function ElementBody({ workspace, id, element, logical, onLens, onConnect, onFoc
           </>
         )}
         {tab === "URLs" && <Urls workspace={workspace} id={id} />}
-        {tab === "ADRs" && <Adrs workspace={workspace} id={id} onOpen={onOpenAdr} />}
-        {tab === "Links" && <Links workspace={workspace} id={id} onFocus={onFocus} />}
+        {tab === "ADRs" && <Adrs workspace={workspace} id={id} onOpen={links.onOpenAdr} />}
+        {tab === "Links" && <Links workspace={workspace} id={id} onFocus={links.onFocus} />}
         {tab === "History" && <History workspace={workspace} id={id} timeline={timeline} onTime={onTime} />}
       </div>
     </>

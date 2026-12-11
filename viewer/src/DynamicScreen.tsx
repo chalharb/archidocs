@@ -12,7 +12,7 @@ import { usePreferences } from "./preferences.ts";
 import { Glyph } from "./DynamicKey.tsx";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
-import type { PanelContent } from "./Panel.tsx";
+import type { PanelContent, PanelLinks } from "./Panel.tsx";
 
 /** Playback advances one Step this often. */
 export const PLAY_MS = 1400;
@@ -176,11 +176,11 @@ interface StepContentProps {
   onSelectElement: (id: string) => void;
   /** Opens a Generated View showing both ends of a Step's Relationship. */
   onOpenStepView: (view: string, step: ResolvedStep) => void;
-  onOpenView: (view: string) => void;
+  links: PanelLinks;
 }
 
 /** The selected Step in the Panel: what happens, its two ends, its Relationship, and where else it shows. */
-export function stepContent({ workspace, view, step, onSelectElement, onOpenStepView, onOpenView }: StepContentProps): PanelContent {
+export function stepContent({ workspace, view, step, onSelectElement, onOpenStepView, links: { onOpenView } }: StepContentProps): PanelContent {
   const r = step.relationship;
   const owner = workspace.byId.get(r.from)?.owner;
   const team = owner ? workspace.teams.get(owner) : undefined;

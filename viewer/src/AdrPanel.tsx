@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { BundleAdr } from "../../src/schema/bundle.ts";
 import { Markdown } from "./markdown.tsx";
 import type { Workspace } from "./workspace.ts";
-import type { PanelContent } from "./Panel.tsx";
+import type { PanelContent, PanelLinks } from "./Panel.tsx";
 
 const LABELS: Record<BundleAdr["status"], string> = { proposed: "Proposed", accepted: "Accepted", rejected: "Rejected", deprecated: "Deprecated", superseded: "Superseded" };
 
@@ -18,9 +18,7 @@ export function AdrStatusBadge({ status }: { status: BundleAdr["status"] }) {
 export interface AdrPanelProps {
   workspace: Workspace;
   id: string;
-  onOpenAdr: (id: string) => void;
-  onFocus: (id: string) => void;
-  onOpenView: (id: string) => void;
+  links: PanelLinks;
 }
 
 /**
@@ -28,7 +26,7 @@ export interface AdrPanelProps {
  * links to the Elements and Saved Views it covers, the ADRs it supersedes or
  * is superseded by, and its rendered body.
  */
-export function adrContent({ workspace, id, onOpenAdr, onFocus, onOpenView }: AdrPanelProps): PanelContent {
+export function adrContent({ workspace, id, links: { onOpenAdr, onFocus, onOpenView } }: AdrPanelProps): PanelContent {
   const adrs = new Map(workspace.bundle.adrs.map((a) => [a.id, a]));
   const adr = adrs.get(id);
   if (!adr) return { name: `ADR ${id}`, kind: "ADR", body: <p className="arc-empty">No ADR {id} in this Workspace.</p> };
