@@ -17,7 +17,7 @@ The same Model is also available as text, through `archidocs` commands and the M
 ## What we check
 
 - The viewer's browser tests (`e2e/`, run on every pull request) drive the main flows by keyboard and check the state exposed to assistive technology (`aria-selected`, `aria-current`, `aria-pressed`). One suite runs with reduced motion turned on.
-- Design changes are reviewed against the accessibility rules in [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md).
+- Design changes are reviewed against the accessibility rules in [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md) (full text in [.impeccable/design-full.md](.impeccable/design-full.md)).
 
 ## Known gaps
 
