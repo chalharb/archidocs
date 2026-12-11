@@ -81,8 +81,11 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
       if (e.key === " ") play();
       else if ((e.key === "j" && shortcuts) || e.key === "ArrowDown") next();
       else if ((e.key === "k" && shortcuts) || e.key === "ArrowUp") previous();
-      // Escape stops playback; the shell's handler takes the Panel Back a level.
-      else if (e.key === "Escape") return setPlaying(false);
+      // Escape stops playback, unless an open menu claimed it (preventDefault, in the capture phase); the shell's handler takes the Panel Back a level.
+      else if (e.key === "Escape") {
+        if (!e.defaultPrevented) setPlaying(false);
+        return;
+      }
       else return;
       e.preventDefault();
     };

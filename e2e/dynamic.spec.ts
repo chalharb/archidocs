@@ -302,6 +302,19 @@ test.describe("Dynamic View screen", () => {
     await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("Place order (full)");
   });
 
+  test("Escape that closes a plate menu leaves playback running", async ({ page }) => {
+    await page.clock.install();
+    await openDynamic(page, FULL);
+    await transport(page).getByRole("button", { name: "Play" }).click();
+    await page.getByRole("button", { name: "Recent" }).click();
+    await expect(page.getByRole("menu", { name: "Recent" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu", { name: "Recent" })).toHaveCount(0);
+    await expect(transport(page).getByRole("button", { name: "Pause" })).toBeVisible();
+    await page.clock.runFor(1400);
+    await expectSelected(page, 2);
+  });
+
   test("Show brokers splits each event Step into legs na and nb through the broker, sharing Step n", async ({ page }) => {
     await openDynamic(page, FULL);
     const brokers = plate(page).getByRole("button", { name: "Show brokers" });
