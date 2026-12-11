@@ -31,7 +31,7 @@ const checks: Record<string, (page: Page) => Promise<void>> = {
     await expect(panel(page).getByRole("region", { name: "Production" })).toContainText("https://payments.bigbank.example");
   },
   "#/view/c2?adr=digital:0002": async (page) => {
-    await expect(page.getByRole("article", { name: "ADR" })).toContainText("Delegate sign-in to the Identity Platform");
+    await expect(panel(page)).toContainText("Delegate sign-in to the Identity Platform");
   },
   "#/view/c2?vs=2025-07-21": async (page) => {
     await expect(page.getByRole("button", { name: "Clear compare" })).toBeVisible();
