@@ -48,8 +48,8 @@ const POINT = POINT_GRAMMAR.charAt(0).toUpperCase() + POINT_GRAMMAR.slice(1);
 export const URL_PARAMETERS = [
   { name: "open", values: "Element ids, separated by commas", does: "Opens these boxes to show what is inside them, in the order they were opened." },
   { name: "closed", values: "Element ids, separated by commas", does: "Closes these boxes: Systems on the C2 Landscape, which opens every other System, or boxes a Saved View opens with `expand`. Read on no other View." },
-  { name: "sel", values: "An Element id", does: "Selects this node and shows it in the Element panel." },
-  { name: "rel", values: "Two node ids, separated by a comma, in the edge's stored (dependency) order, then `event` for a dotted edge or `bidirectional` for a two-way one", does: "Selects the edge between the two nodes (the dotted one when it ends `event`, the two-way one when it ends `bidirectional`, else the solid call, or the pair's only edge when it has no call) and shows its Relationships in the Relationship panel. Read only without `sel`." },
+  { name: "sel", values: "An Element id", does: "Selects this node and shows it in the Panel." },
+  { name: "rel", values: "Two node ids, separated by a comma, in the edge's stored (dependency) order, then `event` for a dotted edge or `bidirectional` for a two-way one", does: "Selects the edge between the two nodes (the dotted one when it ends `event`, the two-way one when it ends `bidirectional`, else the solid call, or the pair's only edge when it has no call) and shows its Relationships in the Panel. Read only without `sel`." },
   { name: "dir", values: oneOf(directions), does: "Lays the View out in this direction. Left out, the View's own direction." },
   { name: "impact", values: "An Element id", does: "Turns on the Impact Lens around this Element." },
   { name: "way", values: oneOf(ways), does: "Which way the Impact Lens looks. Left out, `both`. Read only with `impact`." },
