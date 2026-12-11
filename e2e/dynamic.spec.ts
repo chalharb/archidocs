@@ -177,11 +177,13 @@ test.describe("Dynamic View screen", () => {
 
   test("the Key lists the message styles and Fragment frames", async ({ page }) => {
     await openDynamic(page, FULL);
-    const key = page.locator(".arc-key");
-    if ((await key.getAttribute("open")) === null) await key.locator("summary").click();
+    const key = page.getByRole("list", { name: "Messages" });
+    if (!(await key.isVisible())) await page.getByText("Key", { exact: true }).click();
     for (const text of ["Sync call", "Async", "Return", "Event", "Two-way", "Fragment", "Busy with a sync call"]) await expect(key).toContainText(text);
+    // Each style is written beside its arrow, so the arrow is decorative and nothing is read twice.
+    await expect(key.getByRole("img")).toHaveCount(0);
     await page.getByRole("button", { name: "Graph", exact: true }).click();
-    await expect(page.locator(".arc-key")).toBeVisible();
+    await expect(page.getByText("Key", { exact: true })).toBeVisible();
   });
 
   test("shows the shared Location plate, whose Back and Forward walk between Views", async ({ page }) => {
