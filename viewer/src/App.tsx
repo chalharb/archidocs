@@ -218,11 +218,19 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     return () => window.removeEventListener("keydown", onKey);
   }, [finding, saving, connectFrom, place, shortcuts, setLens, base, level]);
 
+  // Close over base content leaves the Panel open, so focus goes back to the canvas node or edge here, not in the Panel's unmount.
+  const closedFrom = useRef<string>(undefined);
   // Back, by button or Escape, returns focus to what opened the level it left: the Element's button in the Step, or the Step's row in the walkthrough.
   const previous = useRef(place);
   useEffect(() => {
     const was = previous.current;
     previous.current = place;
+    const closed = closedFrom.current && document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(closedFrom.current)}"]`);
+    closedFrom.current = undefined;
+    if (closed) {
+      closed.focus();
+      return;
+    }
     const opener =
       was.selected !== null && place.selected === null && place.step !== null ? `[data-element="${CSS.escape(was.selected)}"]` : was.step !== null && place.step === null ? `[data-step="${was.step}"]` : was.selected !== null && place.selected === null && place.vs !== null ? `[data-change-of="${CSS.escape(was.selected)}"]` : undefined;
     if (opener) document.querySelector<HTMLElement>(`.arc-panel ${opener}`)?.focus();
@@ -364,7 +372,11 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
         )
       }
       // Close on base content hides it (a Preference, ADR 0014); anywhere else it clears the whole stack.
-      onClose={() => (base && level === base ? setBaseHidden(base, true) : go({ ...place, selected: null, edge: null, adr: null, step: null }, { replace: true }))}
+      onClose={() => {
+        if (base && level === base) return setBaseHidden(base, true);
+        closedFrom.current = selection || undefined;
+        go({ ...place, selected: null, edge: null, adr: null, step: null }, { replace: true });
+      }}
     />
   );
   const baseToggle = base && (
@@ -392,7 +404,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             workspace={plain}
             view={dynamic}
             place={place}
-            keys={!finding && !saving}
+            keys={!finding}
             panel={panel}
             plate={(mode) => (
               <>

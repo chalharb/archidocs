@@ -65,6 +65,14 @@ test.describe("Compare", () => {
     await expect(node(page, "shop:old-cart")).toHaveAttribute("data-change", "removed");
   });
 
+  test("Close on an Element over Changes returns focus to its node on the canvas", async ({ page }) => {
+    await open(page, "#/view/c2?vs=v1");
+    await node(page, "shop:web").click();
+    await panel(page).getByRole("button", { name: "Close Web shop" }).click();
+    await expect(panel(page).getByRole("heading", { level: 2, name: "Changes" })).toBeVisible();
+    await expect(page.getByTestId("rf__node-shop:web")).toBeFocused();
+  });
+
   test("Close hides Changes across a reload, never in the URL, and the Changes plate button reopens it", async ({ page }) => {
     await open(page, "#/view/c2?vs=v1");
     const toggle = plate(page).getByRole("button", { name: "Changes", exact: true });
