@@ -201,13 +201,15 @@
 
 .arc-facts {
   display: grid;
-  grid-template-columns: auto 1fr;
+  /* A long key wraps within 40% rather than squeezing its value to a sliver. */
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
   gap: 8px 12px;
   margin: 8px 0;
 }
 
 .arc-facts dt {
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .arc-facts dd {

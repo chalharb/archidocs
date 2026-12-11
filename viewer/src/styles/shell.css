@@ -342,6 +342,13 @@
   text-overflow: ellipsis;
 }
 
+/* The label's text, not the button, ellipsizes: text beside an icon is a flex item of its own. */
+.arc-row-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .arc-row-icon {
   color: var(--muted);
 }

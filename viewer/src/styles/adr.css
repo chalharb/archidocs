@@ -63,6 +63,8 @@
 
 .arc-markdown {
   line-height: 1.55;
+  /* Bare URLs and long identifiers in a decision break rather than run past the panel. */
+  overflow-wrap: anywhere;
 }
 
 .arc-markdown h3,
