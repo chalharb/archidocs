@@ -3,10 +3,10 @@ import type { Bundle } from "../../src/schema/bundle.ts";
 import { unionBundle } from "../../src/core/compare.ts";
 import { diff, type Change } from "../../src/core/diff.ts";
 import { compareView, edgeId, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
-import { AdrReader } from "./AdrReader.tsx";
+import { adrContent } from "./AdrPanel.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen } from "./DynamicScreen.tsx";
-import { elementContent, targetContent } from "./ElementPanel.tsx";
+import { elementContent, targetContent, type Tab } from "./ElementPanel.tsx";
 import { Panel } from "./Panel.tsx";
 import { relationshipContent } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
@@ -210,8 +210,20 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     return () => window.removeEventListener("keydown", onKey);
   }, [finding, saving, dynamic, connectFrom, place, shortcuts, setLens]);
 
-  /** Opens an ADR in the reader, or closes it with null; like selection, it replaces the history entry. */
-  const openAdr = useCallback((adr: string | null) => go({ ...place, adr }, { replace: true }), [place]);
+  const [elementTab, setElementTab] = useState<Tab>("Overview");
+  // The ADR link that opened the Panel's ADR from its Element: Back returns focus to it.
+  const [adrOpenedFrom, setAdrOpenedFrom] = useState<string | null>(null);
+  /** Opens an ADR in the Panel; like selection, it replaces the history entry. */
+  const openAdr = useCallback(
+    (adr: string) => {
+      if (place.adr === null) setAdrOpenedFrom(adr);
+      go({ ...place, adr }, { replace: true });
+    },
+    [place],
+  );
+  useEffect(() => {
+    if (place.adr === null && adrOpenedFrom !== null) document.querySelector<HTMLElement>(`[data-adr="${CSS.escape(adrOpenedFrom)}"]`)?.focus();
+  }, [place.adr, adrOpenedFrom]);
 
   const collapse = useCallback((ids: string[]) => go(collapseBoxes(workspace, place, ids)), [place, workspace]);
 
@@ -280,7 +292,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // The selected edge, while the View on screen still draws it.
   const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
-  const panel = panelTarget
+  const element = panelTarget
     ? targetContent(workspace, panelTarget)
     : panelFor !== undefined
       ? elementContent({
@@ -294,10 +306,14 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           onFocus: focus,
           onOpenView: openView,
           onOpenAdr: openAdr,
+          tab: elementTab,
+          onTab: setElementTab,
           onTime: (time) => go({ ...place, ...time }),
           onDeployed: (target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes }),
         })
       : edge && relationshipContent({ workspace, edge, nodeName, onSelectNode: select, onFocus: focus });
+  // The deepest level of the Panel's stack (ADR 0014): an ADR sits one level above its Element.
+  const panel = place.adr !== null ? adrContent({ workspace, id: place.adr, onOpenAdr: openAdr, onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)) }) : element;
   // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
 
@@ -434,16 +450,20 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 onSettled={setSettled}
               />
             )}
-            {panel && selection && <Panel content={panel} selection={selection} onClose={() => select(null)} />}
-            {place.adr !== null && (
-              <AdrReader
-                workspace={workspace}
-                id={place.adr}
-                beside={panelFor !== undefined || edge !== undefined}
-                onClose={() => openAdr(null)}
-                onOpenAdr={openAdr}
-                onFocus={focus}
-                onOpenView={(v) => go(viewPlace(v, null, place.lens, place))}
+            {panel && (
+              <Panel
+                content={panel}
+                selection={selection || undefined}
+                back={
+                  place.adr !== null &&
+                  place.selected !== null && (
+                    <button type="button" className="arc-panel-back" onClick={() => go({ ...place, adr: null }, { replace: true })}>
+                      ← Back to {nodeName(place.selected)}
+                    </button>
+                  )
+                }
+                // Close clears the whole stack.
+                onClose={() => go({ ...place, selected: null, edge: null, adr: null }, { replace: true })}
               />
             )}
           </div>

@@ -7,7 +7,7 @@ import { ownViewId } from "../../src/core/views/index.ts";
 import { touching } from "../../src/revisions/index.ts";
 import type { BundleElement, BundleRelationship, BundleTarget } from "../../src/schema/bundle.ts";
 import type { Comparison } from "./App.tsx";
-import { AdrStatusBadge } from "./AdrReader.tsx";
+import { AdrStatusBadge } from "./AdrPanel.tsx";
 import { RevisionSummary } from "./History.tsx";
 import type { Lens, Place } from "../../src/place/index.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
@@ -16,7 +16,7 @@ import { Icon } from "./Icon.tsx";
 import type { PanelContent } from "./Panel.tsx";
 import { Markdown } from "./markdown.tsx";
 
-type Tab = "Overview" | "URLs" | "ADRs" | "Links" | "History";
+export type Tab = "Overview" | "URLs" | "ADRs" | "Links" | "History";
 const TABS: readonly Tab[] = ["Overview", "URLs", "ADRs", "Links", "History"];
 
 export interface ElementPanelProps {
@@ -29,6 +29,9 @@ export interface ElementPanelProps {
   onFocus: (id: string) => void;
   onOpenView: (id: string) => void;
   onOpenAdr: (id: string) => void;
+  /** The open tab is kept by the caller, so Back from an ADR returns to the ADRs tab. */
+  tab: Tab;
+  onTab: (tab: Tab) => void;
   /** Opens an Environment's Infrastructure View with these nodes marked. */
   onDeployed: (view: string, nodes: string[]) => void;
   timeline: Timeline;
@@ -57,8 +60,7 @@ export function elementContent(props: ElementPanelProps): PanelContent | undefin
 }
 
 /** Everything about the selected Element: Overview with the persona actions, URLs per Environment, its ADRs, Links and its History. */
-function ElementBody({ workspace, id, element, logical, onLens, onConnect, onFocus, onOpenView, onOpenAdr, onDeployed, timeline, comparison, onTime }: ElementPanelProps & { element: BundleElement }) {
-  const [tab, setTab] = useState<Tab>("Overview");
+function ElementBody({ workspace, id, element, logical, onLens, onConnect, onFocus, onOpenView, onOpenAdr, onDeployed, timeline, comparison, onTime, tab, onTab }: ElementPanelProps & { element: BundleElement }) {
   // Counts beside the ADRs and Links tabs, as the prototype shows them.
   const counts = useMemo<Partial<Record<Tab, number>>>(
     () => ({
@@ -76,7 +78,7 @@ function ElementBody({ workspace, id, element, logical, onLens, onConnect, onFoc
     <>
       <div className="arc-tabs" role="tablist" aria-label="Element">
         {TABS.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
+          <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => onTab(t)}>
             {t}
             {counts[t] !== undefined && <span className="arc-tab-count"> {counts[t]}</span>}
           </button>
@@ -314,7 +316,7 @@ function Adrs({ workspace, id, onOpen }: { workspace: Workspace; id: string; onO
     <ul className="arc-adr-list">
       {adrs.map((a) => (
         <li key={a.id} data-superseded={a.effectiveStatus === "superseded" ? "true" : undefined}>
-          <button type="button" className="arc-adr-row" onClick={() => onOpen(a.id)}>
+          <button type="button" className="arc-adr-row" data-adr={a.id} onClick={() => onOpen(a.id)}>
             <code className="arc-adr-id">{a.id}</code>
             <span className="arc-adr-title">{a.title}</span>
             <AdrStatusBadge status={a.effectiveStatus} />

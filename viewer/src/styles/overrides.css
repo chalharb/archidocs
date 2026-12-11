@@ -139,12 +139,6 @@
   place-items: center;
 }
 
-.arc-reader-head .arc-panel-id {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-}
-
 .arc-dyn-detail .arc-panel-body h2 {
   margin-bottom: 4px;
 }

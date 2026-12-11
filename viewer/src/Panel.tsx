@@ -18,8 +18,8 @@ export interface PanelContent {
 
 interface PanelProps {
   content: PanelContent;
-  /** The `data-testid` of the canvas node or edge the content describes: focus returns there when the Panel closes. */
-  selection: string;
+  /** The `data-testid` of the canvas node or edge the content describes: focus returns there when the Panel closes; none for an ADR opened by its own link. */
+  selection?: string;
   /** Slot before the content, for "← Back to {item}". */
   back?: ReactNode;
   onClose: () => void;
@@ -29,16 +29,16 @@ interface PanelProps {
 export function Panel({ content, selection, back, onClose }: PanelProps) {
   const aside = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const returnTo = useRef(selection);
+  const returnTo = useRef<string | undefined>(selection);
 
   useEffect(() => {
     returnTo.current = selection;
     heading.current?.focus();
-  }, [selection]);
+  }, [selection, content.id]);
   // Layout cleanup runs while the Panel is still in the document, so it can tell whether focus was inside.
   useLayoutEffect(
     () => () => {
-      if (aside.current?.contains(document.activeElement)) document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(returnTo.current)}"]`)?.focus();
+      if (returnTo.current && aside.current?.contains(document.activeElement)) document.querySelector<HTMLElement>(`[data-testid="${CSS.escape(returnTo.current)}"]`)?.focus();
     },
     [],
   );
