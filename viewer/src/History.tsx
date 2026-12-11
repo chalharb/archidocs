@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Change } from "../../src/core/diff.ts";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { formatPlace, type Place } from "../../src/place/index.ts";
@@ -6,6 +6,7 @@ import { HistoryUnavailable, loadBundle, pointLabel, shortDate, type Timeline } 
 import type { RevisionEntry } from "../../src/revisions/index.ts";
 import { Icon } from "./Icon.tsx";
 import type { PanelContent } from "./Panel.tsx";
+import { useDismiss } from "./dismiss.ts";
 
 /** The Bundles a place's `at` and `vs` name, once loaded; `before` only while Comparing. */
 export interface Times {
@@ -242,22 +243,7 @@ export function RevisionSummary({ revision }: { revision: RevisionEntry }) {
 /** The Revision timeline: every Revision, newest first, tags marked; open one with `at`, or Compare from it with `vs`. */
 export function RevisionsMenu({ timeline, onAt, onVs }: { timeline: Timeline; onAt: (revision: RevisionEntry) => void; onVs: (revision: RevisionEntry) => void }) {
   const [open, setOpen] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: Event) => {
-      if (!(e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node))) return;
-      // A menu claims Escape, so App's Escape handler skips it.
-      if (e instanceof KeyboardEvent) e.preventDefault();
-      setOpen(false);
-    };
-    window.addEventListener("keydown", close, true);
-    window.addEventListener("pointerdown", close);
-    return () => {
-      window.removeEventListener("keydown", close, true);
-      window.removeEventListener("pointerdown", close);
-    };
-  }, [open]);
+  const root = useDismiss(open, () => setOpen(false));
   if (timeline.revisions.length === 0) return null;
   return (
     <div className="arc-menu-root" ref={root}>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { describeLens } from "../../src/core/views/index.ts";
 import { save, type ExportFormat } from "./export.ts";
 import { directions, formatPlace, viewPlace, type Direction, type Lens, type Place } from "../../src/place/index.ts";
@@ -8,6 +8,7 @@ import { Icon } from "./Icon.tsx";
 import { useMediaQuery } from "./motion.ts";
 import { VIEW_SWITCHES, switchOf, switchTo, type ViewSwitch } from "./navigate.ts";
 import { RevisionsMenu } from "./History.tsx";
+import { useDismiss } from "./dismiss.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
 
 export interface LocationBarProps {
@@ -280,27 +281,6 @@ function ViewSwitchMenu({ workspace, place, environment, lastEnvironment }: { wo
   );
 }
 
-/** Closes a menu on Escape or a pointer down outside it; returns the ref for the menu's root. */
-function useDismiss(open: boolean, close: () => void) {
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onEvent = (e: Event) => {
-      if (!(e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node))) return;
-      // A menu claims Escape, so App's Escape handler skips it.
-      if (e instanceof KeyboardEvent) e.preventDefault();
-      close();
-    };
-    window.addEventListener("keydown", onEvent, true);
-    window.addEventListener("pointerdown", onEvent);
-    return () => {
-      window.removeEventListener("keydown", onEvent, true);
-      window.removeEventListener("pointerdown", onEvent);
-    };
-  }, [open, close]);
-  return root;
-}
-
 /** The active Lens in words, with its own switches (impact direction, or Shortest / All ≤ 4 hops) and ✕ to clear it. */
 function LensChip({ workspace, lens, onLens }: { workspace: Workspace; lens: Lens; onLens: (lens: Lens | null) => void }) {
   return (
@@ -336,22 +316,7 @@ function LensChip({ workspace, lens, onLens }: { workspace: Workspace; lens: Len
 
 export function RecentMenu() {
   const [items, setItems] = useState<RecentPlace[] | null>(null);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!items) return;
-    const close = (e: Event) => {
-      if (!(e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node))) return;
-      // A menu claims Escape, so App's Escape handler skips it.
-      if (e instanceof KeyboardEvent) e.preventDefault();
-      setItems(null);
-    };
-    window.addEventListener("keydown", close, true);
-    window.addEventListener("pointerdown", close);
-    return () => {
-      window.removeEventListener("keydown", close, true);
-      window.removeEventListener("pointerdown", close);
-    };
-  }, [items]);
+  const root = useDismiss(items !== null, () => setItems(null));
   return (
     <div className="arc-menu-root" ref={root}>
       <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={items !== null} title="Recent" onClick={() => setItems(items ? null : readRecent())}>
