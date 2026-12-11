@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { parseViewId } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
@@ -238,6 +238,45 @@ function Copyable({ label, text }: { label: string; text: string }) {
   );
 }
 
+const SINGLE_KEY_HINT = "Lets /, J and K work anywhere on the page. Turn off if they fire by accident, for example with speech input.";
+
+/** The keys the Single-key shortcuts switch turns off (WCAG 2.2 SC 2.1.4); the others always work. */
+const SINGLE_KEYS = new Set(["/", "J", "K"]);
+
+/** Every key the viewer answers to, for the Preferences list; keep in step with the handlers in App, DynamicScreen, Find and panel-width. */
+const SHORTCUTS = [
+  {
+    where: "Anywhere",
+    rows: [
+      { keys: ["/"], what: "Open Find" },
+      { keys: ["Esc"], what: "Close a flyout, menu or Find; cancel Connect to…; close an ADR" },
+    ],
+  },
+  {
+    where: "In Find",
+    rows: [
+      { keys: ["↑", "↓"], what: "Move through results" },
+      { keys: ["Enter"], what: "Open the result" },
+    ],
+  },
+  {
+    where: "On a Dynamic View",
+    rows: [
+      { keys: ["Space"], what: "Play or pause" },
+      { keys: ["J", "↓"], what: "Next Step" },
+      { keys: ["K", "↑"], what: "Previous Step" },
+      { keys: ["Esc"], what: "Clear the Step" },
+    ],
+  },
+  {
+    where: "On a panel's edge",
+    rows: [
+      { keys: ["←", "→"], what: "Resize the panel" },
+      { keys: ["Home", "End"], what: "Narrowest or widest" },
+    ],
+  },
+];
+
 /** The reader's Preferences: they change only how the viewer looks and responds, never what a Place shows (ADR 0013). */
 function PreferencesFlyout({ onClose }: { onClose: () => void }) {
   const { theme, shortcuts } = usePreferences();
@@ -256,10 +295,29 @@ function PreferencesFlyout({ onClose }: { onClose: () => void }) {
             </label>
           ))}
         </div>
-        <label className="arc-check">
-          <input type="checkbox" role="switch" checked={shortcuts} onChange={(e) => setPreferences({ shortcuts: e.target.checked })} />
+        <label className="arc-check" title={SINGLE_KEY_HINT}>
+          <input type="checkbox" role="switch" title={SINGLE_KEY_HINT} checked={shortcuts} onChange={(e) => setPreferences({ shortcuts: e.target.checked })} />
           Single-key shortcuts
         </label>
+        <section className="arc-shortcuts" aria-labelledby="arc-shortcuts">
+          <h3 id="arc-shortcuts">Keyboard shortcuts</h3>
+          {SHORTCUTS.map(({ where, rows }) => (
+            <Fragment key={where}>
+              <h4 className="arc-shortcuts-where">{where}</h4>
+              <dl aria-label={where}>
+              {rows.map(({ keys, what }) => {
+                const shown = keys.filter((k) => shortcuts || !SINGLE_KEYS.has(k));
+                return (
+                  <div key={what}>
+                    <dt>{shown.length ? shown.map((k) => <kbd key={k}>{k}</kbd>) : <span className="arc-muted">Off</span>}</dt>
+                    <dd>{what}</dd>
+                  </div>
+                );
+              })}
+              </dl>
+            </Fragment>
+          ))}
+        </section>
       </div>
     </section>
   );

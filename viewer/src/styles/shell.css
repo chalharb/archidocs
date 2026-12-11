@@ -166,6 +166,52 @@
   align-items: flex-start;
   gap: 16px;
   padding: 16px;
+  overflow-y: auto;
+}
+
+.arc-shortcuts {
+  align-self: stretch;
+  border-top: 1px solid var(--rule);
+  padding-top: 16px;
+}
+
+.arc-shortcuts h3,
+.arc-shortcuts-where {
+  margin: 0 0 8px;
+  font: 700 11px/1.45 var(--sans);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.arc-shortcuts-where {
+  margin-top: 16px;
+  color: var(--muted);
+}
+
+.arc-shortcuts dl {
+  margin: 0;
+}
+
+.arc-shortcuts dl > div {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.arc-shortcuts dt,
+.arc-shortcuts dd {
+  margin: 0;
+}
+
+.arc-shortcuts kbd {
+  display: inline-block;
+  min-width: 20px;
+  margin-right: 4px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  text-align: center;
+  font-size: 11px;
 }
 
 .arc-segmented {

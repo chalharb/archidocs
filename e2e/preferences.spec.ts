@@ -83,6 +83,23 @@ test.describe("Preferences", () => {
     await expect(page.getByRole("dialog", { name: "Find" })).toHaveCount(0);
   });
 
+  test("the switch explains itself, and the Keyboard shortcuts list follows it", async ({ page }) => {
+    await open(page, "#/view/c2");
+    await openPreferences(page);
+    const shortcuts = flyout(page).getByRole("switch", { name: "Single-key shortcuts" });
+    await expect(shortcuts).toHaveAccessibleDescription(/\/, J and K/);
+
+    const list = flyout(page).getByRole("region", { name: "Keyboard shortcuts" });
+    const row = (what: string) => list.locator("div", { has: page.getByText(what, { exact: true }) });
+    await expect(row("Open Find").locator("kbd")).toHaveText(["/"]);
+    await expect(row("Next Step").locator("kbd")).toHaveText(["J", "↓"]);
+
+    await shortcuts.uncheck();
+    await expect(row("Open Find").locator("kbd")).toHaveCount(0);
+    await expect(row("Open Find")).toContainText("Off");
+    await expect(row("Next Step").locator("kbd")).toHaveText(["↓"]);
+  });
+
   test("turning Single-key shortcuts off stops J and K stepping a Dynamic View; arrow keys still do", async ({ page }) => {
     await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/shop:pay`);
     await settled(page);
