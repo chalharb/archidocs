@@ -169,7 +169,7 @@ test.describe("Save as View", () => {
 
   test("Connect to… becomes a path selector", async ({ page }) => {
     await open(page, "#/view/c2?closed=shop:checkout,payments:payments&sel=shop:web");
-    await page.getByRole("complementary", { name: "Element" }).getByRole("button", { name: "Connect to…" }).click();
+    await page.getByRole("complementary", { name: "Panel" }).getByRole("button", { name: "Connect to…" }).click();
     await node(page, "payments:payments").click();
     await settled(page);
     const { yaml } = await savedYamlAndCall(page, "web-to-payments", "Web to Payments");

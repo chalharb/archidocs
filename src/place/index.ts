@@ -256,3 +256,26 @@ export function elementPlace(bundle: Bundle, id: string, lens: Lens | null = nul
   // An Element outside any System has no View of its own; it sits on the C2 Landscape, which C1 (home) leaves out.
   return viewPlace(home ?? "c2", id, lens, from);
 }
+
+/** A level of the Panel's stack: the base content (a Dynamic View's walkthrough, or Compare's Changes), the Step, the Element or edge, the ADR. */
+export type PanelLevel = "walkthrough" | "changes" | "step" | "element" | "edge" | "adr";
+
+/** The Panel's stack, shallowest first; the Panel shows the last level (ADR 0014). A Dynamic View ignores `vs`. */
+export function panelStack(place: Place, dynamic: boolean): PanelLevel[] {
+  const stack: PanelLevel[] = [];
+  if (dynamic) stack.push("walkthrough");
+  else if (place.vs !== null) stack.push("changes");
+  if (place.step !== null) stack.push("step");
+  if (place.selected !== null) stack.push("element");
+  else if (place.edge !== null) stack.push("edge");
+  if (place.adr !== null) stack.push("adr");
+  return stack;
+}
+
+/** The Place "Back" goes to: the deepest of `adr`, the selected Element or edge, and `step` cleared; null when only base content (or nothing) is left. */
+export function backPlace(place: Place): Place | null {
+  if (place.adr !== null) return { ...place, adr: null };
+  if (place.selected !== null || place.edge !== null) return { ...place, selected: null, edge: null };
+  if (place.step !== null) return { ...place, step: null };
+  return null;
+}

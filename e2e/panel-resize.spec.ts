@@ -5,7 +5,7 @@ test.describe("the side panel's width", () => {
   test("the handle resizes by keyboard and drag, clamps, keeps the width across a reload, and double-click resets it", async ({ page }) => {
     await open(page, "#/view/c2?open=shop:checkout");
     await node(page, "shop:cart").click();
-    const panel = page.getByRole("complementary", { name: "Element" });
+    const panel = page.getByRole("complementary", { name: "Panel" });
     const handle = page.getByRole("separator", { name: "Resize panel" });
     const width = async () => Math.round((await panel.boundingBox())!.width);
     expect(await width()).toBe(340);

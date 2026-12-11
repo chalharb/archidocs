@@ -239,7 +239,7 @@ test.describe("the rail", () => {
 test("the Export menu opens over the Element panel", async ({ page }) => {
   await open(page, "#/view/c2");
   await node(page, "shop:cart").getByTestId("name").click();
-  await expect(page.getByRole("complementary", { name: "Element" })).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Panel" })).toBeVisible();
   await page.getByRole("button", { name: "Export" }).click();
   const items = page.getByRole("menu", { name: "Export" }).getByRole("menuitem");
   await expect(items.first()).toBeVisible();

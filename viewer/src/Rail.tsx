@@ -49,9 +49,14 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
 
   useEffect(() => {
     if (!panel) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setPanel(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // In the capture phase, so the Flyout closes before App's Escape handler, which then skips it.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setPanel(null);
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [panel]);
 
   const rows = useMemo(() => {
@@ -249,7 +254,7 @@ const SHORTCUTS = [
     where: "Anywhere",
     rows: [
       { keys: ["/"], what: "Open Find" },
-      { keys: ["Esc"], what: "Close a flyout, menu or Find; cancel Connect to…; close an ADR" },
+      { keys: ["Esc"], what: "Close a flyout, menu or Find; cancel Connect to…; else go back one level in the Panel; else clear the Lens" },
     ],
   },
   {

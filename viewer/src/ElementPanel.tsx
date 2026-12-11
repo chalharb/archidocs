@@ -1,12 +1,11 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
-import { PanelResizer } from "./panel-width.tsx";
 import { listAdrs } from "../../src/core/adrs.ts";
 import { getDeployments } from "../../src/core/deployments.ts";
 import { scopeMatcher } from "../../src/core/history-scope.ts";
 import { getImpact, type ImpactRing } from "../../src/core/impact.ts";
 import { ownViewId } from "../../src/core/views/index.ts";
 import { touching } from "../../src/revisions/index.ts";
-import type { BundleRelationship, BundleTarget } from "../../src/schema/bundle.ts";
+import type { BundleElement, BundleRelationship, BundleTarget } from "../../src/schema/bundle.ts";
 import type { Comparison } from "./App.tsx";
 import { AdrStatusBadge } from "./AdrReader.tsx";
 import { RevisionSummary } from "./History.tsx";
@@ -14,6 +13,7 @@ import type { Lens, Place } from "../../src/place/index.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
+import type { PanelContent } from "./Panel.tsx";
 import { Markdown } from "./markdown.tsx";
 
 type Tab = "Overview" | "URLs" | "ADRs" | "Links" | "History";
@@ -34,12 +34,30 @@ export interface ElementPanelProps {
   timeline: Timeline;
   comparison: Comparison | undefined;
   onTime: (time: Pick<Place, "at" | "vs">) => void;
-  /** Clears the selection, which closes the panel. */
-  onClose?: () => void;
+}
+
+/** The selected Element in the Panel: its name, kind, id and Owner over its tabs. */
+export function elementContent(props: ElementPanelProps): PanelContent | undefined {
+  const { workspace, id, onLens } = props;
+  const element = workspace.byId.get(id);
+  if (!element) return undefined;
+  const team = workspace.teams.get(element.owner);
+  return {
+    name: element.name,
+    kind: (element.kind === "system" || element.kind === "service") && element.external ? `External ${element.kind}` : element.kind[0]!.toUpperCase() + element.kind.slice(1),
+    id: element.id,
+    meta: (
+      <button type="button" className="arc-owner" aria-label={`Team lens: ${workspace.name(element.owner)}`} style={{ "--team": team?.color } as CSSProperties} onClick={() => onLens({ team: element.owner })}>
+        <span className="arc-owner-code">{team?.code}</span>
+        <span className="arc-owner-name">{workspace.name(element.owner)}</span>
+      </button>
+    ),
+    body: <ElementBody {...props} element={element} />,
+  };
 }
 
 /** Everything about the selected Element: Overview with the persona actions, URLs per Environment, its ADRs, Links and its History. */
-export function ElementPanel({ workspace, id, logical, onLens, onConnect, onFocus, onOpenView, onOpenAdr, onDeployed, timeline, comparison, onTime, onClose }: ElementPanelProps) {
+function ElementBody({ workspace, id, element, logical, onLens, onConnect, onFocus, onOpenView, onOpenAdr, onDeployed, timeline, comparison, onTime }: ElementPanelProps & { element: BundleElement }) {
   const [tab, setTab] = useState<Tab>("Overview");
   // Counts beside the ADRs and Links tabs, as the prototype shows them.
   const counts = useMemo<Partial<Record<Tab, number>>>(
@@ -49,35 +67,13 @@ export function ElementPanel({ workspace, id, logical, onLens, onConnect, onFocu
     }),
     [workspace, id],
   );
-  const element = workspace.byId.get(id);
-  if (!element) return null;
-  const team = workspace.teams.get(element.owner);
   const technology = "technology" in element ? element.technology : null;
   const repository = "repository" in element ? element.repository : null;
   const metadata = Object.entries(element.metadata);
   const hasFacts = technology || repository || element.links.length > 0 || element.tags.length > 0;
-  const kindLabel = (element.kind === "system" || element.kind === "service") && element.external ? `External ${element.kind}` : element.kind[0]!.toUpperCase() + element.kind.slice(1);
 
   return (
-    <aside className="arc-panel" aria-label="Element">
-      <PanelResizer />
-      <header className="arc-panel-head">
-        <div className="arc-panel-title">
-          <h2>{element.name}</h2>
-          <p className="arc-panel-kind">
-            {kindLabel} · <code className="arc-panel-id">{element.id}</code>
-          </p>
-          <button type="button" className="arc-owner" aria-label={`Team lens: ${workspace.name(element.owner)}`} style={{ "--team": team?.color } as CSSProperties} onClick={() => onLens({ team: element.owner })}>
-            <span className="arc-owner-code">{team?.code}</span>
-            <span className="arc-owner-name">{workspace.name(element.owner)}</span>
-          </button>
-        </div>
-        {onClose && (
-          <button type="button" className="arc-flyout-close" aria-label="Close panel" onClick={onClose}>
-            <Icon name="close" />
-          </button>
-        )}
-      </header>
+    <>
       <div className="arc-tabs" role="tablist" aria-label="Element">
         {TABS.map((t) => (
           <button key={t} type="button" role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
@@ -178,29 +174,20 @@ export function ElementPanel({ workspace, id, logical, onLens, onConnect, onFocu
         {tab === "Links" && <Links workspace={workspace} id={id} onFocus={onFocus} />}
         {tab === "History" && <History workspace={workspace} id={id} timeline={timeline} onTime={onTime} />}
       </div>
-    </aside>
+    </>
   );
 }
 
 /** A Hosting Target's scaling in words: `3`, or `2–6 (CPU above 70%)`. */
 const scalingLabel = (s: NonNullable<BundleTarget["scaling"]>) => (typeof s === "number" ? `${s}` : `${s.min}–${s.max}${s.rules ? ` (${s.rules})` : ""}`);
 
-/** The selected Deployment Target: its category and kind, and its Owner. */
-export function TargetPanel({ workspace, target, onClose }: { workspace: Workspace; target: BundleTarget; onClose: () => void }) {
-  return (
-    <aside className="arc-panel" aria-label="Deployment Target">
-      <PanelResizer />
-      <header className="arc-panel-head">
-        <div className="arc-panel-title">
-          <h2>{target.name}</h2>
-          <p className="arc-panel-kind">
-            Deployment Target · <code className="arc-panel-id">{target.id}</code>
-          </p>
-        </div>
-        <button type="button" className="arc-flyout-close" aria-label="Close panel" onClick={onClose}>
-          <Icon name="close" />
-        </button>
-      </header>
+/** The selected Deployment Target in the Panel: its category and kind, and its Owner. */
+export function targetContent(workspace: Workspace, target: BundleTarget): PanelContent {
+  return {
+    name: target.name,
+    kind: "Deployment Target",
+    id: target.id,
+    body: (
       <div className="arc-panel-body">
         {target.description && (
           <section className="arc-markdown arc-description" role="region" aria-label="Description">
@@ -240,8 +227,8 @@ export function TargetPanel({ workspace, target, onClose }: { workspace: Workspa
           <dd>{workspace.name(target.owner)}</dd>
         </dl>
       </div>
-    </aside>
-  );
+    ),
+  };
 }
 
 /** A repository URL without its scheme, such as `github.com/acme/checkout`: short enough to sit in the panel, long enough to know where it goes. */

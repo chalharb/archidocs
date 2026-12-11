@@ -5,7 +5,7 @@ import { hash, node, open, settled } from "./support.ts";
 test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.decisions}` });
 
 /** The Element panel shown while something is selected. */
-const panel = (page: Page) => page.getByRole("complementary", { name: "Element" });
+const panel = (page: Page) => page.getByRole("complementary", { name: "Panel" });
 /** The ADR reader. */
 const reader = (page: Page) => page.getByRole("article", { name: "ADR" });
 

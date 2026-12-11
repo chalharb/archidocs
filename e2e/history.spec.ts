@@ -4,7 +4,7 @@ import { PORT, SITES } from "./sites.ts";
 
 test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.history}` });
 
-const panel = (page: Page) => page.getByRole("complementary", { name: "Element" });
+const panel = (page: Page) => page.getByRole("complementary", { name: "Panel" });
 const changesList = (page: Page) => page.getByRole("complementary", { name: "Changes" });
 /** Each node's Compare mark, by id. */
 const marks = (page: Page) => page.locator("[data-node]").evaluateAll((els) => Object.fromEntries(els.map((e) => [e.getAttribute("data-node")!, e.getAttribute("data-change")])));
