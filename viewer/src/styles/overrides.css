@@ -62,18 +62,55 @@
   right: var(--arc-panel-w, 340px);
 }
 
-/* Phones: the panel keeps its fixed width and the handle goes. */
+/* Phones: the Panel is a bottom sheet, half the canvas high; its head toggles it to full height. No handle. */
+.arc-panel-grip {
+  display: none;
+}
+
 @media (max-width: 640px) {
   .arc-panel {
-    width: 340px;
+    top: auto;
+    left: 0;
+    width: auto;
+    height: 50%;
+    border-left: 0;
+    border-top: 1.5px solid var(--ink);
+  }
+
+  .arc-panel-full {
+    height: 100%;
   }
 
   .arc-resizer {
     display: none;
   }
 
+  .arc-panel-grip {
+    display: block;
+    flex-shrink: 0;
+    height: 14px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .arc-panel-grip::after {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 6px auto 0;
+    background: var(--rule);
+  }
+
+  .arc-panel-head {
+    touch-action: none;
+    cursor: pointer;
+  }
+
   .arc-canvas:has(> .arc-panel) .react-flow__panel.react-flow__controls {
-    right: 340px;
+    right: 12px;
   }
 }
 
