@@ -29,9 +29,19 @@
   cursor: pointer;
 }
 
-.arc-results li[role="option"]:hover,
 .arc-results[data-keyed] li[role="option"][aria-selected="true"] {
   background: var(--tint);
+}
+
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-results li[role="option"]:active {
+  background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-results li[role="option"]:hover {
+    background: var(--tint);
+  }
 }
 
 .arc-results .arc-row-team {
@@ -66,8 +76,15 @@
   padding: 8px;
 }
 
-.arc-team-list .arc-row-label:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-team-list .arc-row-label:active {
   background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-team-list .arc-row-label:hover {
+    background: var(--tint);
+  }
 }
 
 .arc-muted,
@@ -149,9 +166,17 @@
   color: var(--muted);
 }
 
-.arc-tabs button:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-tabs button:active {
   color: var(--ink);
   background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-tabs button:hover {
+    color: var(--ink);
+    background: var(--tint);
+  }
 }
 
 .arc-tabs button[aria-selected="true"] {
@@ -201,13 +226,15 @@
 
 .arc-facts {
   display: grid;
-  grid-template-columns: auto 1fr;
+  /* A long key wraps within 40% rather than squeezing its value to a sliver. */
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
   gap: 8px 12px;
   margin: 8px 0;
 }
 
 .arc-facts dt {
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .arc-facts dd {
@@ -272,10 +299,19 @@
   font-weight: 600;
 }
 
-.arc-copy:hover,
-.arc-link:hover,
-.arc-action:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-copy:active,
+.arc-link:active,
+.arc-action:active {
   background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-copy:hover,
+  .arc-link:hover,
+  .arc-action:hover {
+    background: var(--tint);
+  }
 }
 
 /* The owning Team as a sign: its tile, then its name. Clicking it turns on the Team Lens. */
@@ -294,8 +330,15 @@
   padding: 3px 10px 2px 8px;
 }
 
-.arc-owner:hover .arc-owner-name {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-owner:active .arc-owner-name   {
   background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-owner:hover .arc-owner-name   {
+    background: var(--tint);
+  }
 }
 
 .arc-action {
@@ -448,7 +491,50 @@
   right: 0;
 }
 
-.arc-resizer:hover,
 .arc-resizer:active {
   background: var(--tint);
+}
+
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-resizer:active {
+  background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-resizer:hover {
+    background: var(--tint);
+  }
+}
+
+/* Side panels slide in from the canvas's right edge. Moving between Elements keeps the panel, so it doesn't replay;
+   the Relationship panel remounts for each arrow, so it opens at once. */
+.arc-panel:not(.arc-rel-panel),
+.arc-reader {
+  transition:
+    transform 180ms var(--ease),
+    opacity 180ms var(--ease);
+}
+
+@starting-style {
+  .arc-panel:not(.arc-rel-panel),
+  .arc-reader {
+    transform: translateX(8px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .arc-panel:not(.arc-rel-panel),
+    .arc-reader {
+      transform: none;
+    }
+  }
+}
+
+/* Press feedback: the house 1px nudge (see .arc-way-in). */
+.arc-copy,
+.arc-link,
+.arc-action {
+  transition: transform 100ms var(--ease);
 }

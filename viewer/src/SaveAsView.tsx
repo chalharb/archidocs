@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { saveAsView, type Screen } from "../../src/core/views/index.ts";
 import type { Workspace } from "./workspace.ts";
+import { Steady } from "./steady.tsx";
 
 export interface SaveAsViewProps {
   workspace: Workspace;
@@ -98,7 +99,7 @@ function Snippet({ label, hint, text }: { label: string; hint: string; text: str
           <strong>{label}</strong> <span className="arc-muted">{hint}</span>
         </span>
         <button type="button" className="arc-tool" aria-label={`Copy ${label}`} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
-          {copied ? "Copied" : "Copy"}
+          <Steady text={copied ? "Copied" : "Copy"} forms={["Copy", "Copied"]} />
         </button>
       </div>
       <pre aria-label={label}>{text}</pre>

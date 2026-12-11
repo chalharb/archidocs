@@ -5,6 +5,7 @@ import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
 import { FlyoutResizer } from "./panel-width.tsx";
 import { setPreferences, usePreferences } from "./preferences.ts";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
+import { Steady } from "./steady.tsx";
 
 type Panel = "Model" | "Views" | "Teams" | "Agent" | "Prefs";
 
@@ -86,6 +87,7 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
                       <button
                         type="button"
                         className="arc-row-label"
+                        title={team.name}
                         onClick={() => {
                           setPanel(null);
                           onPickTeam(team.id);
@@ -94,7 +96,7 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
                         <span className="arc-row-team" style={{ "--team": style?.color } as CSSProperties}>
                           {style?.code}
                         </span>{" "}
-                        {team.name}
+                        <span className="arc-row-text">{team.name}</span>
                       </button>
                     </li>
                   );
@@ -237,7 +239,7 @@ function Copyable({ label, text }: { label: string; text: string }) {
     <div className="arc-url">
       <code>{text}</code>
       <button type="button" className="arc-copy" aria-label={`Copy ${label}`} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
-        {copied ? "Copied" : "Copy"}
+        <Steady text={copied ? "Copied" : "Copy"} forms={["Copy", "Copied"]} />
       </button>
     </div>
   );
@@ -363,10 +365,11 @@ function Tree({ label, rows, isCurrent, onPick }: { label: string; rows: TreeRow
             type="button"
             className={pickable ? "arc-row-label" : "arc-row-label arc-group"}
             aria-current={isCurrent(row) ? "page" : undefined}
+            title={row.label}
             onClick={() => (pickable ? onPick(row) : toggle(row.key))}
           >
             {row.view === undefined && row.glyph && GLYPH_ICON[row.glyph] && <Icon name={GLYPH_ICON[row.glyph]!} className="arc-row-icon" />}
-            {row.label}
+            <span className="arc-row-text">{row.label}</span>
           </button>
           {row.children.length > 0 && <span className="arc-count">{row.children.length}</span>}
           {row.team && (
