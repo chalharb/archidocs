@@ -395,3 +395,39 @@
   border-style: dashed;
 }
 
+
+/* The rail's flyouts slide out of the rail, over a scrim that fades in. Find opens from the / key, so it opens at once. */
+.arc-flyout:not(.arc-find),
+.arc-scrim:has(+ .arc-flyout:not(.arc-find)) {
+  transition:
+    transform 200ms var(--ease),
+    opacity 200ms var(--ease);
+}
+
+@starting-style {
+  .arc-flyout:not(.arc-find) {
+    transform: translateX(-12px);
+    opacity: 0;
+  }
+
+  .arc-scrim:has(+ .arc-flyout:not(.arc-find)) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-flyout:not(.arc-find),
+  .arc-scrim:has(+ .arc-flyout:not(.arc-find)) {
+    transition: opacity 150ms var(--ease);
+  }
+
+  @starting-style {
+    .arc-flyout:not(.arc-find) {
+      transform: none;
+    }
+  }
+}
+
+.arc-rail-button {
+  transition: transform 100ms var(--ease);
+}

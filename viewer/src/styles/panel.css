@@ -452,3 +452,36 @@
 .arc-resizer:active {
   background: var(--tint);
 }
+
+/* Side panels slide in from the canvas's right edge. Moving between Elements keeps the panel, so it doesn't replay;
+   the Relationship panel remounts for each arrow, so it opens at once. */
+.arc-panel:not(.arc-rel-panel),
+.arc-reader {
+  transition:
+    transform 180ms var(--ease),
+    opacity 180ms var(--ease);
+}
+
+@starting-style {
+  .arc-panel:not(.arc-rel-panel),
+  .arc-reader {
+    transform: translateX(8px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .arc-panel:not(.arc-rel-panel),
+    .arc-reader {
+      transform: none;
+    }
+  }
+}
+
+/* Press feedback: the house 1px nudge (see .arc-way-in). */
+.arc-copy,
+.arc-link,
+.arc-action {
+  transition: transform 100ms var(--ease);
+}

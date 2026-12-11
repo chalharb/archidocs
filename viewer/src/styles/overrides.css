@@ -318,7 +318,11 @@
 }
 
 .arc-way-in:active,
-.arc-toggle:active {
+.arc-toggle:active,
+.arc-copy:active,
+.arc-link:active,
+.arc-action:active,
+.arc-rail-button:active {
   transform: translateY(1px);
 }
 
