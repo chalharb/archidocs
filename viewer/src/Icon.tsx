@@ -80,6 +80,14 @@ const PATHS = {
   impact: <path d="M8 1.5v13M4 5.5l4-4 4 4M4 10.5l4 4 4-4" />,
   connect: <path d="M2 5h11M10 2l3 3-3 3M14 11H3M6 8l-3 3 3 3" />,
   open: <path d="M9.5 2.5h4v4M13.5 2.5 8 8M7 3.5H2.5v10h10V9" />,
+  // A gear: a ring with eight teeth and its hub.
+  prefs: (
+    <>
+      <circle cx="8" cy="8" r="4" />
+      <circle cx="8" cy="8" r="1.5" />
+      <path d="M8 1.5V4M8 12v2.5M1.5 8H4M12 8h2.5M3.4 3.4l1.8 1.8M10.8 10.8l1.8 1.8M3.4 12.6l1.8-1.8M10.8 5.2l1.8-1.8" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof PATHS;

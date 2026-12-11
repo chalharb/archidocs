@@ -12,10 +12,10 @@ function declared(block: string): Map<string, string> {
   return new Map([...block.matchAll(/--([\w-]+):\s*(#[0-9a-f]{3,8}|rgba?\([^)]*\))\s*;/gi)].map((m) => [m[1]!, m[2]!.toLowerCase()]));
 }
 
-/** The viewer's light tokens (the first `:root`) and its Night shift dark ones (`:root` inside `prefers-color-scheme: dark`). */
+/** The viewer's light tokens (the first `:root`) and its Night shift dark ones (`:root[data-theme="dark"]`). */
 const viewer: Record<Theme, Map<string, string>> = {
   light: declared(/:root\s*\{([\s\S]*?)\n\}/.exec(css)![1]!),
-  dark: declared(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root\s*\{([\s\S]*?)\n {2}\}/.exec(css)![1]!),
+  dark: declared(/:root\[data-theme="dark"\]\s*\{([\s\S]*?)\n\}/.exec(css)![1]!),
 };
 
 describe("the shared diagram palette", () => {

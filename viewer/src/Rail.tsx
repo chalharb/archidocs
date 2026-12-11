@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { parseViewId } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
 import { SidebarResizer } from "./panel-width.tsx";
+import { setPreferences, usePreferences } from "./preferences.ts";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
 
-type Panel = "Model" | "Views" | "Teams" | "Agent";
+type Panel = "Model" | "Views" | "Teams" | "Agent" | "Prefs";
 
-const ICONS: Record<Panel, IconName> = { Model: "model", Teams: "teams", Views: "views", Agent: "agent" };
-const LABELS: Record<Panel, string> = { Model: "Model", Teams: "Teams", Views: "Views", Agent: "Connect an agent" };
+const ICONS: Record<Panel, IconName> = { Model: "model", Teams: "teams", Views: "views", Agent: "agent", Prefs: "prefs" };
+const LABELS: Record<Panel, string> = { Model: "Model", Teams: "Teams", Views: "Views", Agent: "Connect an agent", Prefs: "Preferences" };
+
+const THEMES = { system: "System", light: "Light", dark: "Dark" } as const;
 
 const GUIDE_URL = "https://archidocs.dev/docs/guides/agents/connect-mcp/";
 type Grouping = "kind" | "team";
@@ -31,9 +34,10 @@ export interface RailProps {
   onOpenPanel: () => void;
 }
 
-/** The rail: Find, then Model, Views and Teams open as a flyout over the canvas, and close on a pick or Escape. */
+/** The rail: Find, then Model, Views and Teams open as a flyout over the canvas, and close on a pick or Escape; Prefs sits at the foot. */
 export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPickView, onPickTeam, finding, onFind, onOpenPanel }: RailProps) {
   const [panel, setPanel] = useState<Panel | null>(null);
+  const { shortcuts } = usePreferences();
   const [grouping, setGrouping] = useState<Record<"Model" | "Views", Grouping>>({ Model: "kind", Views: "kind" });
 
   // Find opened (from its button or the / key) closes any flyout.
@@ -95,6 +99,8 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
         );
       case "Agent":
         return <ConnectAnAgent mcp={mcp} onClose={() => setPanel(null)} />;
+      case "Prefs":
+        return <PreferencesFlyout onClose={() => setPanel(null)} />;
       case "Model":
       case "Views":
         return (
@@ -141,17 +147,17 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
             <path className="arc-logo-key" d="M26.5 12.5H37.5L35.5 21H28.5Z" />
           </svg>
         </a>
-        <button type="button" className="arc-rail-button" title="Find ( / )" aria-label="Find" aria-keyshortcuts="/" aria-pressed={finding} onClick={() => (setPanel(null), onFind())}>
+        <button type="button" className="arc-rail-button" title={shortcuts ? "Find ( / )" : "Find"} aria-label="Find" aria-keyshortcuts={shortcuts ? "/" : undefined} aria-pressed={finding} onClick={() => (setPanel(null), onFind())}>
           <Icon name="find" />
           <span className="arc-rail-label" aria-hidden="true">
             Find
           </span>
         </button>
-        {(["Model", "Teams", "Views", "Agent"] as const).map((name) => (
+        {(["Model", "Teams", "Views", "Agent", "Prefs"] as const).map((name) => (
           <button
             key={name}
             type="button"
-            className="arc-rail-button"
+            className={name === "Prefs" ? "arc-rail-button arc-rail-foot" : "arc-rail-button"}
             title={LABELS[name]}
             aria-label={LABELS[name]}
             aria-expanded={panel === name}
@@ -229,6 +235,91 @@ function Copyable({ label, text }: { label: string; text: string }) {
         {copied ? "Copied" : "Copy"}
       </button>
     </div>
+  );
+}
+
+const SINGLE_KEY_HINT = "Lets /, J and K work anywhere on the page. Turn off if they fire by accident, for example with speech input.";
+
+/** The keys the Single-key shortcuts switch turns off (WCAG 2.2 SC 2.1.4); the others always work. */
+const SINGLE_KEYS = new Set(["/", "J", "K"]);
+
+/** Every key the viewer answers to, for the Preferences list; keep in step with the handlers in App, DynamicScreen, Find and panel-width. */
+const SHORTCUTS = [
+  {
+    where: "Anywhere",
+    rows: [
+      { keys: ["/"], what: "Open Find" },
+      { keys: ["Esc"], what: "Close a flyout, menu or Find; cancel Connect to…; close an ADR" },
+    ],
+  },
+  {
+    where: "In Find",
+    rows: [
+      { keys: ["↑", "↓"], what: "Move through results" },
+      { keys: ["Enter"], what: "Open the result" },
+    ],
+  },
+  {
+    where: "On a Dynamic View",
+    rows: [
+      { keys: ["Space"], what: "Play or pause" },
+      { keys: ["J", "↓"], what: "Next Step" },
+      { keys: ["K", "↑"], what: "Previous Step" },
+      { keys: ["Esc"], what: "Clear the Step" },
+    ],
+  },
+  {
+    where: "On a panel's edge",
+    rows: [
+      { keys: ["←", "→"], what: "Resize the panel" },
+      { keys: ["Home", "End"], what: "Narrowest or widest" },
+    ],
+  },
+];
+
+/** The reader's Preferences: they change only how the viewer looks and responds, never what a Place shows (ADR 0013). */
+function PreferencesFlyout({ onClose }: { onClose: () => void }) {
+  const { theme, shortcuts } = usePreferences();
+  return (
+    <section className="arc-flyout" role="dialog" aria-label="Preferences">
+      <header className="arc-flyout-head">
+        <h2>Preferences</h2>
+        <Close onClose={onClose} />
+      </header>
+      <div className="arc-prefs">
+        <div className="arc-segmented" role="radiogroup" aria-label="Theme">
+          {(Object.keys(THEMES) as (keyof typeof THEMES)[]).map((t) => (
+            <label key={t}>
+              <input type="radio" name="theme" checked={theme === t} onChange={() => setPreferences({ theme: t })} />
+              <span>{THEMES[t]}</span>
+            </label>
+          ))}
+        </div>
+        <label className="arc-check" title={SINGLE_KEY_HINT}>
+          <input type="checkbox" role="switch" title={SINGLE_KEY_HINT} checked={shortcuts} onChange={(e) => setPreferences({ shortcuts: e.target.checked })} />
+          Single-key shortcuts
+        </label>
+        <section className="arc-shortcuts" aria-labelledby="arc-shortcuts">
+          <h3 id="arc-shortcuts">Keyboard shortcuts</h3>
+          {SHORTCUTS.map(({ where, rows }) => (
+            <Fragment key={where}>
+              <h4 className="arc-shortcuts-where">{where}</h4>
+              <dl aria-label={where}>
+              {rows.map(({ keys, what }) => {
+                const shown = keys.filter((k) => shortcuts || !SINGLE_KEYS.has(k));
+                return (
+                  <div key={what}>
+                    <dt>{shown.length ? shown.map((k) => <kbd key={k}>{k}</kbd>) : <span className="arc-muted">Off</span>}</dt>
+                    <dd>{what}</dd>
+                  </div>
+                );
+              })}
+              </dl>
+            </Fragment>
+          ))}
+        </section>
+      </div>
+    </section>
   );
 }
 

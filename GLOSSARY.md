@@ -214,6 +214,10 @@ _Avoid_: Legend
 Where the viewer is and what it shows: a **View**, its open boxes, the selection, the **Lens**, the **Revision** and the open **ADR**, as its URL holds them; every viewer link names one.
 _Avoid_: Route, deep link, view state
 
+**Preferences**:
+One reader's choices of how the viewer looks and responds to them, such as theme or single-key shortcuts, kept in their own browser; they never change what a **Place** shows and are never part of a link.
+_Avoid_: Viewer settings (the Workspace author's `viewer:` block), settings
+
 **Layout**:
 The positions of Elements in a diagram, held apart from the model itself so it never changes what the architecture means.
 _Avoid_: Diagram (as a synonym), arrangement
