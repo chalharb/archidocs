@@ -3,7 +3,7 @@ import type { Theme } from "../../src/render/index.ts";
 
 /**
  * The reader's Preferences: how the viewer looks and responds to them, kept in their browser.
- * They never change what a Place shows (ADR 0014). Per origin, like the Key: they are the person's, not a site's.
+ * They never change what a Place shows (ADR 0013). Per origin, like the Key: they are the person's, not a site's.
  */
 export interface Preferences {
   theme: "system" | Theme;

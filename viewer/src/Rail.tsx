@@ -238,7 +238,7 @@ function Copyable({ label, text }: { label: string; text: string }) {
   );
 }
 
-/** The reader's Preferences: they change only how the viewer looks and responds, never what a Place shows (ADR 0014). */
+/** The reader's Preferences: they change only how the viewer looks and responds, never what a Place shows (ADR 0013). */
 function PreferencesFlyout({ onClose }: { onClose: () => void }) {
   const { theme, shortcuts } = usePreferences();
   return (
