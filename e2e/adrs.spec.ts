@@ -98,6 +98,16 @@ test.describe("Developer: what decisions are behind this Element?", () => {
     await expect(panel(page)).toHaveCount(0);
   });
 
+  test("an ADR over a selected edge goes Back to the edge", async ({ page }) => {
+    await open(page, "#/view/c2?open=shop:checkout&rel=shop:web,shop:cart&adr=shop:0002");
+    await expect(reader(page).getByRole("heading", { level: 2 })).toHaveText("Keep carts in Redis");
+    const back = panel(page).getByRole("button", { name: /^← Back to / });
+    await expect(back).toHaveText(/^← Back to .+ to Cart$/);
+    await back.click();
+    expect(hash(page)).toBe("#/view/c2?open=shop:checkout&rel=shop:web,shop:cart");
+    await expect(panel(page).getByRole("button", { name: /^Close .+ to Cart$/ })).toBeVisible();
+  });
+
   test("the Panel keeps one width from Element to ADR", async ({ page }) => {
     await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart");
     const element = await width(page);
