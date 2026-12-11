@@ -373,7 +373,7 @@ The Panel sits on the right edge of the canvas and is there only while it has so
 
 The zoom stack sits bottom-left of the canvas above the Key; when the Panel is open it moves in beside the Panel's edge so it is never covered. The Key sits 16px in from the canvas corner. The stack and the Key are the same on every canvas: a Dynamic View's Key lists its message styles and Fragment frame where a diagram's lists nodes and edges.
 
-Under 640px the Rail becomes a bottom tab bar and Flyouts open full width above it. The Panel becomes a bottom sheet over the canvas, half the canvas high, and its head (or the grip above it) toggles it to full height; there is no drag handle for width and the zoom stack returns to the canvas edge. The Key is narrower (220px), the overview map is gone, and the plate keeps two rows: where you are, then the tools in one scrolling row.
+Under 640px the Rail becomes a bottom tab bar and Flyouts open full width above it. The Panel becomes a bottom sheet over the canvas, half the canvas high, and its head (or the grip above it) toggles it to full height; there is no drag handle for width, and the zoom stack sits above the half-height sheet. The Key is narrower (220px), the overview map is gone, and the plate keeps two rows: where you are, then the tools in one scrolling row.
 
 Spacing runs on one 4px module: 4, 8, 12, 16, 20, 24. Controls are 32px tall, tree rows 32px, rail buttons 52px. Chart, walkthrough and Step detail never stack into a column of their own: on a phone the walkthrough and Step are Panel content in the bottom sheet.
 
