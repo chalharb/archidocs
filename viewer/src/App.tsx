@@ -344,8 +344,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const step = dynamic?.steps.find((s) => s.n === place.step);
   // The deepest level of the Panel's stack shown (ADR 0014).
   const content =
-    level === "adr"
-      ? adrContent({ workspace, id: place.adr!, onOpenAdr: openAdr, onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)) })
+    level === "adr" && place.adr !== null
+      ? adrContent({ workspace, id: place.adr, onOpenAdr: openAdr, onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)) })
       : level === "element" || level === "edge"
         ? element
         : level === "step"
@@ -359,14 +359,16 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
   // "← Back to {item}" names the level below the one shown.
   const backTo = below === "walkthrough" ? "walkthrough" : below === "changes" ? "Changes" : below === "step" ? `Step ${place.step}` : below === "element" && place.selected !== null ? nodeName(place.selected) : below === "edge" ? element?.name : undefined;
+  const back = backPlace(place);
   const panel = content && level && (
     <Panel
       content={content}
       level={level}
       selection={selection || undefined}
       back={
+        back &&
         backTo && (
-          <button type="button" className="arc-panel-back" onClick={() => go(backPlace(place)!, { replace: true })}>
+          <button type="button" className="arc-panel-back" onClick={() => go(back, { replace: true })}>
             ← Back to {backTo}
           </button>
         )
