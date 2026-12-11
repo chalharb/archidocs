@@ -1,7 +1,7 @@
 import { drawnEnds, type ViewEdge } from "../../src/core/views/index.ts";
-import { PanelResizer } from "./panel-width.tsx";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import { Icon } from "./Icon.tsx";
+import type { PanelContent } from "./Panel.tsx";
 import type { Workspace } from "./workspace.ts";
 
 export interface RelationshipPanelProps {
@@ -13,43 +13,35 @@ export interface RelationshipPanelProps {
   onSelectNode: (id: string) => void;
   /** Focuses an Element, as the Element panel's links do. */
   onFocus: (id: string) => void;
-  onClose: () => void;
 }
 
 const CHANGE_LABEL = { added: "Added in this comparison", removed: "Removed in this comparison", changed: "Changed in this comparison" } as const;
 
 /**
- * Everything about the selected edge: the Relationships declared beneath it. An edge between
+ * The selected edge in the Panel: the Relationships declared beneath it. An edge between
  * collapsed boxes stands for every Relationship between what they hold, so each is listed with its own ends.
  */
-export function RelationshipPanel({ workspace, edge, nodeName, onSelectNode, onFocus, onClose }: RelationshipPanelProps) {
+export function relationshipContent({ workspace, edge, nodeName, onSelectNode, onFocus }: RelationshipPanelProps): PanelContent {
   const ends = drawnEnds(edge);
   const [fromName, toName] = [nodeName(ends.from), nodeName(ends.to)];
   const count = edge.relationships.length;
   // A single Relationship drawn between its own two Elements needs no ends of its own: the title already names them.
   const direct = count === 1 && edge.relationships[0]!.from === edge.from && edge.relationships[0]!.to === edge.to;
-  return (
-    <aside className="arc-panel arc-rel-panel" aria-label="Relationship">
-      <PanelResizer />
-      <header className="arc-panel-head">
-        <div className="arc-panel-title">
-          <h2 className="arc-rel-title">
-            <button type="button" className="arc-rel-end" title={`Select ${fromName}`} onClick={() => onSelectNode(ends.from)}>
-              {fromName}
-            </button>
-            <Icon name="arrow" className="arc-rel-arrow" />
-            <button type="button" className="arc-rel-end" title={`Select ${toName}`} onClick={() => onSelectNode(ends.to)}>
-              {toName}
-            </button>
-          </h2>
-          <p className="arc-panel-kind">
-            Relationship{count === 1 ? "" : ` · ${count} declared`}
-          </p>
-        </div>
-        <button type="button" className="arc-flyout-close" aria-label="Close panel" onClick={onClose}>
-          <Icon name="close" />
+  return {
+    name: `${fromName} to ${toName}`,
+    heading: (
+      <span className="arc-rel-title">
+        <button type="button" className="arc-rel-end" title={`Select ${fromName}`} onClick={() => onSelectNode(ends.from)}>
+          {fromName}
         </button>
-      </header>
+        <Icon name="arrow" className="arc-rel-arrow" />
+        <button type="button" className="arc-rel-end" title={`Select ${toName}`} onClick={() => onSelectNode(ends.to)}>
+          {toName}
+        </button>
+      </span>
+    ),
+    kind: `Relationship${count === 1 ? "" : ` · ${count} declared`}`,
+    body: (
       <div className="arc-panel-body">
         {edge.change && edge.change !== "unchanged" && <p className={`arc-rel-change arc-${edge.change}`}>{CHANGE_LABEL[edge.change]}</p>}
         {!direct && count > 0 && <p className="arc-muted arc-rel-note">This edge stands for every Relationship between what these two boxes hold.</p>}
@@ -62,8 +54,8 @@ export function RelationshipPanel({ workspace, edge, nodeName, onSelectNode, onF
           ))}
         </ul>
       </div>
-    </aside>
-  );
+    ),
+  };
 }
 
 function Relationship({ workspace, relationship: r, showEnds, onFocus }: { workspace: Workspace; relationship: BundleRelationship; showEnds: boolean; onFocus: (id: string) => void }) {

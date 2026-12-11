@@ -6,15 +6,16 @@ import { compareView, edgeId, pickedView, resolveView, type ResolvedStep } from 
 import { AdrReader } from "./AdrReader.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen } from "./DynamicScreen.tsx";
-import { ElementPanel, TargetPanel } from "./ElementPanel.tsx";
-import { RelationshipPanel } from "./RelationshipPanel.tsx";
+import { elementContent, targetContent } from "./ElementPanel.tsx";
+import { Panel } from "./Panel.tsx";
+import { relationshipContent } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
-import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens } from "../../src/place/index.ts";
+import { HOME, backPlace, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens } from "../../src/place/index.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, ChangesList, Unavailable, useTimes } from "./History.tsx";
@@ -148,6 +149,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const [finding, setFinding] = useState(false);
   const { shortcuts } = usePreferences();
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     document.title = title ? `${title} · Archidocs` : "Archidocs";
@@ -196,14 +198,17 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
-      } else if (e.key === "Escape" && !finding) {
+      } else if (e.key === "Escape" && !finding && !saving && !dynamic && !e.defaultPrevented) {
+        // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
+        const back = backPlace(place);
         if (connectFrom !== null) setConnectFrom(null);
-        else if (place.adr !== null) go({ ...place, adr: null }, { replace: true });
+        else if (back) go(back, { replace: true });
+        else if (place.lens !== null) setLens(null);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [finding, connectFrom, place, shortcuts]);
+  }, [finding, saving, dynamic, connectFrom, place, shortcuts, setLens]);
 
   /** Opens an ADR in the reader, or closes it with null; like selection, it replaces the history entry. */
   const openAdr = useCallback((adr: string | null) => go({ ...place, adr }, { replace: true }), [place]);
@@ -239,7 +244,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   const pickView = useCallback((v: string) => go(viewFromRail(workspace, place, v)), [workspace, place]);
 
-  const [saving, setSaving] = useState(false);
   const [exportFailure, runExport] = useExport(place.view);
   const exportPicture = useCallback(
     (what: "view" | "picks", format: ExportFormat) => {
@@ -276,6 +280,26 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // The selected edge, while the View on screen still draws it.
   const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
+  const panel = panelTarget
+    ? targetContent(workspace, panelTarget)
+    : panelFor !== undefined
+      ? elementContent({
+          workspace,
+          id: panelFor,
+          timeline,
+          comparison,
+          logical: switchOf(workspace, place.view) === "logical",
+          onLens: setLens,
+          onConnect: setConnectFrom,
+          onFocus: focus,
+          onOpenView: openView,
+          onOpenAdr: openAdr,
+          onTime: (time) => go({ ...place, ...time }),
+          onDeployed: (target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes }),
+        })
+      : edge && relationshipContent({ workspace, edge, nodeName, onSelectNode: select, onFocus: focus });
+  // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
+  const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
 
   if (dynamic) {
     return (
@@ -387,38 +411,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 onSettled={setSettled}
               />
             )}
-            {panelTarget ? (
-              <TargetPanel workspace={workspace} target={panelTarget} onClose={() => select(null)} />
-            ) : (
-              panelFor !== undefined && (
-                <ElementPanel
-                  workspace={workspace}
-                  id={panelFor}
-                  timeline={timeline}
-                  comparison={comparison}
-                  logical={switchOf(workspace, place.view) === "logical"}
-                  onLens={setLens}
-                  onConnect={setConnectFrom}
-                  onFocus={focus}
-                  onOpenView={openView}
-                  onOpenAdr={openAdr}
-                  onTime={(time) => go({ ...place, ...time })}
-                  onDeployed={(target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes })}
-                  onClose={() => select(null)}
-                />
-              )
-            )}
-            {edge && panelFor === undefined && (
-              <RelationshipPanel
-                key={edgeId(edge)}
-                workspace={workspace}
-                edge={edge}
-                nodeName={nodeName}
-                onSelectNode={select}
-                onFocus={focus}
-                onClose={() => go({ ...place, edge: null }, { replace: true })}
-              />
-            )}
+            {panel && selection && <Panel content={panel} selection={selection} onClose={() => select(null)} />}
             {place.adr !== null && (
               <AdrReader
                 workspace={workspace}

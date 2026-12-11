@@ -586,11 +586,7 @@
   font-size: 13px;
 }
 
-/* Relationship panel: the selected edge's declared Relationships. */
-.arc-panel-head h2.arc-rel-title {
-  font-size: 18px;
-}
-
+/* The selected edge's declared Relationships in the Panel. */
 .arc-rel-title {
   display: flex;
   flex-wrap: wrap;

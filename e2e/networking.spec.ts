@@ -55,9 +55,9 @@ test.describe("Network Engineer: the Networking View", () => {
   test("selecting a subnet opens the Deployment Target panel with its address", async ({ page }) => {
     await open(page, "#/view/networking/prod");
     await node(page, "platform:snet-app").click({ position: { x: 12, y: 12 } });
-    const panel = page.getByRole("complementary", { name: "Deployment Target" });
+    const panel = page.getByRole("complementary", { name: "Panel" });
     await expect(panel.getByRole("heading", { name: "App subnet" })).toBeVisible();
     await expect(panel.getByRole("definition").filter({ hasText: "10.0.1.0/24" })).toBeVisible();
-    await expect(page.getByRole("complementary", { name: "Element" })).toHaveCount(0);
+    await expect(panel.getByRole("tablist", { name: "Element" })).toHaveCount(0);
   });
 });

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { hash, node, open, settled } from "./support.ts";
 
 /** The Element panel shown while something is selected. */
-const panel = (page: Page) => page.getByRole("complementary", { name: "Element" });
+const panel = (page: Page) => page.getByRole("complementary", { name: "Panel" });
 /** The ids of the nodes a Lens hits, sorted. */
 const hits = (page: Page) => page.locator('[data-node][data-hit="true"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-node")!).sort());
 /** The edges a Lens lights, as `from>to`, sorted. */

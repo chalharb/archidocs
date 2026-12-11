@@ -276,12 +276,15 @@ function useDismiss(open: boolean, close: () => void) {
   useEffect(() => {
     if (!open) return;
     const onEvent = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node)) close();
+      if (!(e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node))) return;
+      // A menu claims Escape, so App's Escape handler skips it.
+      if (e instanceof KeyboardEvent) e.preventDefault();
+      close();
     };
-    window.addEventListener("keydown", onEvent);
+    window.addEventListener("keydown", onEvent, true);
     window.addEventListener("pointerdown", onEvent);
     return () => {
-      window.removeEventListener("keydown", onEvent);
+      window.removeEventListener("keydown", onEvent, true);
       window.removeEventListener("pointerdown", onEvent);
     };
   }, [open, close]);
@@ -327,12 +330,15 @@ export function RecentMenu() {
   useEffect(() => {
     if (!items) return;
     const close = (e: Event) => {
-      if (e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node)) setItems(null);
+      if (!(e instanceof KeyboardEvent ? e.key === "Escape" : !root.current?.contains(e.target as Node))) return;
+      // A menu claims Escape, so App's Escape handler skips it.
+      if (e instanceof KeyboardEvent) e.preventDefault();
+      setItems(null);
     };
-    window.addEventListener("keydown", close);
+    window.addEventListener("keydown", close, true);
     window.addEventListener("pointerdown", close);
     return () => {
-      window.removeEventListener("keydown", close);
+      window.removeEventListener("keydown", close, true);
       window.removeEventListener("pointerdown", close);
     };
   }, [items]);
