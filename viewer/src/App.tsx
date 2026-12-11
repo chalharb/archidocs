@@ -405,7 +405,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                   onDirection={setDirection}
                   onLens={setLens}
                   onPicks={(picks) => go({ ...place, picks }, { replace: true })}
-                  onSaveAsView={() => setSaving(true)}
                   environment={undefined}
                   lastEnvironment={lastEnvironment}
                   onTime={(time) => go({ ...place, ...time })}
@@ -417,7 +416,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                     </>
                   }
                 />
-                {saving && <SaveAsView workspace={plain} screen={place} title={dynamic.title} onClose={() => setSaving(false)} />}
                 {at && <AtBanner revision={at} place={place} />}
                 {place.vs && (
                   <p className="arc-at" role="status" aria-label="Compare">

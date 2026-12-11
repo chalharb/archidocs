@@ -26,7 +26,8 @@ export interface LocationBarProps {
   onTime: (time: Partial<Pick<Place, "at" | "vs">>) => void;
   /** Exports the whole View, or only the picks, as SVG or PNG. */
   onExport: (what: "view" | "picks", format: ExportFormat) => void;
-  onSaveAsView: () => void;
+  /** Absent on a Dynamic View, which can't be saved yet (#466). */
+  onSaveAsView?: () => void;
   /** The Environment the View on screen is of, and the last one any View was of. */
   environment: string | undefined;
   lastEnvironment: string | undefined;
@@ -80,9 +81,11 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
         {direction && <DirectionMenu direction={direction} compact={compact} onDirection={onDirection} />}
         <CopyLink />
         <ExportMenu picks={place.picks.length} onExport={onExport} />
-        <button type="button" className="arc-tool arc-primary" onClick={onSaveAsView}>
-          Save as View
-        </button>
+        {onSaveAsView && (
+          <button type="button" className="arc-tool arc-primary" onClick={onSaveAsView}>
+            Save as View
+          </button>
+        )}
       </div>
       {(strip || place.open.length > 0 || compare || place.lens || place.picks.length > 0) && (
         <div className="arc-state">

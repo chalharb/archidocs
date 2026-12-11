@@ -187,7 +187,9 @@ test.describe("Dynamic View screen", () => {
   test("shows the shared Location plate, whose Back and Forward walk between Views", async ({ page }) => {
     await openDynamic(page, PAY);
     await expect(page.getByRole("navigation", { name: "Breadcrumbs" }).getByRole("listitem").last()).toHaveText("Pay for an order");
-    for (const name of ["Back", "Forward", "Copy link", "Save as View"]) await expect(plate(page).getByRole("button", { name, exact: true })).toBeVisible();
+    for (const name of ["Back", "Forward", "Copy link"]) await expect(plate(page).getByRole("button", { name, exact: true })).toBeVisible();
+    // A Dynamic View can't be saved yet (#466).
+    await expect(page.getByRole("button", { name: "Save as View" })).toHaveCount(0);
     for (const title of ["Recent", "Export"]) await expect(plate(page).getByTitle(title, { exact: true })).toBeVisible();
     await expect(plate(page).getByRole("button", { name: "Show brokers" })).toBeVisible();
     await expect(plate(page).getByRole("group", { name: "Chart" })).toBeVisible();
