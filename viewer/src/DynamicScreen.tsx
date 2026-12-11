@@ -81,7 +81,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
       if (e.key === " ") play();
       else if ((e.key === "j" && shortcuts) || e.key === "ArrowDown") next();
       else if ((e.key === "k" && shortcuts) || e.key === "ArrowUp") previous();
-      else if (e.key === "Escape") {
+      else if (e.key === "Escape" && !e.defaultPrevented) {
         setPlaying(false);
         select(null);
       } else return;
