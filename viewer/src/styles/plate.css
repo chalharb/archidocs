@@ -271,3 +271,16 @@
   background: var(--on-plate);
   color: var(--plate);
 }
+
+/* Steady: every form of a changing label sits in one grid cell, so the widest sets the width. */
+.arc-steady {
+  display: inline-grid;
+}
+
+.arc-steady > * {
+  grid-area: 1 / 1;
+}
+
+.arc-steady > [aria-hidden="true"] {
+  visibility: hidden;
+}

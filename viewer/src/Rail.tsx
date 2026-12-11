@@ -5,6 +5,7 @@ import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
 import { FlyoutResizer } from "./panel-width.tsx";
 import { setPreferences, usePreferences } from "./preferences.ts";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
+import { Steady } from "./steady.tsx";
 
 type Panel = "Model" | "Views" | "Teams" | "Agent" | "Prefs";
 
@@ -238,7 +239,7 @@ function Copyable({ label, text }: { label: string; text: string }) {
     <div className="arc-url">
       <code>{text}</code>
       <button type="button" className="arc-copy" aria-label={`Copy ${label}`} onClick={() => void navigator.clipboard.writeText(text).then(() => setCopied(true))}>
-        {copied ? "Copied" : "Copy"}
+        <Steady text={copied ? "Copied" : "Copy"} forms={["Copy", "Copied"]} />
       </button>
     </div>
   );

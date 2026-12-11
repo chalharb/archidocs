@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Archidocs</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <!-- Overpass is in hand before the app draws, so the toolbar never re-measures when it swaps in. -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./src/fonts/overpass-latin.woff2" />
     <script>
       // The reader's Theme, before first paint, so a chosen Dark never flashes Light (viewer/src/preferences.ts owns it after).
       (function () {

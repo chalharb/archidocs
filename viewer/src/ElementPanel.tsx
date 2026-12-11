@@ -15,6 +15,7 @@ import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
 import type { PanelContent, PanelLinks } from "./Panel.tsx";
 import { Markdown } from "./markdown.tsx";
+import { Steady } from "./steady.tsx";
 
 export type Tab = "Overview" | "URLs" | "ADRs" | "Links" | "History";
 const TABS: readonly Tab[] = ["Overview", "URLs", "ADRs", "Links", "History"];
@@ -302,7 +303,7 @@ function UrlRow({ name, url }: { name?: string; url: string }) {
         {url}
       </a>
       <button type="button" className="arc-copy" aria-label={`Copy ${url}`} onClick={() => void navigator.clipboard.writeText(url).then(() => setCopied(true))}>
-        {copied ? "Copied" : "Copy"}
+        <Steady text={copied ? "Copied" : "Copy"} forms={["Copy", "Copied"]} />
       </button>
     </div>
   );
