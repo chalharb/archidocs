@@ -1,17 +1,18 @@
-/* Dynamic View screen: walkthrough | chart | Step detail */
+/* Dynamic View: the shared plate and its notes over walkthrough | chart | Step detail */
 .arc-main-dynamic {
-  grid-template-rows: 1fr;
-  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.arc-main-dynamic.arc-has-notes {
-  grid-template-rows: auto minmax(0, 1fr);
+/* The plate and notes keep their height; the plate's own min-height would otherwise let it shrink under its content. */
+.arc-main-dynamic > * {
+  flex: none;
 }
 
 .arc-dynamic {
+  flex: 1;
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr) 300px;
-  height: 100%;
   min-height: 0;
 }
 
@@ -39,24 +40,14 @@
 
 .arc-dyn-main {
   display: grid;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
 }
 
-.arc-dyn-title {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  min-width: 0;
-}
-
-.arc-dyn-title h1 {
-  margin: 0;
-  font-size: 15px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.arc-transport {
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid var(--line);
 }
 
 .arc-check {
@@ -68,13 +59,10 @@
   cursor: pointer;
 }
 
-.arc-transport {
-  padding: 12px 14px 10px;
-  border-bottom: 1px solid var(--line);
-}
-
+/* The Step controls, at the front of the plate's state strip. */
 .arc-transport-buttons {
   display: flex;
+  align-items: center;
   gap: 6px;
 }
 
@@ -94,7 +82,7 @@
 }
 
 .arc-transport-count {
-  margin: 8px 0 6px;
+  margin: 0 0 0 6px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }

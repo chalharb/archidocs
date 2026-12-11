@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { dynamicViewsUsing, fragmentTrail, stepViews, type ResolvedDynamicView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { layoutSequence, MESSAGE_STYLES, messageStyle, type MessageStyle } from "../../src/render/sequence.ts";
 import { go } from "./history.ts";
 import { fileName, sequencePicture } from "./export.ts";
-import { CopyLink, ExportMenu, RecentMenu, useExport } from "./LocationBar.tsx";
+import { useExport, type LocationBarProps } from "./LocationBar.tsx";
 import type { Place } from "../../src/place/index.ts";
 import { SequenceChart } from "./SequenceChart.tsx";
 import { StepGraph } from "./StepGraph.tsx";
@@ -24,15 +24,18 @@ export interface DynamicScreenProps {
   /** Opens a Generated View showing both ends of a Step's Relationship. */
   onOpenStepView: (view: string, step: ResolvedStep) => void;
   onOpenView: (view: string) => void;
+  /** Draws the shared Location plate, and the notes under it, with this mode's tools, Step controls and Export. */
+  plate: (mode: Required<Pick<LocationBarProps, "modeTools" | "strip" | "onExport">>) => ReactNode;
 }
 
 /**
- * A Dynamic View as a walkthrough: the play transport and numbered outline on
- * the left, the sequence chart (or the numbered-Step graph) in the middle, and
- * the selected Step's detail on the right. The selected Step is shared by all
- * of them, and lives in the URL.
+ * A Dynamic View as a mode of the shared shell: the plate carries Show brokers
+ * and Sequence/Graph, its state strip the Step controls; below it the
+ * progress bar and numbered outline on the left, the sequence chart (or the
+ * numbered-Step graph) in the middle, and the selected Step's detail on the
+ * right. The selected Step is shared by all of them, and lives in the URL.
  */
-export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, onOpenView }: DynamicScreenProps) {
+export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, onOpenView, plate }: DynamicScreenProps) {
   const steps = view.steps;
   const brokersDefault = workspace.bundle.viewer.brokers;
   const brokers = place.brokers ?? brokersDefault;
@@ -95,10 +98,24 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
 
   const ready = settled === fitKey;
   return (
-    <div className="arc-dynamic">
-      <aside className="arc-dyn-left" aria-label="Walkthrough">
-        <div className="arc-transport" role="group" aria-label="Transport">
-          <div className="arc-transport-buttons">
+    <>
+      {plate({
+        modeTools: (
+          <>
+            <button type="button" className="arc-tool" aria-pressed={brokers} onClick={() => go({ ...place, brokers: !brokers === brokersDefault ? null : !brokers }, { replace: true })}>
+              Show brokers
+            </button>
+            <div className="arc-segmented" role="group" aria-label="Chart">
+              {(["Sequence", "Graph"] as const).map((mode) => (
+                <button key={mode} type="button" aria-pressed={(mode === "Graph") === place.graph} onClick={() => go({ ...place, graph: mode === "Graph" }, { replace: true })}>
+                  {mode}
+                </button>
+              ))}
+            </div>
+          </>
+        ),
+        strip: (
+          <div className="arc-transport-buttons" role="group" aria-label="Step controls">
             <button type="button" aria-label="First Step" onClick={() => selectAt(0)}>
               <Icon name="first" />
             </button>
@@ -111,10 +128,17 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
             <button type="button" aria-label="Next Step" onClick={next}>
               <Icon name="next" />
             </button>
+            <p className="arc-transport-count" aria-live="polite">
+              {step ? `Step ${step.n} of ${steps.length}${step.path.length > 0 ? `, in ${fragmentTrail(view, step).at(-1)}` : ""}` : `${steps.length} Steps`}
+            </p>
           </div>
-          <p className="arc-transport-count" aria-live="polite">
-            {step ? `Step ${step.n} of ${steps.length}${step.path.length > 0 ? `, in ${fragmentTrail(view, step).at(-1)}` : ""}` : `${steps.length} Steps`}
-          </p>
+        ),
+        onExport: (_, format) => runExport(sequencePicture(workspace, view, brokers, format), fileName(view.id, format)),
+      })}
+      {exportFailure}
+    <div className="arc-dynamic">
+      <aside className="arc-dyn-left" aria-label="Walkthrough">
+        <div className="arc-transport">
           <div className="arc-progress" role="group" aria-label="Progress">
             <span className="arc-progress-fill" style={{ width: `${steps.length === 0 ? 0 : ((index + 1) / steps.length) * 100}%` }} />
             {steps.map((s) => (
@@ -140,32 +164,6 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
         </ol>
       </aside>
       <section className="arc-dyn-main" aria-label="Chart">
-        <header className="arc-location">
-          <div className="arc-dyn-title">
-            <span className="arc-panel-kind">Dynamic View</span>
-            <h1>{view.title}</h1>
-          </div>
-          <div className="arc-tools">
-            <label className="arc-check">
-              <input type="checkbox" checked={brokers} onChange={(e) => go({ ...place, brokers: e.target.checked === brokersDefault ? null : e.target.checked }, { replace: true })} />
-              Show brokers
-            </label>
-            <div className="arc-segmented" role="group" aria-label="Chart">
-              {(["Sequence", "Graph"] as const).map((mode) => (
-                <button key={mode} type="button" aria-pressed={(mode === "Graph") === place.graph} onClick={() => go({ ...place, graph: mode === "Graph" }, { replace: true })}>
-                  {mode}
-                </button>
-              ))}
-            </div>
-            <RecentMenu />
-            <CopyLink />
-            <ExportMenu
-              picks={0}
-              onExport={(_, format) => runExport(sequencePicture(workspace, view, brokers, format), fileName(view.id, format))}
-            />
-          </div>
-        </header>
-        {exportFailure}
         <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
           {place.graph ? (
             <StepGraph key={fitKey} workspace={workspace} view={view} brokers={brokers} fitKey={fitKey} selected={step?.n ?? null} onSelect={select} onSettled={setSettled} />
@@ -193,6 +191,7 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
         )}
       </aside>
     </div>
+    </>
   );
 }
 

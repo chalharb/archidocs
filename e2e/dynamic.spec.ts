@@ -15,7 +15,9 @@ async function openDynamic(page: Page, place: string) {
   await settled(page);
 }
 
-const transport = (page: Page) => page.getByRole("group", { name: "Transport" });
+/** The Step controls and "Step n of m", in the plate's state strip. */
+const transport = (page: Page) => page.getByRole("group", { name: "Step controls" });
+const plate = (page: Page) => page.locator(".arc-plate");
 const outlineRow = (page: Page, n: number) => page.getByRole("list", { name: "Steps" }).locator(`[data-step="${n}"]`);
 const arrow = (page: Page, key: string) => page.locator(`[data-step-edge="${key}"]`);
 const tick = (page: Page, n: number) => page.getByRole("button", { name: `Go to Step ${n}`, exact: true });
@@ -49,6 +51,44 @@ test.describe("Dynamic View screen", () => {
     await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("Place order (full)");
     await expect(detail(page)).toContainText("Every Service in a real checkout.");
     await expect(detail(page).getByRole("list", { name: "Legend" })).toContainText("Event");
+  });
+
+  test("shows the shared Location plate, whose Back and Forward walk between Views", async ({ page }) => {
+    await openDynamic(page, PAY);
+    await expect(page.getByRole("navigation", { name: "Breadcrumbs" }).getByRole("listitem").last()).toHaveText("Pay for an order");
+    for (const name of ["Back", "Forward", "Copy link", "Save as View"]) await expect(plate(page).getByRole("button", { name, exact: true })).toBeVisible();
+    for (const title of ["Recent", "Export"]) await expect(plate(page).getByTitle(title, { exact: true })).toBeVisible();
+    await expect(plate(page).getByRole("button", { name: "Show brokers" })).toBeVisible();
+    await expect(plate(page).getByRole("group", { name: "Chart" })).toBeVisible();
+    // The separate Dynamic View header, with its own title, is gone: the breadcrumb names the View.
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
+
+    await page.goto("./#/view/c2");
+    await settled(page);
+    await page.goto(`./${FULL}`);
+    await settled(page);
+    await plate(page).getByRole("button", { name: "Back", exact: true }).click();
+    await settled(page);
+    expect(hash(page)).toBe("#/view/c2");
+    await plate(page).getByRole("button", { name: "Forward", exact: true }).click();
+    await settled(page);
+    expect(hash(page)).toBe(FULL);
+  });
+
+  test("the Step controls in the state strip step through Steps and say which Step is shown", async ({ page }) => {
+    await openDynamic(page, PAY);
+    const strip = transport(page);
+    await expect(strip.locator("[aria-live=polite]")).toHaveText("4 Steps");
+    await strip.getByRole("button", { name: "Next Step" }).click();
+    await expectSelected(page, 1);
+    await strip.getByRole("button", { name: "Next Step" }).click();
+    await expectSelected(page, 2);
+    await expect(strip.locator("[aria-live=polite]")).toHaveText("Step 2 of 4");
+    await strip.getByRole("button", { name: "Previous Step" }).click();
+    await expectSelected(page, 1);
+    await strip.getByRole("button", { name: "Next Step" }).click();
+    await strip.getByRole("button", { name: "First Step" }).click();
+    await expectSelected(page, 1);
   });
 
   test("draws sync solid with a filled head, async solid with an open head and returns dashed", async ({ page }) => {
@@ -133,10 +173,13 @@ test.describe("Dynamic View screen", () => {
 
   test("Show brokers splits each event Step into legs na and nb through the broker, sharing Step n", async ({ page }) => {
     await openDynamic(page, FULL);
-    await page.getByRole("checkbox", { name: "Show brokers" }).check();
+    const brokers = plate(page).getByRole("button", { name: "Show brokers" });
+    await expect(brokers).toHaveAttribute("aria-pressed", "false");
+    await brokers.click();
     await settled(page);
 
     expect(hash(page)).toBe(`${FULL}?brokers=1`);
+    await expect(brokers).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("[data-participant]")).toHaveCount(17);
     await expect(page.locator('[data-participant="platform:event-bus"]')).toHaveCount(1);
     await expect(arrow(page, "37")).toHaveCount(0);
@@ -171,7 +214,7 @@ test.describe("Dynamic View screen", () => {
 
   test("Sequence | Graph shows the same Steps as a numbered graph with returns folded onto their call, keeping the selection", async ({ page }) => {
     await openDynamic(page, `${PAY}?step=4`);
-    await page.getByRole("group", { name: "Chart" }).getByRole("button", { name: "Graph" }).click();
+    await plate(page).getByRole("group", { name: "Chart" }).getByRole("button", { name: "Graph" }).click();
     await settled(page);
 
     expect(hash(page)).toBe(`${PAY}?step=4&mode=graph`);

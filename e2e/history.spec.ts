@@ -158,6 +158,10 @@ test.describe("Place is kept", () => {
 
     await expect(page.getByRole("status", { name: "Past Revision" })).toContainText("Add the Legacy shop");
     await expect(page.getByRole("status", { name: "Compare" })).toContainText("Compare isn't shown on Dynamic Views");
+    // The notes sit under the shared plate, which offers Revisions here as on other Views.
+    const plate = page.locator(".arc-plate");
+    await expect(plate.getByTitle("Revisions", { exact: true })).toBeVisible();
+    expect((await page.getByRole("status", { name: "Past Revision" }).boundingBox())!.y).toBeGreaterThanOrEqual((await plate.boundingBox())!.y + (await plate.boundingBox())!.height - 1);
     await page.getByRole("link", { name: "Clear compare" }).click();
     await settled(page);
     expect(hash(page)).toBe("#/view/shop:fraud-flow?at=v1");

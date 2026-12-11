@@ -245,11 +245,14 @@
   color: var(--muted);
 }
 
-/* Scoped to .arc-tools so the paper state strip keeps ink on paper. */
-.arc-location .arc-tools .arc-check {
-  color: var(--on-plate);
+/* A plate toggle button, such as Show brokers, while on. */
+.arc-location .arc-tools .arc-tool[aria-pressed="true"] {
+  background: var(--on-plate);
+  border-color: var(--on-plate);
+  color: var(--plate);
 }
 
+/* Scoped to .arc-tools so the paper state strip keeps ink on paper. */
 .arc-location .arc-tools .arc-segmented {
   border-color: var(--plate-line);
   background: transparent;
