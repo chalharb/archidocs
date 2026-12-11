@@ -23,8 +23,8 @@ import { midpoint, NODE_SIZES } from "../../src/render/layout.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { targetStep } from "../../src/render/tokens.ts";
 import { Icon, type IconName } from "./Icon.tsx";
-import { useReducedMotion } from "./motion.ts";
-import { usePanelWidth } from "./panel-width.tsx";
+import { useMediaQuery, useReducedMotion } from "./motion.ts";
+import { PHONE, usePanelWidth } from "./panel-width.tsx";
 import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "../../src/place/index.ts";
 import { KeyFrame } from "./KeyFrame.tsx";
@@ -464,7 +464,9 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
 function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string | null; animate: boolean; drawingWidth: number }) {
   const { getInternalNode, getViewport, setViewport } = useReactFlow();
   const width = useViewportStore((s) => s.width);
+  const height = useViewportStore((s) => s.height);
   const panel = usePanelWidth();
+  const phone = useMediaQuery(PHONE);
   // Only a new selection pans; the canvas size is read, not watched.
   const pan = useEffectEvent(() => {
     if (selected === null || width === 0) return;
@@ -473,6 +475,14 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
       const node = getInternalNode(selected);
       if (!node) return;
       const { x, y, zoom } = getViewport();
+      if (phone) {
+        // The sheet covers the canvas's lower half: move up by the overlap, but never push the box's top off the canvas.
+        const top = node.internals.positionAbsolute.y * zoom + y;
+        const bottom = top + (node.measured.height ?? node.height ?? 0) * zoom;
+        const shift = Math.min(bottom - (height / 2 - FIT_PAD), Math.max(0, top - FIT_PAD));
+        if (shift > 0) void setViewport({ x, y: y - shift, zoom }, { duration: animate ? DURATION : 0 });
+        return;
+      }
       const left = node.internals.positionAbsolute.x * zoom + x;
       const right = left + (node.measured.width ?? node.width ?? 0) * zoom;
       const edge = besidePanel(width, panel) - FIT_PAD;

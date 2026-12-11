@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { node, open } from "./support.ts";
+import { PORT, SITES } from "./sites.ts";
+import { node, open, settled } from "./support.ts";
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -19,6 +20,34 @@ test.describe("the Panel as a phone bottom sheet", () => {
     expect(cart.y + cart.height).toBeLessThanOrEqual(sheet.y);
     expect(cart.y).toBeGreaterThanOrEqual(canvas.y);
     await expect(page.getByRole("separator", { name: "Resize panel" })).toHaveCount(0);
+  });
+
+  test("a node selected low on the canvas pans up clear of the sheet", async ({ page }) => {
+    await open(page, "#/view/c1");
+    const canvas = (await page.locator("[data-canvas]").boundingBox())!;
+    expect((await box(page, "shop:web")).y + (await box(page, "shop:web")).height).toBeGreaterThan(canvas.y + canvas.height / 2);
+    await node(page, "shop:web").click();
+    const sheet = (await panel(page).boundingBox())!;
+    await expect.poll(async () => (await box(page, "shop:web")).y + (await box(page, "shop:web")).height).toBeLessThanOrEqual(sheet.y);
+    expect((await box(page, "shop:web")).y).toBeGreaterThanOrEqual(canvas.y);
+  });
+
+  test("the zoom controls sit above the sheet on a Structural View, the sequence chart and the Step graph", async ({ page }) => {
+    const expectAbove = async () => {
+      const sheet = (await panel(page).boundingBox())!;
+      for (const name of ["Zoom In", "Zoom Out", "Fit View"]) {
+        const control = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+        expect(control.y + control.height).toBeLessThanOrEqual(sheet.y);
+      }
+    };
+    await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart");
+    await expect(panel(page)).toBeVisible();
+    await expectAbove();
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/shop:pay`);
+    await settled(page);
+    await expectAbove();
+    await page.getByRole("button", { name: "Graph", exact: true }).click();
+    await expectAbove();
   });
 
   test("tapping the head, or the grip by keyboard, expands the sheet to full height and back", async ({ page }) => {

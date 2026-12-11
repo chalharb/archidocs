@@ -2,6 +2,9 @@ import { useSyncExternalStore, type KeyboardEvent, type PointerEvent } from "rea
 
 const STEP = 24;
 
+/** Where the Panel becomes a half-height bottom sheet; the same breakpoint as overrides.css. */
+export const PHONE = "(max-width: 640px)";
+
 interface Sizing {
   key: string;
   cssVar: string;

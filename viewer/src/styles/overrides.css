@@ -72,8 +72,10 @@
     cursor: pointer;
   }
 
+  /* Above the half-height sheet, not under it. */
   .arc-canvas:has(> .arc-panel) .react-flow__panel.react-flow__controls {
     right: 12px;
+    bottom: 50%;
   }
 }
 
