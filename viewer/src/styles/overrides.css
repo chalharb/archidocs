@@ -13,43 +13,6 @@
   }
 }
 
-/* Phones: the Dynamic View screen stacks the chart over the walkthrough and the Step detail, and scrolls. */
-@media (max-width: 640px) {
-  .arc-main-dynamic {
-    overflow-y: auto;
-  }
-
-  .arc-dynamic {
-    flex: none;
-    display: flex;
-    flex-direction: column;
-  }
-
-  .arc-dyn-main {
-    order: -1;
-    flex: none;
-    height: 60vh;
-    min-height: 320px;
-  }
-
-  .arc-dyn-left,
-  .arc-dyn-detail {
-    flex: none;
-  }
-
-  /* The page scrolls instead of the Step list, so the list shows every Step. */
-  .arc-outline {
-    flex: none;
-    overflow: visible;
-  }
-
-  .arc-dyn-left,
-  .arc-dyn-detail {
-    border: 0;
-    border-top: 1px solid var(--line);
-  }
-}
-
 /* Phones: no overview map; the canvas needs the room. */
 @media (max-width: 640px) {
   .react-flow__panel.arc-minimap {
@@ -171,13 +134,9 @@
   stroke-width: 2.25;
 }
 
-.arc-transport-buttons button {
+.arc-transport-buttons > button {
   display: inline-grid;
   place-items: center;
-}
-
-.arc-dyn-detail .arc-panel-body h2 {
-  margin-bottom: 4px;
 }
 
 /* Phones: the tools row scrolls, and fades at its right edge to say so. */

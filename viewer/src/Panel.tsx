@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
 import { PanelResizer } from "./panel-width.tsx";
+import type { PanelLevel } from "../../src/place/index.ts";
 
 /** Pixels a drag on the phone sheet head must travel to count as a drag, not a tap. */
 const DRAG = 24;
@@ -21,6 +22,8 @@ export interface PanelContent {
 
 interface PanelProps {
   content: PanelContent;
+  /** The level of the Panel's stack shown. The heading takes focus when it changes, but not for base content, which opens by itself. */
+  level: PanelLevel;
   /** The `data-testid` of the canvas node or edge the content describes: focus returns there when the Panel closes; none for an ADR opened by its own link. */
   selection?: string;
   /** Slot before the content, for "← Back to {item}". */
@@ -29,7 +32,7 @@ interface PanelProps {
 }
 
 /** The one Panel on the right (ADR 0014): one landmark, header, close button and resize handle for every kind of content. */
-export function Panel({ content, selection, back, onClose }: PanelProps) {
+export function Panel({ content, level, selection, back, onClose }: PanelProps) {
   const aside = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const returnTo = useRef(selection);
@@ -45,8 +48,8 @@ export function Panel({ content, selection, back, onClose }: PanelProps) {
 
   useEffect(() => {
     returnTo.current = selection;
-    heading.current?.focus();
-  }, [selection, content.id]);
+    if (level !== "walkthrough" && level !== "changes") heading.current?.focus();
+  }, [selection, content.id, level]);
   // Layout cleanup runs while the Panel is still in the document, so it can tell whether focus was inside.
   useLayoutEffect(
     () => () => {

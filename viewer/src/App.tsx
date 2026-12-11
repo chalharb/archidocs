@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { unionBundle } from "../../src/core/compare.ts";
 import { diff, type Change } from "../../src/core/diff.ts";
 import { compareView, edgeId, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { adrContent } from "./AdrPanel.tsx";
 import { Canvas } from "./Canvas.tsx";
-import { DynamicScreen } from "./DynamicScreen.tsx";
+import { DynamicScreen, stepContent, walkthroughContent } from "./DynamicScreen.tsx";
 import { elementContent, targetContent, type Tab } from "./ElementPanel.tsx";
 import { Panel } from "./Panel.tsx";
 import { relationshipContent } from "./RelationshipPanel.tsx";
@@ -15,13 +15,13 @@ import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
-import { HOME, backPlace, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens } from "../../src/place/index.ts";
+import { HOME, backPlace, findEdge, formatPlace, isPlaceHash, panelStack, viewPlace, type Direction, type PanelLevel, type EdgeRef, type Lens } from "../../src/place/index.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, ChangesList, Unavailable, useTimes } from "./History.tsx";
 import { SITE_FILE_PATH, type RevisionEntry, type SiteFile } from "../../src/revisions/index.ts";
 import { loadTimeline, pointLabel, site, type Timeline } from "./revisions.ts";
-import { usePreferences } from "./preferences.ts";
+import { setBaseHidden, usePreferences, type BaseContent } from "./preferences.ts";
 import { remember } from "./recent.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
@@ -127,6 +127,15 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     const resolved = resolveView(plain.bundle, place.view);
     return resolved?.kind === "dynamic" ? resolved : undefined;
   }, [plain, place.view]);
+  // shortcut: Compare's Changes list isn't in the Panel yet (#461), so `changes` isn't a level here until it is.
+  const { shortcuts, hidden } = usePreferences();
+  const stack: PanelLevel[] = panelStack(place, dynamic !== undefined).filter((l) => l !== "changes");
+  const base = stack[0] === "walkthrough" || stack[0] === "changes" ? stack[0] : undefined;
+  const baseHidden = base !== undefined && hidden.includes(base);
+  // Hidden base content leaves the stack; what is stacked on it still shows.
+  const shown = baseHidden ? stack.slice(1) : stack;
+  const level = shown.at(-1);
+  const below = shown.at(-2);
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
   const closable = useMemo(() => {
@@ -147,7 +156,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // eslint-disable-next-line react-hooks/exhaustive-deps -- openKey and lensKey stand for place.open, place.closed and place.lens.
   const lensed = useMemo(() => (place.lens ? structuralView(workspace.bundle, place.view, { ...boxes, lens: place.lens }) : undefined), [workspace, place.view, openKey, lensKey]);
   const [finding, setFinding] = useState(false);
-  const { shortcuts } = usePreferences();
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -198,17 +206,28 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
-      } else if (e.key === "Escape" && !finding && !saving && !dynamic && !e.defaultPrevented) {
+      } else if (e.key === "Escape" && !finding && !saving && !e.defaultPrevented) {
         // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
         const back = backPlace(place);
         if (connectFrom !== null) setConnectFrom(null);
         else if (back) go(back, { replace: true });
+        else if (base && level === base) setBaseHidden(base, true);
         else if (place.lens !== null) setLens(null);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [finding, saving, dynamic, connectFrom, place, shortcuts, setLens]);
+  }, [finding, saving, connectFrom, place, shortcuts, setLens, base, level]);
+
+  // Back, by button or Escape, returns focus to what opened the level it left: the Element's button in the Step, or the Step's row in the walkthrough.
+  const previous = useRef(place);
+  useEffect(() => {
+    const was = previous.current;
+    previous.current = place;
+    const opener =
+      was.selected !== null && place.selected === null && place.step !== null ? `[data-element="${CSS.escape(was.selected)}"]` : was.step !== null && place.step === null ? `[data-step="${was.step}"]` : undefined;
+    if (opener) document.querySelector<HTMLElement>(`.arc-panel ${opener}`)?.focus();
+  }, [place]);
 
   const [elementTab, setElementTab] = useState<Tab>("Overview");
   // The ADR link that opened the Panel's ADR from its Element: Back returns focus to it.
@@ -287,7 +306,10 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   // The panel shows the selected node's Element: a Deployment's is its Service.
   const selectedElement = place.selected === null ? undefined : (view?.nodes.find((n) => n.id === place.selected)?.element ?? place.selected);
-  const panelFor = useOpensAfterDoubleClick(selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined);
+  const known = selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined;
+  const delayed = useOpensAfterDoubleClick(known);
+  // On a Dynamic View an Element is picked in the Panel, never by double-clicking the canvas.
+  const panelFor = dynamic ? known : delayed;
   const panelTarget = panelFor === undefined ? undefined : workspace.targets.get(panelFor);
   // The selected edge, while the View on screen still draws it.
   const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
@@ -312,10 +334,43 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           onDeployed: (target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes }),
         })
       : edge && relationshipContent({ workspace, edge, nodeName, onSelectNode: select, onFocus: focus });
-  // The deepest level of the Panel's stack (ADR 0014): an ADR sits one level above its Element.
-  const panel = place.adr !== null ? adrContent({ workspace, id: place.adr, onOpenAdr: openAdr, onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)) }) : element;
+  const step = dynamic?.steps.find((s) => s.n === place.step);
+  // The deepest level of the Panel's stack shown (ADR 0014).
+  const content =
+    level === "adr"
+      ? adrContent({ workspace, id: place.adr!, onOpenAdr: openAdr, onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)) })
+      : level === "element" || level === "edge"
+        ? element
+        : level === "step"
+          ? dynamic && step && stepContent({ workspace: plain, view: dynamic, step, onSelectElement: select, onOpenStepView: openStepView, onOpenView: (v) => go(viewPlace(v, null, null, place)) })
+          : level === "walkthrough" && dynamic
+            ? walkthroughContent({ workspace: plain, view: dynamic, onSelectStep: (n) => go({ ...place, step: n }, { replace: true }) })
+            : undefined;
   // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
+  // "← Back to {item}" names the level below the one shown.
+  const backTo = below === "walkthrough" ? "walkthrough" : below === "step" ? `Step ${place.step}` : below === "element" && place.selected !== null ? nodeName(place.selected) : undefined;
+  const panel = content && level && (
+    <Panel
+      content={content}
+      level={level}
+      selection={selection || undefined}
+      back={
+        backTo && (
+          <button type="button" className="arc-panel-back" onClick={() => go(backPlace(place)!, { replace: true })}>
+            ← Back to {backTo}
+          </button>
+        )
+      }
+      // Close on base content hides it (a Preference, ADR 0014); anywhere else it clears the whole stack.
+      onClose={() => (base && level === base ? setBaseHidden(base, true) : go({ ...place, selected: null, edge: null, adr: null, step: null }, { replace: true }))}
+    />
+  );
+  const baseToggle = base && (
+    <button type="button" className="arc-tool" aria-pressed={!baseHidden} onClick={() => setBaseHidden(base, !baseHidden)}>
+      {BASE_NAME[base]}
+    </button>
+  );
 
   if (dynamic) {
     return (
@@ -337,8 +392,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             view={dynamic}
             place={place}
             keys={!finding && !saving}
-            onOpenStepView={openStepView}
-            onOpenView={(v) => go(viewPlace(v, null, null, place))}
+            panel={panel}
             plate={(mode) => (
               <>
                 <LocationBar
@@ -355,6 +409,12 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                   lastEnvironment={lastEnvironment}
                   onTime={(time) => go({ ...place, ...time })}
                   {...mode}
+                  modeTools={
+                    <>
+                      {mode.modeTools}
+                      {baseToggle}
+                    </>
+                  }
                 />
                 {saving && <SaveAsView workspace={plain} screen={place} title={dynamic.title} onClose={() => setSaving(false)} />}
                 {at && <AtBanner revision={at} place={place} />}
@@ -450,28 +510,15 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 onSettled={setSettled}
               />
             )}
-            {panel && (
-              <Panel
-                content={panel}
-                selection={selection || undefined}
-                back={
-                  place.adr !== null &&
-                  place.selected !== null && (
-                    <button type="button" className="arc-panel-back" onClick={() => go({ ...place, adr: null }, { replace: true })}>
-                      ← Back to {nodeName(place.selected)}
-                    </button>
-                  )
-                }
-                // Close clears the whole stack.
-                onClose={() => go({ ...place, selected: null, edge: null, adr: null }, { replace: true })}
-              />
-            )}
+            {panel}
           </div>
         </div>
       </main>
     </div>
   );
 }
+
+const BASE_NAME: Record<BaseContent, string> = { walkthrough: "Walkthrough", changes: "Changes" };
 
 function Message({ title, children }: { title: string; children?: React.ReactNode }) {
   return (

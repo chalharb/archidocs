@@ -21,20 +21,111 @@ const plate = (page: Page) => page.locator(".arc-plate");
 const outlineRow = (page: Page, n: number) => page.getByRole("list", { name: "Steps" }).locator(`[data-step="${n}"]`);
 const arrow = (page: Page, key: string) => page.locator(`[data-step-edge="${key}"]`);
 const tick = (page: Page, n: number) => page.getByRole("button", { name: `Go to Step ${n}`, exact: true });
-const detail = (page: Page) => page.getByRole("complementary", { name: "Step detail" });
+/** The Panel: the walkthrough, or the Step, Element or ADR stacked on it. */
+const detail = (page: Page) => page.getByRole("complementary", { name: "Panel" });
+const heading = (page: Page) => detail(page).getByRole("heading", { level: 2 });
+const backButton = (page: Page) => detail(page).locator(".arc-panel-back");
+const panelWidth = async (page: Page) => Math.round((await detail(page).boundingBox())!.width);
 
 const zoomControl = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const scale = (page: Page) => page.locator(".react-flow__viewport").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
 
-/** The selected Step everywhere it shows: the URL, the outline, the chart, the progress bar and the detail. */
+/** The selected Step everywhere it shows: the URL, the strip, the chart, the progress bar and the Panel. */
 async function expectSelected(page: Page, n: number) {
   expect(hash(page)).toContain(`step=${n}`);
   await expect(transport(page)).toContainText(`Step ${n} of`);
-  await expect(outlineRow(page, n)).toHaveAttribute("aria-current", "step");
   await expect(page.locator("[data-step-edge][data-selected=true]").first()).toHaveAttribute("data-step", String(n));
   await expect(tick(page, n)).toHaveAttribute("aria-current", "step");
   await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText(`Step ${n}`);
 }
+
+test.describe("the walkthrough in the Panel", () => {
+  test("is open on arrival, with no fixed columns beside the chart", async ({ page }) => {
+    await openDynamic(page, FULL);
+    await expect(heading(page)).toHaveText("Place order (full)");
+    await expect(detail(page).getByRole("list", { name: "Steps" }).getByRole("listitem")).toHaveCount(46);
+    await expect(page.getByRole("complementary", { name: "Walkthrough" })).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: "Step detail" })).toHaveCount(0);
+    await expect(detail(page).getByRole("button", { name: /Back to/ })).toHaveCount(0);
+  });
+
+  test("Walkthrough → Step → Element → ADR and Back again, naming the level below and keeping the width", async ({ page }) => {
+    await openDynamic(page, PAY);
+    const width = await panelWidth(page);
+
+    await outlineRow(page, 2).click();
+    await expect(heading(page)).toHaveText("Step 2");
+    await expect(heading(page)).toBeFocused();
+    await expect(backButton(page)).toHaveText("← Back to walkthrough");
+    expect(await panelWidth(page)).toBe(width);
+
+    const scorer = detail(page).getByRole("button", { name: "Fraud Scorer", exact: true });
+    await scorer.click();
+    expect(hash(page)).toBe(`${PAY}?sel=payments:fraud-scorer&step=2`);
+    await expect(heading(page)).toHaveText("Fraud Scorer");
+    await expect(backButton(page)).toHaveText("← Back to Step 2");
+    expect(await panelWidth(page)).toBe(width);
+
+    await detail(page).getByRole("tab", { name: "ADRs" }).click();
+    const link = detail(page).getByRole("button", { name: /Score before charging/ });
+    await link.click();
+    await expect(heading(page)).toHaveText("Score before charging");
+    await expect(backButton(page)).toHaveText("← Back to Fraud Scorer");
+    expect(await panelWidth(page)).toBe(width);
+
+    await backButton(page).click();
+    await expect(heading(page)).toHaveText("Fraud Scorer");
+    await expect(link).toBeFocused();
+    await backButton(page).click();
+    await expect(heading(page)).toHaveText("Step 2");
+    await expect(scorer).toBeFocused();
+    await backButton(page).click();
+    expect(hash(page)).toBe(PAY);
+    await expect(heading(page)).toHaveText("Pay for an order");
+    await expect(outlineRow(page, 2)).toBeFocused();
+  });
+
+  test("Escape follows the Panel's stack down to the walkthrough, then hides it", async ({ page }) => {
+    await openDynamic(page, `${PAY}?step=2&sel=payments:fraud-scorer&adr=payments:0001`);
+    await expect(heading(page)).toHaveText("Score before charging");
+    await page.keyboard.press("Escape");
+    await expect(heading(page)).toHaveText("Fraud Scorer");
+    await page.keyboard.press("Escape");
+    await expect(heading(page)).toHaveText("Step 2");
+    await page.keyboard.press("Escape");
+    await expect(heading(page)).toHaveText("Pay for an order");
+    expect(hash(page)).toBe(PAY);
+    await page.keyboard.press("Escape");
+    await expect(detail(page)).toHaveCount(0);
+    expect(hash(page)).toBe(PAY);
+  });
+
+  test("Close on the walkthrough hides it across a reload, never in the URL, and the Walkthrough plate button reopens it", async ({ page }) => {
+    await openDynamic(page, PAY);
+    const toggle = plate(page).getByRole("button", { name: "Walkthrough", exact: true });
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await detail(page).getByRole("button", { name: "Close Pay for an order" }).click();
+    await expect(detail(page)).toHaveCount(0);
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(hash(page)).toBe(PAY);
+
+    await page.reload();
+    await settled(page);
+    await expect(detail(page)).toHaveCount(0);
+    // A Step still opens the Panel; Back from it leaves the hidden walkthrough hidden.
+    await transport(page).getByRole("button", { name: "Next Step" }).click();
+    await expect(heading(page)).toHaveText("Step 1");
+    await expect(backButton(page)).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(detail(page)).toHaveCount(0);
+
+    await plate(page).getByRole("button", { name: "Walkthrough", exact: true }).click();
+    await expect(heading(page)).toHaveText("Pay for an order");
+    await page.reload();
+    await settled(page);
+    await expect(heading(page)).toHaveText("Pay for an order");
+  });
+});
 
 test.describe("Dynamic View screen", () => {
   test("opens from the Views tree with the transport, the outline, the chart and the summary", async ({ page }) => {
@@ -230,7 +321,6 @@ test.describe("Dynamic View screen", () => {
     expect(hash(page)).toContain("step=37");
     await expect(arrow(page, "37a")).toHaveAttribute("data-selected", "true");
     await expect(arrow(page, "37b")).toHaveAttribute("data-selected", "true");
-    await expect(outlineRow(page, 37)).toHaveAttribute("aria-current", "step");
     await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("Step 37");
   });
 
