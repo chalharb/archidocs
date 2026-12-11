@@ -5,6 +5,7 @@ import { sequenceMessages, sequenceParticipants, type SequenceMessage } from "..
 import { EdgeLine } from "./Canvas.tsx";
 import { useLayout } from "./layout.ts";
 import type { Workspace } from "./workspace.ts";
+import { DynamicKey } from "./DynamicKey.tsx";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 export interface StepGraphProps {
@@ -124,7 +125,8 @@ function Graph({ workspace, view, brokers, fitKey, selected, onSelect, onSettled
       elementsSelectable={false}
       proOptions={{ hideAttribution: true }}
     >
-      <Controls showInteractive={false} />
+      <Controls position="bottom-right" showInteractive={false} />
+      <DynamicKey />
       {layout && <GraphFitter width={layout.width} height={layout.height} edges={layout.edges.length} fitKey={fitKey} onSettled={onSettled} />}
       <CtrlWheelZoom />
     </ReactFlow>
