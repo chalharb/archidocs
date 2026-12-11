@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { dynamicViewsUsing, fragmentTrail, stepViews, type ResolvedDynamicView, type ResolvedStep } from "../../src/core/views/index.ts";
-import { layoutSequence, MESSAGE_STYLES, messageStyle, type MessageStyle } from "../../src/render/sequence.ts";
+import { layoutSequence, messageStyle } from "../../src/render/sequence.ts";
 import { go } from "./history.ts";
 import { fileName, sequencePicture } from "./export.ts";
 import { useExport, type LocationBarProps } from "./LocationBar.tsx";
@@ -9,6 +9,7 @@ import { SequenceChart } from "./SequenceChart.tsx";
 import { StepGraph } from "./StepGraph.tsx";
 import { useReducedMotion } from "./motion.ts";
 import { usePreferences } from "./preferences.ts";
+import { Glyph } from "./DynamicKey.tsx";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
 
@@ -195,10 +196,6 @@ export function DynamicScreen({ workspace, view, place, keys, onOpenStepView, on
   );
 }
 
-function Glyph({ style }: { style: MessageStyle }) {
-  return <span className={`arc-glyph arc-step-${style}`} aria-label={MESSAGE_STYLES[style]} role="img" />;
-}
-
 const KIND_NAME: Record<ResolvedStep["kind"], string> = { call: "Call", return: "Return", event: "Event" };
 
 /** The selected Step: what happens, its Relationship, and where else it shows. */
@@ -290,7 +287,7 @@ function StepDetail({ workspace, view, step, onOpenStepView, onOpenView }: { wor
   );
 }
 
-/** With no Step selected: the View, its participants and the legend. */
+/** With no Step selected: the View and its participants. */
 function Summary({ workspace, view }: { workspace: Workspace; view: ResolvedDynamicView }) {
   const description = workspace.description(view.id);
   const { shortcuts } = usePreferences();
@@ -307,17 +304,6 @@ function Summary({ workspace, view }: { workspace: Workspace; view: ResolvedDyna
         {view.participants.map((p) => (
           <li key={p}>{workspace.name(p)}</li>
         ))}
-      </ul>
-      <h3 id="arc-legend">Legend</h3>
-      <ul className="arc-legend" aria-labelledby="arc-legend">
-        {(Object.keys(MESSAGE_STYLES) as MessageStyle[]).map((s) => (
-          <li key={s}>
-            <Glyph style={s} /> {MESSAGE_STYLES[s]}
-          </li>
-        ))}
-        <li>
-          <span className="arc-legend-bar" aria-hidden="true" /> Busy with a sync call
-        </li>
       </ul>
     </div>
   );

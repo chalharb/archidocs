@@ -27,6 +27,7 @@ import { useReducedMotion } from "./motion.ts";
 import { usePanelWidth } from "./panel-width.tsx";
 import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "../../src/place/index.ts";
+import { KeyFrame } from "./KeyFrame.tsx";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 /** Each kind's pictogram, and a Service's type when it isn't a plain app. */
@@ -353,27 +354,8 @@ const SWATCH: Record<KeyRow["row"], string | undefined> = {
  * It starts folded so it never covers the drawing; a visitor's own toggle is remembered.
  */
 function Key({ rows, icons }: { rows: KeyRow[]; icons: { icon: IconName; label: string }[] }) {
-  const [open, setOpen] = useState(() => readKeyOpen());
   return (
-    <details
-      className="arc-key"
-      open={open}
-      onToggle={(e) => {
-        // The element also fires toggle when it first renders open; only a visitor's own toggle is remembered.
-        const next = (e.currentTarget as HTMLDetailsElement).open;
-        if (next === open) return;
-        setOpen(next);
-        writeKeyOpen(next);
-      }}
-    >
-      <summary
-        onClick={(e) => {
-          // Remembered here, as the click lands: the toggle event comes a task later, and a reload can beat it.
-          writeKeyOpen(!(e.currentTarget.parentElement as HTMLDetailsElement).open);
-        }}
-      >
-        Key
-      </summary>
+    <KeyFrame>
       {icons.length > 0 && (
         <ul className="arc-key-icons" aria-label="Icons">
           {icons.map(({ icon, label }) => (
@@ -405,25 +387,8 @@ function Key({ rows, icons }: { rows: KeyRow[]; icons: { icon: IconName; label: 
         ))}
       </ul>
       <p className="arc-key-gestures">+ shows what is inside, here · the arrow tile (or a double-click) goes a level down · Shift-click picks for export · / finds</p>
-    </details>
+    </KeyFrame>
   );
-}
-
-/** Folded by default on every screen; afterwards it stays as the visitor left it. */
-function readKeyOpen(): boolean {
-  try {
-    return window.localStorage.getItem("archidocs.key") === "open";
-  } catch {
-    return false;
-  }
-}
-
-function writeKeyOpen(open: boolean) {
-  try {
-    window.localStorage.setItem("archidocs.key", open ? "open" : "closed");
-  } catch {
-    // The key simply starts folded again next time.
-  }
 }
 
 /** The canvas width the Element panel leaves free, or the whole width on a canvas too narrow to spare it. */

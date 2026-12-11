@@ -23,6 +23,9 @@ const arrow = (page: Page, key: string) => page.locator(`[data-step-edge="${key}
 const tick = (page: Page, n: number) => page.getByRole("button", { name: `Go to Step ${n}`, exact: true });
 const detail = (page: Page) => page.getByRole("complementary", { name: "Step detail" });
 
+const zoomControl = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const scale = (page: Page) => page.locator(".react-flow__viewport").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+
 /** The selected Step everywhere it shows: the URL, the outline, the chart, the progress bar and the detail. */
 async function expectSelected(page: Page, n: number) {
   expect(hash(page)).toContain(`step=${n}`);
@@ -50,7 +53,44 @@ test.describe("Dynamic View screen", () => {
     await expect(page.locator("[data-participant]")).toHaveCount(16);
     await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("Place order (full)");
     await expect(detail(page)).toContainText("Every Service in a real checkout.");
-    await expect(detail(page).getByRole("list", { name: "Legend" })).toContainText("Event");
+    await expect(detail(page).getByRole("heading", { name: "Legend" })).toHaveCount(0);
+  });
+
+  test("the same zoom stack sits bottom-right on a Structural View, the Step graph and the sequence chart", async ({ page }) => {
+    const expectStack = async () => {
+      const canvas = (await page.locator(".react-flow").first().boundingBox())!;
+      for (const name of ["Zoom In", "Zoom Out", "Fit View"]) {
+        const box = (await zoomControl(page, name).boundingBox())!;
+        expect(box.x + box.width / 2).toBeGreaterThan(canvas.x + canvas.width / 2);
+        expect(box.y + box.height / 2).toBeGreaterThan(canvas.y + canvas.height / 2);
+      }
+    };
+    await openDynamic(page, "#/view/c2");
+    await expectStack();
+    await openDynamic(page, PAY);
+    await expectStack();
+    await expect(page.getByRole("button", { name: "Fit whole chart" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Graph", exact: true }).click();
+    await expect(page.locator(".arc-graph")).toBeVisible();
+    await expectStack();
+  });
+
+  test("zoom in and fit change the sequence chart's scale", async ({ page }) => {
+    await openDynamic(page, FULL);
+    const fitted = await scale(page);
+    await zoomControl(page, "Zoom In").click();
+    await expect(async () => expect(await scale(page)).toBeGreaterThan(fitted)).toPass();
+    await zoomControl(page, "Fit View").click();
+    await expect(async () => expect(await scale(page)).toBeCloseTo(fitted, 2)).toPass();
+  });
+
+  test("the Key lists the message styles and Fragment frames", async ({ page }) => {
+    await openDynamic(page, FULL);
+    const key = page.locator(".arc-key");
+    if ((await key.getAttribute("open")) === null) await key.locator("summary").click();
+    for (const text of ["Sync call", "Async", "Return", "Event", "Two-way", "Fragment", "Busy with a sync call"]) await expect(key).toContainText(text);
+    await page.getByRole("button", { name: "Graph", exact: true }).click();
+    await expect(page.locator(".arc-key")).toBeVisible();
   });
 
   test("shows the shared Location plate, whose Back and Forward walk between Views", async ({ page }) => {
@@ -258,7 +298,7 @@ test.describe("Dynamic View screen", () => {
           frame();
         }),
     );
-    await page.getByRole("button", { name: "Fit whole chart" }).click();
+    await zoomControl(page, "Fit View").click();
     expect(await sampling).toBeGreaterThanOrEqual(0.85);
   });
   test("Export → SVG downloads the sequence chart with every participant and Step label, and offers no picks", async ({ page }) => {
