@@ -260,6 +260,12 @@ export function elementPlace(bundle: Bundle, id: string, lens: Lens | null = nul
 /** A level of the Panel's stack: the base content (a Dynamic View's walkthrough, or Compare's Changes), the Step, the Element or edge, the ADR. */
 export type PanelLevel = "walkthrough" | "changes" | "step" | "element" | "edge" | "adr";
 
+/** The Panel's base content (ADR 0014): a Dynamic View's walkthrough, or Compare's Changes list. */
+export type BaseContent = Extract<PanelLevel, "walkthrough" | "changes">;
+
+/** Whether a level, or a value read from storage, is base content. */
+export const isBase = (level: unknown): level is BaseContent => level === "walkthrough" || level === "changes";
+
 /** The Panel's stack, shallowest first; the Panel shows the last level (ADR 0014). A Dynamic View ignores `vs`. */
 export function panelStack(place: Place, dynamic: boolean): PanelLevel[] {
   const stack: PanelLevel[] = [];

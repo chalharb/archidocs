@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { backPlace, elementPlace, findEdge, formatPlace, HOME, panelStack, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../src/place/index.ts";
+import { backPlace, elementPlace, isBase, findEdge, formatPlace, HOME, panelStack, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../src/place/index.ts";
 import { elementTreeWorkspace, validWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 
@@ -250,6 +250,10 @@ describe("the Panel stack", () => {
     ["the Step", "step=2&vs=v1", "vs=v1"],
   ])("Back clears %s", (_, query, back) => {
     expect(backPlace(at(query))).toEqual(at(back));
+  });
+
+  it("counts only the walkthrough and Changes as base content", () => {
+    expect(["walkthrough", "changes", "step", "element", "edge", "adr", "Walkthrough", 1, null].filter(isBase)).toEqual(["walkthrough", "changes"]);
   });
 
   it("has no Back from the base content or an empty stack", () => {

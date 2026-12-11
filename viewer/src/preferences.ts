@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import type { Theme } from "../../src/render/index.ts";
+import { isBase, type BaseContent } from "../../src/place/index.ts";
 
 /**
  * The reader's Preferences: how the viewer looks and responds to them, kept in their browser.
@@ -13,9 +14,6 @@ export interface Preferences {
   hidden: BaseContent[];
 }
 
-/** The Panel's base content (ADR 0014): a Dynamic View's walkthrough, or Compare's Changes list. */
-export type BaseContent = "walkthrough" | "changes";
-const BASES: readonly unknown[] = ["walkthrough", "changes"] satisfies BaseContent[];
 
 // viewer/index.html reads this same key before first paint; keep the two in step.
 const KEY = "archidocs.preferences";
@@ -30,7 +28,7 @@ function read(): Preferences {
     return {
       theme: theme === "light" || theme === "dark" ? theme : DEFAULTS.theme,
       shortcuts: typeof shortcuts === "boolean" ? shortcuts : DEFAULTS.shortcuts,
-      hidden: Array.isArray(hidden) ? (hidden.filter((b) => BASES.includes(b)) as BaseContent[]) : DEFAULTS.hidden,
+      hidden: Array.isArray(hidden) ? hidden.filter(isBase) : DEFAULTS.hidden,
     };
   } catch {
     return DEFAULTS;

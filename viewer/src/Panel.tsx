@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
 import { PanelResizer } from "./panel-width.tsx";
-import type { PanelLevel } from "../../src/place/index.ts";
+import { isBase, type PanelLevel } from "../../src/place/index.ts";
 
 /** Pixels a drag on the phone sheet head must travel to count as a drag, not a tap. */
 const DRAG = 24;
@@ -48,7 +48,7 @@ export function Panel({ content, level, selection, back, onClose }: PanelProps) 
 
   useEffect(() => {
     returnTo.current = selection;
-    if (level !== "walkthrough" && level !== "changes") heading.current?.focus();
+    if (!isBase(level)) heading.current?.focus();
   }, [selection, content.id, level]);
   // Layout cleanup runs while the Panel is still in the document, so it can tell whether focus was inside.
   useLayoutEffect(

@@ -15,13 +15,13 @@ import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
-import { HOME, backPlace, findEdge, formatPlace, isPlaceHash, panelStack, viewPlace, type Direction, type PanelLevel, type EdgeRef, type Lens } from "../../src/place/index.ts";
+import { HOME, backPlace, isBase, findEdge, formatPlace, isPlaceHash, panelStack, viewPlace, type Direction, type PanelLevel, type EdgeRef, type Lens, type BaseContent } from "../../src/place/index.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, changesContent, Unavailable, useTimes } from "./History.tsx";
 import { SITE_FILE_PATH, type RevisionEntry, type SiteFile } from "../../src/revisions/index.ts";
 import { loadTimeline, pointLabel, site, type Timeline } from "./revisions.ts";
-import { setBaseHidden, usePreferences, type BaseContent } from "./preferences.ts";
+import { setBaseHidden, usePreferences } from "./preferences.ts";
 import { remember } from "./recent.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
@@ -129,7 +129,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   }, [plain, place.view]);
   const { shortcuts, hidden } = usePreferences();
   const stack: PanelLevel[] = panelStack(place, dynamic !== undefined);
-  const base = stack[0] === "walkthrough" || stack[0] === "changes" ? stack[0] : undefined;
+  const base = isBase(stack[0]) ? stack[0] : undefined;
   const baseHidden = base !== undefined && hidden.includes(base);
   // Hidden base content leaves the stack; what is stacked on it still shows.
   const shown = baseHidden ? stack.slice(1) : stack;
