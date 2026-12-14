@@ -250,6 +250,7 @@ describe("tool surface", () => {
       "get_element",
       "get_guide",
       "get_impact",
+      "get_tour",
       "get_view",
       "get_workspace_info",
       "list_adrs",
@@ -258,6 +259,7 @@ describe("tool surface", () => {
       "list_history",
       "list_owned",
       "list_teams",
+      "list_tours",
       "list_views",
       "search_elements",
     ]);
