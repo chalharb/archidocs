@@ -117,6 +117,16 @@ export interface ViewDecl extends Position {
   data: Record<string, unknown>;
 }
 
+/** One Tour under `tours:` in a Project file. */
+export interface TourDecl extends Position {
+  id: string;
+  project: Project;
+  file: SourceFile;
+  /** `["tours", id]` in its file. */
+  path: string[];
+  data: Record<string, unknown>;
+}
+
 /** One ADR file in a Project's `adr/` folder (any `.md` there but `template.md`). */
 export interface AdrDecl {
   project: Project;
@@ -156,6 +166,8 @@ export interface LoadedWorkspace {
   deployments: DeploymentDecl[];
   /** Sorted by file, then line. */
   views: ViewDecl[];
+  /** Sorted by file, then line. */
+  tours: TourDecl[];
   /** Sorted by path. */
   adrs: AdrDecl[];
 }

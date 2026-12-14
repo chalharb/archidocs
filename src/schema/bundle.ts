@@ -175,6 +175,16 @@ export const BundleDynamicView = z.object({
 /** A Saved View's definition: structural (including Infrastructure and Networking Views) or dynamic. */
 export const BundleView = z.discriminatedUnion("kind", [BundleStructuralView, BundleDynamicView]);
 
+/** A Tour, every id in its Stops' places qualified; each `place` is a viewer hash, `#/view/…`. */
+export const BundleTour = z.object({
+  id: z.string(),
+  project: z.string(),
+  title: z.string(),
+  description: z.string().nullable(),
+  stops: z.array(z.object({ place: z.string(), title: z.string().nullable(), say: z.string() })),
+  source: Source,
+});
+
 /**
  * One ADR: qualified id (`project:NNNN`), its title (the first `# ` heading),
  * the status as written and the effective one (`superseded` once an accepted
@@ -225,6 +235,8 @@ export const Bundle = z.object({
   deployments: z.array(BundleDeployment),
   views: z.array(BundleView),
   adrs: z.array(BundleAdr),
+  /** An older Bundle has none. */
+  tours: z.array(BundleTour).default([]),
 });
 
 export type Bundle = z.infer<typeof Bundle>;
@@ -234,6 +246,7 @@ export type BundleTarget = z.infer<typeof BundleTarget>;
 export type BundleDeployment = z.infer<typeof BundleDeployment>;
 export type BundleView = z.infer<typeof BundleView>;
 export type BundleAdr = z.infer<typeof BundleAdr>;
+export type BundleTour = z.infer<typeof BundleTour>;
 export type BundleStructuralView = z.infer<typeof BundleStructuralView>;
 export type BundleDynamicView = z.infer<typeof BundleDynamicView>;
 export type BundleStep = z.infer<typeof BundleStep>;

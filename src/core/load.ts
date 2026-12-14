@@ -1,6 +1,6 @@
 import { basename, dirname, join, relative, sep } from "node:path";
 import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
-import { DynamicView, Instances, Interaction, Scaling, isEnvironmentLevel, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, TargetCategory, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
+import { DynamicView, Tour, Instances, Interaction, Scaling, isEnvironmentLevel, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, TargetCategory, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
 import { asList, asRecord, indexByQualifiedId, qualified, qualify, referenceResolver } from "./refs.ts";
@@ -8,7 +8,9 @@ import { issueMessage, ruleContext, rules } from "./rules/index.ts";
 import { byPosition, cmp } from "./sort.ts";
 import { checkSchema } from "./schema-check.ts";
 import { bundleAdrs } from "./adrs.ts";
-import { PROJECT_TEMPLATE, readAdr } from "./adr.ts";
+import { PROJECT_TEMPLATE, qualifyAdr, readAdr } from "./adr.ts";
+import { formatPlace } from "../place/index.ts";
+import { readStop } from "./tours.ts";
 import { parseYaml, type ParsedYaml } from "./yaml.ts";
 import { isSkippedName, isWorkspaceFile } from "./workspace-files.ts";
 import type { z } from "zod";
@@ -59,7 +61,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
       .filter((p) => (strict ? dir.startsWith(p + sep) : dir === p || dir.startsWith(p + sep)))
       .sort((a, b) => b.length - a.length)[0];
 
-  const ws: LoadedWorkspace = { files: [], projects: [], teams: [], environments: [], viewer: { brokers: false }, elements: [], relationships: [], targets: [], deployments: [], views: [], adrs: [] };
+  const ws: LoadedWorkspace = { files: [], projects: [], teams: [], environments: [], viewer: { brokers: false }, elements: [], relationships: [], targets: [], deployments: [], views: [], tours: [], adrs: [] };
   const projectByDir = new Map<string, Project>();
 
   const isProjectFile = (path: string) => basename(path) === PROJECT_FILE;
@@ -113,6 +115,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
   ws.deployments.sort(byPosition);
   ws.relationships.sort(byPosition);
   ws.views.sort(byPosition);
+  ws.tours.sort(byPosition);
   resolveParents(ws);
   resolveDeployments(ws);
 
@@ -210,6 +213,11 @@ function readModelFile(file: SourceFile, ws: LoadedWorkspace) {
   readTargets(file, ws, data, [], undefined);
   readDeployments(file, ws, data);
   readViews(file, ws, data);
+  for (const [id, value] of Object.entries(asRecord(data.tours))) {
+    const path = ["tours", id];
+    file.findings.push(...checkSchema(Tour, value, file.parsed, path));
+    ws.tours.push({ id, project: file.project!, file, path, data: asRecord(value), ...file.parsed.positionOf(path, { key: true }) });
+  }
 }
 
 /** Registers every Saved View under `views: structural:` and `views: dynamic:`, checking each selector and the Lens against the form it is written in. */
@@ -522,6 +530,28 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     ];
   });
 
+  const tours = ws.tours.filter((t) => inBundle(t.project)).flatMap((t) => {
+    const parsed = Tour.safeParse(t.data);
+    if (!parsed.success) return [];
+    const { title, description, stops } = parsed.data;
+    const element = (id: string) => qualify(id, t.project) ?? id;
+    const adr = (id: string) => qualifyAdr(id, t.project) ?? id;
+    return [
+      {
+        id: `${t.project.id}:${t.id}`,
+        project: t.project.id!,
+        title,
+        description: description ?? null,
+        // A place `check` can't read is kept as written; the error stops the Bundle being published.
+        stops: stops.map((s) => {
+          const read = readStop(s.place, element, adr);
+          return { place: "place" in read ? formatPlace(read.place) : s.place, title: s.title ?? null, say: s.say };
+        }),
+        source: source(t),
+      },
+    ];
+  });
+
   const bundle: z.input<typeof Bundle> = {
     schemaVersion: SCHEMA_VERSION,
     commit: options.commit ?? null,
@@ -542,6 +572,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     deployments: deployments.sort((a, b) => cmp(a.service, b.service) || cmp(a.environment, b.environment) || cmp(a.target, b.target) || cmp(a.source.file, b.source.file) || a.source.line - b.source.line),
     views: firstPerId(views).sort(byId),
     adrs: bundleAdrs(ws),
+    tours: firstPerId(tours).sort(byId),
   };
   return inSchemaKeyOrder(bundle);
 }

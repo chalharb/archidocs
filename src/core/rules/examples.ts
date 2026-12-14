@@ -51,6 +51,10 @@ export const viewing = (views: string, extra: Files = {}) =>
     extra,
   );
 
+/** A Tour example: two Services, and a Tour `first-day` whose one Stop goes to `place`. */
+export const touring = (place: string) =>
+  withServices(`services:\n  web:\n    name: Web\n    relationships:\n      - to: cart\n  cart:\n    name: Cart\ntours:\n  first-day:\n    title: Your first day\n    stops:\n      - place: "${place}"\n        say: Web calls Cart.\n`);
+
 /** An ADR file for examples: frontmatter lines, a `# ` title and a short body. */
 export const adrText = (frontmatter: string, title = "Use Kafka for events") => `---\n${frontmatter}\n---\n\n# ${title}\n\nWe publish domain events on Kafka.\n`;
 
