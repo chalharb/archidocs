@@ -26,6 +26,7 @@ import { remember } from "./recent.ts";
 import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
+import { stopPlace, TourCard } from "./Tour.tsx";
 
 /**
  * Loads the latest Bundle (migrated and parsed, so a malformed one shows
@@ -281,6 +282,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       onPickElement={focus}
       onPickView={pickView}
       onPickTeam={(team) => setLens({ team })}
+      onPickTour={(id) => go(stopPlace(workspace.bundle.tours.find((t) => t.id === id)!, 1, place))}
       finding={finding}
       onFind={() => setFinding(true)}
       onOpenPanel={() => setFinding(false)}
@@ -347,6 +349,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       onClose={() => close(selection || undefined)}
     />
   );
+  // At the same place in both screens' trees, so the card and its focus survive a Stop that moves between a Dynamic View and a Structural one.
+  const tourCard = <TourCard workspace={workspace} place={place} />;
   const baseToggle = base && (
     <button type="button" className="arc-tool" aria-pressed={!baseHidden} onClick={() => setBaseHidden(base, !baseHidden)}>
       {levels[base].toggle}
@@ -407,6 +411,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             )}
           />
         </main>
+        {tourCard}
       </div>
     );
   }
@@ -493,6 +498,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           </div>
         </div>
       </main>
+      {tourCard}
     </div>
   );
 }
