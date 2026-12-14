@@ -1,0 +1,61 @@
+tours:
+  #region first-day
+  first-day:
+    title: Your first day at Big Bank
+    description: Six stops from the whole bank down to a running Service, for new staff and anyone who arrives from an incident link.
+    stops:
+      - place: c1
+        title: The bank at a glance
+        say: |
+          Every box is a System and every figure a person who uses one. The
+          code on each box is the Team that owns it: **DB** is Digital
+          Banking (us), **CB** is Core Banking.
+
+          Two Systems matter most. *Internet Banking* is what customers use.
+          The *Mainframe Banking System* holds the accounts and the ledger,
+          and nearly everything ends up there.
+      - place: "#/view/c2/internet-banking?sel=api"
+        title: Inside Internet Banking
+        say: |
+          The browser app and the mobile app both call one **API
+          Application**, selected here. The Panel shows who owns it, where it
+          runs and which decisions shaped it.
+
+          Payments leave for the Payments Team's Service, and sign-in goes to
+          Identity's. Double-click a box to open it, as the next stop does.
+      - place: "#/view/c3/api?sel=mainframe-facade&adr=core:0001"
+        title: One door to the mainframe
+        say: |
+          Inside the API, only the **Mainframe Banking System Facade** talks
+          to the mainframe. The ADR beside it says why: the mainframe's
+          contract changes on its own schedule, so one Component absorbs it.
+
+          New code that needs account data goes through the facade, never
+          straight to the mainframe.
+      - place: "#/view/mainframe-outage?impact=core:mainframe&way=upstream"
+        title: When the mainframe goes down
+        say: |
+          This is the link to post in an incident channel. The Impact Lens
+          lights everything that depends on the mainframe, near or far.
+
+          Balances, payments and the ATMs all stop with it. The API is lit
+          because its account and payment calls need the mainframe; its
+          sign-in doesn't, so customers can still sign in.
+      - place: "#/view/sign-in?step=4"
+        title: How a customer signs in
+        say: |
+          A Dynamic View tells one scenario Step by Step. At Step 4 the
+          Security Component asks Identity's **Auth Service** to validate the
+          token; we never check passwords ourselves.
+
+          Press **Space** to play the rest, or pick a Step in the walkthrough.
+      - place: "#/view/infrastructure/prod?sel=digital:api@platform:eks-prod"
+        title: Where it runs in production
+        say: |
+          Production is two places: AWS in London for the cloud half, and the
+          London data center for the mainframe. The API runs on **EKS prod**,
+          scaled from 2 to 10 instances; its URL is in the Panel.
+
+          That's the tour. Every stop has its own link, so copy the one you
+          need from the location bar.
+  #endregion

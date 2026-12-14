@@ -35,19 +35,19 @@ const stages = [
   {
     date: "2025-03-14T10:00:00Z",
     message: "Model internet banking and the mainframe",
-    drop: ["identity", "payments", "digital/views.yaml", "digital/adr/0002-delegate-sign-in-to-the-identity-platform.md"],
+    drop: ["identity", "payments", "digital/views.yaml", "digital/tours.yaml", "digital/adr/0002-delegate-sign-in-to-the-identity-platform.md"],
     overlays: ["1-launch"],
   },
   {
     date: "2025-07-21T10:00:00Z",
     message: "Delegate sign-in to the Identity Platform",
-    drop: ["payments", "digital/views.yaml"],
+    drop: ["payments", "digital/views.yaml", "digital/tours.yaml"],
     overlays: ["1-launch", "2-identity"],
   },
   {
     date: "2025-11-03T10:00:00Z",
     message: "Add Payments and the Event Bus",
-    drop: ["digital/views.yaml", "payments/views.yaml", "payments/adr/0002-hold-payments-on-a-high-fraud-score.md"],
+    drop: ["digital/views.yaml", "digital/tours.yaml", "payments/views.yaml", "payments/adr/0002-hold-payments-on-a-high-fraud-score.md"],
     overlays: [],
   },
   {
