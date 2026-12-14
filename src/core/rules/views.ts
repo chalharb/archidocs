@@ -1,7 +1,7 @@
 import type { DynamicProblem } from "../views/index.ts";
 import { attachedNetworks, generatedViews, listViews, MAX_VIEW_NODES, parseViewId } from "../views/index.ts";
 import { isEnvironmentLevel } from "../../schema/workspace.ts";
-import type { ViewDecl } from "../model.ts";
+import type { TourDecl, ViewDecl } from "../model.ts";
 import { ModelIndex } from "../model-index.ts";
 import { asList, asRecord, qualify } from "../refs.ts";
 import { qualifyAdr } from "../adr.ts";
@@ -36,7 +36,9 @@ const VIEW_FORMS = "`c1`, `c2`, `c2/<system>`, `c3/<service>`, `infrastructure/<
 const problemMessage = (text: string, p: PlaceProblem): string =>
   p.kind === "route"
     ? `has place "${text}", which isn't a viewer link: write \`#/view/<view-id>\`, with any query after a \`?\``
-    : p.kind === "view"
+    : p.kind === "url"
+      ? `has place "${text}", a whole URL: keep only the part from \`#\`, here "${p.hash}"`
+      : p.kind === "view"
       ? `names View "${p.view}", which is no View id: use ${VIEW_FORMS}`
       : `has parameter "${p.name}", which the viewer doesn't read`;
 
@@ -311,6 +313,33 @@ export const viewsRules: RuleDefinition[] = [
               .map(({ kind, id }) => report(`names unknown ${REF_NAMES[kind]} "${id}"${didYouMean(id, known[kind].filter((k) => k.includes("/") === id.includes("/")))}`))
           : [],
       );
+    },
+  },
+  {
+    id: "duplicate-tour-id",
+    severity: "error",
+    area: "views",
+    since: "1.8.0",
+    summary: "A Tour id repeats in a Project, across files too.",
+    why: "A Tour is played and linked by its Qualified id, such as `shop:first-day`. Only the first Tour with an id goes into the Workspace Bundle, so the second could never be played.",
+    fix: "Give one of the Tours a different id.",
+    related: ["duplicate-view-id"],
+    example: {
+      failing: touring("c2", { "shop/more.yaml": "tours:\n  first-day:\n    title: Day one again\n    stops:\n      - place: c1\n        say: Everything.\n" }),
+      passing: touring("c2", { "shop/more.yaml": "tours:\n  first-week:\n    title: Your first week\n    stops:\n      - place: c1\n        say: Everything.\n" }),
+    },
+    check: ({ ws }) => {
+      const seen = new Map<string, TourDecl>();
+      return ws.tours.flatMap((t) => {
+        if (t.project.id === undefined || t.project.duplicateOf) return [];
+        const key = `${t.project.id}:${t.id}`;
+        const first = seen.get(key);
+        if (!first) {
+          seen.set(key, t);
+          return [];
+        }
+        return [{ ...at(t.file, t.path, `Tour id "${t.id}" is already used in Project "${t.project.id}"`, true), duplicateOf: { file: first.file.path, line: first.line } }];
+      });
     },
   },
   {

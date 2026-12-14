@@ -29,7 +29,11 @@ export function TourCard({ workspace, place }: { workspace: Workspace; place: Pl
   }, [playing?.id]);
 
   if (!playing) return null;
-  const close = () => go({ ...place, tour: null });
+  // Focus goes back to the Views button, where Tours start, rather than to `<body>` with the card.
+  const close = () => {
+    go({ ...place, tour: null });
+    document.querySelector<HTMLElement>('.arc-rail-button[aria-label="Views"]')?.focus();
+  };
   if (!tour) {
     return (
       <section ref={card} className="arc-tour" aria-label="Tour" tabIndex={-1} data-keeps-focus>

@@ -55,6 +55,7 @@ describe("Tours", () => {
     ["#/c2", 'Stop 1 of Tour "t" has place "#/c2", which isn\'t a viewer link: write `#/view/<view-id>`, with any query after a `?`'],
     ["#/view/c4/web", 'Stop 1 of Tour "t" names View "c4/web", which is no View id: use `c1`, `c2`, `c2/<system>`, `c3/<service>`, `infrastructure/<environment>`, `networking/<environment>` or a Saved View\'s id'],
     ["#/view/c2?zoom=2", 'Stop 1 of Tour "t" has parameter "zoom", which the viewer doesn\'t read'],
+    ["https://docs.example.com/#/view/c2", 'Stop 1 of Tour "t" has place "https://docs.example.com/#/view/c2", a whole URL: keep only the part from `#`, here "#/view/c2"'],
   ])("reports a place %s that the viewer can't read", async (place, message) => {
     const { issues } = await loadWorkspace(oneStop(place));
 
@@ -65,10 +66,24 @@ describe("Tours", () => {
     ["#/view/c2?sel=crt", 'Stop 1 of Tour "t" names unknown Element "shop:crt"; did you mean "shop:cart"?'],
     ["#/view/c2/chekout", 'Stop 1 of Tour "t" names unknown View "c2/shop:chekout"; did you mean "c2/shop:checkout"?'],
     ["#/view/c2?team=payment-team", 'Stop 1 of Tour "t" names unknown Team "payment-team"; did you mean "payments-team"?'],
+    ["#/view/c2?rel=web,crt", 'Stop 1 of Tour "t" names unknown Element "shop:crt"; did you mean "shop:cart"?'],
+    ["#/view/c2?picks=crt", 'Stop 1 of Tour "t" names unknown Element "shop:crt"; did you mean "shop:cart"?'],
     ["#/view/c2?impact=payments:payment-api", 'Stop 1 of Tour "t" names unknown Element "payments:payment-api"; did you mean "payments:payments-api"?'],
   ])("reports a place %s that names something the Model doesn't have", async (place, message) => {
     const { issues } = await loadWorkspace(oneStop(place));
 
     expect(issues).toEqual([{ file: "archidocs/shop/tours.yaml", line: 5, column: 16, rule: "unknown-stop-place", severity: "error", message }]);
+  });
+
+  it("reports a Tour id repeated in a Project across files, keeping the first", async () => {
+    const { bundle, issues } = await loadWorkspace({
+      ...oneStop("c1"),
+      "shop/more-tours.yaml": "tours:\n  t:\n    title: T again\n    stops:\n      - place: c2\n        say: Again.\n",
+    });
+
+    expect(issues).toEqual([
+      { file: "archidocs/shop/tours.yaml", line: 2, column: 3, rule: "duplicate-tour-id", severity: "error", message: 'Tour id "t" is already used in Project "shop"', duplicateOf: { file: "archidocs/shop/more-tours.yaml", line: 2 } },
+    ]);
+    expect(bundle.tours.map((t) => t.title)).toEqual(["T again"]);
   });
 });

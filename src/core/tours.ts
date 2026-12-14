@@ -1,8 +1,8 @@
 import { formatViewId, parseViewId } from "./views/index.ts";
 import { isPlaceHash, parsePlace, URL_PARAMETERS, VIEW_ROUTE, type Lens, type Place } from "../place/index.ts";
 
-/** Why the viewer can't read a Stop's place in full: its route, the form of its View id, or a parameter it doesn't know. */
-export type PlaceProblem = { kind: "route" } | { kind: "view"; view: string } | { kind: "parameter"; name: string };
+/** Why the viewer can't read a Stop's place in full: its route, a whole URL pasted for its hash, the form of its View id, or a parameter it doesn't know. */
+export type PlaceProblem = { kind: "route" } | { kind: "url"; hash: string } | { kind: "view"; view: string } | { kind: "parameter"; name: string };
 
 /** An id a place names, by what it names. */
 export type PlaceRef = { kind: "view" | "element" | "team" | "adr"; id: string };
@@ -19,6 +19,7 @@ const NAMES = new Set<string>(URL_PARAMETERS.map((p) => p.name));
  * the Tour playing it sets its own.
  */
 export function readStop(text: string, element: Qualify, adr: Qualify): { place: Place } | { problem: PlaceProblem } {
+  if (!text.startsWith("#") && text.includes(VIEW_ROUTE.prefix)) return { problem: { kind: "url", hash: text.slice(text.indexOf("#")) } };
   const hash = text.startsWith("#") ? text : `${VIEW_ROUTE.prefix}${text}`;
   if (!isPlaceHash(hash)) return { problem: { kind: "route" } };
   const query = hash.includes("?") ? hash.slice(hash.indexOf("?") + 1) : "";
@@ -51,12 +52,12 @@ function qualifyView(id: string, element: Qualify): string {
   return ref === undefined && !id.includes("/") ? element(id) : id;
 }
 
-/** What a place names that must exist: its View, the Elements it opens, closes, selects or puts a Lens on, a Team Lens's Team and its ADR. */
+/** What a place names that must exist: its View, the Elements it opens, closes, selects, picks, joins by an edge or puts a Lens on, a Team Lens's Team and its ADR. */
 export function placeRefs(place: Place): PlaceRef[] {
   const lens = place.lens;
   const lensElements = lens === null ? [] : "impact" in lens ? [lens.impact] : "path" in lens ? [lens.path.from, lens.path.to] : [];
   // A node id with `@` is a Deployment on an Infrastructure or Networking View, not an Element.
-  const elements = [...place.open, ...place.closed, ...(place.selected === null ? [] : [place.selected]), ...lensElements].filter((id) => !id.includes("@"));
+  const elements = [...place.open, ...place.closed, ...(place.selected === null ? [] : [place.selected]), ...(place.edge === null ? [] : [place.edge.from, place.edge.to]), ...place.picks, ...lensElements].filter((id) => !id.includes("@"));
   return [
     { kind: "view", id: place.view },
     ...elements.map((id) => ({ kind: "element" as const, id })),

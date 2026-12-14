@@ -40,6 +40,7 @@ test("plays the Big Bank Tour to its last Stop by keyboard, each Stop a link", a
   await card.getByRole("button", { name: "Finish" }).press("Enter");
   await expect(card).toBeHidden();
   expect(hash(page)).toBe("#/view/infrastructure/prod?sel=digital:api@platform:eks-prod");
+  await expect(page.getByRole("button", { name: "Views" })).toBeFocused();
 });
 
 test("opens a shared Stop link at that Stop, and offers the way back after the reader moves on", async ({ page }) => {
@@ -54,4 +55,8 @@ test("opens a shared Stop link at that Stop, and offers the way back after the r
   await expect(card).toContainText("Stop 2 of 6");
   await card.getByRole("link", { name: "Back to this Stop" }).click();
   await expect.poll(() => hash(page)).toBe("#/view/c2/digital:internet-banking?sel=digital:api&tour=digital:first-day&stop=2");
+
+  await card.getByRole("button", { name: "Close" }).click();
+  await expect(card).toBeHidden();
+  await expect(page.getByRole("button", { name: "Views" })).toBeFocused();
 });
