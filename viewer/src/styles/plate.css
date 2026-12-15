@@ -568,6 +568,15 @@
     padding: 8px 12px;
   }
 
+  /* The Step controls fill a phone's row exactly at 120px of progress bar, so the bar gives way first. */
+  .arc-state .arc-progress {
+    min-width: 48px;
+  }
+
+  .arc-state .arc-transport-count {
+    white-space: nowrap;
+  }
+
   /* The ladder shortens to the way up and where you are; the scope above is one tap further, and no arrow points at a hidden scope. */
   .arc-crumbs li:not(:nth-last-child(-n + 2)) {
     display: none;
