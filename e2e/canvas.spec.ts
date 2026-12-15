@@ -343,6 +343,7 @@ test.describe("rendered geometry meets the layout rules", () => {
       const geometry = await renderedGeometry(page);
       expect(geometry.nodes.length).toBeGreaterThan(1);
       expect(geometry.edges.length).toBeGreaterThan(0);
+      expect(geometry.edges.filter((e) => e.labelBox)).not.toEqual([]);
       expect(layoutProblems(geometry)).toEqual({ overlaps: [], throughNodes: [], diagonal: [], detached: [], labels: [] });
     });
 });

@@ -113,9 +113,9 @@ export function containerMinWidth(n: ViewNode): number {
   return Math.min(NODE_MAX_WIDTH + 80, Math.ceil(textWidth(n.name, 13, 700) + CONTAINER_CHROME + (opens ? TOGGLE_CHROME + WAY_IN_CHROME : 0)));
 }
 
-/** A label's lines: the title in 11px ink, the detail in 10px muted, each cut to LABEL_MAX with an ellipsis. */
-export const LABEL_TITLE = { size: 11, line: 14 };
-export const LABEL_DETAIL = { size: 10, line: 12 };
+/** A label's lines: the title in 11px ink, the detail in 10px muted, each cut to LABEL_MAX with an ellipsis; `baseline` is from the line's top. */
+export const LABEL_TITLE = { size: 11, line: 14, baseline: 11 };
+export const LABEL_DETAIL = { size: 10, line: 12, baseline: 9.5 };
 const LABEL_MAX = 180;
 /** The ground a label is drawn on reaches this far past its words, so no line behind it touches them. */
 export const LABEL_PAD = { x: 4, y: 2 };
@@ -212,7 +212,12 @@ function toElk(graph: ViewGraph, direction: Direction): { root: ElkNode; routes:
     "elk.algorithm": "layered",
     "elk.direction": ELK_DIRECTION[direction],
     "elk.edgeRouting": "ORTHOGONAL",
-    "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
+    // Not NETWORK_SIMPLEX: with a label dummy per edge it takes 40s for 100 boxes and 200 edges, and overflows the stack at 400.
+    // Aligned up and left, the drawing starts where the viewer opens, and edges come out about as short as network simplex's.
+    "elk.layered.nodePlacement.strategy": "BRANDES_KOEPF",
+    "elk.layered.nodePlacement.bk.fixedAlignment": "LEFTUP",
+    // Children come in `siblingRanks` order, and the edges that run against it are the ones whose ports face back.
+    "elk.layered.cycleBreaking.strategy": "MODEL_ORDER",
     "elk.spacing.nodeNode": "48",
     // A labelled edge has a layer of its own for its label, so this gap comes twice.
     "elk.layered.spacing.nodeNodeBetweenLayers": "48",
@@ -232,6 +237,8 @@ function toElk(graph: ViewGraph, direction: Direction): { root: ElkNode; routes:
   const pieces = new Map<string, Piece>();
   const routes = new Map<number, string[]>();
   const labels = new Map<number, Omit<LabelBox, "x" | "y">>();
+  /** Per level (null for the top), the boxes on it that an edge touches. */
+  const linked = new Map<string | null, Set<string>>();
   const cuts = graph.view.edges.map((edge) => {
     const ends = drawnEnds(edge);
     const from = graph.chain(ends.from);
@@ -261,7 +268,9 @@ function toElk(graph: ViewGraph, direction: Direction): { root: ElkNode; routes:
       // piece also carries where the edge comes from, so every edge has a piece of its own to hold its label.
       const id = `${a.ref}=>${b.ref}${a.ref === ends.from || b.ref === ends.to ? `>${edge.kind}` : ""}${b.ref === ends.to && a.ref !== ends.from ? `<${ends.from}` : ""}`;
       // A piece leaving an in-port runs inside that container; any other runs beside its start node.
-      pieces.set(id, { id, owner: a.inPort ? a.node : (graph.byId.get(a.node)?.parent ?? null), source: a.ref, target: b.ref });
+      const owner = a.inPort ? a.node : (graph.byId.get(a.node)?.parent ?? null);
+      pieces.set(id, { id, owner, source: a.ref, target: b.ref });
+      for (const n of [a.node, b.node]) if (graph.byId.get(n)?.parent === owner) linked.set(owner, (linked.get(owner) ?? new Set()).add(n));
       route.push(id);
     }
     routes.set(index, route);
@@ -303,8 +312,6 @@ function toElk(graph: ViewGraph, direction: Direction): { root: ElkNode; routes:
     layoutOptions: {
       ...common,
       "elk.hierarchyHandling": "SEPARATE_CHILDREN",
-      // The children come in `siblingRanks` order, and the edges that run against it are the ones whose ports face back.
-      "elk.layered.cycleBreaking.strategy": "MODEL_ORDER",
       "elk.json.edgeCoords": "ROOT",
       "elk.padding": "[top=0,left=0,bottom=0,right=0]",
     },
@@ -319,9 +326,11 @@ function toElk(graph: ViewGraph, direction: Direction): { root: ElkNode; routes:
       return { id: `label:${index}`, width, height, text: "label", layoutOptions: LABEL_OPTIONS };
     });
     owner.edges!.push({ id: piece.id, sources: [piece.source], targets: [piece.target], ...(elkLabels.length > 0 ? { labels: elkLabels } : {}) } satisfies ElkExtendedEdge);
-    // A level with edges is laid out as one component, so an unconnected box joins the flow instead of a row of its own;
-    // a level without any keeps ELK's packing of components, or its boxes stand in one long row.
-    owner.layoutOptions!["elk.separateConnectedComponents"] = "false";
+  }
+  // A level where most boxes have an edge is laid out as one component, so a loose box joins the flow instead of a row of
+  // its own; any other keeps ELK's packing of components, or its loose boxes stand in one long column.
+  for (const [owner, boxes] of linked) {
+    if (2 * boxes.size > graph.childrenOf.get(owner)!.length) (owner === null ? root : elkNodes.get(owner)!).layoutOptions!["elk.separateConnectedComponents"] = "false";
   }
   return { root, routes, labels };
 }
@@ -392,6 +401,25 @@ export function midpoint(points: { x: number; y: number }[]): { x: number; y: nu
   }
   return points[0] ?? { x: 0, y: 0 };
 }
+
+/** The open boxes a label sits in, outermost first: the innermost is what its patch takes the fill of. */
+export function labelHolders(nodes: LaidOutNode[], label: LabelBox): string[] {
+  const containers = new Set(nodes.map((n) => n.parent));
+  const [x, y] = [label.x + label.width / 2, label.y + label.height / 2];
+  return nodes
+    .filter((n) => containers.has(n.id) && x > n.x && x < n.x + n.width && y > n.y && y < n.y + n.height)
+    .sort((a, b) => b.width * b.height - a.width * a.height)
+    .map((n) => n.id);
+}
+
+/** Where an edge's Compare mark goes: halfway along it, or, when its label sits there, on its line just past the label. */
+export function markPoint(points: { x: number; y: number }[], label: LabelBox | undefined): { x: number; y: number } {
+  if (!label) return midpoint(points);
+  const [x, y] = [label.x + label.width / 2, label.y + label.height / 2];
+  const across = points.slice(1).some((b, k) => Math.abs(points[k]!.y - y) <= 1 && Math.abs(b.y - y) <= 1 && x >= Math.min(points[k]!.x, b.x) && x <= Math.max(points[k]!.x, b.x));
+  return across ? { x: label.x + label.width + MARK_GAP, y } : { x, y: label.y + label.height + MARK_GAP };
+}
+const MARK_GAP = 10;
 
 /**
  * Each node's place among its siblings: an order with few edges running backward between them (Eades, Lin and Smyth's

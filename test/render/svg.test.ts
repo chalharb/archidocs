@@ -121,6 +121,15 @@ describe("renderSvg", () => {
     expect(events).toContain(`fill="${flatten(PALETTES.light.stripe, PALETTES.light["k-service"])}"`);
   });
 
+  it("backs a label with what the box it sits in shows, and one outside any box with the ground", async () => {
+    const svg = await render(workspace, "c2");
+    const patch = (title: string) => new RegExp(`<g><rect [^>]*fill="([^"]+)"/><text [^>]*>${title}<`).exec(svg)![1];
+    const light = PALETTES.light;
+
+    expect(patch("Reads and writes carts")).toBe(flatten(light["wash-system"], light.ground));
+    expect(patch("Browses and buys")).toBe(light.ground);
+  });
+
   it("uses the viewer's light tokens by default and its Night shift tokens with the dark theme", async () => {
     const { bundle } = await loadWorkspace(workspace);
     const view = structuralView(bundle, "c2/shop:checkout")!;

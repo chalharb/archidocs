@@ -1,7 +1,7 @@
 import { EDGE_STYLE, edgeId, type ResolvedView, type ViewNode } from "../core/views/index.ts";
 import type { Bundle } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
-import { chipWidth, LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, NAME_LINE, NAME_SIZE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
+import { chipWidth, LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, NAME_LINE, NAME_SIZE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
 import { structuralDrawing, type DrawnBox, type DrawnEdge, type KeyRow } from "./structural.ts";
 import type { TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
@@ -89,7 +89,10 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
     `<g transform="translate(${PAD},${HEADER})">`,
     ...byDepth.filter((n) => box(n).container).map(drawn),
     ...layout.edges.map((e) => drawEdge(c, e, drawing.edges.get(edgeId(e))!)),
-    ...layout.edges.map((e) => drawLabel(c, e)),
+    ...layout.edges.map((e) => {
+      const holder = e.labelBox && labelHolders(layout.nodes, e.labelBox).at(-1);
+      return drawLabel(c, e, holder ? containerFill(c, drawing.boxes.get(holder)!, groundOf(drawing.boxes.get(holder)!)) : c.ground);
+    }),
     ...byDepth.filter((n) => !box(n).container).map(drawn),
     `</g>`,
     `<g transform="translate(${PAD},${fmt(HEADER + layout.height + PAD)})">`,
@@ -120,9 +123,12 @@ function shape(x: number, y: number, w: number, h: number, [tl, tr, br, bl]: [nu
   );
 }
 
+/** A Team code tile's width, with a swatch `band` wide. */
+const tileWidth = (code: string, band: number) => textWidth(code, 10, 700) + code.length * CODE_SPACING + band + 11;
+
 /** A Team code tile, its right edge at `right`: the Team colour as a leading swatch, the code reversed beside it. */
 export function codeTile(c: Palette, team: TeamStyle, right: number, top: number, { bg = c["code-bg"], fg = c["code-fg"], band = 5 } = {}): string {
-  const w = textWidth(team.code, 10, 700) + team.code.length * CODE_SPACING + band + 11;
+  const w = tileWidth(team.code, band);
   const x = right - w;
   return [
     `<rect x="${fmt(x)}" y="${fmt(top)}" width="${fmt(w)}" height="16" fill="${bg}"/>`,
@@ -191,10 +197,10 @@ function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel }: Dra
   const left = x + (person ? 22 : 14);
   const right = x + w - (person ? 20 : 14);
   const tile = team ? codeTile(c, team, right, y + 9, { bg: l.on, fg: l.fill, band: SWATCH }) : "";
-  const tileWidth = team ? textWidth(team.code, 10, 700) + team.code.length * CODE_SPACING + SWATCH + 11 + 8 : 0;
-  const chipRight = right - tileWidth;
+  const tileRoom = team ? tileWidth(team.code, SWATCH) + 8 : 0;
+  const chipRight = right - tileRoom;
   const chipRoom = chip === undefined ? 0 : chipWidth(chip) + 8;
-  const word = cut(kind.toUpperCase(), 10, right - left - tileWidth - chipRoom - KIND_SPACING * kind.length, 700);
+  const word = cut(kind.toUpperCase(), 10, right - left - tileRoom - chipRoom - KIND_SPACING * kind.length, 700);
   const nameRoom = right - left;
   const [first, rest] = namesTwoLines(n) ? wrap(n.name, NAME_SIZE, nameRoom, 700) : [cut(n.name, NAME_SIZE, nameRoom, 700), ""];
   // The name sits midway between the top row and the foot row, as the viewer's flex column spreads them.
@@ -262,20 +268,27 @@ function drawContainer(c: Palette, drawn: DrawnBox, box: LaidOutNode, under: str
   const dimmed = n.mark && !n.mark.hit;
   const look = openLook(c, n);
   const frame = ground || dimmed ? c.line : look.frame;
-  const fill = ground ?? (dimmed ? "none" : flatten(look.wash, under));
+  const fill = ground || !dimmed ? containerFill(c, drawn, under) : "none";
   const dash = n.external && !ground ? ` stroke-dasharray="6 4"` : "";
-  const tileWidth = team ? textWidth(team.code, 10, 700) + team.code.length * CODE_SPACING + SWATCH + 11 + 8 : 0;
+  const tileRoom = team ? tileWidth(team.code, SWATCH) + 8 : 0;
   const left = x + 12;
   const ink = dimmed ? c.faint : ground ? c.ink : look.frame;
   const label = [n.name, [kind, sublabel].filter(Boolean).join(" · ")].join(" · ");
   return [
     `<g>`,
     `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="${fill}" stroke="${frame}" stroke-width="${FRAME}"${dash}/>`,
-    text(left, y + 22, cut(label, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: ink, weight: 700 }),
+    text(left, y + 22, cut(label, 13, x + w - 10 - left - tileRoom, 700), { size: 13, fill: ink, weight: 700 }),
     ...(team ? [codeTile(c, team, x + w - 10, y + 9, { band: SWATCH })] : []),
     ...badge(c, n, box),
     `</g>`,
   ].join("");
+}
+
+/** What an open box shows inside it: its Target Depth ground, its kind's wash flattened onto `under`, or `under` when a Lens misses it. */
+function containerFill(c: Palette, drawn: DrawnBox, under: string): string {
+  const ground = targetGround(c, drawn);
+  if (ground) return ground;
+  return drawn.node.mark && !drawn.node.mark.hit ? under : flatten(openLook(c, drawn.node).wash, under);
 }
 
 /** A Relationship line, or a Network Connection (a plain line): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it. */
@@ -290,17 +303,17 @@ function drawEdge(c: Palette, edge: LaidOutEdge, { kind, head, tail }: DrawnEdge
   return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash}${markers("arrow")}/>`;
 }
 
-/** An edge's label on a square patch of ground over its line: the title in ink, the detail muted; both faint when a Lens misses the edge. */
-function drawLabel(c: Palette, { labelBox: box, lit }: LaidOutEdge): string {
+/** An edge's label on a square patch over its line, in `fill`, what the box it sits in shows: the title in ink, the detail muted; both faint when a Lens misses the edge. */
+function drawLabel(c: Palette, { labelBox: box, lit }: LaidOutEdge, fill: string): string {
   if (!box) return "";
   const mid = box.x + box.width / 2;
   const top = box.y + LABEL_PAD.y;
   const titleLine = box.title ? LABEL_TITLE.line : 0;
   return [
     `<g>`,
-    `<rect x="${fmt(box.x)}" y="${fmt(box.y)}" width="${fmt(box.width)}" height="${fmt(box.height)}" fill="${c.ground}"/>`,
-    ...(box.title ? [text(mid, top + 11, box.title, { size: LABEL_TITLE.size, fill: lit === false ? c.faint : c.ink, anchor: "middle" })] : []),
-    ...(box.detail ? [text(mid, top + titleLine + 9.5, box.detail, { size: LABEL_DETAIL.size, fill: lit === false ? c.faint : c.muted, anchor: "middle" })] : []),
+    `<rect x="${fmt(box.x)}" y="${fmt(box.y)}" width="${fmt(box.width)}" height="${fmt(box.height)}" fill="${fill}"/>`,
+    ...(box.title ? [text(mid, top + LABEL_TITLE.baseline, box.title, { size: LABEL_TITLE.size, fill: lit === false ? c.faint : c.ink, anchor: "middle" })] : []),
+    ...(box.detail ? [text(mid, top + titleLine + LABEL_DETAIL.baseline, box.detail, { size: LABEL_DETAIL.size, fill: lit === false ? c.faint : c.muted, anchor: "middle" })] : []),
     `</g>`,
   ].join("");
 }
@@ -321,7 +334,7 @@ function drawKey(c: Palette, rows: KeyRow[]): { parts: string[]; width: number }
     switch (r.row) {
       case "team": {
         const tile = codeTile(c, { code: "ABC", color: c.muted }, 0, 4, { band: SWATCH });
-        const w = textWidth("ABC", 10, 700) + 3 * CODE_SPACING + SWATCH + 11;
+        const w = tileWidth("ABC", SWATCH);
         parts.push(`<g transform="translate(${fmt(x + w)},0)">${tile}</g>`);
         x += w + 8;
         return;

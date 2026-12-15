@@ -16,10 +16,10 @@ import {
 import { Fragment, memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
 import { edgeId, type DrawnEnds, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
-import { KIND_NAMES, structuralDrawing, type KeyRow } from "../../src/render/structural.ts";
+import { KIND_NAMES, structuralDrawing, type DrawnBox, type KeyRow } from "../../src/render/structural.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
-import { LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, midpoint, NODE_SIZES, type LabelBox } from "../../src/render/layout.ts";
+import { LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, markPoint, NODE_SIZES, type LabelBox } from "../../src/render/layout.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { targetStep } from "../../src/render/tokens.ts";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -127,6 +127,8 @@ interface RouteData extends Record<string, unknown> {
   tooltip: string;
   /** What the edge says, on its line, as the Layout placed it. */
   labelBox: LabelBox | undefined;
+  /** What the label's patch paints, bottom to top, so it shows what the open boxes around it show: a class per box. */
+  patch: string[];
   /** A Network Connection has no direction, so no head. */
   head: boolean;
   /** A bidirectional edge has a head at both ends. */
@@ -268,12 +270,13 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             drawn: ends,
             tooltip: tooltips[i]!,
             labelBox: e.labelBox,
+            patch: e.labelBox ? labelHolders(layout.nodes, e.labelBox).flatMap((id) => patchOf(drawing.boxes.get(id)!, marks.get(id)) ?? []) : [],
             head,
             tail,
           },
         };
       }),
-    [layout, drawing, selected, pickedEdge, litEdges, tooltips, edgeZ],
+    [layout, drawing, selected, pickedEdge, litEdges, marks, tooltips, edgeZ],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
@@ -676,19 +679,22 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
       <title>{tooltip}</title>
     </path>
   );
-  const mid = midpoint(data!.points);
   const box = data!.labelBox;
+  const mid = markPoint(data!.points, box);
   // Drawn as `drawLabel` in src/render/svg.ts draws it.
   const label = box && (
     <g className={["arc-edge-label", dim ? "arc-label-faded" : "", hovered || picked ? "arc-label-held" : ""].filter(Boolean).join(" ")} aria-hidden="true">
       <rect x={box.x} y={box.y} width={box.width} height={box.height} />
+      {data!.patch.map((c, i) => (
+        <rect key={i} className={c} x={box.x} y={box.y} width={box.width} height={box.height} />
+      ))}
       {box.title && (
-        <text x={box.x + box.width / 2} y={box.y + LABEL_PAD.y + 11} fontSize={LABEL_TITLE.size} textAnchor="middle">
+        <text x={box.x + box.width / 2} y={box.y + LABEL_PAD.y + LABEL_TITLE.baseline} fontSize={LABEL_TITLE.size} textAnchor="middle">
           {box.title}
         </text>
       )}
       {box.detail && (
-        <text className="arc-edge-detail" x={box.x + box.width / 2} y={box.y + LABEL_PAD.y + (box.title ? LABEL_TITLE.line : 0) + 9.5} fontSize={LABEL_DETAIL.size} textAnchor="middle">
+        <text className="arc-edge-detail" x={box.x + box.width / 2} y={box.y + LABEL_PAD.y + (box.title ? LABEL_TITLE.line : 0) + LABEL_DETAIL.baseline} fontSize={LABEL_DETAIL.size} textAnchor="middle">
           {box.detail}
         </text>
       )}
@@ -716,6 +722,18 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
       )}
     </>
   );
+}
+
+/**
+ * The class of the layer an open box adds under a label inside it, as its own background in canvas.css and lens.css;
+ * none when it is see-through. shortcut: ignores the hover fade of open boxes, while the label's text fades anyway.
+ */
+function patchOf({ node, targetDepth }: DrawnBox, mark: NodeMark | undefined): string | undefined {
+  if ((mark && !mark.hit) || node.change === "unchanged") return undefined;
+  if (node.change === "removed") return "arc-on-paper";
+  if (mark?.hit) return "arc-on-path";
+  if (targetDepth !== undefined) return `arc-on-target-${targetStep(targetDepth)}`;
+  return node.external ? "arc-on-external" : node.kind === "system" ? "arc-on-system" : "arc-on-service";
 }
 
 /** A marker takes its colour from its own ancestors, not from the line using it. */

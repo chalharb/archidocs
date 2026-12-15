@@ -1,4 +1,4 @@
-import { describeLens, drawnEnds, EDGE_STYLE, edgeId, instancesChip, targetLabel, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
+import { describeLens, drawnEnds, EDGE_STYLE, edgeId, instancesChip, targetDetail, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleLens } from "../schema/bundle.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 
@@ -42,9 +42,9 @@ export interface EdgeWords {
 }
 
 /**
- * An edge's label: a Relationship's description over its technology (and an
- * event's `via <broker> · <channel>`); "N relationships" over their
- * technologies for a merged edge; a Network Connection's kind over its
+ * An edge's label: a Relationship's description over its technology, after an
+ * event's `via <broker> · <channel>` so a cut line keeps it; "N relationships"
+ * over their technologies for a merged edge; a Network Connection's kind over its
  * description. Undefined when there is nothing to say.
  */
 export function edgeWords(edge: ViewEdge): EdgeWords | undefined {
@@ -53,8 +53,8 @@ export function edgeWords(edge: ViewEdge): EdgeWords | undefined {
   const said = connection
     ? words(connection.kind, connection.description)
     : rs.length === 1
-      ? words(rs[0]!.description ?? "", rs[0]!.technology, edge.label)
-      : words(`${rs.length} relationships`, [...new Set(rs.map((r) => r.technology).filter(Boolean))].join(", "), edge.label);
+      ? words(rs[0]!.description ?? "", edge.label, rs[0]!.technology)
+      : words(`${rs.length} relationships`, edge.label, [...new Set(rs.map((r) => r.technology).filter(Boolean))].join(", "));
   return said.title || said.detail ? said : undefined;
 }
 
@@ -102,7 +102,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
 
   const sublabel = (n: ViewNode, container: boolean): string => {
     const target = n.kind === "target" ? targets.get(n.id) : undefined;
-    if (target) return targetLabel(target).slice(target.kind.length).replace(/^ · /, "");
+    if (target) return targetDetail(target);
     const element = elements.get(n.element ?? n.id);
     if (n.kind === "deployment") {
       const url = deployments.get(`${n.element}>${n.target}`)?.url;

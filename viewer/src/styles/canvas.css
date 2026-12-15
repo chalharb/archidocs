@@ -561,6 +561,39 @@
   fill: var(--ground);
 }
 
+/* Layers over a label's ground, one per open box around it, as each box paints its own background, so the patch matches it. */
+.arc-edge-label .arc-on-system {
+  fill: var(--wash-system);
+}
+
+.arc-edge-label .arc-on-service {
+  fill: var(--wash-service);
+}
+
+.arc-edge-label .arc-on-external {
+  fill: var(--wash-external);
+}
+
+.arc-edge-label .arc-on-target-1 {
+  fill: var(--target-1);
+}
+
+.arc-edge-label .arc-on-target-2 {
+  fill: var(--target-2);
+}
+
+.arc-edge-label .arc-on-target-3 {
+  fill: var(--target-3);
+}
+
+.arc-edge-label .arc-on-path {
+  fill: var(--pathbg);
+}
+
+.arc-edge-label .arc-on-paper {
+  fill: var(--paper);
+}
+
 .arc-edge-label .arc-edge-detail {
   fill: var(--muted);
 }

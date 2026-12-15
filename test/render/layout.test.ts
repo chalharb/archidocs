@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { structuralView } from "../support/views.ts";
-import type { ViewNode } from "../../src/core/views/index.ts";
+import type { ResolvedView, ViewEdge, ViewNode } from "../../src/core/views/index.ts";
 import { layoutView } from "../../src/render/index.ts";
-import { NAME_LINE, NAME_SIZE, NODE_MAX_WIDTH, NODE_SIZES, nameRoom, nodeSize } from "../../src/render/layout.ts";
+import { labelHolders, markPoint, NAME_LINE, NAME_SIZE, NODE_MAX_WIDTH, NODE_SIZES, nameRoom, nodeSize } from "../../src/render/layout.ts";
 import { textWidth } from "../../src/render/text.ts";
 import { infrastructureWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
@@ -110,6 +110,64 @@ describe("layout stability", () => {
   });
 });
 
+/** A View built by hand: `nodes` as `id` or `id<parent`, each a Service (a System when it has children); `edges` as `[from, to, kind?]`, each with one labelled Relationship. */
+function handView(nodes: string[], edges: [string, string, ViewEdge["kind"]?][]): ResolvedView {
+  const parsed = nodes.map((spec) => spec.split("<") as [string, string?]);
+  const parents = new Set(parsed.map(([, parent]) => parent));
+  return {
+    id: "hand",
+    kind: "c2",
+    title: "Hand",
+    direction: "LR",
+    nodes: parsed.map(([id, parent]) => ({ id, kind: parents.has(id) ? "system" : "service", name: id, parent: parent ?? null, collapsed: false, external: false })),
+    edges: edges.map(([from, to, kind = "call"]) => ({
+      from,
+      to,
+      kind,
+      ...(kind === "event" ? { drawn: { from: to, to: from } } : {}),
+      relationships: [{ id: null, from, to, description: "Reads and writes", technology: "HTTPS", interaction: kind === "event" ? "async" : "sync", via: null, channel: null, tags: [], source: { file: "x.yaml", line: 1 } }],
+    })),
+  };
+}
+
+describe("layout on hand-built Views", () => {
+  it("keeps a call one way and an event back between two open Systems from wrapping round the drawing (ADR 0015)", async () => {
+    // The event is drawn against its stored direction, b1 → a1, so it runs back against the call.
+    const layout = await layoutView(handView(["a", "a1<a", "b", "b1<b"], [["a1", "b1"], ["a1", "b1", "event"]]));
+    const boxes = layout.nodes.filter((n) => n.parent === null);
+    const [left, right] = [Math.min(...boxes.map((b) => b.x)), Math.max(...boxes.map((b) => b.x + b.width))];
+
+    const xs = layout.edges.flatMap((e) => e.points.map((p) => p.x));
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(left);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(right);
+    expect(layoutProblems(layout)).toEqual(noProblems);
+  });
+
+  it("packs a level with few edges into a block, not one tall column", async () => {
+    const ids = Array.from({ length: 30 }, (_, i) => `n${String(i).padStart(2, "0")}`);
+    const layout = await layoutView(handView(ids, [["n00", "n01"], ["n02", "n03"]]));
+
+    expect(layout.height).toBeLessThan(layout.width * 1.5);
+  });
+
+  it("lays out a generated View of 100 boxes and 200 labelled edges in seconds", { timeout: 60_000 }, async () => {
+    let seed = 7;
+    const random = (n: number) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+    const ids = Array.from({ length: 100 }, (_, i) => `n${String(i).padStart(3, "0")}`);
+    const pairs = new Map<string, [string, string]>();
+    while (pairs.size < 200) {
+      const [a, b] = [ids[random(100)]!, ids[random(100)]!];
+      if (a !== b) pairs.set(`${a}>${b}`, [a, b]);
+    }
+    const started = performance.now();
+    const layout = await layoutView(handView(ids, [...pairs.values()]));
+
+    // About 1s on a laptop; network-simplex node placement took 40s here.
+    expect(performance.now() - started).toBeLessThan(10_000);
+    expect(layout.edges.filter((e) => e.labelBox)).toHaveLength(200);
+  });
+});
+
 describe("nodeSize", () => {
   const node = (name: string, over: Partial<ViewNode> = {}): ViewNode => ({ id: "n", kind: "service", name, parent: null, collapsed: false, external: false, ...over });
 
@@ -128,5 +186,29 @@ describe("nodeSize", () => {
   it("caps the width and gives a longer name a second line", () => {
     const size = nodeSize(node("Accounts Summary and Quarterly Regulatory Reporting Controller"));
     expect(size).toEqual({ width: NODE_MAX_WIDTH, height: NODE_SIZES.service.height + NAME_LINE });
+  });
+});
+
+describe("labelHolders and markPoint", () => {
+  const label = { x: 100, y: 93, width: 60, height: 14, title: "t", detail: "" };
+
+  it("lists the open boxes a label sits in, outermost first", () => {
+    const nodes = [
+      { id: "outer", parent: null, x: 0, y: 0, width: 400, height: 300 },
+      { id: "inner", parent: "outer", x: 50, y: 50, width: 200, height: 100 },
+      { id: "leaf", parent: "inner", x: 60, y: 60, width: 20, height: 20 },
+      { id: "apart", parent: null, x: 500, y: 0, width: 100, height: 100 },
+    ];
+
+    expect(labelHolders(nodes, label)).toEqual(["outer", "inner"]);
+  });
+
+  it("puts a Compare mark on the line just past the label, or halfway along an edge without one", () => {
+    const flat = [{ x: 0, y: 100 }, { x: 300, y: 100 }];
+    const upright = [{ x: 130, y: 0 }, { x: 130, y: 300 }];
+
+    expect(markPoint(flat, label)).toEqual({ x: 170, y: 100 });
+    expect(markPoint(upright, label)).toEqual({ x: 130, y: 117 });
+    expect(markPoint(flat, undefined)).toEqual({ x: 150, y: 100 });
   });
 });

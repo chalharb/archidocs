@@ -9,7 +9,7 @@ export { attachedNetworks } from "./networking.ts";
 export { saveAsView, type Screen, type SavedScreen, type SavedViewDefinition } from "./save-as-view.ts";
 export { parseViewId, formatViewId, ownViewId, viewFileName, type ViewRef } from "./ids.ts";
 export { describeLens } from "./lens.ts";
-export { deploymentNodeId, instancesChip, isScaled, targetLabel } from "./environment.ts";
+export { deploymentNodeId, instancesChip, isScaled, targetDetail } from "./environment.ts";
 export { stepViews, dynamicViewsUsing, fragmentTrail, type DynamicResolution, type DynamicProblem, type ResolvedDynamicView, type ResolvedStep, type StepKind } from "./dynamic.ts";
 export type { SavedResolution, BadExpand, UnresolvedPath } from "./saved.ts";
 export {

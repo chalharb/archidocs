@@ -55,8 +55,12 @@ describe("structuralDrawing's boxes", () => {
     expect(deployment("shop:web", "platform:eks-us").sublabel).toBe("EKS us");
   });
 
-  it("gives a Deployment Target its targetLabel and its Target Depth", async () => {
-    const drawing = await draw(infrastructureWorkspace, "infrastructure/prod");
+  it("gives a Deployment Target its details and its Target Depth", async () => {
+    const sized = { ...infrastructureWorkspace, "platform/targets.yaml": infrastructureWorkspace["platform/targets.yaml"]!.replace("name: EKS us\n        kind: cluster\n", "name: EKS us\n        kind: cluster\n        size: m5.large\n        os: linux\n") };
+    const drawing = await draw(sized, "infrastructure/prod");
+
+    expect(drawing.boxes.get("platform:eks-us")).toMatchObject({ kind: "cluster", sublabel: "m5.large · linux" });
+    expect(drawing.boxes.get("platform:eks-eu")?.sublabel).toBe("");
 
     expect(drawing.boxes.get("platform:eks-eu")).toMatchObject({ kind: "cluster", targetDepth: 2, container: true });
     expect(drawing.boxes.get("platform:ns-shop")?.targetDepth).toBe(3);
@@ -121,10 +125,11 @@ describe("edgeWords", () => {
     expect(edgeWords(shopper)).toEqual({ title: "Browses and buys", detail: "HTTPS" });
   });
 
-  it("says an event's broker and channel after its technology", async () => {
+  it("says an event's broker and channel before its technology, so a cut detail line keeps them", async () => {
     const event = (await edges(relationshipWorkspace, "c3/payments:payments-api")).find((e) => e.kind === "event")!;
 
     expect(edgeWords(event)).toEqual({ title: "Payment events", detail: "via Events · payment.captured" });
+    expect(edgeWords({ ...event, relationships: [{ ...event.relationships[0]!, technology: "Kafka" }] })!.detail).toBe("via Events · payment.captured · Kafka");
   });
 
   it("counts the Relationships of a merged edge", async () => {
