@@ -551,11 +551,24 @@
   transition: color 150ms var(--ease);
 }
 
-/* A Network Connection's kind, written on its line. */
+/* What an edge says, on a square patch of ground over its line: the title in ink, the detail muted. */
 .arc-edge-label {
-  fill: var(--muted);
-  font-size: 11px;
+  fill: var(--ink);
   pointer-events: none;
+}
+
+.arc-edge-label rect {
+  fill: var(--ground);
+}
+
+.arc-edge-label .arc-edge-detail {
+  fill: var(--muted);
+}
+
+/* A label fades with its edge: faded by a selection or a Lens, or while another edge is hovered. */
+.arc-edge-label.arc-label-faded text,
+:where(.arc-hovering) .arc-edge-label:not(.arc-label-held) text {
+  fill: var(--faint);
 }
 
 /* An edge's hover target: a wide, unseen stroke over the line. */
@@ -586,10 +599,11 @@
   pointer-events: none;
 }
 
-/* Below 45% zoom, sub-labels, kind words and Team codes hide. */
+/* Below 45% zoom, sub-labels, kind words, Team codes and edge labels hide. */
 .arc-zoomed-out .arc-sublabel,
 .arc-zoomed-out .arc-kind-word,
-.arc-zoomed-out .arc-team {
+.arc-zoomed-out .arc-team,
+.arc-zoomed-out .arc-edge-label {
   display: none;
 }
 

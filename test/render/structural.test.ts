@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { edgeId } from "../../src/core/views/index.ts";
-import { structuralDrawing } from "../../src/render/structural.ts";
+import { edgeWords, structuralDrawing } from "../../src/render/structural.ts";
 import { bidirectionalWorkspace, infrastructureWorkspace, landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
 import { networkingWorkspace } from "../support/networking.ts";
 import { structuralView } from "../support/views.ts";
@@ -85,7 +85,7 @@ describe("structuralDrawing's edges", () => {
     const drawing = await draw(workspace, "c3/shop:cart");
     const call = [...drawing.edges.values()].find((e) => e.kind === "call")!;
 
-    expect(call).toMatchObject({ head: true, tail: false, label: undefined });
+    expect(call).toMatchObject({ head: true, tail: false });
   });
 
   it("draws an event from Publisher to Subscriber, labelled with its broker and channel", async () => {
@@ -93,7 +93,7 @@ describe("structuralDrawing's edges", () => {
     const view = structuralView(bundle, "c3/payments:payments-api")!;
     const event = view.edges.find((e) => e.kind === "event")!;
 
-    expect(structuralDrawing(view, bundle).edges.get(edgeId(event))).toEqual({ kind: "event", ends: { from: event.to, to: event.from }, head: true, tail: false, label: "via Events · payment.captured" });
+    expect(structuralDrawing(view, bundle).edges.get(edgeId(event))).toEqual({ kind: "event", ends: { from: event.to, to: event.from }, head: true, tail: false });
   });
 
   it("draws a bidirectional edge with a head at both ends", async () => {
@@ -105,7 +105,44 @@ describe("structuralDrawing's edges", () => {
   it("draws a Network Connection headless, labelled with its kind", async () => {
     const drawing = await draw(networkingWorkspace, "networking/prod");
 
-    expect([...drawing.edges.values()].find((e) => e.kind === "connection")).toMatchObject({ head: false, tail: false, label: "peering" });
+    expect([...drawing.edges.values()].find((e) => e.kind === "connection")).toMatchObject({ head: false, tail: false });
+  });
+});
+
+describe("edgeWords", () => {
+  const edges = async (files: Files, viewId: string, options?: ResolveOptions) => {
+    const { bundle } = await loadWorkspace(files);
+    return structuralView(bundle, viewId, options)!.edges;
+  };
+
+  it("says a Relationship's description, then its technology", async () => {
+    const shopper = (await edges(landscapeWorkspace, "c2")).find((e) => e.from === "shop:shopper")!;
+
+    expect(edgeWords(shopper)).toEqual({ title: "Browses and buys", detail: "HTTPS" });
+  });
+
+  it("says an event's broker and channel after its technology", async () => {
+    const event = (await edges(relationshipWorkspace, "c3/payments:payments-api")).find((e) => e.kind === "event")!;
+
+    expect(edgeWords(event)).toEqual({ title: "Payment events", detail: "via Events · payment.captured" });
+  });
+
+  it("counts the Relationships of a merged edge", async () => {
+    const merged = (await edges(relationshipWorkspace, "c2/shop:checkout")).find((e) => e.relationships.length === 2)!;
+
+    expect(edgeWords(merged)).toEqual({ title: "2 relationships", detail: "" });
+  });
+
+  it("says a Network Connection's kind, then its description", async () => {
+    const connections = (await edges(networkingWorkspace, "networking/prod")).filter((e) => e.kind === "connection");
+
+    expect(connections.map(edgeWords)).toContainEqual({ title: "peering", detail: "Cross-region" });
+  });
+
+  it("says nothing for a Relationship with neither description nor technology", async () => {
+    const bare = { from: "a", to: "b", kind: "call" as const, relationships: [{ id: null, from: "a", to: "b", description: null, technology: null, interaction: "sync" as const, via: null, channel: null, tags: [], source: { file: "x", line: 1 } }] };
+
+    expect(edgeWords(bare)).toBeUndefined();
   });
 });
 

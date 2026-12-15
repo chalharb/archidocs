@@ -1,4 +1,4 @@
-import { describeLens, drawnEnds, EDGE_STYLE, edgeId, instancesChip, targetLabel, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
+import { describeLens, drawnEnds, EDGE_STYLE, edgeId, instancesChip, targetLabel, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleLens } from "../schema/bundle.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 
@@ -24,7 +24,7 @@ export interface DrawnBox {
   targetDepth: number | undefined;
 }
 
-/** How one edge is drawn: its line style, arrowheads and label. */
+/** How one edge is drawn: its line style and arrowheads. Its label is in the Layout, which reserves room for it. */
 export interface DrawnEdge {
   kind: EdgeKind;
   /** The two nodes the arrow runs between. */
@@ -33,8 +33,29 @@ export interface DrawnEdge {
   head: boolean;
   /** An arrowhead at the drawn `from` end too: a bidirectional edge. */
   tail: boolean;
-  /** A Network Connection's kind, or an event's `via <broker> · <channel>`. */
-  label: string | undefined;
+}
+
+/** What an edge's label says, uncut: a title line and a muted detail line, either of which may be empty. */
+export interface EdgeWords {
+  title: string;
+  detail: string;
+}
+
+/**
+ * An edge's label: a Relationship's description over its technology (and an
+ * event's `via <broker> · <channel>`); "N relationships" over their
+ * technologies for a merged edge; a Network Connection's kind over its
+ * description. Undefined when there is nothing to say.
+ */
+export function edgeWords(edge: ViewEdge): EdgeWords | undefined {
+  const words = (title: string, ...details: (string | null | undefined)[]) => ({ title, detail: details.filter(Boolean).join(" · ") });
+  const { connection, relationships: rs } = edge;
+  const said = connection
+    ? words(connection.kind, connection.description)
+    : rs.length === 1
+      ? words(rs[0]!.description ?? "", rs[0]!.technology, edge.label)
+      : words(`${rs.length} relationships`, [...new Set(rs.map((r) => r.technology).filter(Boolean))].join(", "), edge.label);
+  return said.title || said.detail ? said : undefined;
 }
 
 /** One row of the Key: what a mark or line style on the View means. */
@@ -115,7 +136,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
     }),
   );
 
-  const edges = new Map(view.edges.map((e): [string, DrawnEdge] => [edgeId(e), { kind: e.kind, ends: drawnEnds(e), head: !e.connection, tail: e.kind === "bidirectional", label: e.connection?.kind ?? e.label }]));
+  const edges = new Map(view.edges.map((e): [string, DrawnEdge] => [edgeId(e), { kind: e.kind, ends: drawnEnds(e), head: !e.connection, tail: e.kind === "bidirectional" }]));
 
   const kinds = new Set(view.edges.map((e) => e.kind));
   const lens = view.lens;

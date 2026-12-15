@@ -293,7 +293,7 @@ test.describe("event edges", () => {
     for (const e of events) expect(e.dash).toBe("2px, 4px");
     for (const d of dashes.filter((d) => d.kind === "call")) expect(d.dash).toBe("none");
     expect(events.some((e) => dashes.some((d) => d.kind === "call" && d.pair === e.pair))).toBe(true);
-    await expect(page.locator(".arc-edge-label").filter({ hasText: /^via / }).first()).toBeVisible();
+    await expect(page.locator(".arc-edge-label").filter({ hasText: /via / }).first()).toBeVisible();
 
     await page.locator(".arc-key summary").click();
     await expect(page.getByTestId("key-event")).toHaveText("Dotted: event (points the way it travels)");
@@ -343,7 +343,7 @@ test.describe("rendered geometry meets the layout rules", () => {
       const geometry = await renderedGeometry(page);
       expect(geometry.nodes.length).toBeGreaterThan(1);
       expect(geometry.edges.length).toBeGreaterThan(0);
-      expect(layoutProblems(geometry)).toEqual({ overlaps: [], throughNodes: [], diagonal: [], detached: [] });
+      expect(layoutProblems(geometry)).toEqual({ overlaps: [], throughNodes: [], diagonal: [], detached: [], labels: [] });
     });
 });
 
@@ -385,17 +385,20 @@ test.describe("Teams and zoom", () => {
     expect(await node(page, "shop:cart").evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("0px");
   });
 
-  test("below 45% zoom, kind words and Team codes hide", async ({ page }) => {
+  test("below 45% zoom, kind words, Team codes and edge labels hide", async ({ page }) => {
     await open(page, "#/view/c2");
     const subLabel = node(page, "shop:web").getByTestId("kind");
     const team = node(page, "shop:web").getByTestId("team");
+    const edgeLabel = page.locator(".arc-edge-label").first();
     await expect(subLabel).toBeVisible();
     await expect(team).toBeVisible();
+    await expect(edgeLabel).toBeVisible();
 
     const zoomOut = page.getByRole("button", { name: "Zoom Out" });
     for (let i = 0; i < 6; i++) await zoomOut.click();
     await expect(subLabel).toBeHidden();
     await expect(team).toBeHidden();
+    await expect(edgeLabel).toBeHidden();
     await expect(node(page, "shop:web")).toContainText("Web");
   });
 });

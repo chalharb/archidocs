@@ -9,7 +9,7 @@ import { loadWorkspace } from "../support/workspace.ts";
 import { layoutProblems } from "./geometry.ts";
 import { syntheticWorkspace } from "./synthetic.ts";
 
-const noProblems = { overlaps: [], throughNodes: [], diagonal: [], detached: [] };
+const noProblems = { overlaps: [], throughNodes: [], diagonal: [], detached: [], labels: [] };
 
 describe("layoutView", () => {
   it("places every node of the C1 Landscape and routes every edge, meeting the auto-layout definition", async () => {
@@ -20,6 +20,24 @@ describe("layoutView", () => {
     expect(layout.nodes.map((n) => n.id)).toEqual(view.nodes.map((n) => n.id));
     expect(layout.edges.map((e) => [e.from, e.to])).toEqual(view.edges.map((e) => [e.from, e.to]));
     expect(layoutProblems(layout)).toEqual(noProblems);
+  });
+
+  it("gives every edge with words a label box, sized to its cut lines", async () => {
+    const { bundle } = await loadWorkspace(landscapeWorkspace);
+    const view = structuralView(bundle, "c2")!;
+    const layout = await layoutView(view);
+    const shopper = layout.edges.find((e) => e.from === "shop:shopper")!;
+
+    expect(shopper.labelBox).toMatchObject({ title: "Browses and buys", detail: "HTTPS" });
+    expect(shopper.labelBox!.width).toBeGreaterThan(textWidth("Browses and buys", 11));
+    expect(layout.edges.filter((e) => e.labelBox === undefined)).toEqual([]);
+  });
+
+  it("cuts a long description with an ellipsis", async () => {
+    const { bundle } = await loadWorkspace({ ...landscapeWorkspace, "shop/people.yaml": landscapeWorkspace["shop/people.yaml"]!.replace("Browses and buys", "Browses the catalogue, fills a basket and buys what is in it") });
+    const layout = await layoutView(structuralView(bundle, "c2")!);
+
+    expect(layout.edges.find((e) => e.from === "shop:shopper")!.labelBox!.title).toMatch(/^Browses the .*…$/);
   });
 });
 
