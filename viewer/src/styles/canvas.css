@@ -458,8 +458,9 @@
   fill: var(--muted);
 }
 
-.arc-edge-label.arc-faded text,
-:where(.arc-hovering) .arc-edge-label:not(.arc-hovered, .arc-edge-picked) text {
+/* A label fades with its edge: faded by a selection or a Lens, or while another edge is hovered. */
+.arc-edge-label.arc-label-faded text,
+:where(.arc-hovering) .arc-edge-label:not(.arc-label-held) text {
   fill: var(--faint);
 }
 

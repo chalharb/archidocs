@@ -633,8 +633,8 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
   const { faded, picked, lit, hovered, change, tooltip, kind } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
-  const state = [!picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : ""];
-  const classes = ["arc-edge", kind === "event" ? "arc-edge-event" : "", ...state, change ? `arc-${change}` : ""];
+  const dim = !picked && (lit === undefined ? faded : !lit);
+  const classes = ["arc-edge", kind === "event" ? "arc-edge-event" : "", dim ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
   const path = (
     <EdgeLine
       className={classes.filter(Boolean).join(" ")}
@@ -660,7 +660,7 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
   const box = data!.labelBox;
   // Drawn as `drawLabel` in src/render/svg.ts draws it.
   const label = box && (
-    <g className={["arc-edge-label", ...state].filter(Boolean).join(" ")} aria-hidden="true">
+    <g className={["arc-edge-label", dim ? "arc-label-faded" : "", hovered || picked ? "arc-label-held" : ""].filter(Boolean).join(" ")} aria-hidden="true">
       <rect x={box.x} y={box.y} width={box.width} height={box.height} />
       {box.title && (
         <text x={box.x + box.width / 2} y={box.y + LABEL_PAD.y + 11} fontSize={LABEL_TITLE.size} textAnchor="middle">

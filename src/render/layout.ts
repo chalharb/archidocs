@@ -211,7 +211,7 @@ function toElk(graph: ViewGraph, direction: Direction): { root: ElkNode; routes:
     "elk.algorithm": "layered",
     "elk.direction": ELK_DIRECTION[direction],
     "elk.edgeRouting": "ORTHOGONAL",
-    "elk.layered.nodePlacement.strategy": "BRANDES_KOEPF",
+    "elk.layered.nodePlacement.strategy": "NETWORK_SIMPLEX",
     "elk.spacing.nodeNode": "48",
     // A labelled edge has a layer of its own for its label, so this gap comes twice.
     "elk.layered.spacing.nodeNodeBetweenLayers": "48",
