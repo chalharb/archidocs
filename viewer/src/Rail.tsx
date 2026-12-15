@@ -132,19 +132,20 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
             {open === "Views" && workspace.bundle.tours.length > 0 && (
               <section className="arc-tour-list" aria-labelledby="arc-tours">
                 <h3 id="arc-tours">Tours</h3>
-                <ul className="arc-team-list">
+                <ul>
                   {workspace.bundle.tours.map((tour) => (
                     <li key={tour.id}>
                       <button
                         type="button"
-                        className="arc-row-label"
-                        title={tour.description ?? undefined}
+                        className="arc-tour-pick"
                         onClick={() => {
                           setPanel(null);
                           onPickTour(tour.id);
                         }}
                       >
-                        {tour.title}
+                        <span className="arc-tour-pick-name">{tour.title}</span>
+                        <span className="arc-count">{tour.stops.length} stops</span>
+                        {tour.description && <span className="arc-tour-pick-say">{tour.description}</span>}
                       </button>
                     </li>
                   ))}

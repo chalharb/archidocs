@@ -13,9 +13,11 @@ export function stopPlace(tour: BundleTour, n: number, from: Pick<Place, "at" | 
 }
 
 /**
- * The Tour player: a card over the canvas with the Stop's title and note,
- * "Stop n of m", Back, Next and Close. The arrow keys move between Stops
- * while focus is in the card; it keeps focus as the reader moves on.
+ * The Tour player: a route board docked under the canvas. Its plate row draws
+ * the Stops as a line of linked stations, the current one in yellow; its paper
+ * row holds the Stop's title, note, the next Stop's name, Back and Next. The
+ * arrow keys move between Stops while focus is in the board; it keeps focus as
+ * the reader moves on.
  */
 export function TourCard({ workspace, place }: { workspace: Workspace; place: Place }) {
   const card = useRef<HTMLElement>(null);
@@ -58,35 +60,62 @@ export function TourCard({ workspace, place }: { workspace: Workspace; place: Pl
     e.preventDefault();
   };
 
+  const names = tour.stops.map((s, i) => {
+    const view = stopPlace(tour, i + 1, place).view;
+    return s.title ?? workspace.title(view) ?? view;
+  });
+
   return (
     <section ref={card} className="arc-tour" aria-label={`Tour: ${tour.title}`} tabIndex={-1} onKeyDown={onKeyDown} data-keeps-focus>
       <header className="arc-tour-head">
         <span className="arc-tour-kind">Tour</span>
         <span className="arc-tour-title">{tour.title}</span>
+        {/* The route as a line of stations: each a link, the current one the you-are-here tile. */}
+        <ol className="arc-tour-line" aria-label="Stops">
+          {names.map((name, i) => (
+            <li key={i} className={i + 1 < n ? "arc-tour-passed" : undefined}>
+              <a href={formatPlace(stopPlace(tour, i + 1, place))} aria-current={i + 1 === n ? "step" : undefined} aria-label={`Stop ${i + 1}: ${name}`} title={name}>
+                {i + 1}
+              </a>
+            </li>
+          ))}
+        </ol>
+        <span className="arc-tour-count" aria-hidden="true">
+          {n} / {tour.stops.length}
+        </span>
         <Close onClose={close} />
       </header>
       <div className="arc-tour-body" aria-live="polite">
-        <p className="arc-tour-count">
-          Stop {n} of {tour.stops.length}
-        </p>
-        <h2>{stop.title ?? workspace.title(here.view) ?? here.view}</h2>
-        <div className="arc-markdown">
-          <Markdown source={stop.say} shift={2} />
+        <h2>
+          <span className="arc-visually-hidden">
+            Stop {n} of {tour.stops.length}:{" "}
+          </span>
+          {names[n - 1]}
+        </h2>
+        <div className="arc-tour-say">
+          <div className="arc-markdown">
+            <Markdown source={stop.say} shift={2} />
+          </div>
+          {away && (
+            <p className="arc-tour-away">
+              <a href={formatPlace(here)}>Back to this Stop</a>
+            </p>
+          )}
         </div>
-        {away && (
-          <p className="arc-tour-away">
-            <a href={formatPlace(here)}>Back to this Stop</a>
-          </p>
-        )}
+        <footer className="arc-tour-foot">
+          {!last && (
+            <p className="arc-tour-upnext">
+              <span>Next stop</span> {names[n]}
+            </p>
+          )}
+          <button type="button" className="arc-tool" disabled={n === 1} onClick={() => move(n - 1)}>
+            Back
+          </button>
+          <button type="button" className="arc-tool arc-tour-next" onClick={() => (last ? close() : move(n + 1))}>
+            {last ? "Finish" : "Next"}
+          </button>
+        </footer>
       </div>
-      <footer className="arc-tour-foot">
-        <button type="button" className="arc-tool" disabled={n === 1} onClick={() => move(n - 1)}>
-          Back
-        </button>
-        <button type="button" className="arc-tool arc-tour-next" onClick={() => (last ? close() : move(n + 1))}>
-          {last ? "Finish" : "Next"}
-        </button>
-      </footer>
     </section>
   );
 }

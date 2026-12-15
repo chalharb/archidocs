@@ -142,7 +142,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   if (view?.environment && view.environment !== lastEnvironment) setLastEnvironment(view.environment);
   if (view) resolvedFor.set(view, `${place.view}|${openKey}|${place.at ?? ""}|${place.vs ?? ""}`);
   // Keyed by what its Layout was made for, not the place now, so a Layout still in flight never takes the new place's key.
-  const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}`;
+  // A Tour's board takes the canvas's foot, so starting or closing one refits the drawing to what is left.
+  const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}|${place.tour ? "tour" : ""}`;
   const [settled, setSettled] = useState<LaidOut>();
   const ready = !loading && laidOut !== undefined && settled === laidOut && laidOut.view === view && laidOut.layout.direction === direction;
   const title = workspace.title(place.view);

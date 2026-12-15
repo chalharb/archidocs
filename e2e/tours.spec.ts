@@ -56,6 +56,11 @@ test("opens a shared Stop link at that Stop, and offers the way back after the r
   await card.getByRole("link", { name: "Back to this Stop" }).click();
   await expect.poll(() => hash(page)).toBe("#/view/c2/digital:internet-banking?sel=digital:api&tour=digital:first-day&stop=2");
 
+  // Each station on the line is a link to its Stop.
+  await card.getByRole("link", { name: "Stop 4: When the mainframe goes down" }).click();
+  await expect.poll(() => hash(page)).toBe("#/view/digital:mainframe-outage?impact=core:mainframe&way=upstream&tour=digital:first-day&stop=4");
+  await expect(card.getByRole("link", { name: /^Stop 4:/ })).toHaveAttribute("aria-current", "step");
+
   await card.getByRole("button", { name: "Close" }).click();
   await expect(card).toBeHidden();
   await expect(page.getByRole("button", { name: "Views" })).toBeFocused();
