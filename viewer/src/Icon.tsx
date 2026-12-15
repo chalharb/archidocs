@@ -40,6 +40,8 @@ const PATHS = {
     </>
   ),
   revisions: <path d="M2.5 3v3.5H6M3 6.5A5.5 5.5 0 1 1 2.5 9M8 5v3l2 1.5" />,
+  // Sliders: the plate's Options.
+  options: <path d="M2 4.5h12M2 11.5h12M10 2.5v4M5 9.5v4" />,
   export: <path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 11v2.5h11V11" />,
   layout: <path d="M2 4h4v8H2zM10 4h4v8h-4zM6 8h4" />,
   arrow: <path d="M2 8h11M9 4l4 4-4 4" />,

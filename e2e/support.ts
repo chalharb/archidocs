@@ -53,3 +53,16 @@ export async function renderedGeometry(page: Page): Promise<Geometry> {
     return { nodes, edges };
   });
 }
+
+/** Opens the plate's Options menu, then one row of it; the row's sub-menu replaces the Options menu in place. */
+export async function openOption(page: Page, row: string | RegExp) {
+  await page.getByRole("button", { name: "Options", exact: true }).click();
+  await page.getByRole("menuitem", { name: row }).click();
+}
+
+/** The plate says the layout direction on Options' Layout direction row; look, then close the menu. */
+export async function expectDirection(page: Page, name: string) {
+  await page.getByRole("button", { name: "Options", exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: /^Layout direction/ })).toHaveAccessibleName(name);
+  await page.keyboard.press("Escape");
+}

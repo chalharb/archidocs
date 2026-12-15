@@ -100,10 +100,10 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
       {plate({
         modeTools: (
           <>
-            <button type="button" className="arc-tool" aria-pressed={brokers} onClick={() => go({ ...place, brokers: !brokers === brokersDefault ? null : !brokers }, { replace: true })}>
+            <button type="button" className="arc-tool arc-mode-tool" aria-pressed={brokers} onClick={() => go({ ...place, brokers: !brokers === brokersDefault ? null : !brokers }, { replace: true })}>
               Show brokers
             </button>
-            <div className="arc-segmented" role="group" aria-label="Chart">
+            <div className="arc-segmented arc-mode-tool" role="group" aria-label="Chart">
               {(["Sequence", "Graph"] as const).map((mode) => (
                 <button key={mode} type="button" aria-pressed={(mode === "Graph") === place.graph} onClick={() => go({ ...place, graph: mode === "Graph" }, { replace: true })}>
                   {mode}

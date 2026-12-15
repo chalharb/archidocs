@@ -5,6 +5,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 ## Running checks
 
 - Run `pnpm test` and `pnpm docs:test` one after the other; together they produce spurious failures in `pnpm test`.
+- `e2e/serve.ts` builds the viewer and the fixture sites once, at start-up. Restart it after a CSS or TSX edit, or screenshots and e2e show the old build. Run it on your own `E2E_PORT`, so Playwright does not reuse another session's server.
 
 ## Changing the schema
 
@@ -40,3 +41,10 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 ## e2e
 
 - Playwright reads a computed `strokeDasharray` as `"2px, 4px"`, not the `"2 4"` written in CSS or SVG. Assert the computed form.
+
+## Viewer plate
+
+- A Dynamic View's mode tools (`modeTools` in `viewer/src/DynamicScreen.tsx`) make the plate much wider than a Structural View's. Check every plate layout change on the checkout site's `#/view/shop:full-checkout` too; `e2e/plate.spec.ts` loops over both.
+- In `viewer/src/styles/plate.css`, `@container where` rules stop at 767px and below, where `.arc-where` is `display: contents` and so is no container. Repeat what they set, such as crumb min-widths, in the phone block.
+- A `min-width` on a crumb inside a `min-width: 0` nav overflows the nav and draws over its neighbours. The nav clips its overflow; keep it that way.
+- Put a non-menu row, such as an Options sub-menu's Back row, outside the `role="menu"` element. Inside it, e2e `getByRole("menuitem")` counts include it.

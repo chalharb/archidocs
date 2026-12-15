@@ -4,9 +4,7 @@ import type { Bundle } from "../../src/schema/bundle.ts";
 import { formatPlace, type Place } from "../../src/place/index.ts";
 import { HistoryUnavailable, loadBundle, pointLabel, shortDate, type Timeline } from "./revisions.ts";
 import type { RevisionEntry } from "../../src/revisions/index.ts";
-import { Icon } from "./Icon.tsx";
 import type { PanelContent } from "./Panel.tsx";
-import { useDismiss } from "./dismiss.ts";
 
 /** The Bundles a place's `at` and `vs` name, once loaded; `before` only while Comparing. */
 export interface Times {
@@ -241,35 +239,22 @@ export function RevisionSummary({ revision }: { revision: RevisionEntry }) {
 }
 
 /** The Revision timeline: every Revision, newest first, tags marked; open one with `at`, or Compare from it with `vs`. */
-export function RevisionsMenu({ timeline, onAt, onVs }: { timeline: Timeline; onAt: (revision: RevisionEntry) => void; onVs: (revision: RevisionEntry) => void }) {
-  const [open, setOpen] = useState(false);
-  const root = useDismiss(open, () => setOpen(false));
-  if (timeline.revisions.length === 0) return null;
+export function RevisionsList({ timeline, onAt, onVs }: { timeline: Timeline; onAt: (revision: RevisionEntry) => void; onVs: (revision: RevisionEntry) => void }) {
   return (
-    <div className="arc-menu-root" ref={root}>
-      <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} title="Revisions" onClick={() => setOpen(!open)}>
-        <Icon name="revisions" />
-        <span className="arc-tool-label">Revisions</span>
-      </button>
-      {open && (
-        <div className="arc-menu arc-timeline" role="menu" aria-label="Revisions">
-          <ol>
-            {timeline.revisions.map((r) => (
-              <li key={r.sha}>
-                <RevisionSummary revision={r} />
-                <span className="arc-revision-actions">
-                  <button type="button" disabled={!r.bundle} aria-label={`Open ${pointLabel(r)}`} onClick={() => (setOpen(false), onAt(r))}>
-                    Open
-                  </button>
-                  <button type="button" disabled={!r.bundle} aria-label={`Compare from ${pointLabel(r)}`} onClick={() => (setOpen(false), onVs(r))}>
-                    Compare
-                  </button>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </div>
+    <ol>
+      {timeline.revisions.map((r) => (
+        <li key={r.sha}>
+          <RevisionSummary revision={r} />
+          <span className="arc-revision-actions">
+            <button type="button" disabled={!r.bundle} aria-label={`Open ${pointLabel(r)}`} onClick={() => onAt(r)}>
+              Open
+            </button>
+            <button type="button" disabled={!r.bundle} aria-label={`Compare from ${pointLabel(r)}`} onClick={() => onVs(r)}>
+              Compare
+            </button>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }

@@ -1,8 +1,10 @@
-/* Location plate: the station sign across the top */
+/* Location plate: the station sign across the top. One row from 768px up (a Dynamic View's from 900px); narrower plates get planned rows (see the end of this file). */
 .arc-location {
-  display: flex;
+  position: relative;
+  display: grid;
+  /* The where group shrinks (min-width 0), so it can never run under the tools. */
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  flex-wrap: wrap;
   gap: 8px 12px;
   min-height: 52px;
   padding: 8px 16px;
@@ -16,9 +18,75 @@
   outline-color: var(--here);
 }
 
+/* Where you are: history, the scope ladder, the way down, the View switch. */
+.arc-where {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  container: where / inline-size;
+}
+
+/* The crumbs clip at the nav's edge rather than spill over the tools beside it; the margin keeps a focus ring whole. */
+.arc-where > nav {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+
 .arc-history-buttons {
   display: inline-flex;
+  flex: none;
+  padding-right: 8px;
+  border-right: 1px solid var(--plate-line);
+}
+
+.arc-deeper,
+.arc-switch {
+  flex: none;
+}
+
+.arc-switch .arc-tool {
+  max-width: 100%;
+}
+
+.arc-tool-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.arc-deeper .arc-menu-button::after {
+  display: none;
+}
+
+.arc-deeper .arc-tool {
+  padding: 0 8px;
+}
+
+/* The tools: Copy link, Options, Save as View, behind a divider. */
+.arc-tools {
+  display: flex;
+  align-items: center;
   gap: 4px;
+  padding-left: 12px;
+  border-left: 1px solid var(--plate-line);
+}
+
+.arc-tools > .arc-primary {
+  position: relative;
+  margin-left: 9px;
+}
+
+.arc-tools > .arc-primary::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  background: var(--plate-line);
 }
 
 .arc-location .arc-tool.arc-step {
@@ -32,6 +100,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -41,19 +110,39 @@
   color: var(--plate-muted);
 }
 
+/* The ladder gives up width before anything wraps: earlier scopes shorten to an ellipsis first, the you-are-here tile last. */
 .arc-crumbs li {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 0 1000 auto;
+  min-width: 32px;
+}
+
+.arc-crumbs li + li {
+  min-width: 56px;
+}
+
+.arc-crumbs li[aria-current="page"] {
+  flex-shrink: 1;
+  min-width: 96px;
 }
 
 /* The way on: a yellow sign arrow between scopes. */
 .arc-crumbs li + li::before {
   content: "";
+  flex: none;
   width: 14px;
   height: 14px;
   background: var(--here);
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 8h11M9 4l4 4-4 4' fill='none' stroke='%23000' stroke-width='2.25'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.arc-crumbs a,
+.arc-crumbs span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .arc-crumbs a {
@@ -91,14 +180,6 @@
   gap: 8px;
 }
 
-.arc-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
-
 .arc-tool {
   display: inline-flex;
   align-items: center;
@@ -126,21 +207,23 @@
   }
 }
 
+/* On the plate the tools are quiet: no border until hover, focus or an open menu. The border is always there, transparent, so nothing shifts. */
 .arc-location .arc-tool {
-  border-color: var(--plate-line);
+  border-color: transparent;
   background: transparent;
   color: var(--on-plate);
 }
 
-/* Touch has no hover: the same look shows while a finger is down. */
-.arc-location .arc-tool:active {
-  border-color: var(--plate-muted);
+.arc-location .arc-tool:active,
+.arc-location .arc-tool:focus-visible,
+.arc-location .arc-tool[aria-expanded="true"] {
+  border-color: var(--plate-line);
   background: rgba(255, 255, 255, 0.06);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .arc-location .arc-tool:hover {
-    border-color: var(--plate-muted);
+    border-color: var(--plate-line);
     background: rgba(255, 255, 255, 0.06);
   }
 }
@@ -153,8 +236,10 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 6l5 5 5-5' fill='none' stroke='%23000' stroke-width='2.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
+/* Save as View: the only solid button on the plate. */
 .arc-primary,
-.arc-location .arc-primary {
+.arc-location .arc-primary,
+.arc-location .arc-primary:focus-visible {
   background: var(--on-plate);
   border-color: var(--on-plate);
   color: var(--plate);
@@ -177,12 +262,54 @@
   }
 }
 
+/* Where you are gives up what it can when the room is short: every scope above the parent. Forward always stays.
+   The phone rules below do the same by viewport. */
+@container where (max-width: 480px) {
+  .arc-switch {
+    flex: 0 1 auto;
+    min-width: 72px;
+  }
+
+  .arc-crumbs li:not(:nth-last-child(-n + 2)) {
+    display: none;
+  }
+
+  .arc-crumbs li:nth-last-child(2) {
+    min-width: 32px;
+  }
+
+  .arc-crumbs li:nth-last-child(2)::before {
+    display: none;
+  }
+}
+
+/* Wide plates spell the tools out; narrower ones keep the pictograms (still named for screen readers and in a tooltip). */
+@media (max-width: 1279px) {
+  .arc-tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .arc-tools .arc-tool:not(.arc-primary) {
+    padding: 0 8px;
+  }
+
+  .arc-tools .arc-menu-button::after {
+    display: none;
+  }
+}
+
 /* The state strip under the plate: open boxes, Compare, the Lens and picks. */
 .arc-state {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
+  grid-column: 1 / -1;
   flex: 1 0 calc(100% + 32px);
   margin: 0 -16px -8px;
   padding: 8px 16px;
@@ -252,6 +379,11 @@
   z-index: 40;
 }
 
+.arc-menu.arc-menu-start {
+  left: 0;
+  right: auto;
+}
+
 .arc-menu :focus-visible {
   outline-color: var(--ink);
   outline-offset: -3px;
@@ -281,6 +413,26 @@
 
 .arc-menu [aria-checked="true"] {
   font-weight: 700;
+}
+
+/* Options: each row opens its sub-menu in place. */
+.arc-menu .arc-menu-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.arc-menu-row > span:first-of-type {
+  flex: 1;
+}
+
+.arc-menu-value {
+  color: var(--muted);
+}
+
+.arc-menu .arc-menu-back {
+  border-bottom: 1px solid var(--line);
 }
 
 .arc-menu-empty {
@@ -326,4 +478,164 @@
 
 .arc-steady > [aria-hidden="true"] {
   visibility: hidden;
+}
+
+/* A Dynamic View's mode tools carry words, so up to 899px its plate takes two rows: where you are, then the tools. */
+@media (max-width: 899px) {
+  .arc-main-dynamic .arc-location {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .arc-main-dynamic .arc-tools {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Phones and narrow tablets: two planned rows. Row 1 is where you are (Back, the parent scope and the tile, the way down);
+   row 2 is the switch, Copy link and Options on the left, Save as View on the right. Keys are 40px.
+   Toggles with words take a row of their own between them.
+   .arc-where and .arc-tools dissolve so their children order into the rows; ::after and ::before are the breaks. */
+@media (max-width: 767px) {
+  .arc-location {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 12px;
+  }
+
+  .arc-where,
+  .arc-tools {
+    display: contents;
+  }
+
+  .arc-location::after,
+  .arc-location:has(.arc-tools > [aria-pressed])::before {
+    content: "";
+    order: 4;
+    flex: 0 0 100%;
+    height: 0;
+  }
+
+  /* Toggles with words lead a row of their own: a Dynamic View's mode tools, else the base toggle (Changes).
+     A Dynamic View's base toggle (Walkthrough) has no room beside its mode tools, so it stays with the tools. */
+  .arc-tools > .arc-mode-tool,
+  .arc-location:not(:has(.arc-mode-tool)) .arc-tools > [aria-pressed] {
+    order: 5;
+  }
+
+  .arc-location:has(.arc-tools > [aria-pressed])::before {
+    order: 6;
+  }
+
+  .arc-history-buttons {
+    order: 1;
+  }
+
+  .arc-where > nav {
+    order: 2;
+    flex: 1 1 0;
+    margin-left: 4px;
+  }
+
+  .arc-deeper {
+    order: 3;
+  }
+
+  .arc-switch {
+    order: 7;
+    flex: 0 1 138px;
+  }
+
+  .arc-tools > * {
+    order: 8;
+  }
+
+  .arc-tools > .arc-primary {
+    order: 9;
+    margin-left: auto;
+    padding: 0 10px;
+  }
+
+  .arc-tools > .arc-primary::before {
+    display: none;
+  }
+
+  .arc-state {
+    order: 10;
+    flex-basis: calc(100% + 24px);
+    margin: 4px -12px -8px;
+    padding: 8px 12px;
+  }
+
+  /* The Step controls fill a phone's row exactly at 120px of progress bar, so the bar gives way first. */
+  .arc-state .arc-progress {
+    min-width: 48px;
+  }
+
+  .arc-state .arc-transport-count {
+    white-space: nowrap;
+  }
+
+  /* The ladder shortens to the way up and where you are; the scope above is one tap further, and no arrow points at a hidden scope. */
+  .arc-crumbs li:not(:nth-last-child(-n + 2)) {
+    display: none;
+  }
+
+  .arc-crumbs li:nth-last-child(2) {
+    min-width: 32px;
+  }
+
+  .arc-crumbs li:nth-last-child(2)::before {
+    display: none;
+  }
+
+  .arc-crumbs a {
+    padding: 0;
+    line-height: 40px;
+  }
+
+  .arc-location .arc-tool,
+  .arc-location .arc-tool.arc-step {
+    height: 40px;
+  }
+
+  .arc-location .arc-tool.arc-step {
+    width: 40px;
+  }
+
+  .arc-location .arc-tool {
+    justify-content: center;
+  }
+
+  .arc-deeper .arc-tool,
+  .arc-tools > .arc-menu-root .arc-tool,
+  .arc-tools > .arc-tool:not(.arc-primary) {
+    min-width: 40px;
+  }
+
+  .arc-switch .arc-tool {
+    padding: 0 8px;
+  }
+
+  /* A menu opens as a sheet across the plate instead of off the screen's edge. */
+  .arc-menu-root {
+    position: static;
+  }
+
+  .arc-menu,
+  .arc-menu.arc-menu-start {
+    left: 12px;
+    right: 12px;
+    top: calc(100% - 4px);
+    min-width: 0;
+  }
+
+  .arc-menu a,
+  .arc-menu button {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    white-space: normal;
+  }
 }

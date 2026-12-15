@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { hash, node, open, settled } from "./support.ts";
+import { hash, node, open, openOption, settled } from "./support.ts";
 import { PORT, SITES } from "./sites.ts";
 
 test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.history}` });
@@ -165,7 +165,7 @@ test.describe("A past Revision", () => {
   test("the Revision timeline marks tags and starts Compare from a Revision", async ({ page }) => {
     await open(page, "#/view/c2");
 
-    await page.getByRole("button", { name: "Revisions" }).click();
+    await openOption(page, "Revisions");
     const timeline = page.getByRole("menu", { name: "Revisions" });
     await expect(timeline.getByRole("listitem")).toHaveCount(3);
     await expect(timeline.getByRole("listitem").nth(1)).toContainText("v1");
@@ -203,7 +203,9 @@ test.describe("Place is kept", () => {
     await expect(page.getByRole("status", { name: "Compare" })).toContainText("Compare isn't shown on Dynamic Views");
     // The notes sit under the shared plate, which offers Revisions here as on other Views.
     const plate = page.locator(".arc-plate");
-    await expect(plate.getByTitle("Revisions", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Options", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Revisions" })).toBeVisible();
+    await page.keyboard.press("Escape");
     expect((await page.getByRole("status", { name: "Past Revision" }).boundingBox())!.y).toBeGreaterThanOrEqual((await plate.boundingBox())!.y + (await plate.boundingBox())!.height - 1);
     await page.getByRole("link", { name: "Clear compare" }).click();
     await settled(page);

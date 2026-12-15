@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { open, settled } from "./support.ts";
+import { open, openOption, settled } from "./support.ts";
 
 test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.landscape}` });
 
@@ -20,7 +20,7 @@ test.describe("failures are visible", () => {
   test("a failed export shows its message in a banner", async ({ page }) => {
     await open(page, "#/view/c2");
     await page.route("**/*.wasm", (route) => route.abort());
-    await page.getByRole("button", { name: "Export" }).click();
+    await openOption(page, "Export");
     await page.getByRole("menu", { name: "Export" }).getByRole("menuitem", { name: "View as PNG" }).click();
     await expect(page.getByRole("alert")).toContainText("Export failed");
 
@@ -37,7 +37,7 @@ test.describe("failures are visible", () => {
     await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/shop:pay`);
     await settled(page);
     await page.route("**/*.wasm", (route) => route.abort());
-    await page.getByRole("button", { name: "Export" }).click();
+    await openOption(page, "Export");
     await page.getByRole("menu", { name: "Export" }).getByRole("menuitem", { name: "View as PNG" }).click();
     await expect(page.getByRole("alert")).toContainText("Export failed");
   });

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { nodeIds, open } from "./support.ts";
+import { nodeIds, open, openOption } from "./support.ts";
 
 test.describe("the built site", () => {
   test("works under a sub-path: every request stays under it and succeeds", async ({ page }) => {
@@ -27,7 +27,7 @@ test.describe("the built site", () => {
   test("two sites on one host keep separate Recent lists", async ({ page }) => {
     await open(page, "#/view/c1");
     await page.goto(`${SITES.big}#/view/c1`);
-    await page.getByRole("button", { name: "Recent" }).click();
+    await openOption(page, "Recent");
     await expect(page.getByRole("menu", { name: "Recent" }).getByRole("menuitem")).toHaveText(["C1 Landscape"]);
   });
 

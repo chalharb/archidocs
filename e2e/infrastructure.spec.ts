@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { hash, node, open, renderedGeometry, settled } from "./support.ts";
+import { expectDirection, hash, node, open, renderedGeometry, settled } from "./support.ts";
 
 /** The Panel, shown while something is selected. */
 const panel = (page: Page) => page.getByRole("complementary", { name: "Panel" });
@@ -21,7 +21,7 @@ test.describe("Solutions Architect: where is a Service deployed?", () => {
     await expect(page.getByRole("button", { name: "View: Infrastructure" })).toBeVisible();
     expect(await picked(page)).toEqual(["shop:cart@platform:eks-prod"]);
     await expect(node(page, "payments:payments-api@platform:eks-prod")).not.toHaveAttribute("data-picked", "true");
-    await expect(page.getByRole("button", { name: /^Layout direction/ })).toHaveAccessibleName("Layout direction: Top → bottom");
+    await expectDirection(page, "Layout direction: Top → bottom");
 
     // The Deployment sits in its System's box, inside the cluster, inside the region, and nothing is connected.
     const geometry = await renderedGeometry(page);
@@ -77,7 +77,7 @@ test.describe("Solutions Architect: where is a Service deployed?", () => {
 
   test("a Saved Infrastructure View with no direction of its own lays out top to bottom, as `archidocs export` draws it", async ({ page }) => {
     await open(page, "#/view/shop:staging-infrastructure");
-    await expect(page.getByRole("button", { name: /^Layout direction/ })).toHaveAccessibleName("Layout direction: Top → bottom");
+    await expectDirection(page, "Layout direction: Top → bottom");
     await expect(node(page, "shop:cart@platform:eks-staging")).toBeVisible();
   });
 
