@@ -21,6 +21,7 @@ export function stopPlace(tour: BundleTour, n: number, from: Pick<Place, "at" | 
  */
 export function TourCard({ workspace, place }: { workspace: Workspace; place: Place }) {
   const card = useRef<HTMLElement>(null);
+  const line = useRef<HTMLOListElement>(null);
   const playing = place.tour;
   const tour = playing && workspace.bundle.tours.find((t) => t.id === playing.id);
   const n = tour ? Math.min(playing.stop, tour.stops.length) : 0;
@@ -29,6 +30,10 @@ export function TourCard({ workspace, place }: { workspace: Workspace; place: Pl
   useEffect(() => {
     if (playing?.id) card.current?.focus();
   }, [playing?.id]);
+  // On a long route that scrolls sideways, the you-are-here station stays in sight.
+  useEffect(() => {
+    line.current?.querySelector('[aria-current="step"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [playing?.stop]);
 
   if (!playing) return null;
   // Focus goes back to the Views button, where Tours start, rather than to `<body>` with the card.
@@ -70,11 +75,11 @@ export function TourCard({ workspace, place }: { workspace: Workspace; place: Pl
       <header className="arc-tour-head">
         <span className="arc-tour-kind">Tour</span>
         <span className="arc-tour-title">{tour.title}</span>
-        {/* The route as a line of stations: each a link, the current one the you-are-here tile. */}
-        <ol className="arc-tour-line" aria-label="Stops">
+        {/* The route as a line of stations: each a link, the current one the you-are-here tile and the only tab stop (the arrow keys walk the rest). */}
+        <ol ref={line} className="arc-tour-line" aria-label="Stops">
           {names.map((name, i) => (
             <li key={i} className={i + 1 < n ? "arc-tour-passed" : undefined}>
-              <a href={formatPlace(stopPlace(tour, i + 1, place))} aria-current={i + 1 === n ? "step" : undefined} aria-label={`Stop ${i + 1}: ${name}`} title={name}>
+              <a href={formatPlace(stopPlace(tour, i + 1, place))} aria-current={i + 1 === n ? "step" : undefined} tabIndex={i + 1 === n ? undefined : -1} aria-label={`Stop ${i + 1}: ${name}`} title={name}>
                 {i + 1}
               </a>
             </li>
@@ -85,14 +90,14 @@ export function TourCard({ workspace, place }: { workspace: Workspace; place: Pl
         </span>
         <Close onClose={close} />
       </header>
-      <div className="arc-tour-body" aria-live="polite">
-        <h2>
+      <div className="arc-tour-body">
+        <h2 aria-live="polite">
           <span className="arc-visually-hidden">
             Stop {n} of {tour.stops.length}:{" "}
           </span>
           {names[n - 1]}
         </h2>
-        <div className="arc-tour-say">
+        <div className="arc-tour-say" aria-live="polite">
           <div className="arc-markdown">
             <Markdown source={stop.say} shift={2} />
           </div>

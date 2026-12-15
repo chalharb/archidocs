@@ -138,14 +138,21 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
                       <button
                         type="button"
                         className="arc-tour-pick"
+                        aria-describedby={tour.description ? `arc-tour-say-${tour.id}` : undefined}
                         onClick={() => {
                           setPanel(null);
                           onPickTour(tour.id);
                         }}
                       >
                         <span className="arc-tour-pick-name">{tour.title}</span>
-                        <span className="arc-count">{tour.stops.length} stops</span>
-                        {tour.description && <span className="arc-tour-pick-say">{tour.description}</span>}
+                        <span className="arc-count">
+                          {tour.stops.length} {tour.stops.length === 1 ? "stop" : "stops"}
+                        </span>
+                        {tour.description && (
+                          <span id={`arc-tour-say-${tour.id}`} className="arc-tour-pick-say" aria-hidden="true">
+                            {tour.description}
+                          </span>
+                        )}
                       </button>
                     </li>
                   ))}

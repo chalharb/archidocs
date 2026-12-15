@@ -65,3 +65,24 @@ test("opens a shared Stop link at that Stop, and offers the way back after the r
   await expect(card).toBeHidden();
   await expect(page.getByRole("button", { name: "Views" })).toBeFocused();
 });
+
+test("docks the board under the canvas, and fits the drawing above it when a Tour starts on the View in sight", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "#/view/c1");
+  await page.getByRole("button", { name: "Views" }).click();
+  await page.getByRole("dialog", { name: "Views" }).getByRole("button", { name: "Your first day at Big Bank" }).click();
+  const board = (await page.getByRole("region", { name: TOUR }).boundingBox())!;
+  const lowest = () => page.locator(".react-flow__node").evaluateAll((nodes) => Math.max(...nodes.map((n) => n.getBoundingClientRect().bottom)));
+  await expect.poll(lowest).toBeLessThanOrEqual(board.y);
+});
+
+test("keeps the phone tab bar under the board", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "#/view/c1?tour=digital:first-day&stop=1");
+  const board = (await page.getByRole("region", { name: TOUR }).boundingBox())!;
+  const canvas = (await page.locator("[data-canvas]").boundingBox())!;
+  const tab = (await page.getByRole("button", { name: "Views" }).boundingBox())!;
+  expect(canvas.y + canvas.height).toBeLessThanOrEqual(board.y + 1);
+  expect(tab.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
+  await expect(page.getByRole("button", { name: "Next" })).toBeInViewport();
+});
