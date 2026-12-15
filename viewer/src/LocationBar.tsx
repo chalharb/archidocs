@@ -159,6 +159,8 @@ type Panel = "revisions" | "recent" | "direction" | "export";
 /** Each sub-menu's role name, as the e2e locators and screen readers know it. */
 const PANEL_LABEL: Record<Panel, string> = { revisions: "Revisions", recent: "Recent", direction: "Layout direction", export: "Export" };
 const FOCUSABLE = "button:not(:disabled), a[href]";
+/** A row of the Options menu: the sub-menu it opens, and its current value when it has one. */
+type OptionsRow = { to: Panel; label: string; icon: IconName; value?: string };
 
 type OptionsProps = Pick<LocationBarProps, "timeline" | "onDirection" | "onExport"> & {
   direction: Direction | undefined;
@@ -202,11 +204,11 @@ function OptionsMenu({ timeline, direction, picks, onAt, onVs, onDirection, onEx
     items[to]?.focus();
     e.preventDefault();
   };
-  const rows: [Panel, ReactNode, IconName, string?][] = [
-    ...(timeline.revisions.length > 0 ? [["revisions", "Revisions", "revisions"] as [Panel, ReactNode, IconName]] : []),
-    ["recent", "Recent", "recent"],
-    ...(direction ? [["direction", "Layout direction", "layout", DIRECTION_LABEL[direction]] as [Panel, ReactNode, IconName, string]] : []),
-    ["export", "Export", "export"],
+  const rows: OptionsRow[] = [
+    ...(timeline.revisions.length > 0 ? [{ to: "revisions", label: "Revisions", icon: "revisions" } satisfies OptionsRow] : []),
+    { to: "recent", label: "Recent", icon: "recent" },
+    ...(direction ? [{ to: "direction", label: "Layout direction", icon: "layout", value: DIRECTION_LABEL[direction] } satisfies OptionsRow] : []),
+    { to: "export", label: "Export", icon: "export" },
   ];
   return (
     <div className="arc-menu-root" ref={root}>
@@ -233,7 +235,7 @@ function OptionsMenu({ timeline, direction, picks, onAt, onVs, onDirection, onEx
           )}
           <div role="menu" aria-label={panel ? PANEL_LABEL[panel] : "Options"}>
             {panel === null &&
-              rows.map(([to, label, icon, value]) => (
+              rows.map(({ to, label, icon, value }) => (
                 <button key={to} type="button" role="menuitem" className="arc-menu-row" data-panel={to} aria-haspopup="menu" aria-label={value ? `${label}: ${value}` : undefined} onClick={() => enter(to)}>
                   <Icon name={icon} />
                   <span>{label}</span>

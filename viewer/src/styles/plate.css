@@ -1,4 +1,4 @@
-/* Location plate: the station sign across the top. One row from 641px up; phones get two planned rows (see the end of this file). */
+/* Location plate: the station sign across the top. One row from 768px up (a Dynamic View's from 900px); narrower plates get planned rows (see the end of this file). */
 .arc-location {
   position: relative;
   display: grid;
@@ -27,9 +27,12 @@
   container: where / inline-size;
 }
 
+/* The crumbs clip at the nav's edge rather than spill over the tools beside it; the margin keeps a focus ring whole. */
 .arc-where > nav {
   flex: 0 1 auto;
   min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
 }
 
 .arc-history-buttons {
@@ -259,13 +262,9 @@
   }
 }
 
-/* Where you are gives up what it can when the room is short: Forward, then every scope above the parent.
+/* Where you are gives up what it can when the room is short: every scope above the parent. Forward always stays.
    The phone rules below do the same by viewport. */
-@container where (max-width: 440px) {
-  .arc-location .arc-history-buttons .arc-step[aria-label="Forward"] {
-    display: none;
-  }
-
+@container where (max-width: 480px) {
   .arc-switch {
     flex: 0 1 auto;
     min-width: 72px;
@@ -481,9 +480,22 @@
   visibility: hidden;
 }
 
+/* A Dynamic View's mode tools carry words, so up to 899px its plate takes two rows: where you are, then the tools. */
+@media (max-width: 899px) {
+  .arc-main-dynamic .arc-location {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .arc-main-dynamic .arc-tools {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
 /* Phones and narrow tablets: two planned rows. Row 1 is where you are (Back, the parent scope and the tile, the way down);
    row 2 is the switch, Copy link and Options on the left, Save as View on the right. Keys are 40px.
-   .arc-where and .arc-tools dissolve so their children order into the two rows; ::after is the break between them. */
+   Toggles with words take a row of their own between them.
+   .arc-where and .arc-tools dissolve so their children order into the rows; ::after and ::before are the breaks. */
 @media (max-width: 767px) {
   .arc-location {
     display: flex;
@@ -497,11 +509,23 @@
     display: contents;
   }
 
-  .arc-location::after {
+  .arc-location::after,
+  .arc-location:has(.arc-tools > [aria-pressed])::before {
     content: "";
     order: 4;
     flex: 0 0 100%;
     height: 0;
+  }
+
+  /* Toggles with words lead a row of their own: a Dynamic View's mode tools, else the base toggle (Changes).
+     A Dynamic View's base toggle (Walkthrough) has no room beside its mode tools, so it stays with the tools. */
+  .arc-tools > .arc-mode-tool,
+  .arc-location:not(:has(.arc-mode-tool)) .arc-tools > [aria-pressed] {
+    order: 5;
+  }
+
+  .arc-location:has(.arc-tools > [aria-pressed])::before {
+    order: 6;
   }
 
   .arc-history-buttons {
@@ -511,6 +535,7 @@
   .arc-where > nav {
     order: 2;
     flex: 1 1 0;
+    margin-left: 4px;
   }
 
   .arc-deeper {
@@ -518,16 +543,16 @@
   }
 
   .arc-switch {
-    order: 5;
+    order: 7;
     flex: 0 1 138px;
   }
 
   .arc-tools > * {
-    order: 6;
+    order: 8;
   }
 
   .arc-tools > .arc-primary {
-    order: 7;
+    order: 9;
     margin-left: auto;
     padding: 0 10px;
   }
@@ -537,20 +562,19 @@
   }
 
   .arc-state {
-    order: 8;
+    order: 10;
     flex-basis: calc(100% + 24px);
     margin: 4px -12px -8px;
     padding: 8px 12px;
   }
 
-  /* Forward hides: the room goes to the ladder. */
-  .arc-location .arc-history-buttons .arc-step[aria-label="Forward"] {
-    display: none;
-  }
-
   /* The ladder shortens to the way up and where you are; the scope above is one tap further, and no arrow points at a hidden scope. */
   .arc-crumbs li:not(:nth-last-child(-n + 2)) {
     display: none;
+  }
+
+  .arc-crumbs li:nth-last-child(2) {
+    min-width: 32px;
   }
 
   .arc-crumbs li:nth-last-child(2)::before {
