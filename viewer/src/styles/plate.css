@@ -481,10 +481,10 @@
   visibility: hidden;
 }
 
-/* Phones: two planned rows. Row 1 is where you are (Back, the parent scope and the tile, the way down);
+/* Phones and narrow tablets: two planned rows. Row 1 is where you are (Back, the parent scope and the tile, the way down);
    row 2 is the switch, Copy link and Options on the left, Save as View on the right. Keys are 40px.
    .arc-where and .arc-tools dissolve so their children order into the two rows; ::after is the break between them. */
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .arc-location {
     display: flex;
     flex-wrap: wrap;

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { open, openOption, settled } from "./support.ts";
 
 test.describe("the location plate", () => {
-  for (const width of [375, 641, 768, 1024, 1280, 1600]) {
+  for (const width of [375, 767, 768, 1024, 1280, 1600]) {
     test(`at ${width}px no control overlaps another and nothing overflows`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       // A View with a parent scope, a way deeper and Revisions would show every control; C2 has crumbs and Go deeper.
