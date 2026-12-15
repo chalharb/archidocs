@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { hash, settled } from "./support.ts";
+import { hash, openOption, settled } from "./support.ts";
 
 // The sequence chart scenario: `shop:full-checkout` (46 Steps; 37 and 42 are event Steps via the Event Bus) and `shop:pay` (4 Steps).
 test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.checkout}` });
@@ -191,7 +191,9 @@ test.describe("Dynamic View screen", () => {
     for (const name of ["Back", "Forward", "Copy link"]) await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
     // A Dynamic View can't be saved yet (#466).
     await expect(page.getByRole("button", { name: "Save as View" })).toHaveCount(0);
-    for (const title of ["Recent", "Export"]) await expect(page.getByTitle(title, { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Options", exact: true }).click();
+    await expect(page.getByRole("menu", { name: "Options" }).getByRole("menuitem")).toHaveText(["Recent", "Export"]);
+    await page.keyboard.press("Escape");
     await expect(page.getByRole("button", { name: "Show brokers" })).toBeVisible();
     await expect(page.getByRole("group", { name: "Chart" })).toBeVisible();
     // The separate Dynamic View header, with its own title, is gone: the breadcrumb names the View.
@@ -309,7 +311,7 @@ test.describe("Dynamic View screen", () => {
     await page.clock.install();
     await openDynamic(page, FULL);
     await transport(page).getByRole("button", { name: "Play" }).click();
-    await page.getByRole("button", { name: "Recent" }).click();
+    await openOption(page, "Recent");
     await expect(page.getByRole("menu", { name: "Recent" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu", { name: "Recent" })).toHaveCount(0);
@@ -414,7 +416,7 @@ test.describe("Dynamic View screen", () => {
     expect(names).toHaveLength(16);
     expect(labels).toHaveLength(46);
 
-    await page.getByRole("button", { name: "Export" }).click();
+    await openOption(page, "Export");
     const menu = page.getByRole("menu", { name: "Export" });
     await expect(menu.getByRole("menuitem")).toHaveText(["View as SVG", "View as PNG"]);
     const [download] = await Promise.all([page.waitForEvent("download"), menu.getByRole("menuitem", { name: "View as SVG" }).click()]);

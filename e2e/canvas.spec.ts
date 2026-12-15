@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { layoutProblems } from "../test/render/geometry.ts";
 import { PORT, SITES } from "./sites.ts";
-import { hash, node, nodeIds, open, renderedGeometry, settled } from "./support.ts";
+import { expectDirection, hash, node, nodeIds, open, openOption, renderedGeometry, settled } from "./support.ts";
 
 test.describe("expand and collapse", () => {
   test("the C2 Landscape opens every System; − closes one into closed=, which a reload keeps, and + opens it again", async ({ page }) => {
@@ -319,13 +319,12 @@ test.describe("event edges", () => {
 test.describe("direction", () => {
   test("defaults to LR and redraws the View in the direction picked", async ({ page }) => {
     await open(page, "#/view/c1");
-    const direction = page.getByRole("button", { name: /^Layout direction/ });
-    await expect(direction).toHaveAccessibleName("Layout direction: Left → right");
+    await expectDirection(page, "Layout direction: Left → right");
     const lr = await node(page, "shop:shopper").boundingBox();
     const lrWeb = await node(page, "shop:web").boundingBox();
     expect(lrWeb!.x).toBeGreaterThan(lr!.x + lr!.width);
 
-    await direction.click();
+    await openOption(page, /^Layout direction/);
     await page.getByRole("menuitemradio", { name: "Top → bottom" }).click();
     await settled(page);
     expect(hash(page)).toBe("#/view/c1?dir=TB");

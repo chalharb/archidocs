@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { hash, node, nodeIds, open, settled } from "./support.ts";
+import { expectDirection, hash, node, nodeIds, open, openOption, settled } from "./support.ts";
 
 test.describe("the URL holds the screen", () => {
   test("opening a copied link restores the same View, open boxes, selection and direction", async ({ page, context, browser }) => {
@@ -11,7 +11,7 @@ test.describe("the URL holds the screen", () => {
     await settled(page);
     // Open, Cart holds its Components; its name is clear of them.
     await node(page, "shop:cart").getByTestId("name").click();
-    await page.getByRole("button", { name: /^Layout direction/ }).click();
+    await openOption(page, /^Layout direction/);
     await page.getByRole("menuitemradio", { name: "Top → bottom" }).click();
     await settled(page);
     await page.getByRole("button", { name: "Copy link" }).click();
@@ -27,7 +27,7 @@ test.describe("the URL holds the screen", () => {
     await expect(other.getByRole("region", { name: "Open boxes" }).getByRole("button", { name: "Close Cart" })).toBeVisible();
     await expect(node(other, "payments:payments-api")).toHaveCount(0);
     await expect(node(other, "shop:cart")).toHaveAttribute("aria-selected", "true");
-    await expect(other.getByRole("button", { name: /^Layout direction/ })).toHaveAccessibleName("Layout direction: Top → bottom");
+    await expectDirection(other, "Layout direction: Top → bottom");
     await other.close();
   });
 
@@ -89,7 +89,7 @@ test.describe("the URL holds the screen", () => {
     await open(page, "#/view/c1");
     await open(page, "#/view/c2/shop:checkout");
     await open(page, "#/view/c3/shop:cart");
-    await page.getByRole("button", { name: "Recent" }).click();
+    await openOption(page, "Recent");
     const recent = page.getByRole("menu", { name: "Recent" });
     await expect(recent.getByRole("menuitem")).toHaveText(["Cart (C3)", "Checkout (C2)", "C1 Landscape"]);
 
@@ -114,7 +114,7 @@ test.describe("the URL holds the screen", () => {
       "c2/shop:checkout?open=shop:cart",
     ];
     for (const place of places) await open(page, `#/view/${place}`);
-    await page.getByRole("button", { name: "Recent" }).click();
+    await openOption(page, "Recent");
     const items = page.getByRole("menu", { name: "Recent" }).getByRole("menuitem");
     await expect(items).toHaveCount(10);
     await expect(items.first()).toHaveText("Checkout (C2) · 1 open");
@@ -240,7 +240,7 @@ test("the Export menu opens over the Panel", async ({ page }) => {
   await open(page, "#/view/c2");
   await node(page, "shop:cart").getByTestId("name").click();
   await expect(page.getByRole("complementary", { name: "Panel" })).toBeVisible();
-  await page.getByRole("button", { name: "Export" }).click();
+  await openOption(page, "Export");
   const items = page.getByRole("menu", { name: "Export" }).getByRole("menuitem");
   await expect(items.first()).toBeVisible();
   for (const item of await items.all()) {

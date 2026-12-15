@@ -8,7 +8,7 @@ import { structuralView } from "../test/support/views.ts";
 import { checkoutSource, createServer } from "../src/mcp/index.ts";
 import { viewerWorkspace } from "../test/support/fixtures.ts";
 import { writeWorkspace, type Files } from "../test/support/workspace.ts";
-import { hash, node, nodeIds, open, settled } from "./support.ts";
+import { hash, node, nodeIds, open, openOption, settled } from "./support.ts";
 
 const views = (page: Page) => page.getByRole("dialog", { name: "Views" });
 const hits = (page: Page) => page.locator('[data-node][data-hit="true"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-node")!).sort());
@@ -53,7 +53,7 @@ async function upsertedIds(call: { tool: string; arguments: Record<string, unkno
 const text = async (download: Download) => readFile((await download.path())!, "utf8");
 
 async function exportAs(page: Page, item: string): Promise<Download> {
-  await page.getByRole("button", { name: "Export" }).click();
+  await openOption(page, "Export");
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menu", { name: "Export" }).getByRole("menuitem", { name: item }).click()]);
   return download;
 }

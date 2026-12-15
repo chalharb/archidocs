@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { describeLens } from "../../src/core/views/index.ts";
 import { save, type ExportFormat } from "./export.ts";
 import { directions, formatPlace, viewPlace, type Direction, type Lens, type Place } from "../../src/place/index.ts";
 import { readRecent, type RecentPlace } from "./recent.ts";
 import type { Workspace } from "./workspace.ts";
-import { Icon } from "./Icon.tsx";
-import { useMediaQuery } from "./motion.ts";
+import { Icon, type IconName } from "./Icon.tsx";
 import { VIEW_SWITCHES, switchOf, switchTo, type ViewSwitch } from "./navigate.ts";
-import { RevisionsMenu } from "./History.tsx";
+import { RevisionsList } from "./History.tsx";
 import { useDismiss } from "./dismiss.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
+import type { RevisionEntry } from "../../src/revisions/index.ts";
 import { Steady } from "./steady.tsx";
 
 export interface LocationBarProps {
@@ -39,10 +39,9 @@ export interface LocationBarProps {
   strip?: ReactNode;
 }
 
-/** Where am I: breadcrumbs up the scope ladder, chips for open boxes, the Lens and picks, then direction, Recent and Copy link. */
+/** Where am I: history, breadcrumbs up the scope ladder and the way down, the View switch; then Copy link, Options and Save as View; under them, chips for open boxes, the Lens and picks. */
 export function LocationBar({ workspace, place, direction, compare, timeline, onCollapse, onDirection, onLens, onPicks, onTime, onExport, onSaveAsView, environment, lastEnvironment, modeTools, strip }: LocationBarProps) {
   const crumbs = workspace.crumbs(place.view);
-  const compact = useMediaQuery(COMPACT_TOOLS);
   const name = (id: string) => workspace.byId.get(id)?.name ?? id;
   return (
     <header className="arc-location arc-plate">
@@ -77,12 +76,17 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
       <ViewSwitchMenu workspace={workspace} place={place} environment={environment} lastEnvironment={lastEnvironment} />
       </div>
       <div className="arc-tools">
-        <RevisionsMenu timeline={timeline} onAt={(r) => onTime({ at: timeline.isLatest(r) ? null : pointLabel(r) })} onVs={(r) => onTime({ vs: pointLabel(r) })} />
-        <RecentMenu />
         {modeTools}
-        {direction && <DirectionMenu direction={direction} compact={compact} onDirection={onDirection} />}
         <CopyLink />
-        <ExportMenu picks={place.picks.length} onExport={onExport} />
+        <OptionsMenu
+          timeline={timeline}
+          direction={direction}
+          picks={place.picks.length}
+          onAt={(r) => onTime({ at: timeline.isLatest(r) ? null : pointLabel(r) })}
+          onVs={(r) => onTime({ vs: pointLabel(r) })}
+          onDirection={onDirection}
+          onExport={onExport}
+        />
         {onSaveAsView && (
           <button type="button" className="arc-tool arc-primary" onClick={onSaveAsView}>
             Save as View
@@ -132,10 +136,6 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
 
 /** Each layout direction in words, so the control reads without a legend. */
 const DIRECTION_LABEL: Record<Direction, string> = { LR: "Left → right", RL: "Right → left", TB: "Top → bottom", BT: "Bottom → top" };
-/** The same, as one arrow, where the plate is short of room. */
-const DIRECTION_SHORT: Record<Direction, string> = { LR: "→", RL: "←", TB: "↓", BT: "↑" };
-/** Below this width the plate's secondary tools drop their words and keep their pictograms. */
-export const COMPACT_TOOLS = "(max-width: 1279px)";
 
 export function useExport(view: string) {
   const [failure, setFailure] = useState<{ view: string; message: string }>();
@@ -155,10 +155,110 @@ export function useExport(view: string) {
   return [alert, run] as const;
 }
 
-/** Export: the whole View, or the picks once there are any, as SVG or PNG. */
-export function ExportMenu({ picks, onExport }: { picks: number; onExport: LocationBarProps["onExport"] }) {
+type Panel = "revisions" | "recent" | "direction" | "export";
+/** Each sub-menu's role name, as the e2e locators and screen readers know it. */
+const PANEL_LABEL: Record<Panel, string> = { revisions: "Revisions", recent: "Recent", direction: "Layout direction", export: "Export" };
+const FOCUSABLE = "button:not(:disabled), a[href]";
+
+type OptionsProps = Pick<LocationBarProps, "timeline" | "onDirection" | "onExport"> & {
+  direction: Direction | undefined;
+  picks: number;
+  onAt: (revision: RevisionEntry) => void;
+  onVs: (revision: RevisionEntry) => void;
+};
+
+/** Options: Revisions, Recent, Layout direction and Export behind one button; each row opens its sub-menu in place, with a Back row. */
+function OptionsMenu({ timeline, direction, picks, onAt, onVs, onDirection, onExport }: OptionsProps) {
   const [open, setOpen] = useState(false);
-  const root = useDismiss(open, () => setOpen(false));
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [opener, setOpener] = useState<Panel | null>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    setPanel(null);
+    setOpener(null);
+    if (refocus) button.current?.focus();
+  };
+  const root = useDismiss(open, (e) => {
+    if (e instanceof KeyboardEvent && panel) setPanel(null);
+    else close(e instanceof KeyboardEvent);
+  });
+  // Focus follows the menu: the first row on a sub-menu, the row that opened it on coming back.
+  useEffect(() => {
+    if (!open) return;
+    const m = menu.current;
+    (panel === null && opener ? m?.querySelector<HTMLElement>(`[data-panel="${opener}"]`) : m?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+  }, [open, panel, opener]);
+  const enter = (to: Panel) => {
+    setOpener(to);
+    setPanel(to);
+  };
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) || !menu.current) return;
+    const items = [...menu.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const to = e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : (at + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+    items[to]?.focus();
+    e.preventDefault();
+  };
+  const rows: [Panel, ReactNode, IconName, string?][] = [
+    ...(timeline.revisions.length > 0 ? [["revisions", "Revisions", "revisions"] as [Panel, ReactNode, IconName]] : []),
+    ["recent", "Recent", "recent"],
+    ...(direction ? [["direction", "Layout direction", "layout", DIRECTION_LABEL[direction]] as [Panel, ReactNode, IconName, string]] : []),
+    ["export", "Export", "export"],
+  ];
+  return (
+    <div className="arc-menu-root" ref={root}>
+      <button
+        ref={button}
+        type="button"
+        className="arc-tool arc-menu-button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label="Options"
+        title="Options"
+        onClick={() => (open ? close(false) : setOpen(true))}
+      >
+        <Icon name="options" />
+        <span className="arc-tool-label">Options</span>
+      </button>
+      {open && (
+        <div className={panel === "revisions" ? "arc-menu arc-timeline" : "arc-menu"} ref={menu} onKeyDown={onKeyDown}>
+          {panel && (
+            <button type="button" className="arc-menu-row arc-menu-back" onClick={() => setPanel(null)}>
+              <Icon name="back" />
+              <span>Back</span>
+            </button>
+          )}
+          <div role="menu" aria-label={panel ? PANEL_LABEL[panel] : "Options"}>
+            {panel === null &&
+              rows.map(([to, label, icon, value]) => (
+                <button key={to} type="button" role="menuitem" className="arc-menu-row" data-panel={to} aria-haspopup="menu" aria-label={value ? `${label}: ${value}` : undefined} onClick={() => enter(to)}>
+                  <Icon name={icon} />
+                  <span>{label}</span>
+                  {value && <span className="arc-menu-value">{value}</span>}
+                  <Icon name="forward" className="arc-menu-next" />
+                </button>
+              ))}
+            {panel === "revisions" && <RevisionsList timeline={timeline} onAt={(r) => (close(true), onAt(r))} onVs={(r) => (close(true), onVs(r))} />}
+            {panel === "recent" && <RecentItems onPick={() => close(false)} />}
+            {panel === "direction" &&
+              directions.map((d) => (
+                <button key={d} type="button" role="menuitemradio" aria-checked={d === direction} onClick={() => (close(true), onDirection(d))}>
+                  {DIRECTION_LABEL[d]}
+                </button>
+              ))}
+            {panel === "export" && <ExportItems picks={picks} onPick={(what, format) => (close(true), onExport(what, format))} />}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Export: the whole View, or the picks once there are any, as SVG or PNG. */
+function ExportItems({ picks, onPick }: { picks: number; onPick: LocationBarProps["onExport"] }) {
   const items: (readonly [string, "view" | "picks", ExportFormat])[] = [
     ["View as SVG", "view", "svg"],
     ["View as PNG", "view", "png"],
@@ -169,63 +269,11 @@ export function ExportMenu({ picks, onExport }: { picks: number; onExport: Locat
         ] as const)
       : []),
   ];
-  return (
-    <div className="arc-menu-root" ref={root}>
-      <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} title="Export" onClick={() => setOpen(!open)}>
-        <Icon name="export" />
-        <span className="arc-tool-label">Export</span>
-      </button>
-      {open && (
-        <div className="arc-menu" role="menu" aria-label="Export">
-          {items.map(([label, what, format]) => (
-            <button
-              key={label}
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onExport(what, format);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The layout direction: the current one on the button, in words or, where the plate is short of room, as an arrow. */
-function DirectionMenu({ direction, compact, onDirection }: { direction: Direction; compact: boolean; onDirection: (direction: Direction) => void }) {
-  const [open, setOpen] = useState(false);
-  const root = useDismiss(open, () => setOpen(false));
-  const name = `Layout direction: ${DIRECTION_LABEL[direction]}`;
-  return (
-    <div className="arc-menu-root" ref={root}>
-      <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} aria-label={name} title={name} onClick={() => setOpen(!open)}>
-        {compact ? DIRECTION_SHORT[direction] : DIRECTION_LABEL[direction]}
-      </button>
-      {open && (
-        <div className="arc-menu" role="menu" aria-label="Layout direction">
-          {directions.map((d) => (
-            <button
-              key={d}
-              type="button"
-              role="menuitemradio"
-              aria-checked={d === direction}
-              onClick={() => {
-                setOpen(false);
-                onDirection(d);
-              }}
-            >
-              {DIRECTION_LABEL[d]}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+  return items.map(([label, what, format]) => (
+    <button key={label} type="button" role="menuitem" onClick={() => onPick(what, format)}>
+      {label}
+    </button>
+  ));
 }
 
 /** The way down: the Views one step deeper than this one, so the scope ladder can be walked from the plate in both directions. */
@@ -236,9 +284,8 @@ function DeeperMenu({ workspace, place }: { workspace: Workspace; place: Place }
   if (deeper.length === 0) return null;
   return (
     <div className="arc-menu-root arc-deeper" ref={root}>
-      <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} title="Go a level deeper" onClick={() => setOpen(!open)}>
+      <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} aria-label="Go deeper" title="Go a level deeper" onClick={() => setOpen(!open)}>
         <Icon name="down" />
-        <span className="arc-tool-label">Go deeper</span>
       </button>
       {open && (
         <div className="arc-menu arc-menu-start" role="menu" aria-label="Go deeper">
@@ -262,9 +309,9 @@ function ViewSwitchMenu({ workspace, place, environment, lastEnvironment }: { wo
   const current = switchOf(workspace, place.view);
   const name = `View: ${SWITCH_LABEL[current]}`;
   return (
-    <div className="arc-menu-root" ref={root}>
+    <div className="arc-menu-root arc-switch" ref={root}>
       <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={open} aria-label={name} title="Switch between Logical, Networking and Infrastructure" onClick={() => setOpen(!open)}>
-        {SWITCH_LABEL[current]}
+        <span className="arc-tool-text">{SWITCH_LABEL[current]}</span>
       </button>
       {open && (
         <div className="arc-menu arc-menu-start" role="menu" aria-label="View">
@@ -315,26 +362,17 @@ function LensChip({ workspace, lens, onLens }: { workspace: Workspace; lens: Len
   );
 }
 
-export function RecentMenu() {
-  const [items, setItems] = useState<RecentPlace[] | null>(null);
-  const root = useDismiss(items !== null, () => setItems(null));
+function RecentItems({ onPick }: { onPick: () => void }) {
+  const [items] = useState<RecentPlace[]>(readRecent);
   return (
-    <div className="arc-menu-root" ref={root}>
-      <button type="button" className="arc-tool arc-menu-button" aria-haspopup="menu" aria-expanded={items !== null} title="Recent" onClick={() => setItems(items ? null : readRecent())}>
-        <Icon name="recent" />
-        <span className="arc-tool-label">Recent</span>
-      </button>
-      {items && (
-        <div className="arc-menu" role="menu" aria-label="Recent">
-          {items.length === 0 && <p className="arc-menu-empty">Nothing yet</p>}
-          {items.map((r) => (
-            <a key={r.key} role="menuitem" href={r.hash} onClick={() => setItems(null)}>
-              {r.label}
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
+    <>
+      {items.length === 0 && <p className="arc-menu-empty">Nothing yet</p>}
+      {items.map((r) => (
+        <a key={r.key} role="menuitem" href={r.hash} onClick={onPick}>
+          {r.label}
+        </a>
+      ))}
+    </>
   );
 }
 

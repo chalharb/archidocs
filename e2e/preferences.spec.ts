@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { PALETTES } from "../src/render/index.ts";
 import { PORT, SITES } from "./sites.ts";
-import { open, settled } from "./support.ts";
+import { open, openOption, settled } from "./support.ts";
 
 const rail = (page: Page) => page.getByRole("navigation", { name: "Rail" });
 const flyout = (page: Page) => page.getByRole("dialog", { name: "Preferences" });
@@ -59,7 +59,7 @@ test.describe("Preferences", () => {
     await openPreferences(page);
     await flyout(page).getByRole("radio", { name: "Dark" }).check();
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Export" }).click();
+    await openOption(page, "Export");
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menu", { name: "Export" }).getByRole("menuitem", { name: "View as SVG" }).click()]);
     const svg = await readFile((await download.path())!, "utf8");
     expect(svg.toLowerCase()).toContain(PALETTES.dark.ground.toLowerCase());
