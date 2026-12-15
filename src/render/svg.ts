@@ -1,7 +1,7 @@
 import { EDGE_STYLE, edgeId, type ResolvedView, type ViewNode } from "../core/views/index.ts";
 import type { Bundle } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
-import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
+import { chipWidth, LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, NAME_LINE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
 import { structuralDrawing, type DrawnBox, type DrawnEdge, type KeyRow } from "./structural.ts";
 import type { TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
@@ -84,6 +84,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
     `<g transform="translate(${PAD},${HEADER})">`,
     ...byDepth.filter((n) => box(n).container).map(drawn),
     ...layout.edges.map((e) => drawEdge(c, e, drawing.edges.get(edgeId(e))!)),
+    ...layout.edges.map((e) => drawLabel(c, e)),
     ...byDepth.filter((n) => !box(n).container).map(drawn),
     `</g>`,
     `<g transform="translate(${PAD},${fmt(HEADER + layout.height + PAD)})">`,
@@ -253,22 +254,31 @@ function drawContainer(c: Palette, drawn: DrawnBox, box: LaidOutNode, under: str
   ].join("");
 }
 
-/** A Relationship line, or a Network Connection (a plain line labeled with its kind): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it. */
-function drawEdge(c: Palette, edge: LaidOutEdge, { kind, head, tail, label: words }: DrawnEdge): string {
+/** A Relationship line, or a Network Connection (a plain line): lit in ink by a Lens, stepped back to a solid fainter stroke when the Lens misses it. */
+function drawEdge(c: Palette, edge: LaidOutEdge, { kind, head, tail }: DrawnEdge): string {
   const { points } = edge;
   const d = points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)},${fmt(p.y)}`).join(" ");
-  const label = words ? midLabel(c, points, words) : "";
-  if (!head) return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>${label}`;
+  if (!head) return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"/>`;
   const dash = kind === "event" ? ` stroke-dasharray="${EDGE_STYLE.event.dash}"` : "";
   const markers = (id: string) => ` marker-end="url(#${id})"${tail ? ` marker-start="url(#${id}-start)"` : ""}`;
-  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash}${markers("arrow-lit")}/>${label}`;
-  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash}${markers("arrow-faint")}/>${label}`;
-  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash}${markers("arrow")}/>${label}`;
+  if (edge.lit) return `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="2.5"${dash}${markers("arrow-lit")}/>`;
+  if (edge.lit === false) return `<path d="${d}" fill="none" stroke="${c["edge-faint"]}" stroke-width="${FRAME}"${dash}${markers("arrow-faint")}/>`;
+  return `<path d="${d}" fill="none" stroke="${c.edge}" stroke-width="${FRAME}"${dash}${markers("arrow")}/>`;
 }
 
-function midLabel(c: Palette, points: { x: number; y: number }[], s: string): string {
-  const mid = midpoint(points);
-  return text(mid.x, mid.y - 5, s, { size: 11, fill: c.muted, anchor: "middle" });
+/** An edge's label on a square patch of ground over its line: the title in ink, the detail muted; both faint when a Lens misses the edge. */
+function drawLabel(c: Palette, { labelBox: box, lit }: LaidOutEdge): string {
+  if (!box) return "";
+  const mid = box.x + box.width / 2;
+  const top = box.y + LABEL_PAD.y;
+  const titleLine = box.title ? LABEL_TITLE.line : 0;
+  return [
+    `<g>`,
+    `<rect x="${fmt(box.x)}" y="${fmt(box.y)}" width="${fmt(box.width)}" height="${fmt(box.height)}" fill="${c.ground}"/>`,
+    ...(box.title ? [text(mid, top + 11, box.title, { size: LABEL_TITLE.size, fill: lit === false ? c.faint : c.ink, anchor: "middle" })] : []),
+    ...(box.detail ? [text(mid, top + titleLine + 9.5, box.detail, { size: LABEL_DETAIL.size, fill: lit === false ? c.faint : c.muted, anchor: "middle" })] : []),
+    `</g>`,
+  ].join("");
 }
 
 /** The key: a swatch and its words for each of the View's Key rows. */

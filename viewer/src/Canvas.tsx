@@ -19,7 +19,7 @@ import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import { KIND_NAMES, structuralDrawing, type KeyRow } from "../../src/render/structural.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
-import { midpoint, NODE_SIZES } from "../../src/render/layout.ts";
+import { LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, midpoint, NODE_SIZES, type LabelBox } from "../../src/render/layout.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { targetStep } from "../../src/render/tokens.ts";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -123,8 +123,8 @@ interface RouteData extends Record<string, unknown> {
   drawn: DrawnEnds;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
-  /** A Network Connection's kind, or an event's `via <broker> · <channel>`, written on its line. */
-  label?: string;
+  /** What the edge says, on its line, as the Layout placed it. */
+  labelBox: LabelBox | undefined;
   /** A Network Connection has no direction, so no head. */
   head: boolean;
   /** A bidirectional edge has a head at both ends. */
@@ -245,7 +245,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     () =>
       layout.edges.map((e, i): Edge<RouteData> => {
         const id = edgeId(e);
-        const { kind, ends, label, head, tail } = drawing.edges.get(id)!;
+        const { kind, ends, head, tail } = drawing.edges.get(id)!;
         return {
           id,
           source: e.from,
@@ -264,7 +264,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             kind,
             drawn: ends,
             tooltip: tooltips[i]!,
-            label,
+            labelBox: e.labelBox,
             head,
             tail,
           },
@@ -633,7 +633,8 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
   const { faded, picked, lit, hovered, change, tooltip, kind } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
-  const classes = ["arc-edge", kind === "event" ? "arc-edge-event" : "", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
+  const state = [!picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : ""];
+  const classes = ["arc-edge", kind === "event" ? "arc-edge-event" : "", ...state, change ? `arc-${change}` : ""];
   const path = (
     <EdgeLine
       className={classes.filter(Boolean).join(" ")}
@@ -656,10 +657,22 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
     </path>
   );
   const mid = midpoint(data!.points);
-  const label = data!.label && (
-    <text className="arc-edge-label" x={mid.x} y={mid.y} dy="-0.4em" textAnchor="middle">
-      {data!.label}
-    </text>
+  const box = data!.labelBox;
+  // Drawn as `drawLabel` in src/render/svg.ts draws it.
+  const label = box && (
+    <g className={["arc-edge-label", ...state].filter(Boolean).join(" ")} aria-hidden="true">
+      <rect x={box.x} y={box.y} width={box.width} height={box.height} />
+      {box.title && (
+        <text x={box.x + box.width / 2} y={box.y + LABEL_PAD.y + 11} fontSize={LABEL_TITLE.size} textAnchor="middle">
+          {box.title}
+        </text>
+      )}
+      {box.detail && (
+        <text className="arc-edge-detail" x={box.x + box.width / 2} y={box.y + LABEL_PAD.y + (box.title ? LABEL_TITLE.line : 0) + 9.5} fontSize={LABEL_DETAIL.size} textAnchor="middle">
+          {box.detail}
+        </text>
+      )}
+    </g>
   );
   if (change !== "added" && change !== "changed")
     return (

@@ -444,11 +444,23 @@
   transition: color 150ms var(--ease);
 }
 
-/* A Network Connection's kind, written on its line. */
+/* What an edge says, on a square patch of ground over its line: the title in ink, the detail muted. */
 .arc-edge-label {
-  fill: var(--muted);
-  font-size: 11px;
+  fill: var(--ink);
   pointer-events: none;
+}
+
+.arc-edge-label rect {
+  fill: var(--ground);
+}
+
+.arc-edge-label .arc-edge-detail {
+  fill: var(--muted);
+}
+
+.arc-edge-label.arc-faded text,
+:where(.arc-hovering) .arc-edge-label:not(.arc-hovered, .arc-edge-picked) text {
+  fill: var(--faint);
 }
 
 /* An edge's hover target: a wide, unseen stroke over the line. */
@@ -479,9 +491,10 @@
   pointer-events: none;
 }
 
-/* Below 45% zoom, sub-labels and Team codes hide. */
+/* Below 45% zoom, sub-labels, Team codes and edge labels hide. */
 .arc-zoomed-out .arc-sublabel,
-.arc-zoomed-out .arc-team {
+.arc-zoomed-out .arc-team,
+.arc-zoomed-out .arc-edge-label {
   display: none;
 }
 
