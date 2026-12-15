@@ -27,24 +27,24 @@ const sublabels = (drawing: Awaited<ReturnType<typeof draw>>) => Object.fromEntr
 const rows = (drawing: Awaited<ReturnType<typeof draw>>) => drawing.key.map((r) => r.row);
 
 describe("structuralDrawing's boxes", () => {
-  it("writes each Service type lowercase with its technology, and a plain app as a Service", async () => {
+  it("names the kind in capitals' words, a Service's type as its kind, and the technology as the sub-label", async () => {
     const drawing = await draw(workspace, "c1");
 
-    expect(drawing.boxes.get("shop:events")).toMatchObject({ sublabel: "broker · Kafka", type: "broker" });
-    expect(drawing.boxes.get("shop:web")).toMatchObject({ sublabel: "Service", type: undefined });
-    expect((await draw(workspace, "c2/shop:checkout")).boxes.get("shop:cart-db")).toMatchObject({ sublabel: "datastore", type: "datastore" });
+    expect(drawing.boxes.get("shop:events")).toMatchObject({ kind: "Broker", sublabel: "Kafka", type: "broker" });
+    expect(drawing.boxes.get("shop:web")).toMatchObject({ kind: "Service", sublabel: "", type: undefined });
+    expect((await draw(workspace, "c2/shop:checkout")).boxes.get("shop:cart-db")).toMatchObject({ kind: "Datastore", sublabel: "", type: "datastore" });
   });
 
   it("marks an External System once, with no EXT prefix", async () => {
     const drawing = await draw(workspace, "c1");
 
-    expect(drawing.boxes.get("payments:psp")?.sublabel).toBe("External System");
-    expect([...drawing.boxes.values()].some((b) => b.sublabel.includes("EXT"))).toBe(false);
+    expect(drawing.boxes.get("payments:psp")?.kind).toBe("External System");
+    expect([...drawing.boxes.values()].some((b) => b.kind.includes("EXT") || b.sublabel.includes("EXT"))).toBe(false);
   });
 
   it("counts what a collapsed System holds, and leaves the count off an open one", async () => {
-    expect(sublabels(await draw(workspace, "c1"))["shop:checkout"]).toMatch(/^System · \d+ Services$/);
-    expect(sublabels(await draw(workspace, "c2/shop:checkout"))["shop:checkout"]).toBe("System");
+    expect(sublabels(await draw(workspace, "c1"))["shop:checkout"]).toMatch(/^\d+ Services$/);
+    expect(sublabels(await draw(workspace, "c2/shop:checkout"))["shop:checkout"]).toBe("");
   });
 
   it("writes a Deployment's URL host, else the name of the Target it runs on", async () => {
@@ -58,7 +58,7 @@ describe("structuralDrawing's boxes", () => {
   it("gives a Deployment Target its targetLabel and its Target Depth", async () => {
     const drawing = await draw(infrastructureWorkspace, "infrastructure/prod");
 
-    expect(drawing.boxes.get("platform:eks-eu")).toMatchObject({ sublabel: "cluster", targetDepth: 2, container: true });
+    expect(drawing.boxes.get("platform:eks-eu")).toMatchObject({ kind: "cluster", targetDepth: 2, container: true });
     expect(drawing.boxes.get("platform:ns-shop")?.targetDepth).toBe(3);
     expect(drawing.boxes.get("platform:aws-eu")?.targetDepth).toBe(1);
   });

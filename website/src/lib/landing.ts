@@ -207,8 +207,8 @@ export function cropDiagram(svg: string, margin = 12): CroppedDiagram {
   const y = Math.floor(Math.min(...ys) + dy - margin);
   const width = Math.ceil(Math.max(...xs) + dx + margin) - x;
   const height = Math.ceil(Math.max(...ys) + dy + margin) - y;
-  // The left edge (its Team stripe) of the node nearest the origin among those the lens marks one hop upstream.
-  const ring = [...body.matchAll(/<g>(.*?)<\/g>/gs)].filter(([g]) => g.includes(">UPSTREAM 1<")).map(([g]) => Math.min(...[...g.matchAll(/<rect x="([\d.-]+)"/g)].map((m) => Number(m[1]))));
+  // The left edge of the card nearest the origin among those the lens marks one hop upstream.
+  const ring = [...body.matchAll(/<g>(.*?)<\/g>/gs)].filter(([g]) => g.includes(">UPSTREAM 1<")).map(([g]) => Math.min(...[...g.matchAll(/[ML]([\d.-]+),[\d.-]+/g)].map((m) => Number(m[1]))));
   const ringX = Math.max(...ring) + dx - x;
   // The title and label above the content group fall partly inside the margin; drop them.
   const head = svg.slice(0, content.index).replace(/<text\b[^>]*>[^<]*<\/text>\n?/g, "");

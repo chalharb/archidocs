@@ -34,8 +34,8 @@ export function wrap(s: string, size: number, max: number, weight: FontWeight = 
 }
 
 /** One `<text>` element. */
-export function text(x: number, y: number, s: string, { size, fill, anchor, weight = 400 }: { size: number; fill: string; anchor?: "end" | "middle"; weight?: FontWeight }): string {
-  return `<text x="${fmt(x)}" y="${fmt(y)}" font-size="${size}"${weight === 400 ? "" : ` font-weight="${weight}"`} fill="${fill}"${anchor ? ` text-anchor="${anchor}"` : ""}>${escape(s)}</text>`;
+export function text(x: number, y: number, s: string, { size, fill, anchor, weight = 400, spacing }: { size: number; fill: string; anchor?: "end" | "middle"; weight?: FontWeight; spacing?: number }): string {
+  return `<text x="${fmt(x)}" y="${fmt(y)}" font-size="${size}"${weight === 400 ? "" : ` font-weight="${weight}"`}${spacing ? ` letter-spacing="${spacing}"` : ""} fill="${fill}"${anchor ? ` text-anchor="${anchor}"` : ""}>${escape(s)}</text>`;
 }
 
 export const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

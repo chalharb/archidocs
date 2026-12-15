@@ -378,15 +378,16 @@ test.describe("Teams and zoom", () => {
     const team = (id: string) => node(page, id).getByTestId("team");
     await expect(team("shop:cart")).toHaveText("STO");
     await expect(team("shop:fraud-check")).toHaveText("PAY");
-    // The Team colour is the box's own left edge, as in the Variant D prototype.
-    const stripe = (id: string) => node(page, id).evaluate((el) => getComputedStyle(el).borderLeftColor);
-    expect(await stripe("shop:cart")).toBe(await stripe("shop:cart-db"));
-    expect(await stripe("shop:cart")).not.toBe(await stripe("shop:fraud-check"));
+    // The Team colour is the swatch at the left of the code tile, and no card has a coloured left edge.
+    const swatch = (id: string) => team(id).evaluate((el) => getComputedStyle(el).backgroundImage.match(/rgb\([^)]*\)/)![0]);
+    expect(await swatch("shop:cart")).toBe(await swatch("shop:cart-db"));
+    expect(await swatch("shop:cart")).not.toBe(await swatch("shop:fraud-check"));
+    expect(await node(page, "shop:cart").evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("0px");
   });
 
-  test("below 45% zoom, sub-labels and Team codes hide", async ({ page }) => {
+  test("below 45% zoom, kind words and Team codes hide", async ({ page }) => {
     await open(page, "#/view/c2");
-    const subLabel = node(page, "shop:web").getByTestId("sublabel");
+    const subLabel = node(page, "shop:web").getByTestId("kind");
     const team = node(page, "shop:web").getByTestId("team");
     await expect(subLabel).toBeVisible();
     await expect(team).toBeVisible();

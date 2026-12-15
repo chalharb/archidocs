@@ -81,6 +81,8 @@ interface BoxData extends Record<string, unknown> {
   node: ViewNode;
   /** A Service's (or its Deployment's) type, when not a plain app: drawn as its own shape and glyph. */
   type: "datastore" | "broker" | undefined;
+  /** The kind word: "System", "External System", "Datastore". */
+  kind: string;
   sublabel: string;
   team: TeamStyle | undefined;
   /** A scaled Deployment's count chip; set, the box draws its stack. */
@@ -182,7 +184,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
 
   const boxes = useMemo<Node<BoxData>[]>(() => {
     return layout.nodes.map((box) => {
-      const { node, container, sublabel, type, team, chip, targetDepth } = drawing.boxes.get(box.id)!;
+      const { node, container, kind, sublabel, type, team, chip, targetDepth } = drawing.boxes.get(box.id)!;
       const element = workspace.byId.get(node.element ?? box.id);
       const canOpen = view.kind !== "c1" && !isEnvironmentLevel(view.kind) && node.collapsed && (node.kind === "system" || node.kind === "service");
       const wayIn = element && workspace.wayIn(element.id);
@@ -201,6 +203,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
         data: {
           node,
           type,
+          kind,
           sublabel,
           team,
           chip,
@@ -504,7 +507,7 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
 }
 
 const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
-  const { node, type, sublabel, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
+  const { node, type, kind, sublabel, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
   // A hovered edge's ends light, and everything else fades, over a Lens's marks.
   const mark = hover ? undefined : lensMark;
   const stop = (e: MouseEvent) => e.stopPropagation();
@@ -539,8 +542,20 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
       <Icon name="arrow" />
     </button>
   );
+  const headLabel = [kind, sublabel].filter(Boolean).join(" · ");
+  const instances = chip !== undefined && (
+    <span className="arc-instances" data-testid="instances" title={typeof node.instances === "number" ? `${node.instances} instances` : `Autoscales from ${chip.replace("–", " to ")} instances`}>
+      {chip}
+    </span>
+  );
+  const teamTile = team && (
+    <span className="arc-team" data-testid="team" title={`Owner: ${team.code}`}>
+      {team.code}
+    </span>
+  );
   const classes = [
     "arc-box",
+    "arc-card",
     `arc-${node.kind}`,
     type ? `arc-t-${type}` : "",
     container ? "arc-container" : "",
@@ -575,38 +590,43 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
       >
         <Handle type="target" position={Position.Left} isConnectable={false} className="arc-handle" />
         <Handle type="source" position={Position.Right} isConnectable={false} className="arc-handle" />
-        {/* As the Variant D prototype draws it: [+] glyph Name TEAM on one row, the sub-label under it. */}
-        <div className="arc-box-head">
-          {toggleButton}
-          <Icon name={KIND_ICON[type ?? node.kind]!} className="arc-kind-glyph" />
-          <span className="arc-name" data-testid="name">
-            {node.name}
-          </span>
-          {/* An open box's sub-label sits in its head row, after the name, and gives way to it when space runs out. */}
-          {container && (
-            <span className="arc-sublabel arc-csub" data-testid="sublabel" title={sublabel}>
-              {sublabel}
+        {container ? (
+          <div className="arc-box-head">
+            {toggleButton}
+            <Icon name={KIND_ICON[type ?? node.kind]!} className="arc-kind-glyph" />
+            <span className="arc-name" data-testid="name">
+              {node.name}
             </span>
-          )}
-          {chip !== undefined && (
-            <span className="arc-instances" data-testid="instances" title={typeof node.instances === "number" ? `${node.instances} instances` : `Autoscales from ${chip.replace("–", " to ")} instances`}>
-              {chip}
+            {/* An open box's kind sits in its head row, after the name, and gives way to it when space runs out. */}
+            <span className="arc-sublabel arc-csub" data-testid="sublabel" title={headLabel}>
+              {headLabel}
             </span>
-          )}
-          {team && (
-            <span className="arc-team" data-testid="team" title={`Owner: ${team.code}`}>
-              {team.code}
-            </span>
-          )}
-          {container && wayInButton}
-        </div>
-        {!container && (
-          <div className="arc-box-foot">
-            <div className="arc-sublabel" data-testid="sublabel" title={sublabel}>
-              {sublabel}
-            </div>
+            {chip !== undefined && instances}
+            {team && teamTile}
             {wayInButton}
           </div>
+        ) : (
+          <>
+            {/* A guide-sign card: kind glyph and word with the Team tile, the name, then the technology and the toggle and way in. */}
+            <div className="arc-box-top">
+              <Icon name={KIND_ICON[type ?? node.kind]!} className="arc-kind-glyph" />
+              <span className="arc-kind-word" data-testid="kind">
+                {kind}
+              </span>
+              {chip !== undefined && instances}
+              {team && teamTile}
+            </div>
+            <span className="arc-name" data-testid="name">
+              {node.name}
+            </span>
+            <div className="arc-box-foot">
+              <div className="arc-sublabel" data-testid="sublabel" title={sublabel}>
+                {sublabel}
+              </div>
+              {toggleButton}
+              {wayInButton}
+            </div>
+          </>
         )}
         {mark?.distance !== undefined && !(container && !node.collapsed) && (
           <span className={`arc-badge arc-badge-${mark.side ?? "distance"}`}>

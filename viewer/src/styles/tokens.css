@@ -88,7 +88,21 @@
   --nodeline: var(--ink);
   --origin: var(--ink);
   --originbg: var(--herebg);
-  --container: rgba(232, 234, 229, 0.6);
+  /* Guide-sign cards: a collapsed Element's panel by kind, white text on all but Component. */
+  --k-person: #1c2633;
+  --k-system: #14674b;
+  --k-service: #1f5aa6;
+  --k-component: #e4edf8;
+  --k-external: #68717b;
+  --on-k: #ffffff;
+  /* An open box's frame and head label, and its wash. */
+  --kl-system: #14674b;
+  --kl-service: #1f5aa6;
+  --kl-external: #59626c;
+  --wash-system: rgba(20, 103, 75, 0.08);
+  --wash-service: rgba(31, 90, 166, 0.08);
+  --wash-external: rgba(104, 113, 123, 0.1);
+  --stripe: rgba(255, 255, 255, 0.28);
   /* Target Depth: a Deployment Target's ground, one step darker per level it nests, capped at the third. */
   --target-1: #ebede8;
   --target-2: #e2e5df;
@@ -141,7 +155,19 @@
   --noteline: #8a6d00;
   --edge: #8f99a5;
   --edge-faint: #646d78;
-  --container: rgba(35, 44, 56, 0.55);
+  --k-person: #2a3a52;
+  --k-system: #1b7a59;
+  --k-service: #2c67b5;
+  --k-component: #1d2b3d;
+  --k-external: #4a5360;
+  --on-k: #ffffff;
+  --kl-system: #4fc194;
+  --kl-service: #78aef5;
+  --kl-external: #a9b2bd;
+  --wash-system: rgba(79, 193, 148, 0.14);
+  --wash-service: rgba(120, 174, 245, 0.14);
+  --wash-external: rgba(169, 178, 189, 0.14);
+  --stripe: rgba(255, 255, 255, 0.28);
   --target-1: #0d1117;
   --target-2: #0a0d12;
   --target-3: #06080c;

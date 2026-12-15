@@ -30,13 +30,17 @@
 }
 
 .arc-box.arc-added {
-  border-color: var(--added);
-  box-shadow: 0 0 0 2px var(--added);
+  box-shadow: 0 0 0 3px var(--added);
 }
 
+/* A removed box is the one card drawn on paper, dashed in red, so it reads as a ghost. */
 .arc-box.arc-removed {
+  --k: var(--paper);
+  --on-k: var(--ink);
+  --rule: transparent;
   border: 1.5px dashed var(--removed);
   background: var(--paper);
+  color: var(--ink);
   opacity: 0.75;
 }
 

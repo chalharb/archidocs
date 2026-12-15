@@ -1,7 +1,7 @@
 import { EDGE_STYLE, edgeId, type ResolvedView, type ViewNode } from "../core/views/index.ts";
 import type { Bundle } from "../schema/bundle.ts";
 import { FONT_FAMILY, FONTS } from "./font.ts";
-import { chipWidth, midpoint, NAME_LINE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
+import { chipWidth, midpoint, NAME_LINE, NAME_SIZE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
 import { structuralDrawing, type DrawnBox, type DrawnEdge, type KeyRow } from "./structural.ts";
 import type { TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
@@ -31,8 +31,13 @@ const HEADER = 72;
 const KEY = 44;
 /** Every frame, as the viewer draws it. */
 const FRAME = 1.5;
-/** A node's Team-coloured left edge. */
-const EDGE = 6;
+/** A card's inset rule: its distance from the edge, as the viewer draws it. */
+const INSET = 5;
+/** The Team swatch beside a code tile's letters. */
+const SWATCH = 6;
+/** Letter-spacing of a kind word (0.08em at 10px) and of a Team code (0.06em at 10px). */
+const KIND_SPACING = 0.8;
+const CODE_SPACING = 0.6;
 
 /** The line under a picture's title: the label if given, else the Workspace, short commit and date. */
 export const sourceLine = (source: RenderSource, label?: string) =>
@@ -78,7 +83,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   const drawn = (n: ViewNode) => (box(n).container ? drawContainer(c, box(n), boxes.get(n.id)!, groundOf(box(n))) : drawNode(c, box(n), boxes.get(n.id)!, ring, `clip-${clips++}`));
 
   return [
-    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${rows.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${brokerPattern(c)}`),
+    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${rows.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${stripes("key-broker", flatten(c.stripe, c["k-service"]))}`),
     text(PAD, 34, title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
@@ -100,8 +105,8 @@ const startMarkers = (c: Palette, lens: boolean) =>
 const marker = (id: string, fill: string, orient = "auto") =>
   `<marker id="${id}" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="${orient}"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker>`;
 
-/** A broker's vertical stripes, drawn as a band along the box's base. */
-const brokerPattern = (c: Palette) => `<pattern id="broker" width="8" height="9" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="9" fill="${c.edge}"/></pattern>`;
+/** A broker's vertical stripes in `colour`, drawn as a band along the box's base. */
+const stripes = (id: string, colour: string) => `<pattern id="${id}" width="8" height="9" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="9" fill="${colour}"/></pattern>`;
 
 /** A rectangle with its own radius per corner (top-left, top-right, bottom-right, bottom-left), as a path. */
 function shape(x: number, y: number, w: number, h: number, [tl, tr, br, bl]: [number, number, number, number]): string {
@@ -114,41 +119,47 @@ function shape(x: number, y: number, w: number, h: number, [tl, tr, br, bl]: [nu
   );
 }
 
-/** A reversed Team code tile with the Team colour as its leading band, its right edge at `right`. */
-export function codeTile(c: Palette, team: TeamStyle, right: number, top: number): string {
-  const w = textWidth(team.code, 10, 700) + 16;
+/** A Team code tile, its right edge at `right`: the Team colour as a leading swatch, the code reversed beside it. */
+export function codeTile(c: Palette, team: TeamStyle, right: number, top: number, { bg = c["code-bg"], fg = c["code-fg"], band = 5 } = {}): string {
+  const w = textWidth(team.code, 10, 700) + team.code.length * CODE_SPACING + band + 11;
   const x = right - w;
   return [
-    `<rect x="${fmt(x)}" y="${fmt(top)}" width="${fmt(w)}" height="16" fill="${c["code-bg"]}"/>`,
-    `<rect x="${fmt(x)}" y="${fmt(top)}" width="5" height="16" fill="${team.color}"/>`,
-    text(x + 10, top + 12, team.code, { size: 10, fill: c["code-fg"], weight: 700 }),
+    `<rect x="${fmt(x)}" y="${fmt(top)}" width="${fmt(w)}" height="16" fill="${bg}"/>`,
+    `<rect x="${fmt(x)}" y="${fmt(top)}" width="${band}" height="16" fill="${team.color}"/>`,
+    text(x + band + 5, top + 12, team.code, { size: 10, fill: fg, weight: 700, spacing: CODE_SPACING }),
   ].join("");
 }
 
-/** How a node's Lens mark changes its frame, fill and text, as the viewer's `.arc-dim`, `.arc-side-*`, `.arc-hit` and `.arc-ringed` do. */
-interface Look {
-  frame: string;
-  fill: string;
-  name: string;
-  sub: string;
-  /** The left edge's colour: the Team's, unless the mark recolours the whole frame. */
-  edge: string | undefined;
-  /** A ring outside the frame: the lens origin's yellow, or the Team lens's Team colour. */
-  ring?: string;
-  /** Downstream's double frame. */
-  double?: boolean;
+/** A card's panel by kind: its fill, and the text, rule and tile that sit on it. Component is the one light panel, with ink text. */
+function panel(c: Palette, n: ViewNode): { fill: string; on: string; rule: string } {
+  if (n.kind === "component" || n.kind === "target") return { fill: c["k-component"], on: c.ink, rule: c.line };
+  const fill = c[n.external ? "k-external" : n.kind === "person" ? "k-person" : n.kind === "system" ? "k-system" : "k-service"];
+  return { fill, on: c["on-k"], rule: c["on-k"] };
 }
 
-function look(c: Palette, n: ViewNode, fill: string, team: TeamStyle | undefined, ringLens: boolean): Look {
-  const plain: Look = { frame: c.ink, fill, name: c.ink, sub: c.muted, edge: team?.color ?? c.ink };
+/** How a node's Lens mark changes its panel, text and rings, as the viewer's `.arc-dim`, `.arc-side-*`, `.arc-hit` and `.arc-ringed` do. */
+interface Look {
+  fill: string;
+  /** Name, kind word, technology and the Team tile's ground. */
+  on: string;
+  /** The inset rule. */
+  rule: string;
+  stripe: string;
+  /** Rings outside the panel, outermost first, each `d` px out from its edge: a Lens's mark, drawn behind the panel. */
+  rings: { d: number; color: string }[];
+}
+
+function look(c: Palette, n: ViewNode, team: TeamStyle | undefined, ringLens: boolean): Look {
+  const p = panel(c, n);
+  const plain: Look = { ...p, stripe: p.fill === c["k-component"] ? c.edge : flatten(c.stripe, p.fill), rings: [] };
   const mark = n.mark;
   if (!mark) return plain;
-  if (!mark.hit) return { frame: c.line, fill: c.ground, name: c.faint, sub: c.faint, edge: c.line };
-  if (ringLens) return { ...plain, fill: c.paper, ring: team?.color ?? c.ink };
-  if (mark.side === "origin") return { ...plain, fill: c.herebg, edge: c.ink, ring: c.here };
-  if (mark.side === "upstream") return { ...plain, frame: c.up, fill: c.upbg, edge: c.up };
-  if (mark.side === "downstream") return { ...plain, frame: c.down, fill: c.downbg, edge: c.down, double: true };
-  return { ...plain, frame: c.path, fill: c.pathbg, edge: c.path };
+  if (!mark.hit) return { fill: c.ground, on: c.faint, rule: c.line, stripe: c["edge-faint"], rings: [] };
+  if (ringLens) return { ...plain, rings: [{ d: 4, color: team?.color ?? c.ink }] };
+  if (mark.side === "origin") return { ...plain, rings: [{ d: 6, color: c.here }, { d: 2, color: c.ink }] };
+  if (mark.side === "upstream") return { ...plain, rings: [{ d: 4, color: c.up }] };
+  if (mark.side === "downstream") return { ...plain, rings: [{ d: 6, color: c.down }, { d: 3, color: c.ground }] };
+  return { ...plain, rings: [{ d: 4, color: c.path }] };
 }
 
 /** An impact badge on a node's top edge: the origin, or the side and distance from it; a bare distance on a path lens. */
@@ -166,39 +177,45 @@ function badge(c: Palette, n: ViewNode, box: LaidOutNode): string[] {
   ];
 }
 
-function drawNode(c: Palette, { node: n, type, team, chip, sublabel }: DrawnBox, box: LaidOutNode, ringLens: boolean, clip: string): string {
+function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel }: DrawnBox, box: LaidOutNode, ringLens: boolean, clip: string): string {
   const { x, y, width: w, height: h } = box;
-  const system = n.kind === "system";
-  const l = look(c, n, system ? c.tint : c.paper, team, ringLens);
-  const r = n.kind === "person" ? Math.min(36, h / 2) : 0;
-  const d = shape(x, y, w, h, n.kind === "person" ? [r, r, r, r] : type === "datastore" ? [0, 0, 12, 12] : [0, 0, 0, 0]);
-  const dash = n.external ? ` stroke-dasharray="6 4"` : "";
-  const frameWidth = system ? 2 : FRAME;
-  const tileWidth = team ? textWidth(team.code, 10, 700) + 16 + 8 : 0;
+  const l = look(c, n, team, ringLens);
+  const person = n.kind === "person";
+  const radii = (grow: number): [number, number, number, number] => {
+    const r = person ? Math.min(40, h / 2) + grow : 0;
+    const b = type === "datastore" ? 12 + grow : r;
+    return grow < 0 ? [Math.max(0, r), Math.max(0, r), Math.max(0, b), Math.max(0, b)] : [r, r, b, b];
+  };
+  const d = shape(x, y, w, h, radii(0));
+  const left = x + (person ? 22 : 14);
+  const right = x + w - (person ? 20 : 14);
+  const tile = team ? codeTile(c, team, right, y + 9, { bg: l.on, fg: l.fill, band: SWATCH }) : "";
+  const tileWidth = team ? textWidth(team.code, 10, 700) + team.code.length * CODE_SPACING + SWATCH + 11 + 8 : 0;
+  const chipRight = right - tileWidth;
   const chipRoom = chip === undefined ? 0 : chipWidth(chip) + 8;
-  const left = x + EDGE + (n.kind === "person" ? 12 : 8);
-  const right = n.kind === "person" ? x + w - 16 : x + w - 10;
-  const room = right - left - tileWidth - chipRoom;
-  const [first, rest] = namesTwoLines(n) ? wrap(n.name, 13, room, 700) : [cut(n.name, 13, room, 700), ""];
-  const shift = rest ? NAME_LINE : 0;
-  const mid = y + (h - shift) / 2;
+  const word = cut(kind.toUpperCase(), 10, right - left - tileWidth - chipRoom - KIND_SPACING * kind.length, 700);
+  const nameRoom = right - left;
+  const [first, rest] = namesTwoLines(n) ? wrap(n.name, NAME_SIZE, nameRoom, 700) : [cut(n.name, NAME_SIZE, nameRoom, 700), ""];
+  // The name sits midway between the top row and the foot row, as the viewer's flex column spreads them.
+  const nameTop = y + 24 + (h - 54 - (rest ? 2 * NAME_LINE : NAME_LINE)) / 2;
   return [
     `<g>`,
-    ...(chip === undefined ? [] : stack(l, x, y, w, h)),
-    ...(l.ring ? [`<path d="${shape(x - 4, y - 4, w + 8, h + 8, r ? [r + 4, r + 4, r + 4, r + 4] : type === "datastore" ? [0, 0, 16, 16] : [0, 0, 0, 0])}" fill="${l.ring}"/>`] : []),
+    ...(chip === undefined ? [] : stack(c, l, x, y, w, h)),
+    ...l.rings.map((r) => `<path d="${shape(x - r.d, y - r.d, w + 2 * r.d, h + 2 * r.d, radii(r.d))}" fill="${r.color}"/>`),
     `<clipPath id="${clip}"><path d="${d}"/></clipPath>`,
     `<path d="${d}" fill="${l.fill}"/>`,
-    ...(type === "broker" ? [`<rect x="${fmt(x)}" y="${fmt(y + h - 9 - (l.double ? 3 : 0))}" width="${fmt(w)}" height="9" fill="url(#broker)" clip-path="url(#${clip})"/>`] : []),
-    `<path d="${d}" fill="none" stroke="${l.frame}" stroke-width="${frameWidth}"${dash}/>`,
-    ...(l.double ? [`<path d="${shape(x + 3, y + 3, w - 6, h - 6, [0, 0, type === "datastore" ? 9 : 0, type === "datastore" ? 9 : 0])}" fill="none" stroke="${l.frame}" stroke-width="${FRAME}"/>`] : []),
-    `<rect x="${fmt(x - 1)}" y="${fmt(y - 1)}" width="${EDGE + 1}" height="${fmt(h + 2)}" fill="${l.edge}" clip-path="url(#${clip})"/>`,
-    text(left, mid - 4, first, { size: 13, fill: l.name, weight: 700 }),
-    ...(rest ? [text(left, mid - 4 + NAME_LINE, cut(rest, 13, room, 700), { size: 13, fill: l.name, weight: 700 })] : []),
-    text(left, mid + 13 + shift, cut(sublabel, 11, right - left), { size: 11, fill: l.sub }),
-    ...(team ? [codeTile(c, team, right, y + 8)] : []),
-    ...(chip === undefined ? [] : [countChip(c, l, chip, right - tileWidth, y + 8)]),
+    ...(type === "broker"
+      ? [`<pattern id="${clip}-stripes" width="8" height="9" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="9" fill="${l.stripe}"/></pattern>`, `<rect x="${fmt(x)}" y="${fmt(y + h - 9)}" width="${fmt(w)}" height="9" fill="url(#${clip}-stripes)" clip-path="url(#${clip})"/>`]
+      : []),
+    `<path d="${shape(x + INSET, y + INSET, w - 2 * INSET, h - 2 * INSET, radii(-INSET))}" fill="none" stroke="${l.rule}" stroke-width="${FRAME}"${n.external ? ` stroke-dasharray="6 4"` : ""}/>`,
+    text(left, y + 21, word, { size: 10, fill: l.on, weight: 700, spacing: KIND_SPACING }),
+    ...(chip === undefined ? [] : [countChip(l, chip, chipRight, y + 9)]),
+    tile,
+    text(left, nameTop + 14.3, first, { size: NAME_SIZE, fill: l.on, weight: 700 }),
+    ...(rest ? [text(left, nameTop + 14.3 + NAME_LINE, cut(rest, NAME_SIZE, nameRoom, 700), { size: NAME_SIZE, fill: l.on, weight: 700 })] : []),
+    ...(sublabel ? [text(left, y + h - 16, cut(sublabel, 11, right - left), { size: 11, fill: l.on })] : []),
     ...badge(c, n, box),
-    ...(n.mark?.hit && n.collapsed ? [`<rect x="${fmt(x + w - 42)}" y="${fmt(y + h - 18)}" width="10" height="10" fill="${c.ink}" stroke="${c.paper}" stroke-width="2"/>`] : []),
+    ...(n.mark?.hit && n.collapsed ? [`<rect x="${fmt(x + w - 42)}" y="${fmt(y + h - 18)}" width="10" height="10" fill="${l.on}" stroke="${l.fill}" stroke-width="2"/>`] : []),
     `</g>`,
   ].join("");
 }
@@ -206,18 +223,18 @@ function drawNode(c: Palette, { node: n, type, team, chip, sublabel }: DrawnBox,
 /** How far each copy behind a scaled Deployment sits from the one in front, down and to the right. */
 export const STACK_OFFSET = 5;
 
-/** A scaled Deployment's two copies behind its box, back to front, each framed like the box. */
-function stack(l: Look, x: number, y: number, w: number, h: number): string[] {
-  return [2, 1].map((i) => `<rect x="${fmt(x + i * STACK_OFFSET)}" y="${fmt(y + i * STACK_OFFSET)}" width="${fmt(w)}" height="${fmt(h)}" fill="${l.fill}" stroke="${l.frame}" stroke-width="${FRAME}"/>`);
+/** A scaled Deployment's two copies behind its box, back to front, each a panel edged in the ground so the layers part. */
+function stack(c: Palette, l: Look, x: number, y: number, w: number, h: number): string[] {
+  return [2, 1].map((i) => `<rect x="${fmt(x + i * STACK_OFFSET)}" y="${fmt(y + i * STACK_OFFSET)}" width="${fmt(w)}" height="${fmt(h)}" fill="${l.fill}" stroke="${c.ground}" stroke-width="${FRAME}"/>`);
 }
 
-/** A scaled Deployment's count chip, `×3` or `2–10`, framed in ink, its right edge at `right`. */
-function countChip(c: Palette, l: Look, chip: string, right: number, top: number): string {
+/** A scaled Deployment's count chip, `×3` or `2–10`, reversed on the panel, its right edge at `right`. */
+function countChip(l: Look, chip: string, right: number, top: number): string {
   const w = chipWidth(chip);
   const x = right - w;
   return [
-    `<rect x="${fmt(x)}" y="${fmt(top)}" width="${fmt(w)}" height="16" fill="${c.paper}" stroke="${l.frame}" stroke-width="1"/>`,
-    text(x + 6, top + 12, chip, { size: 10, fill: l.name, weight: 700 }),
+    `<rect x="${fmt(x)}" y="${fmt(top)}" width="${fmt(w)}" height="16" fill="none" stroke="${l.on}" stroke-width="1"/>`,
+    text(x + 6, top + 12, chip, { size: 10, fill: l.on, weight: 700 }),
   ].join("");
 }
 
@@ -226,28 +243,35 @@ function targetGround(c: Palette, b: DrawnBox): string | undefined {
   return b.targetDepth === undefined ? undefined : c[`target-${targetStep(b.targetDepth)}`];
 }
 
+/** An open box's frame and head label colour, and its wash, by kind; a Deployment Target has neither (its Target Depth ground and a quiet frame instead). */
+function openLook(c: Palette, n: ViewNode): { frame: string; wash: string } {
+  const key = n.external ? "external" : n.kind === "system" ? "system" : "service";
+  return { frame: c[`kl-${key}`], wash: c[`wash-${key}`] };
+}
+
 /**
- * An open box: a quiet line frame on the open-box tint (flattened onto `under`,
- * what it sits on), its head row at the top: its name and sub-label. A
+ * An open box: a frame in its kind's colour on a light wash of it (flattened onto `under`,
+ * what it sits on), its head row at the top: its name and kind, in the same colour. A
  * Deployment Target is a quiet frame on its Target Depth ground.
  */
 function drawContainer(c: Palette, drawn: DrawnBox, box: LaidOutNode, under: string): string {
-  const { node: n, team, sublabel, targetDepth } = drawn;
+  const { node: n, team, kind, sublabel } = drawn;
   const { x, y, width: w, height: h } = box;
-  const target = targetDepth !== undefined;
   const ground = targetGround(c, drawn);
   const dimmed = n.mark && !n.mark.hit;
-  const frame = n.external ? c.ink : c.line;
-  const fill = ground ?? (dimmed ? "none" : flatten(c.container, under));
-  const dash = n.external ? ` stroke-dasharray="6 4"` : "";
-  const tileWidth = team ? textWidth(team.code, 10, 700) + 16 + 8 : 0;
-  const left = x + (target ? 12 : EDGE + 10);
+  const look = openLook(c, n);
+  const frame = ground || dimmed ? c.line : look.frame;
+  const fill = ground ?? (dimmed ? "none" : flatten(look.wash, under));
+  const dash = n.external && !ground ? ` stroke-dasharray="6 4"` : "";
+  const tileWidth = team ? textWidth(team.code, 10, 700) + team.code.length * CODE_SPACING + SWATCH + 11 + 8 : 0;
+  const left = x + 12;
+  const ink = dimmed ? c.faint : ground ? c.ink : look.frame;
+  const label = [n.name, [kind, sublabel].filter(Boolean).join(" · ")].join(" · ");
   return [
     `<g>`,
     `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="${fill}" stroke="${frame}" stroke-width="${FRAME}"${dash}/>`,
-    ...(target ? [] : [`<rect x="${fmt(x - FRAME / 2)}" y="${fmt(y - FRAME / 2)}" width="${EDGE}" height="${fmt(h + FRAME)}" fill="${frame}"/>`]),
-    text(left, y + 22, cut(`${n.name} · ${sublabel}`, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: dimmed ? c.faint : c.ink, weight: 700 }),
-    ...(team ? [codeTile(c, team, x + w - 10, y + 9)] : []),
+    text(left, y + 22, cut(label, 13, x + w - 10 - left - tileWidth, 700), { size: 13, fill: ink, weight: 700 }),
+    ...(team ? [codeTile(c, team, x + w - 10, y + 9, { band: SWATCH })] : []),
     ...badge(c, n, box),
     `</g>`,
   ].join("");
@@ -285,14 +309,19 @@ function drawKey(c: Palette, rows: KeyRow[]): { parts: string[]; width: number }
   };
   const draw = (r: KeyRow) => {
     switch (r.row) {
-      case "team":
-        parts.push(codeTile(c, { code: "ABC", color: c.muted }, x + textWidth("ABC", 10, 700) + 16, 4));
-        x += textWidth("ABC", 10, 700) + 24;
+      case "team": {
+        const tile = codeTile(c, { code: "ABC", color: c.muted }, 0, 4, { band: SWATCH });
+        const w = textWidth("ABC", 10, 700) + 3 * CODE_SPACING + SWATCH + 11;
+        parts.push(`<g transform="translate(${fmt(x + w)},0)">${tile}</g>`);
+        x += w + 8;
         return;
+      }
       case "external":
-        return swatch(`fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}" stroke-dasharray="6 4"`);
+        parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c["k-external"]}"/><rect x="${fmt(x + 3)}" y="7" width="22" height="10" fill="none" stroke="${c["on-k"]}" stroke-width="1" stroke-dasharray="3 2"/>`);
+        x += 36;
+        return;
       case "broker":
-        parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c.paper}"/><rect x="${fmt(x)}" y="15" width="28" height="5" fill="url(#broker)"/><rect x="${fmt(x)}" y="4" width="28" height="16" fill="none" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
+        parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c["k-service"]}"/><g transform="translate(${fmt(x)},11)"><rect width="28" height="9" fill="url(#key-broker)"/></g>`);
         x += 36;
         return;
       case "call":
@@ -308,7 +337,7 @@ function drawKey(c: Palette, rows: KeyRow[]): { parts: string[]; width: number }
         x += 36;
         return;
       case "scaled":
-        for (const i of [2, 1, 0]) parts.push(`<rect x="${fmt(x + i * 3)}" y="${fmt(1 + i * 3)}" width="22" height="12" fill="${c.paper}" stroke="${c.ink}" stroke-width="${FRAME}"/>`);
+        for (const i of [2, 1, 0]) parts.push(`<rect x="${fmt(x + i * 3)}" y="${fmt(1 + i * 3)}" width="22" height="12" fill="${c["k-service"]}" stroke="${c.ground}" stroke-width="${FRAME}"/>`);
         x += 36;
         return;
       case "origin":

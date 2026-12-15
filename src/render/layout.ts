@@ -1,6 +1,6 @@
 import ElkBundled from "elkjs/lib/elk.bundled.js";
 import type { ELK, ElkExtendedEdge, ElkNode, LayoutOptions } from "elkjs/lib/elk-api.js";
-import { drawnEnds, instancesChip, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
+import { drawnEnds, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import { textWidth } from "./text.ts";
 
 /** Which way a View's edges flow: top to bottom, bottom to top, left to right or right to left. */
@@ -40,29 +40,30 @@ export interface LayoutOptionsInput {
 
 /** The least size of a node per kind; `nodeSize` widens it for a long name. Containers are sized by their contents. */
 export const NODE_SIZES: Record<ViewNode["kind"], { width: number; height: number }> = {
-  // The Variant D prototype's sizes (ticket 14), 40px wider and up to 22px taller, so names fit and boxes breathe.
-  person: { width: 200, height: 76 },
-  system: { width: 230, height: 80 },
-  service: { width: 220, height: 72 },
-  component: { width: 210, height: 68 },
+  // A guide-sign card stacks a top row (glyph, kind word, Team tile), the name and a foot row (technology, toggle, way in).
+  person: { width: 210, height: 84 },
+  system: { width: 230, height: 84 },
+  service: { width: 220, height: 80 },
+  component: { width: 210, height: 76 },
   target: { width: 240, height: 84 },
-  deployment: { width: 220, height: 68 },
+  deployment: { width: 220, height: 80 },
 };
 
 /** No box grows wider than this for its name; a longer name takes a second line instead. */
 export const NODE_MAX_WIDTH = 360;
 /** The extra height a box gets for a second line of name. */
 export const NAME_LINE = 18;
-/** What a box's head row holds beside the name: Team edge, padding, kind glyph and the Team code tile. */
-const HEAD_CHROME = 116;
-/** The expand toggle of a collapsed System or Service, and the way-in tile in an open box's head row. */
+/** A card's name size and weight: 15px bold, on its own row under the kind word. */
+export const NAME_SIZE = 15;
+/** What a card's name row holds beside the name: its side padding, with a little slack for the viewer's heavier 800 weight. */
+const HEAD_CHROME = 36;
+/** The expand toggle of a collapsed System or Service in the foot row, and the way-in tile in an open box's head row. */
 const TOGGLE_CHROME = 30;
 const WAY_IN_CHROME = 30;
 
-/** The room a box of this kind and state needs beside its name. */
+/** The room a box of this kind needs beside its name: a Person's pill takes a wider margin. */
 function headChrome(n: ViewNode): number {
-  const opens = n.kind === "system" || (n.kind === "service" && n.collapsed);
-  return HEAD_CHROME + (n.collapsed && opens ? TOGGLE_CHROME : 0) + (n.kind === "person" ? 12 : 0) + (n.instances === undefined ? 0 : chipWidth(instancesChip(n.instances)) + 8);
+  return HEAD_CHROME + (n.kind === "person" ? 14 : 0);
 }
 
 /** A scaled Deployment's count chip, `×3` or `2–10`, as wide as the viewer and the SVG draw it. */
@@ -82,16 +83,16 @@ export function nameRoom(n: ViewNode, width: number): number {
  */
 export function nodeSize(n: ViewNode): { width: number; height: number } {
   const base = NODE_SIZES[n.kind];
-  const wanted = Math.ceil((textWidth(n.name, 13, 700) + headChrome(n)) / 10) * 10;
+  const wanted = Math.ceil((textWidth(n.name, NAME_SIZE, 700) + headChrome(n)) / 10) * 10;
   const width = Math.min(NODE_MAX_WIDTH, Math.max(base.width, wanted));
   return { width, height: base.height + (namesTwoLines(n) ? NAME_LINE : 0) };
 }
 
 export function namesTwoLines(n: ViewNode): boolean {
-  return textWidth(n.name, 13, 700) + headChrome(n) > NODE_MAX_WIDTH;
+  return textWidth(n.name, NAME_SIZE, 700) + headChrome(n) > NODE_MAX_WIDTH;
 }
 
-/** What an open box's head row holds beside its name: Team edge, padding, glyph, its kind in words and the Team code tile. */
+/** What an open box's head row holds beside its name: padding, glyph, its kind in words and the Team code tile. */
 const CONTAINER_CHROME = 210;
 
 /** The least width of an open box, so its head row shows its whole name; capped like any box, past which the name is cut. */

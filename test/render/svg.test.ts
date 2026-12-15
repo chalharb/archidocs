@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { structuralView } from "../support/views.ts";
 import { layoutView, PALETTES, renderSvg, type RenderSource } from "../../src/render/index.ts";
+import { flatten } from "../../src/render/tokens.ts";
 import { infrastructureWorkspace, bidirectionalWorkspace, landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
 
@@ -96,7 +97,7 @@ describe("renderSvg", () => {
     expect(seen).toContain("Fraud check");
     expect(seen).toContain("PAY");
     expect(seen).toContain("Cart DB");
-    expect(seen).toContain("datastore");
+    expect(seen).toContain("DATASTORE");
   });
 
   it("orients arrowheads with plain `auto`, which every viewer supports", async () => {
@@ -109,14 +110,15 @@ describe("renderSvg", () => {
   it("has a key for the Team stripe and code, External and broker", async () => {
     const svg = await render(workspace, "c1");
 
-    expect(texts(svg)).toEqual(expect.arrayContaining(["Left edge and code: owning Team", "Dashed: External", "Striped base: broker"]));
+    expect(texts(svg)).toEqual(expect.arrayContaining(["Swatch and code: owning Team", "Grey, dashed rule: External", "Striped base: broker"]));
   });
 
-  it("draws a broker's stripes as a band along its base, under a label on the plain fill", async () => {
+  it("draws a broker's stripes as a band along its base, in translucent white flattened onto its panel", async () => {
     const svg = await render(workspace, "c1");
+    const events = svg.split("<g>").find((g) => g.includes(">Events<"))!;
 
-    expect(svg).toMatch(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="9" fill="url\(#broker\)" clip-path/);
-    expect(svg).not.toMatch(/<path [^>]*fill="url\(#broker\)"/);
+    expect(events).toMatch(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="9" fill="url\(#clip-\d+-stripes\)" clip-path/);
+    expect(events).toContain(`fill="${flatten(PALETTES.light.stripe, PALETTES.light["k-service"])}"`);
   });
 
   it("uses the viewer's light tokens by default and its Night shift tokens with the dark theme", async () => {
@@ -198,7 +200,7 @@ describe("renderSvg with a Lens", () => {
 
   it("steps back what the Lens misses in solid faint colours, never fading it, and lights what it hits", async () => {
     const svg = await render(lensed, "shop:cart-impact");
-    const { line, ground, faint, up, upbg } = PALETTES.light;
+    const { line, ground, faint, up } = PALETTES.light;
 
     expect(svg).not.toMatch(/opacity/);
     // Cart DB and Payments API are not upstream of Cart, nor are the edges to them.
@@ -206,11 +208,11 @@ describe("renderSvg with a Lens", () => {
     expect(texts(svg.split("<g>").filter((g) => g.includes(`fill="${faint}">`)).join(""))).toEqual(expect.arrayContaining(["Cart DB", "Payments API"]));
     expect(svg.match(/marker-end="url\(#arrow-faint\)"/g)?.length).toBe(2);
     expect(svg).toMatch(/marker-end="url\(#arrow-lit\)"/);
-    expect(svg).toContain(`fill="${upbg}"/><path `);
-    expect(svg).toContain(`stroke="${up}"`);
+    // A hit keeps its panel and takes a ring in its side's colour, drawn behind it.
+    expect(svg).toMatch(new RegExp(`<path d="[^"]*" fill="${up}"/><clipPath`));
   });
 
-  it("lifts a Downstream broker's band above its inner frame", async () => {
+  it("rings a Downstream broker in blue, set off by a gap", async () => {
     const downstream: Files = {
       ...workspace,
       "shop/views.yaml": `views:
@@ -225,13 +227,9 @@ describe("renderSvg with a Lens", () => {
     };
     const svg = await render(downstream, "shop:history-impact");
     const events = svg.split("<g>").find((g) => g.includes(">Events<"))!;
-    // The bottom of the outer frame, then of the inner one.
-    const [outer, inner] = [...events.matchAll(/<path d="M[\d.]+,[\d.]+ L[\d.]+,[\d.]+ L[\d.]+,([\d.]+) [^"]*" fill="none"/g)].map((m) => Number(m[1]));
-    const band = Number(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="9" fill="url\(#broker\)"/.exec(events)![1]);
 
-    expect(events).toContain(`fill="${PALETTES.light.downbg}"`);
-    expect(band + 9).toBe(inner);
-    expect(inner).toBe(outer! - 3);
+    // Downstream's ring is blue with a ground-coloured gap inside it, both behind the panel.
+    expect(events).toMatch(new RegExp(`fill="${PALETTES.light.down}"/><path d="[^"]*" fill="${PALETTES.light.ground}"/><clipPath`));
   });
 
   it("draws a View without a Lens unchanged", async () => {
@@ -312,7 +310,7 @@ describe("a scaled Deployment", () => {
 
     expect(t.filter((s) => s === "×3" || s === "2–10").sort()).toEqual(["2–10", "×3"]);
     expect(t).toContain("Stacked: scaled (×3 fixed, 2–10 autoscale)");
-    expect(svg.split("<g>").filter((g) => /<rect [^>]*width="\d+(\.\d+)?" height="68"/.test(g))).toHaveLength(2);
+    expect(svg.split("<g>").filter((g) => /<rect [^>]*width="\d+(\.\d+)?" height="80"/.test(g))).toHaveLength(2);
   });
 
   it("leaves the chip and the Key row out of a View with no scaled Deployment", async () => {

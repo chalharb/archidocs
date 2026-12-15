@@ -49,7 +49,8 @@ test.describe("Network Engineer: the Networking View", () => {
 
   test("the Infrastructure View draws a node pool with nothing on it, headed by its size, OS and scaling", async ({ page }) => {
     await open(page, "#/view/infrastructure/prod");
-    await expect(node(page, "platform:pool").getByTestId("sublabel")).toHaveText("node-pool · Standard_D4s_v5 · linux · 2–6");
+    await expect(node(page, "platform:pool").getByTestId("sublabel")).toHaveText("Standard_D4s_v5 · linux · 2–6");
+    await expect(node(page, "platform:pool").getByTestId("kind")).toHaveText("node-pool");
   });
 
   test("selecting a subnet opens the Deployment Target panel with its address", async ({ page }) => {

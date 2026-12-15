@@ -11,7 +11,9 @@ export interface DrawnBox {
   node: ViewNode;
   /** An open box, drawn as a frame around the boxes inside it. */
   container: boolean;
-  /** The line under the name, or after it in an open box's head: "System · 4 Services", "datastore · PostgreSQL", "External System". */
+  /** The kind word in a card's top row, or in an open box's head after the name: "System", "External System", "Datastore", "Region". Drawn in capitals. */
+  kind: string;
+  /** The line under the name: the technology, a Deployment's address, a collapsed System's "4 Services"; empty when there is none. */
   sublabel: string;
   /** A Service's (or its Deployment's) type when it isn't a plain app: drawn as its own shape. */
   type: "datastore" | "broker" | undefined;
@@ -69,9 +71,17 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
     return `${kids.length} ${noun}${kids.length === 1 ? "" : "s"}`;
   };
 
-  const sublabel = (n: ViewNode, container: boolean, type: DrawnBox["type"]): string => {
+  const kind = (n: ViewNode, type: DrawnBox["type"]): string => {
     const target = n.kind === "target" ? targets.get(n.id) : undefined;
-    if (target) return targetLabel(target);
+    if (target) return target.kind;
+    if (n.kind === "system") return n.external ? "External System" : "System";
+    if (n.kind === "service" || n.kind === "deployment") return `${n.external ? "External " : ""}${type ? type[0]!.toUpperCase() + type.slice(1) : KIND_NAMES[n.kind]}`;
+    return KIND_NAMES[n.kind];
+  };
+
+  const sublabel = (n: ViewNode, container: boolean): string => {
+    const target = n.kind === "target" ? targets.get(n.id) : undefined;
+    if (target) return targetLabel(target).slice(target.kind.length).replace(/^ · /, "");
     const element = elements.get(n.element ?? n.id);
     if (n.kind === "deployment") {
       const url = deployments.get(`${n.element}>${n.target}`)?.url;
@@ -79,12 +89,8 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
       const at = n.target === undefined ? undefined : targets.get(n.target)?.name;
       if (at) return at;
     }
-    const technology = element && "technology" in element ? element.technology : null;
-    if (n.kind === "system") return n.external ? "External System" : ["System", container || !element ? undefined : holds(element.id)].filter(Boolean).join(" · ");
-    if (n.kind === "service" || n.kind === "deployment") {
-      return [`${n.external ? "External " : ""}${type ?? KIND_NAMES[n.kind]}`, technology].filter(Boolean).join(" · ");
-    }
-    return [KIND_NAMES[n.kind], technology].filter(Boolean).join(" · ");
+    if (n.kind === "system") return n.external || container || !element ? "" : (holds(element.id) ?? "");
+    return (element && "technology" in element ? element.technology : null) ?? "";
   };
 
   const boxes = new Map(
@@ -98,7 +104,8 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
         {
           node: n,
           container,
-          sublabel: sublabel(n, container, type),
+          kind: kind(n, type),
+          sublabel: sublabel(n, container),
           type,
           team: teams.get(owner ?? ""),
           chip: n.instances === undefined ? undefined : instancesChip(n.instances),
@@ -113,8 +120,8 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
   const kinds = new Set(view.edges.map((e) => e.kind));
   const lens = view.lens;
   const key: KeyRow[] = [
-    { row: "team", label: "Left edge and code: owning Team" },
-    { row: "external", label: "Dashed: External" },
+    { row: "team", label: "Swatch and code: owning Team" },
+    { row: "external", label: "Grey, dashed rule: External" },
     { row: "broker", label: "Striped base: broker" },
     ...(["call", "event", "bidirectional"] as const).filter((k) => kinds.has(k)).map((k) => ({ row: k, label: EDGE_STYLE[k].key })),
     ...(view.nodes.some((n) => n.instances !== undefined) ? [{ row: "scaled" as const, label: "Stacked: scaled (×3 fixed, 2–10 autoscale)" }] : []),
