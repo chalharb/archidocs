@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import type { Geometry } from "../test/render/geometry.ts";
 
 /** A node on the canvas, by Element id. */
@@ -19,6 +19,11 @@ export async function open(page: Page, hash: string) {
 /** Waits until the canvas shows a finished layout of the current URL's View. */
 export async function settled(page: Page) {
   await expect(page.locator("[data-canvas]")).toHaveAttribute("data-state", "ready");
+}
+
+/** Waits until a Flyout or Panel has finished sliding in, so its geometry is final. */
+export async function entered(locator: Locator) {
+  await locator.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
 }
 
 /** The current place's hash. */

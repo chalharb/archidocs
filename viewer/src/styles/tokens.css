@@ -95,6 +95,8 @@
   --target-3: #d9ddd6;
   --radius: 0;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* On-screen moves on the canvas: React Flow's camera eases with cubic in-out, so the boxes glide on the same curve. */
+  --ease-move: cubic-bezier(0.645, 0.045, 0.355, 1);
   --sans: "Overpass", ui-sans-serif, system-ui, sans-serif;
   --mono: "Overpass Mono", ui-monospace, "SF Mono", Menlo, monospace;
   --check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 8.5 6 12l7.5-8' fill='none' stroke='%23fff' stroke-width='2.25'/%3E%3C/svg%3E");
@@ -169,6 +171,29 @@ textarea {
 
 button {
   cursor: pointer;
+}
+
+/* Phones: no gray tap flash (every control has its own :active), no font inflation in landscape, and no
+   pull-to-refresh or page bounce behind the canvas, which pans on its own. */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+/* Controls fire on tap without the double-tap wait, and a long press doesn't select their labels. */
+button,
+a,
+[role="button"],
+[role="tab"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"],
+[role="tab"] {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 a {

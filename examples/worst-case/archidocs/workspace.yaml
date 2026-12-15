@@ -1,0 +1,13 @@
+# Worst case: realistic data that stresses every field the viewer draws. Pair with kitchen-sink (the demo data).
+teams:
+  platform:
+    name: Platform Infrastructure & Developer Experience (EMEA)
+    code: PIX
+  jo:
+    name: Jo
+  billing:
+    name: Abrechnung und Zahlungsabwicklung
+    code: ABZ
+environments:
+  prod:
+    name: Production (eu-central-1, Frankfurt, primary)

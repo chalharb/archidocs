@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { node, open } from "./support.ts";
+import { entered, node, open } from "./support.ts";
 
 test.describe("the side panel's width", () => {
   test("the handle resizes by keyboard and drag, clamps, keeps the width across a reload, and double-click resets it", async ({ page }) => {
@@ -42,6 +42,7 @@ test.describe("the side panel's width", () => {
     await open(page, "#/view/c2");
     await page.getByRole("button", { name: "Views" }).click();
     const flyout = page.getByRole("dialog", { name: "Views" });
+    await entered(flyout);
     const handle = page.getByRole("separator", { name: "Resize Flyout" });
     const width = async () => Math.round((await flyout.boundingBox())!.width);
     expect(await width()).toBe(320);
@@ -65,6 +66,7 @@ test.describe("the side panel's width", () => {
 
     await page.reload();
     await page.getByRole("button", { name: "Views" }).click();
+    await entered(flyout);
     expect(await width()).toBe(max);
 
     await handle.dblclick();

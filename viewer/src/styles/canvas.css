@@ -88,9 +88,17 @@
   stroke-width: 2.25;
 }
 
-.arc-toggle:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-toggle:active {
   background: var(--ink);
   color: var(--paper);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-toggle:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
 }
 
 .arc-box.arc-person {
@@ -480,13 +488,28 @@
 /* Animated transitions: on up to 100 nodes, and never with reduced motion. */
 .arc-animate .react-flow__node {
   transition:
-    transform 300ms var(--ease),
-    width 300ms var(--ease),
-    height 300ms var(--ease);
+    transform 300ms var(--ease-move),
+    width 300ms var(--ease-move),
+    height 300ms var(--ease-move),
+    opacity 200ms var(--ease);
 }
 
 .arc-animate .arc-edge > path {
-  transition: d 300ms var(--ease);
+  transition: d 300ms var(--ease-move);
+}
+
+/* Boxes and arrows a change brings in fade in while the ones already drawn glide to their new places. */
+.arc-animate .arc-edge {
+  transition:
+    color 150ms var(--ease),
+    opacity 200ms var(--ease);
+}
+
+@starting-style {
+  .arc-animate .react-flow__node,
+  .arc-animate .arc-edge {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -514,6 +537,11 @@
 }
 
 .arc-error,
+/* The root contains its children's margins, so the loading message's 15vh doesn't push the body down and back. */
+#root {
+  display: flow-root;
+}
+
 .arc-message {
   max-width: 560px;
   margin: 15vh auto 0;

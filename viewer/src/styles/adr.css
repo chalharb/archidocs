@@ -12,8 +12,15 @@
   color: inherit;
 }
 
-.arc-adr-row:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-adr-row:active {
   background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-adr-row:hover {
+    background: var(--tint);
+  }
 }
 
 .arc-adr-id {
@@ -63,6 +70,8 @@
 
 .arc-markdown {
   line-height: 1.55;
+  /* Bare URLs and long identifiers in a decision break rather than run past the panel. */
+  overflow-wrap: anywhere;
 }
 
 .arc-markdown h3,

@@ -10,6 +10,7 @@ import { VIEW_SWITCHES, switchOf, switchTo, type ViewSwitch } from "./navigate.t
 import { RevisionsMenu } from "./History.tsx";
 import { useDismiss } from "./dismiss.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
+import { Steady } from "./steady.tsx";
 
 export interface LocationBarProps {
   workspace: Workspace;
@@ -355,7 +356,7 @@ export function CopyLink() {
       }}
     >
       <Icon name={copied ? "check" : "copy"} />
-      <span className="arc-tool-label">{copied ? "Copied" : "Copy link"}</span>
+      <Steady className="arc-tool-label" text={copied ? "Copied" : "Copy link"} forms={["Copy link", "Copied"]} />
     </button>
   );
 }

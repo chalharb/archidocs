@@ -1,0 +1,17 @@
+views:
+  structural:
+    everything:
+      title: Everything in the Customer Notification Platform, including every worker, queue and datastore, with the platform open
+      description: Every Element, with the platform open.
+      level: c2
+      include:
+        - element: platform
+          with: descendants
+        - aleksandra
+        - j
+        - nour
+    one:
+      title: X
+      level: c2
+      include:
+        - x

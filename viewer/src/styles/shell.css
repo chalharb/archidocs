@@ -40,8 +40,15 @@
   height: 40px;
 }
 
-.arc-logo-link:hover .arc-logo-tile {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-logo-link:active .arc-logo-tile   {
   fill: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-logo-link:hover .arc-logo-tile   {
+    fill: var(--muted);
+  }
 }
 
 .arc-logo-tile {
@@ -78,8 +85,15 @@
   text-transform: uppercase;
 }
 
-.arc-rail-button:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-rail-button:active {
   background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-rail-button:hover {
+    background: var(--tint);
+  }
 }
 
 .arc-rail-button[aria-expanded="true"],
@@ -146,9 +160,17 @@
   border-color: var(--plate-line);
 }
 
-.arc-flyout-close:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-flyout-close:active {
   background: var(--tint);
   color: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-flyout-close:hover {
+    background: var(--tint);
+    color: var(--ink);
+  }
 }
 
 .arc-flyout-by {
@@ -290,8 +312,15 @@
   min-height: 32px;
 }
 
-.arc-row:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-row:active {
   background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-row:hover {
+    background: var(--tint);
+  }
 }
 
 .arc-row.arc-current {
@@ -338,6 +367,13 @@
   background: none;
   text-align: left;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The label's text, not the button, ellipsizes: text beside an icon is a flex item of its own. */
+.arc-row-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -395,3 +431,39 @@
   border-style: dashed;
 }
 
+
+/* The rail's flyouts slide out of the rail, over a scrim that fades in. Find opens from the / key, so it opens at once. */
+.arc-flyout:not(.arc-find),
+.arc-scrim:has(+ .arc-flyout:not(.arc-find)) {
+  transition:
+    transform 200ms var(--ease),
+    opacity 200ms var(--ease);
+}
+
+@starting-style {
+  .arc-flyout:not(.arc-find) {
+    transform: translateX(-12px);
+    opacity: 0;
+  }
+
+  .arc-scrim:has(+ .arc-flyout:not(.arc-find)) {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-flyout:not(.arc-find),
+  .arc-scrim:has(+ .arc-flyout:not(.arc-find)) {
+    transition: opacity 150ms var(--ease);
+  }
+
+  @starting-style {
+    .arc-flyout:not(.arc-find) {
+      transform: none;
+    }
+  }
+}
+
+.arc-rail-button {
+  transition: transform 100ms var(--ease);
+}

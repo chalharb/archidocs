@@ -312,13 +312,25 @@
   stroke-width: 2.25;
 }
 
-.arc-way-in:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-way-in:active {
   background: var(--paper);
   color: var(--ink);
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .arc-way-in:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+}
+
 .arc-way-in:active,
-.arc-toggle:active {
+.arc-toggle:active,
+.arc-copy:active,
+.arc-link:active,
+.arc-action:active,
+.arc-rail-button:active {
   transform: translateY(1px);
 }
 
@@ -578,8 +590,15 @@
   cursor: pointer;
 }
 
-.arc-rel-end:hover {
+/* Touch has no hover: the same look shows while a finger is down. */
+.arc-rel-end:active {
   text-decoration-color: currentColor;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .arc-rel-end:hover {
+    text-decoration-color: currentColor;
+  }
 }
 
 .arc-rel-arrow {
@@ -642,4 +661,33 @@
   padding: 0 6px;
   border: 1px solid var(--rule);
   font: 400 12px var(--mono);
+}
+
+/* Touch screens: iOS zooms into any field under 16px and never zooms back, so fields grow to 16px there. */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]),
+  select,
+  textarea,
+  .arc-find-input,
+  .arc-form input,
+  .arc-form select {
+    font-size: 16px;
+  }
+}
+
+/* Phones: the Panel is a bottom sheet, so it rises from the bottom edge instead of sliding in from the right. */
+@media (max-width: 640px) {
+  @starting-style {
+    .arc-panel:not(.arc-rel-panel) {
+      transform: translateY(8px);
+    }
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .arc-panel:not(.arc-rel-panel) {
+      transform: none;
+    }
+  }
 }

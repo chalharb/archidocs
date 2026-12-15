@@ -1,0 +1,276 @@
+people:
+  aleksandra:
+    name: Aleksandra Wiśniewska-Kowalczyk
+    description: Senior Product Design Engineer, Platform Infrastructure
+    relationships:
+      - to: benachrichtigung
+        description: Changes her notification preferences and unsubscribes from marketing e-mails in
+        technology: HTTPS
+  j:
+    name: J
+    relationships:
+      - to: benachrichtigung
+        description: Uses
+  nour:
+    name: نور الهدى عبد الرحمن
+    description: مدير العمليات
+    relationships:
+      - to: benachrichtigung
+        description: يستخدم
+systems:
+  platform:
+    name: Customer Notification Platform (Northwind Industries Holdings)
+    description: This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app. This Service owns every customer-facing notification — e-mail, SMS, push and in-app.
+    owner: platform
+    services:
+      benachrichtigung:
+        name: Benachrichtigungseinstellungen-Verwaltungsdienst
+        description: Stores each customer's notification preferences.
+        technology: Java 21 / Spring Boot 3.3 / Kotlin coroutines / GraalVM native image
+        repository: https://github.com/northwind-industries-holdings-example/customer-notification-platform-benachrichtigungseinstellungen
+        owner: billing
+        tags: [design, frontend, q3, urgent, needs-review, pci, gdpr, tier-1, on-call, legacy, migrating, customer-feedback-from-enterprise-onboarding]
+        links:
+          - label: Runbook — what to do when the notification-preferences database fails over to the secondary region
+            url: https://wiki.northwind-industries-holdings.example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved
+          - label: J
+            url: https://a.test
+        metadata:
+          tier: 1
+          on-call-escalation-policy-for-weekends-and-public-holidays: bartholomew.fitzgerald@northwind-industries-holdings.example.com
+          cost-centre: "9f8e7d6c-5b4a-4c3d-8e2f-1a0b9c8d7e6f"
+          html: "<script>alert(1)</script> &amp; **bold**"
+        relationships:
+          - to: queue
+            description: Publishes a preference-changed event for every change, so the workers re-read before they send
+            technology: AMQP 0-9-1 over TLS 1.3 with mutual authentication
+          - to: x
+            description: Reads from
+      x:
+        name: X
+        type: datastore
+        owner: jo
+      queue:
+        name: 王秀英通知队列
+        type: broker
+        technology: RabbitMQ
+        owner: platform
+      script:
+        name: "<script>alert(1)</script> &amp; **bold** service"
+        description: |
+          Line one
+          Line two
+        owner: jo
+        relationships:
+          - to: queue
+            description: Reads
+      worker-01:
+        name: Notification worker 01
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-02:
+        name: Notification worker 02
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-03:
+        name: Notification worker 03 (EU)
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-04:
+        name: Notification worker 04
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-05:
+        name: Notification worker 05
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-06:
+        name: Notification worker 06 (EU)
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-07:
+        name: Notification worker 07
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-08:
+        name: Notification worker 08
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-09:
+        name: Notification worker 09 (EU)
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-10:
+        name: Notification worker 10
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-11:
+        name: Notification worker 11
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-12:
+        name: Notification worker 12 (EU)
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-13:
+        name: Notification worker 13
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-14:
+        name: Notification worker 14
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-15:
+        name: Notification worker 15 (EU)
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-16:
+        name: Notification worker 16
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-17:
+        name: Notification worker 17
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-18:
+        name: Notification worker 18 (EU)
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-19:
+        name: Notification worker 19
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-20:
+        name: Notification worker 20
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-21:
+        name: Notification worker 21 (EU)
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-22:
+        name: Notification worker 22
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-23:
+        name: Notification worker 23
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-24:
+        name: Notification worker 24 (EU)
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-25:
+        name: Notification worker 25
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-26:
+        name: Notification worker 26
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-27:
+        name: Notification worker 27 (EU)
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-28:
+        name: Notification worker 28
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-29:
+        name: Notification worker 29
+        technology: Go
+        owner: billing
+        relationships:
+          - to: queue
+            description: Pulls jobs from
+      worker-30:
+        name: Notification worker 30 (EU)
+        technology: Go
+        owner: jo
+        relationships:
+          - to: queue
+            description: Pulls jobs from

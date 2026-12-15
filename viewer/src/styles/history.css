@@ -113,9 +113,19 @@
   text-align: left;
 }
 
-button.arc-change:hover,
 button.arc-change:focus-visible {
   background: var(--tint);
+}
+
+/* Touch has no hover: the same look shows while a finger is down. */
+button.arc-change:active {
+  background: var(--tint);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.arc-change:hover {
+    background: var(--tint);
+  }
 }
 
 .arc-change-sign {
