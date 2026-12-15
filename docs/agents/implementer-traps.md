@@ -25,6 +25,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - A new arrow style in `src/render/svg.ts` gets its own marker ids, emitted only when an edge of that kind is drawn. Changing the shared `marker()` or its `orient` rewrites every golden.
 - Box text and Key wording live once, in `src/render/structural.ts`, but a change there reaches every Structural golden: a longer Key label widens the picture and moves every position. Regenerate with `pnpm vitest run test/render -u` and read the text diff, not the coordinates.
 - A new Dynamic View message style in `MESSAGE_STYLES` (`src/render/sequence.ts`) adds a Key entry to every sequence golden: regenerate them with `pnpm vitest run test/render/sequence-svg.test.ts -u`.
+- The SVG export embeds only the 400 and 700 weights of Overpass, so a viewer weight of 800 is measured and drawn at 700 in the export. Leave slack in a box's name room (`HEAD_CHROME`). Every `fill` and `stroke` in the export must be a palette token, a flattened wash or stripe, or a Team colour (`test/render/tokens.test.ts`); a new derived colour joins that test's allowed set.
 
 ## Viewer
 
@@ -32,6 +33,10 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - App's `Screen` returns a different tree for a Dynamic View than for a Structural one. Anything that must survive a move between them, with its focus, sits at the same child index in both (as `tourCard` does), or it remounts.
 - Something that changes the canvas's height in place (the Tour board) needs a refit: add its flag to both `fitKey`s, the Structural one in `App.tsx` and the Dynamic one in `DynamicScreen.tsx`. React Flow's stored height lags a frame behind such a change, so `Fitter` measures `[data-canvas]` when it fits.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
+- The dynamic step graph's `.arc-graph-node` reuses `.arc-box` and `.arc-name`. Style Structural cards under `.arc-card`, or the step graph changes too.
+- A state class that sets the `background` shorthand (Compare's `.arc-removed`) wipes a card type's background image, such as the broker stripes. Set `background-color`.
+- Lens rings and the selection ring are all box-shadows on the card. Keep Lens selectors at low specificity (`:where()` inside `:not()`) and the selected rule higher, or a Lens hides the selection.
+- `website/src/lib/landing.ts` reads a card's geometry from the export SVG. Read the card's clip path, not every path in its group: Lens rings sit outside the card.
 
 ## Rules
 
