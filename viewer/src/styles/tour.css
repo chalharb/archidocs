@@ -1,0 +1,385 @@
+/* The Tour player: a route board docked under the canvas, so it never covers the Stop it talks about.
+   Its plate row draws the route as a line of stations; the yellow tile is the Stop you are at. */
+.arc-app:has(> .arc-tour) {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.arc-app:has(> .arc-tour) > .arc-rail {
+  grid-row: 1 / -1;
+}
+
+.arc-tour {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 45vh;
+  max-height: 45dvh;
+  background: var(--paper);
+  color: var(--ink);
+  border-top: 1.5px solid var(--ink);
+}
+
+/* Focus on the whole board shows on its plate, a reversed field, so in yellow. */
+.arc-tour:focus-visible {
+  outline: none;
+}
+
+.arc-tour:focus-visible .arc-tour-head {
+  outline: 2.5px solid var(--here);
+  outline-offset: -2.5px;
+}
+
+.arc-tour-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 6px 6px 16px;
+  background: var(--plate);
+  color: var(--on-plate);
+}
+
+.arc-tour-head :focus-visible {
+  outline: 2.5px solid var(--here);
+  outline-offset: 2px;
+}
+
+.arc-tour-head .arc-flyout-close {
+  flex: none;
+  border-color: var(--plate-line);
+}
+
+/* The route's name tile: reversed on the plate, like a line's name on a station sign. */
+.arc-tour-kind {
+  flex: none;
+  padding: 3px 8px 2px;
+  background: var(--on-plate);
+  color: var(--plate);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.arc-tour-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 32ch;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The line: stations spread along the free width, joined by a rule that is lit where the reader has been. */
+.arc-tour-line {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.arc-tour-line li {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+}
+
+.arc-tour-line li:first-child {
+  flex: none;
+}
+
+.arc-tour-line li + li::before {
+  content: "";
+  flex: 1;
+  min-width: 12px;
+  height: 3px;
+  background: var(--plate-line);
+}
+
+.arc-tour-line .arc-tour-passed + li::before {
+  background: var(--plate-muted);
+}
+
+.arc-tour-line a {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1.5px solid var(--plate-line);
+  background: var(--plate);
+  color: var(--plate-muted);
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+.arc-tour-line a:hover {
+  border-color: var(--plate-muted);
+  color: var(--on-plate);
+}
+
+.arc-tour-passed a,
+.arc-tour-passed a:hover {
+  border-color: var(--plate-muted);
+  background: var(--plate-muted);
+  color: var(--plate);
+}
+
+.arc-tour-line a[aria-current="step"] {
+  width: 28px;
+  height: 28px;
+  border-color: var(--here);
+  background: var(--here);
+  color: var(--on-here);
+  font-size: 13px;
+}
+
+.arc-tour-count {
+  flex: none;
+  color: var(--plate-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+/* The paper row: the Stop's name, its note set in short columns so the board stays low, then the way on.
+   Only the note scrolls, so Back and Next stay in reach. */
+.arc-tour-body {
+  display: grid;
+  grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: start;
+  gap: 8px 32px;
+  min-height: 0;
+  padding: 14px 16px 16px;
+  overflow: hidden;
+}
+
+.arc-tour-body h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.arc-tour-say {
+  max-height: 100%;
+  min-height: 0;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.arc-tour-say .arc-markdown {
+  columns: 34ch 2;
+  column-gap: 32px;
+}
+
+.arc-tour-say .arc-markdown > * {
+  margin: 0 0 8px;
+  break-inside: avoid-column;
+}
+
+.arc-tour-say .arc-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.arc-tour-away {
+  margin: 8px 0 0;
+  font-weight: 700;
+}
+
+.arc-tour-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: 260px;
+}
+
+.arc-tour-upnext {
+  flex-basis: 100%;
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: right;
+}
+
+.arc-tour-upnext span {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.arc-tour-foot .arc-tool:disabled {
+  color: var(--faint);
+  border-color: var(--rule);
+  background: var(--paper);
+}
+
+.arc-tour-next {
+  min-width: 88px;
+  justify-content: center;
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.arc-tour-next:hover {
+  background: var(--muted);
+  border-color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-tour-line a {
+    transition: none;
+  }
+}
+
+/* Narrower canvases: the name heads the row, the note and the way on share the line beneath. */
+@media (max-width: 1000px) {
+  .arc-tour-body {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .arc-tour-body h2 {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phones: the board sits between the canvas and the tab bar; the line takes a row of its own. */
+@media (max-width: 640px) {
+  .arc-app:has(> .arc-tour) {
+    grid-template-rows: minmax(0, 1fr) auto auto;
+  }
+
+  .arc-app:has(> .arc-tour) > .arc-rail {
+    grid-row: 3;
+  }
+
+  .arc-tour {
+    grid-column: 1;
+    max-height: 42vh;
+    max-height: 42dvh;
+  }
+
+  .arc-tour-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .arc-tour-title {
+    flex: 1;
+    max-width: none;
+  }
+
+  .arc-tour-line {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .arc-tour-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 12px 16px;
+  }
+
+  .arc-tour-body h2 {
+    font-size: 13px;
+  }
+
+  .arc-tour-foot {
+    max-width: none;
+  }
+
+  .arc-tour-upnext {
+    display: none;
+  }
+
+  .arc-tour-foot .arc-tool {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* The Views flyout's list of Tours, above the tree: each a framed entry with its length and what it is for. */
+.arc-tour-list {
+  padding: 4px 16px 12px;
+  border-bottom: 1.5px solid var(--rule);
+}
+
+.arc-tour-list h3 {
+  margin: 4px 0 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.arc-tour-list ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arc-tour-pick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 8px 12px 10px;
+  border: 1.5px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  text-align: left;
+}
+
+.arc-tour-pick:hover {
+  border-color: var(--ink);
+  background: var(--tint);
+}
+
+.arc-tour-pick:focus-visible {
+  outline: 2.5px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.arc-tour-pick-name {
+  font-weight: 800;
+}
+
+.arc-tour-pick .arc-count {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.arc-tour-pick-say {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  line-height: 1.45;
+}

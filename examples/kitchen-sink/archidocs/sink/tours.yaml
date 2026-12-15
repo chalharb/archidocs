@@ -1,0 +1,14 @@
+tours:
+  #region tour
+  orders:
+    title: Follow an order
+    description: From the shop to the database it lands in.
+    stops:
+      - place: c1
+        title: Who uses the shop
+        say: A **Customer** buys in the **Shop**, which pays through an outside provider.
+      - place: "#/view/orders-db-outage?impact=orders-db&way=upstream"
+        say: Everything lit here stops when **Orders DB** is down.
+      - place: "#/view/place-order?step=1"
+        say: The order itself, Step by Step.
+  #endregion

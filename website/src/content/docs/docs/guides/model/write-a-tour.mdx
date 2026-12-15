@@ -1,0 +1,60 @@
+---
+title: Write a Tour
+description: Walk new readers through the Model one Stop at a time, each Stop a link with a note.
+sidebar:
+  order: 11
+---
+
+Write a [Tour](/docs/reference/glossary/#term-tour): an ordered list of Stops a Project keeps, each a place in the viewer and a short note about what the reader sees there. New staff, and people who arrive from an incident link, get a guided path instead of one link at a time.
+
+## Before you start
+
+- The Views and Elements the Tour visits are in the Model. A Tour only points at them; it draws nothing of its own.
+- For each Stop, you know the question it answers. If a Stop needs a diagram no View draws, [save a View](/docs/guides/model/save-a-view/) first.
+
+## 1. Find each Stop in the viewer
+
+Run `archidocs dev`. For each Stop, get the screen to show what you want to say: open the View, select a node, turn on a Lens, open an ADR. Then copy the link from the location bar.
+
+A Saved View's own Lens isn't in its bare link: the Views tree turns it on, the link doesn't. Copy the link once the Lens shows in the location bar.
+
+## 2. Add it to the Project
+
+Put the Tour under `tours` in any Project file, keyed by an id unique among the Project's Tours. This is the Big Bank demo's:
+
+```yaml file="examples/big-bank/archidocs/digital/tours.yaml" region="first-day"
+```
+
+- `place` is the link you copied, `#/view/…`, or a bare View id such as `c1`. Ids in it may be written bare for the Tour's own Project, as anywhere else in the Project's files.
+- `say` is GitHub-flavored Markdown. Say what the reader should notice, not what the diagram already labels.
+- `title` is optional; a Stop without one shows the title of the View it opens.
+
+Every field is in the [Tours reference](/docs/reference/model/tours-yaml/).
+
+## 3. Check the Workspace
+
+```bash
+archidocs check
+```
+
+```text
+0 errors, 0 warnings
+```
+
+## Check it worked
+
+In the viewer, open **Views** in the rail and pick the Tour under **Tours**. A card over the canvas shows the Stop's title, its note and "Stop 1 of 6". **Next** and **Back** move between Stops; so do the left and right arrow keys while focus is in the card. Each Stop's link holds the Tour and the Stop (`tour=digital:first-day&stop=3`), so a link to a Stop opens the Tour there. The Tour stays on as the reader looks around, with a link back to the Stop, until they close it.
+
+## If it didn't
+
+`check` reports [`invalid-stop-place`](/docs/reference/rules/invalid-stop-place/) when a Stop's `place` isn't a link the viewer reads, and [`unknown-stop-place`](/docs/reference/rules/unknown-stop-place/) when it names a View, Element, Team or ADR the Workspace doesn't have.
+
+## With an agent
+
+[`list_tours`](/docs/reference/mcp/read-tools/#list_tours) lists the Tours, and [`get_tour`](/docs/reference/mcp/read-tools/#get_tour) returns one Stop by Stop, with each place, its viewer link and its note, so an agent can walk the same path.
+
+## Related
+
+- [Save a View](/docs/guides/model/save-a-view/)
+- [Share or save what's on screen](/docs/guides/viewer/share-or-save/)
+- [Viewer URL reference](/docs/reference/viewer-urls/)

@@ -22,6 +22,13 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Box text and Key wording live once, in `src/render/structural.ts`, but a change there reaches every Structural golden: a longer Key label widens the picture and moves every position. Regenerate with `pnpm vitest run test/render -u` and read the text diff, not the coordinates.
 - A new Dynamic View message style in `MESSAGE_STYLES` (`src/render/sequence.ts`) adds a Key entry to every sequence golden: regenerate them with `pnpm vitest run test/render/sequence-svg.test.ts -u`.
 
+## Viewer
+
+- The Panel moves focus to its heading whenever its content changes. A control that must keep focus while the place changes (the Tour card) sits inside an element with `data-keeps-focus`.
+- App's `Screen` returns a different tree for a Dynamic View than for a Structural one. Anything that must survive a move between them, with its focus, sits at the same child index in both (as `tourCard` does), or it remounts.
+- Something that changes the canvas's height in place (the Tour board) needs a refit: add its flag to both `fitKey`s, the Structural one in `App.tsx` and the Dynamic one in `DynamicScreen.tsx`. React Flow's stored height lags a frame behind such a change, so `Fitter` measures `[data-canvas]` when it fits.
+- A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
+
 ## Rules
 
 - A rule example that needs another Service passes its YAML as the second argument of `scenario(views, extra)` (`src/core/rules/examples.ts`).

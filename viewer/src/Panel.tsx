@@ -56,7 +56,8 @@ export function Panel({ content, level, selection, back, onClose }: PanelProps) 
 
   useEffect(() => {
     returnTo.current = selection;
-    if (!isBase(level)) heading.current?.focus();
+    // A Tour's card keeps focus while its reader moves from Stop to Stop.
+    if (!isBase(level) && !document.activeElement?.closest("[data-keeps-focus]")) heading.current?.focus();
   }, [selection, content.id, level]);
   // Layout cleanup runs while the Panel is still in the document, so it can tell whether focus was inside.
   useLayoutEffect(

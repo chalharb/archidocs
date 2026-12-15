@@ -214,6 +214,14 @@ _Avoid_: Legend
 Where the viewer is and what it shows: a **View**, its open boxes, the selection, the **Lens**, the **Revision** and the open **ADR**, as its URL holds them; every viewer link names one.
 _Avoid_: Route, deep link, view state
 
+**Tour**:
+A guided walk through the viewer that a Project keeps: an ordered list of **Stops** a reader plays with Back and Next; its link names the Tour and the Stop, so each Stop can be shared.
+_Avoid_: Walkthrough (a Dynamic View's Panel), presentation, story
+
+**Stop**:
+One step of a **Tour**: a **Place** and a short Markdown note on what the reader sees there.
+_Avoid_: Slide, Step (a Dynamic View's)
+
 **Preferences**:
 One reader's choices of how the viewer looks and responds to them, such as theme or single-key shortcuts, kept in their own browser; they never change what a **Place** shows and are never part of a link.
 _Avoid_: Viewer settings (the Workspace author's `viewer:` block), settings

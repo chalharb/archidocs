@@ -622,6 +622,29 @@ export const Views = z
   })
   .describe("The Project's Saved Views: `structural` ones, which include Infrastructure and Networking Views, and `dynamic` ones.");
 
+/** One Stop of a Tour: a place in the viewer and what to say about it. */
+export const Stop = z
+  .strictObject({
+    place: z
+      .string()
+      .min(1)
+      .describe(
+        "Where the viewer goes: a viewer link such as `#/view/c2?impact=core:mainframe&way=upstream`, or a bare View id such as `c1`. Ids in it may be written bare for this Project, as elsewhere; a link copied from the viewer works as it is.",
+      ),
+    title: z.string().optional().describe("The Stop's heading in the Tour player. Default: the View's title."),
+    say: z.string().min(1).describe("What the reader should see at this Stop, as GitHub-flavored Markdown."),
+  })
+  .describe("One Stop of a Tour: a place in the viewer and a note about what it shows.");
+
+/** A Tour: a narrated walk through the viewer, one Stop after another. */
+export const Tour = z
+  .strictObject({
+    title: z.string().describe("The Tour's display title."),
+    description: z.string().optional().describe("Who the Tour is for and what it covers."),
+    stops: z.array(Stop).min(1).describe("The Stops, in the order the Tour plays them."),
+  })
+  .describe("A Tour: a guided walk through the viewer, Stop by Stop, each with a note. Its key is the Tour's id, unique among the Project's Tours; other Projects name it as `project:id`.");
+
 /**
  * Any other `*.yaml` in a Project: `people`, `systems > services > components`,
  * and top-level `services` and `components` (which attach with `in:`).
@@ -636,6 +659,7 @@ export const ModelFile = z
     targets: z.record(Id, Target).optional().describe("Deployment Targets, keyed by id and nested as they nest. Their ids share the Project's ids with its Elements."),
     deployments: z.array(Deployment).optional().describe("Deployments: which Service runs in which Environment on which Deployment Target, with its URLs."),
     views: Views.optional(),
+    tours: z.record(Id, Tour).optional().describe("Tours, keyed by id: guided walks through the viewer, one Stop at a time."),
   })
   .describe("A Project file: any `.yaml` file in a Project folder other than `project.yaml`.");
 
@@ -680,6 +704,7 @@ export const shallow = {
     targets: children,
     deployments: z.array(z.unknown()).optional(),
     views: z.strictObject({ structural: children, dynamic: children }).optional(),
+    tours: children,
   }),
   view: shallowView,
   dynamicView: shallowDynamicView,
@@ -703,3 +728,4 @@ export type StructuralViewInput = z.infer<typeof StructuralView>;
 export type DynamicViewInput = z.infer<typeof DynamicView>;
 export type SelectorInput = z.infer<typeof Selector>;
 export type LensInput = z.infer<typeof Lens>;
+export type TourInput = z.infer<typeof Tour>;

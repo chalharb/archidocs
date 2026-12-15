@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { backPlace, elementPlace, isBase, findEdge, formatPlace, HOME, panelStack, parsePlace, URL_PARAMETERS, VIEW_ROUTE } from "../../src/place/index.ts";
+import { backPlace, elementPlace, isBase, findEdge, formatPlace, HOME, panelStack, parsePlace, URL_PARAMETERS, VIEW_ROUTE, viewPlace } from "../../src/place/index.ts";
 import { elementTreeWorkspace, validWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
 
@@ -26,6 +26,8 @@ const samples: Record<string, string> = {
   at: "at=v1",
   vs: "vs=2025-07-21",
   adr: "adr=shop:0002",
+  tour: "tour=shop:first-day&stop=2",
+  stop: "tour=shop:first-day&stop=3",
 };
 
 const names = URL_PARAMETERS.map((p) => p.name);
@@ -93,6 +95,18 @@ describe("parsing and formatting", () => {
     expect(formatPlace({ ...HOME, view: "c2/shop:checkout" })).toBe(`${VIEW_ROUTE.prefix}c2/shop:checkout`);
     expect(formatPlace({ ...HOME, view: "infrastructure/prod", picks: ["shop:cart@platform:eks-prod"] })).toBe(`${VIEW_ROUTE.prefix}infrastructure/prod?picks=shop:cart@platform:eks-prod`);
     expect(VIEW_ROUTE.syntax).toBe(`${VIEW_ROUTE.prefix}<view-id>`);
+  });
+});
+
+describe("a Tour in the URL", () => {
+  it("starts at its first Stop when the link names none, and is dropped without a Tour", () => {
+    expect(parsePlace(hash("c1", "tour=shop:first-day")).tour).toEqual({ id: "shop:first-day", stop: 1 });
+    expect(parsePlace(hash("c1", "stop=2")).tour).toBeNull();
+  });
+
+  it("stays on as the reader opens another View", () => {
+    const touring = parsePlace(hash("c1", "tour=shop:first-day&stop=2"));
+    expect(viewPlace("c2", null, null, touring).tour).toEqual({ id: "shop:first-day", stop: 2 });
   });
 });
 

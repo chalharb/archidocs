@@ -9,6 +9,7 @@ import "./styles/dynamic.css";
 import "./styles/save-as-view.css";
 import "./styles/history.css";
 import "./styles/adr.css";
+import "./styles/tour.css";
 import "./styles/overrides.css";
 import { Component, StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

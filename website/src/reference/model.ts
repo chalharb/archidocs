@@ -72,6 +72,14 @@ const PAGES: readonly ModelPage[] = [
     lead: "The `views` key of a Project file declares its Saved Views.",
   },
   {
+    slug: "tours-yaml",
+    title: "Tours",
+    description: "Guided walks through the viewer a Project keeps, one Stop at a time.",
+    schema: "model",
+    keys: ["tours"],
+    lead: "The `tours` key of a Project file declares its Tours.",
+  },
+  {
     slug: "adr-frontmatter",
     title: "ADR frontmatter",
     description: "The YAML frontmatter of an ADR in a Project's `adr/` folder.",

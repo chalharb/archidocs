@@ -1,11 +1,15 @@
 import type { DynamicProblem } from "../views/index.ts";
-import { attachedNetworks, generatedViews, MAX_VIEW_NODES, parseViewId } from "../views/index.ts";
+import { attachedNetworks, generatedViews, listViews, MAX_VIEW_NODES, parseViewId } from "../views/index.ts";
 import { isEnvironmentLevel } from "../../schema/workspace.ts";
-import type { ViewDecl } from "../model.ts";
+import type { TourDecl, ViewDecl } from "../model.ts";
 import { ModelIndex } from "../model-index.ts";
-import { asList, qualify } from "../refs.ts";
+import { asList, asRecord, qualify } from "../refs.ts";
+import { qualifyAdr } from "../adr.ts";
+import { didYouMean } from "../suggest.ts";
+import { placeRefs, readStop, type PlaceProblem, type PlaceRef } from "../tours.ts";
+import type { IssueDraft } from "../model.ts";
 import type { RuleContext } from "./context.ts";
-import { numbered, scenario, viewing, withDeployments, withServices } from "./examples.ts";
+import { numbered, scenario, touring, viewing, withDeployments, withServices } from "./examples.ts";
 import { at } from "./helpers.ts";
 import type { RuleDefinition } from "./types.ts";
 
@@ -14,6 +18,31 @@ const dynamicProblems = (rule: DynamicProblem["rule"]) => ({ views }: RuleContex
   views().dynamic.flatMap(({ decl, resolution }) =>
     resolution.problems.filter((p) => p.rule === rule).map((p) => at(decl.file, [...decl.path, ...p.at], p.message)),
   );
+
+/** Each Tour Stop with a `place` string, read as `readStop` reads it, with where to report it. */
+const stops = ({ ws }: RuleContext) =>
+  ws.tours.flatMap((t) =>
+    asList(t.data.stops).flatMap((stop, i) => {
+      const text = asRecord(stop).place;
+      if (typeof text !== "string") return [];
+      const read = readStop(text, (id) => qualify(id, t.project) ?? id, (id) => qualifyAdr(id, t.project) ?? id);
+      const report = (message: string): IssueDraft => at(t.file, [...t.path, "stops", i, "place"], `Stop ${i + 1} of Tour "${t.id}" ${message}`);
+      return [{ text, read, report }];
+    }),
+  );
+
+const VIEW_FORMS = "`c1`, `c2`, `c2/<system>`, `c3/<service>`, `infrastructure/<environment>`, `networking/<environment>` or a Saved View's id";
+
+const problemMessage = (text: string, p: PlaceProblem): string =>
+  p.kind === "route"
+    ? `has place "${text}", which isn't a viewer link: write \`#/view/<view-id>\`, with any query after a \`?\``
+    : p.kind === "url"
+      ? `has place "${text}", a whole URL: keep only the part from \`#\`, here "${p.hash}"`
+      : p.kind === "view"
+      ? `names View "${p.view}", which is no View id: use ${VIEW_FORMS}`
+      : `has parameter "${p.name}", which the viewer doesn't read`;
+
+const REF_NAMES: Record<PlaceRef["kind"], string> = { view: "View", element: "Element", team: "Team", adr: "ADR" };
 
 /** A client Service holding a bidirectional Relationship to `orders`, for the `return-on-bidirectional` example. */
 const CHAT = "  chat:\n    name: Chat\n    relationships:\n      - to: orders\n        interaction: bidirectional\n";
@@ -239,6 +268,79 @@ export const viewsRules: RuleDefinition[] = [
       views().saved
         .filter(({ resolution }) => resolution.view.nodes.length === 0)
         .map(({ decl, def }) => at(decl.file, decl.path, `Saved View "${def.id}" resolves to no nodes`, true)),
+  },
+  {
+    id: "invalid-stop-place",
+    severity: "error",
+    area: "views",
+    since: "1.8.0",
+    summary: "A Tour Stop's `place` is not a link the viewer reads: it doesn't start `#/view/`, its View id has none of the View id forms, or it has a query parameter the viewer doesn't know.",
+    why: "A Stop takes the reader to its place. A place the viewer can't read lands them somewhere else, usually the C1 Landscape, while the note describes a screen they can't see.",
+    fix: "Copy the link from the viewer's location bar, or write a View id such as `c2` or `c2/<system>`. The parameters the viewer reads are in the viewer URL reference.",
+    related: ["unknown-stop-place"],
+    example: {
+      failing: touring("#/view/c2?select=cart"),
+      passing: touring("#/view/c2?sel=cart"),
+    },
+    check: (ctx) => stops(ctx).flatMap(({ text, read, report }) => ("problem" in read ? [report(problemMessage(text, read.problem))] : [])),
+  },
+  {
+    id: "unknown-stop-place",
+    severity: "error",
+    area: "views",
+    since: "1.8.0",
+    summary: "A Tour Stop's `place` names a View, Element, Team or ADR the Workspace doesn't have.",
+    why: "A Stop's note describes what its place shows. When the View or the Element it selects is gone, the reader lands on a screen that doesn't show what the note says. It is nearly always a misspelled or renamed id, so `check` suggests the nearest one.",
+    fix: "Use the id of a View, Element, Team or ADR that exists. Ids in a place are written bare for the Tour's own Project, or as `project:id`; a link copied from the viewer is already qualified.",
+    related: ["invalid-stop-place", "unknown-element"],
+    example: {
+      failing: touring("#/view/c2?sel=crat"),
+      passing: touring("#/view/c2?sel=cart"),
+    },
+    check: (ctx) => {
+      const { bundle } = ctx;
+      const known: Record<PlaceRef["kind"], string[]> = {
+        view: listViews(bundle).map((v) => v.id),
+        element: [...bundle.elements.map((e) => e.id), ...bundle.targets.map((t) => t.id)],
+        team: bundle.teams.map((t) => t.id),
+        adr: bundle.adrs.map((a) => a.id),
+      };
+      return stops(ctx).flatMap(({ read, report }) =>
+        "place" in read
+          ? placeRefs(read.place)
+              .filter(({ kind, id }) => !known[kind].includes(id))
+              // Only ids of the same shape are suggested: `c2` is a prefix of every `c2/<system>`.
+              .map(({ kind, id }) => report(`names unknown ${REF_NAMES[kind]} "${id}"${didYouMean(id, known[kind].filter((k) => k.includes("/") === id.includes("/")))}`))
+          : [],
+      );
+    },
+  },
+  {
+    id: "duplicate-tour-id",
+    severity: "error",
+    area: "views",
+    since: "1.8.0",
+    summary: "A Tour id repeats in a Project, across files too.",
+    why: "A Tour is played and linked by its Qualified id, such as `shop:first-day`. Only the first Tour with an id goes into the Workspace Bundle, so the second could never be played.",
+    fix: "Give one of the Tours a different id.",
+    related: ["duplicate-view-id"],
+    example: {
+      failing: touring("c2", { "shop/more.yaml": "tours:\n  first-day:\n    title: Day one again\n    stops:\n      - place: c1\n        say: Everything.\n" }),
+      passing: touring("c2", { "shop/more.yaml": "tours:\n  first-week:\n    title: Your first week\n    stops:\n      - place: c1\n        say: Everything.\n" }),
+    },
+    check: ({ ws }) => {
+      const seen = new Map<string, TourDecl>();
+      return ws.tours.flatMap((t) => {
+        if (t.project.id === undefined || t.project.duplicateOf) return [];
+        const key = `${t.project.id}:${t.id}`;
+        const first = seen.get(key);
+        if (!first) {
+          seen.set(key, t);
+          return [];
+        }
+        return [{ ...at(t.file, t.path, `Tour id "${t.id}" is already used in Project "${t.project.id}"`, true), duplicateOf: { file: first.file.path, line: first.line } }];
+      });
+    },
   },
   {
     id: "unresolved-path",

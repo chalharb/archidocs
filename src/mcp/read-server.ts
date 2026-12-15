@@ -8,6 +8,7 @@ import { registerModelTools, registerOwnershipTools } from "./model-tools.ts";
 import { bundlePast } from "./past.ts";
 import type { BundleSource } from "./source.ts";
 import type { ToolHost } from "./tools.ts";
+import { registerTourTools } from "./tour-tools.ts";
 import { registerViewTools } from "./view-tools.ts";
 
 export interface ReadServerOptions {
@@ -22,10 +23,11 @@ export interface ReadServerOptions {
 
 export const newServer = (version = "0.0.0") => new McpServer({ name: "archidocs", version }, { capabilities: { tools: {} } });
 
-/** The tools every server lists: model, view, analysis, ownership, ADR, history and guide. */
+/** The tools every server lists: model, view, Tour, analysis, ownership, ADR, history and guide. */
 export function registerReadTools(host: ToolHost): void {
   registerModelTools(host);
   registerViewTools(host);
+  registerTourTools(host);
   registerAnalysisTools(host);
   registerOwnershipTools(host);
   registerAdrTools(host);

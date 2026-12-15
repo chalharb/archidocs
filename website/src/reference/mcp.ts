@@ -59,6 +59,8 @@ export const EXAMPLES: Readonly<Record<string, ToolExample>> = {
   list_environments: { arguments: {} },
   list_views: { arguments: { element: "sink:orders-db" } },
   get_view: { arguments: { id: "sink:orders-db-outage" } },
+  list_tours: { arguments: {} },
+  get_tour: { arguments: { id: "sink:orders" } },
   find_paths: { arguments: { from: "sink:customer", to: "sink:orders-db" } },
   get_impact: { arguments: { id: "sink:orders-db", direction: "upstream" } },
   list_owned: { arguments: { team: "data" } },
@@ -213,6 +215,7 @@ async function onCopy(before: Call, then: Call, what: string): Promise<Record<st
 const REGISTERING_FILE: Record<string, string> = Object.fromEntries([
   ...["get_workspace_info", "get_element", "search_elements", "get_deployments", "list_teams", "list_environments", "list_gaps", "list_owned"].map((n) => [n, "model-tools"]),
   ...["list_views", "get_view"].map((n) => [n, "view-tools"]),
+  ...["list_tours", "get_tour"].map((n) => [n, "tour-tools"]),
   ...["find_paths", "get_impact", "check"].map((n) => [n, "analysis-tools"]),
   ...["list_adrs", "get_adr"].map((n) => [n, "adr-tools"]),
   ...["get_changes", "list_history"].map((n) => [n, "history-tools"]),

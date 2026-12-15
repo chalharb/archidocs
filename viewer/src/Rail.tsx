@@ -28,6 +28,8 @@ export interface RailProps {
   onPickElement: (id: string) => void;
   onPickView: (id: string) => void;
   onPickTeam: (id: string) => void;
+  /** Starts a Tour, by its qualified id, at its first Stop. */
+  onPickTour: (id: string) => void;
   /** Whether Find is open; only one of Find, Model, Views and Teams is open at a time. */
   finding: boolean;
   onFind: () => void;
@@ -36,7 +38,7 @@ export interface RailProps {
 }
 
 /** The rail: Find, then Model, Views and Teams open as a flyout over the canvas, and close on a pick or Escape; Prefs sits at the foot. */
-export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPickView, onPickTeam, finding, onFind, onOpenPanel }: RailProps) {
+export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPickView, onPickTeam, onPickTour, finding, onFind, onOpenPanel }: RailProps) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const { shortcuts } = usePreferences();
   const [grouping, setGrouping] = useState<Record<"Model" | "Views", Grouping>>({ Model: "kind", Views: "kind" });
@@ -127,6 +129,36 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
                 ))}
               </div>
             </div>
+            {open === "Views" && workspace.bundle.tours.length > 0 && (
+              <section className="arc-tour-list" aria-labelledby="arc-tours">
+                <h3 id="arc-tours">Tours</h3>
+                <ul>
+                  {workspace.bundle.tours.map((tour) => (
+                    <li key={tour.id}>
+                      <button
+                        type="button"
+                        className="arc-tour-pick"
+                        aria-describedby={tour.description ? `arc-tour-say-${tour.id}` : undefined}
+                        onClick={() => {
+                          setPanel(null);
+                          onPickTour(tour.id);
+                        }}
+                      >
+                        <span className="arc-tour-pick-name">{tour.title}</span>
+                        <span className="arc-count">
+                          {tour.stops.length} {tour.stops.length === 1 ? "stop" : "stops"}
+                        </span>
+                        {tour.description && (
+                          <span id={`arc-tour-say-${tour.id}`} className="arc-tour-pick-say" aria-hidden="true">
+                            {tour.description}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
             <Tree
               key={`${open}:${grouping[open]}`}
               label={open}
@@ -273,6 +305,12 @@ const SHORTCUTS = [
       { keys: ["J", "↓"], what: "Next Step" },
       { keys: ["K", "↑"], what: "Previous Step" },
       { keys: ["Esc"], what: "Clear the Step" },
+    ],
+  },
+  {
+    where: "In a Tour's card",
+    rows: [
+      { keys: ["←", "→"], what: "Previous or next Stop" },
     ],
   },
   {

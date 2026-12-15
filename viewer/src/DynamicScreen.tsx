@@ -47,7 +47,8 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
   const reducedMotion = useReducedMotion();
   const name = useCallback((id: string) => workspace.name(id), [workspace]);
   const layout = useMemo(() => layoutSequence(view, { name, brokers }), [view, name, brokers]);
-  const fitKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}`;
+  // As in App: a Tour's board takes the canvas's foot, so starting or closing one refits (the charts remount on this key).
+  const fitKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}|${place.tour ? "tour" : ""}`;
   const [settled, setSettled] = useState<string>();
   const [exportFailure, runExport] = useExport(view.id);
 

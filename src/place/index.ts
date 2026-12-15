@@ -64,6 +64,8 @@ export const URL_PARAMETERS = [
   { name: "at", values: POINT, does: "Shows the whole viewer at this past Revision." },
   { name: "vs", values: POINT, does: "Compares against this Revision: what changed from it to `at`, or to the latest. A Dynamic View ignores it: it shows a notice with a link to clear the compare." },
   { name: "adr", values: "An ADR's qualified id, such as `payments:0001`", does: "Opens this ADR in the reader." },
+  { name: "tour", values: "A Tour's qualified id, such as `digital:first-day`", does: "Plays this Tour: its card over the canvas says what the Stop shows, with Back and Next. It stays on as the reader moves around, until they close it." },
+  { name: "stop", values: "A whole number from 1", does: "Which Stop of the Tour is playing. Left out, `1`. Read only with `tour`." },
 ] as const satisfies readonly UrlParameter[];
 
 export type UrlParameterName = (typeof URL_PARAMETERS)[number]["name"];
@@ -101,6 +103,14 @@ export interface Place {
   vs: string | null;
   /** The ADR open in the reader, by its qualified id. */
   adr: string | null;
+  /** The Tour playing, by its qualified id, and its Stop by number. */
+  tour: TourStop | null;
+}
+
+/** A Tour and one of its Stops, by number from 1. */
+export interface TourStop {
+  id: string;
+  stop: number;
 }
 
 /** An edge of a View, by the nodes at its two ends and its kind; a link may leave the kind out. */
@@ -117,7 +127,7 @@ export function findEdge<E extends Required<EdgeRef>>(edges: readonly E[], ref: 
 }
 
 /** Where an empty or unreadable hash lands: the top-most View, the C1 Landscape. */
-export const HOME: Place = { view: "c1", open: [], closed: [], selected: null, edge: null, direction: null, lens: null, picks: [], step: null, graph: false, brokers: null, at: null, vs: null, adr: null };
+export const HOME: Place = { view: "c1", open: [], closed: [], selected: null, edge: null, direction: null, lens: null, picks: [], step: null, graph: false, brokers: null, at: null, vs: null, adr: null, tour: null };
 
 /** The route, then the View id up to the first `?`, then the query. */
 const ROUTE_PATTERN = new RegExp(`^${ROUTE_PREFIX}([^?]*)(?:\\?(.*))?$`);
@@ -151,6 +161,7 @@ export function parsePlace(hash: string): Place {
     at: get("at") || null,
     vs: get("vs") || null,
     adr: get("adr") || null,
+    tour: get("tour") ? { id: get("tour")!, stop: positive(get("stop")) ?? 1 } : null,
   };
 }
 
@@ -217,6 +228,7 @@ export function formatPlace(place: Place): string {
   if (place.at !== null) query.push(pair("at", encode(place.at)));
   if (place.vs !== null) query.push(pair("vs", encode(place.vs)));
   if (place.adr !== null) query.push(pair("adr", encode(place.adr)));
+  if (place.tour !== null) query.push(pair("tour", encode(place.tour.id)), pair("stop", place.tour.stop));
   return `${VIEW_ROUTE.prefix}${encode(place.view)}${query.length > 0 ? `?${query.join("&")}` : ""}`;
 }
 
@@ -224,10 +236,10 @@ const encode = (s: string) => encodeURIComponent(s).replace(/%3A/gi, ":").replac
 
 /**
  * Opens a View afresh: nothing opened or closed, nothing selected or picked, its default
- * direction, no ADR; a Lens carries over when given, and `at` and `vs` from
- * the place it is opened from, so moving around stays at the same Revisions.
+ * direction, no ADR; a Lens carries over when given, and `at`, `vs` and the Tour from
+ * the place it is opened from, so moving around stays at the same Revisions and in the Tour.
  */
-export const viewPlace = (view: string, selected: string | null = null, lens: Lens | null = null, from?: Pick<Place, "at" | "vs">): Place => ({
+export const viewPlace = (view: string, selected: string | null = null, lens: Lens | null = null, from?: Pick<Place, "at" | "vs"> & Partial<Pick<Place, "tour">>): Place => ({
   view,
   open: [],
   closed: [],
@@ -242,6 +254,7 @@ export const viewPlace = (view: string, selected: string | null = null, lens: Le
   at: from?.at ?? null,
   vs: from?.vs ?? null,
   adr: null,
+  tour: from?.tour ?? null,
 });
 
 /**
@@ -250,7 +263,7 @@ export const viewPlace = (view: string, selected: string | null = null, lens: Le
  * own View, or the C2 Landscape when it has none; the Element is selected.
  * `from` and `lens` carry over as in `viewPlace`.
  */
-export function elementPlace(bundle: Bundle, id: string, lens: Lens | null = null, from?: Pick<Place, "at" | "vs">): Place {
+export function elementPlace(bundle: Bundle, id: string, lens: Lens | null = null, from?: Pick<Place, "at" | "vs"> & Partial<Pick<Place, "tour">>): Place {
   const element = bundle.elements.find((e) => e.id === id);
   const home = element?.kind === "component" ? ownViewId(bundle, element.parent!) : element?.kind === "person" ? "c1" : ownViewId(bundle, id);
   // An Element outside any System has no View of its own; it sits on the C2 Landscape, which C1 (home) leaves out.

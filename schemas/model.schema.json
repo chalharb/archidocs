@@ -331,6 +331,63 @@
       },
       "additionalProperties": false,
       "description": "The Project's Saved Views: `structural` ones, which include Infrastructure and Networking Views, and `dynamic` ones."
+    },
+    "tours": {
+      "description": "Tours, keyed by id: guided walks through the viewer, one Stop at a time.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "The Tour's display title."
+          },
+          "description": {
+            "description": "Who the Tour is for and what it covers.",
+            "type": "string"
+          },
+          "stops": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "place": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "Where the viewer goes: a viewer link such as `#/view/c2?impact=core:mainframe&way=upstream`, or a bare View id such as `c1`. Ids in it may be written bare for this Project, as elsewhere; a link copied from the viewer works as it is."
+                },
+                "title": {
+                  "description": "The Stop's heading in the Tour player. Default: the View's title.",
+                  "type": "string"
+                },
+                "say": {
+                  "type": "string",
+                  "minLength": 1,
+                  "description": "What the reader should see at this Stop, as GitHub-flavored Markdown."
+                }
+              },
+              "required": [
+                "place",
+                "say"
+              ],
+              "additionalProperties": false,
+              "description": "One Stop of a Tour: a place in the viewer and a note about what it shows."
+            },
+            "description": "The Stops, in the order the Tour plays them."
+          }
+        },
+        "required": [
+          "title",
+          "stops"
+        ],
+        "additionalProperties": false,
+        "description": "A Tour: a guided walk through the viewer, Stop by Stop, each with a note. Its key is the Tour's id, unique among the Project's Tours; other Projects name it as `project:id`."
+      }
     }
   },
   "additionalProperties": false,

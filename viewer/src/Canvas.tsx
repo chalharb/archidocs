@@ -408,10 +408,10 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
   const { setViewport } = useReactFlow();
   const width = useViewportStore((s) => s.width);
   const panel = usePanelWidth();
-  const height = useViewportStore((s) => s.height);
+  const storeHeight = useViewportStore((s) => s.height);
   const first = useRef(true);
   const fitted = useRef<string>(undefined);
-  const sized = width > 0 && height > 0;
+  const sized = width > 0 && storeHeight > 0;
 
   // A new fitKey refits; a resize or a new selection alone keeps the drawing where it is,
   // so the effect reads width, height and selected without watching them.
@@ -422,6 +422,8 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
     fitted.current = fitKey;
     let duration = 0;
     if (refit) {
+      // Measured now, not from the store: a Tour's board shrinks the canvas in the same render that changes fitKey.
+      const height = document.querySelector<HTMLElement>("[data-canvas]")?.clientHeight || storeHeight;
       const room = selected === null ? width : besidePanel(width, panel);
       const fit = Math.min(1, (room - 2 * FIT_PAD) / Math.max(layout.width, 1), (height - 2 * FIT_PAD) / Math.max(layout.height, 1));
       const zoom = Math.max(MIN_FIT_ZOOM, fit);
