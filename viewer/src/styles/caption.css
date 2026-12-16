@@ -1,0 +1,110 @@
+/* Presenting: the caption along the foot of the diagram, and Details, the Panel over it. Both read at 1.5 times the normal text, as the controls do. */
+.arc-caption {
+  position: absolute;
+  z-index: 20;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  zoom: 1.5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  /* Never reaches the controls at the top left: they take about 56px, zoomed. */
+  max-height: calc((100% - 72px) / 1.5);
+  overflow: hidden;
+  padding: 10px 12px 10px 14px;
+  background: var(--plate);
+  color: var(--on-plate);
+  border: 1.5px solid var(--ink);
+  border-left: 6px solid var(--here);
+  box-shadow: 0 4px 16px rgba(16, 21, 28, 0.25);
+}
+
+/* No caption: nothing shows, but the live region stays in the page so the next text is announced. */
+.arc-caption[data-empty] {
+  height: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+
+.arc-caption-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.arc-caption-name {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.arc-caption p {
+  margin: 0;
+}
+
+.arc-caption-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  color: var(--plate-muted);
+  font-weight: 600;
+}
+
+.arc-caption-owner {
+  color: var(--on-plate);
+}
+
+.arc-caption-change {
+  color: var(--here);
+}
+
+/* A description of any length keeps the strip to a few lines; Details holds the rest. */
+.arc-caption-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.arc-caption-description > * {
+  margin: 0;
+  display: inline;
+}
+
+.arc-caption-line {
+  color: var(--plate-muted);
+}
+
+.arc-caption-line b {
+  color: var(--on-plate);
+}
+
+.arc-caption-details {
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.arc-caption-details kbd {
+  font: inherit;
+  font-size: 11px;
+  padding: 0 5px;
+  border: 1px solid var(--plate-muted);
+}
+
+/* Details: the Panel keeps its stack and its Close button, bigger, and covers the diagram instead of sharing the canvas. Its width is never more than the window leaves clear of the controls. */
+.arc-presenting .arc-panel {
+  zoom: 1.5;
+  width: min(var(--arc-panel-w, 340px), calc((100vw - 300px) / 1.5));
+}
+
+/* Dragging a zoomed edge would resize by the wrong amount; Details has its width. */
+.arc-presenting .arc-resizer {
+  display: none;
+}

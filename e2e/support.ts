@@ -70,3 +70,26 @@ export async function expectDirection(page: Page, name: string) {
   await expect(page.getByRole("menuitem", { name: /^Layout direction/ })).toHaveAccessibleName(name);
   await page.keyboard.press("Escape");
 }
+
+/** Presentation mode's Present button, on the plate. */
+export const present = (page: Page) => page.getByRole("button", { name: "Present", exact: true });
+/** The controls in the top-left corner while presenting. */
+export const controls = (page: Page) => page.getByRole("group", { name: "Presenting" });
+export const exit = (page: Page) => controls(page).getByRole("button", { name: "Exit" });
+
+/** Presses Present and waits for the diagram to refit to the whole window. */
+export async function startPresenting(page: Page) {
+  await present(page).click();
+  await expect(exit(page)).toBeVisible();
+  await settled(page);
+}
+
+/** Clicks a spot of the canvas with nothing drawn on it. */
+export async function clickEmptyCanvas(page: Page) {
+  const spot = await page.evaluate(() => {
+    for (let y = window.innerHeight - 10; y > 0; y -= 20)
+      for (let x = 10; x < window.innerWidth; x += 20) if (document.elementFromPoint(x, y)?.matches(".react-flow__pane")) return { x, y };
+    throw new Error("no empty canvas on screen");
+  });
+  await page.mouse.click(spot.x, spot.y);
+}

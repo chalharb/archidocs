@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { unionBundle } from "../../src/core/compare.ts";
 import { diff, type Change } from "../../src/core/diff.ts";
 import { compareView, edgeId, pickedView, resolveView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { adrContent } from "./AdrPanel.tsx";
+import { Caption, captionFor } from "./Caption.tsx";
 import { Canvas } from "./Canvas.tsx";
 import { DynamicScreen, stepContent, walkthroughContent } from "./DynamicScreen.tsx";
 import { elementContent, targetContent, type Tab } from "./ElementPanel.tsx";
@@ -15,7 +16,7 @@ import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
-import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type PanelLevel } from "../../src/place/index.ts";
+import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type PanelLevel, type Place } from "../../src/place/index.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, changesContent, Unavailable, useTimes } from "./History.tsx";
@@ -27,7 +28,7 @@ import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
 import { stopPlace, TourCard } from "./Tour.tsx";
-import { stopPresenting, usePresent } from "./present.ts";
+import { setPresentDetails, stopPresenting, usePresent } from "./present.ts";
 import { PresentControls, PresentExit } from "./PresentControls.tsx";
 
 /**
@@ -138,7 +139,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     return resolved?.kind === "dynamic" ? resolved : undefined;
   }, [plain, place.view]);
   const { shortcuts } = usePreferences();
-  const { presenting } = usePresent();
+  const { presenting, details } = usePresent();
   const { base, baseHidden, level, below, back, close } = usePanelStack(place, dynamic !== undefined);
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
@@ -195,6 +196,15 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     if (selectionShown) go({ ...place, selected: null, edge: null, adr: null, step: null }, { replace: true });
   }, [place, selectionShown]);
 
+  /** Whether a Place still has something the caption shows, so Back from Details never lands on what is off screen. */
+  const stillShown = (p: Place) => (dynamic ? p.step !== null : p.selected !== null || p.edge !== null);
+  const shownBack = presenting && back && !stillShown(back) ? null : back;
+  /** Closes Details; an ADR that was alone in the Place goes with it, as it has no caption to return to. */
+  const closeDetails = useCallback(() => {
+    setPresentDetails(false);
+    if (!selectionShown && place.adr !== null) go({ ...place, adr: null }, { replace: true });
+  }, [place, selectionShown]);
+
   const select = useCallback(
     (id: string | null) => {
       if (connectFrom !== null && id !== null) {
@@ -228,12 +238,19 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
+      } else if ((e.key === "i" || e.key === "I") && presenting && shortcuts && !finding && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        // With nothing for Details to show the state is reset below, so the key does nothing.
+        setPresentDetails(!details);
       } else if (e.key === "Escape" && !finding && !saving && !e.defaultPrevented) {
         // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
         if (connectFrom !== null) setConnectFrom(null);
         else if (presenting) {
           // Each press clears something on screen: never the hidden Panel's content, nor a Lens a Dynamic View doesn't draw.
-          if (selectionShown) clearSelection();
+          if (details) {
+            if (shownBack) go(shownBack, { replace: true });
+            else closeDetails();
+          } else if (selectionShown) clearSelection();
           else if (place.lens !== null && !dynamic) setLens(null);
           else stopPresenting();
         } else if (back) go(back, { replace: true });
@@ -243,7 +260,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onScreen, finding, saving, connectFrom, place, shortcuts, setLens, base, level, back, presenting, selectionShown, clearSelection, dynamic]);
+  }, [onScreen, finding, saving, connectFrom, place, shortcuts, setLens, base, level, back, presenting, selectionShown, clearSelection, dynamic, details, shownBack, closeDetails]);
 
   const [elementTab, setElementTab] = useState<Tab>("Overview");
   // The ADR link that opened the Panel's ADR from its Element: Back returns focus to it.
@@ -327,7 +344,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const known = selectedElement !== undefined && (workspace.byId.has(selectedElement) || workspace.targets.has(selectedElement)) ? selectedElement : undefined;
   const delayed = useOpensAfterDoubleClick(known);
   // On a Dynamic View an Element is picked in the Panel, never by double-clicking the canvas.
-  const panelFor = dynamic ? known : delayed;
+  const panelFor = dynamic || presenting ? known : delayed;
   const panelTarget = panelFor === undefined ? undefined : workspace.targets.get(panelFor);
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
   const links: PanelLinks = { onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)), onOpenAdr: openAdr };
@@ -363,21 +380,40 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
   const backTo = below && levels[below].name;
-  const panel = !presenting && content && level && (
+  const captionModel = presenting && (!dynamic || step) ? captionFor({ workspace, view, selected: place.selected, element: known, edge, step, nodeName }) : undefined;
+  // Details opens the Panel over the diagram; it has nothing to show without a caption (or an ADR alone in the Place, which is only shown here).
+  const canDetails = presenting && (captionModel !== undefined || place.adr !== null) && content !== undefined;
+  const detailsOpen = canDetails && details;
+  useEffect(() => {
+    if (details && !canDetails) setPresentDetails(false);
+  }, [details, canDetails]);
+  // Closing Details leaves focus on the canvas node it came from; with none, on the Details button, else the controls.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (wasOpen.current && !detailsOpen && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>(".arc-caption-details, .arc-present-controls button")?.focus();
+    wasOpen.current = detailsOpen;
+  }, [detailsOpen]);
+  const panelBox = (presenting ? detailsOpen : true) && content && level && (
     <Panel
       content={content}
       level={level}
       selection={selection || undefined}
       back={
-        back &&
+        shownBack &&
         backTo && (
-          <button type="button" className="arc-panel-back" onClick={() => go(back, { replace: true })}>
+          <button type="button" className="arc-panel-back" onClick={() => go(shownBack, { replace: true })}>
             ← Back to {backTo}
           </button>
         )
       }
-      onClose={() => close(selection || undefined)}
+      onClose={() => (presenting ? closeDetails() : close(selection || undefined))}
     />
+  );
+  const panel = (
+    <>
+      {presenting && <Caption model={detailsOpen ? undefined : captionModel} canDetails={canDetails} shortcut={shortcuts} onDetails={() => setPresentDetails(true)} />}
+      {panelBox}
+    </>
   );
   // At the same place in both screens' trees, so the card and its focus survive a Stop that moves between a Dynamic View and a Structural one.
   const tourCard = presenting ? null : <TourCard workspace={workspace} place={place} />;

@@ -1,38 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SITES } from "./sites.ts";
-import { hash, node, open, settled } from "./support.ts";
+import { clickEmptyCanvas, controls, exit, hash, node, open, present, settled, startPresenting } from "./support.ts";
 
 const STRUCTURAL = "#/view/c2";
 const DYNAMIC = `${SITES.checkout}#/view/shop:full-checkout`;
 
 const PAY = `${SITES.checkout}#/view/shop:pay`;
 
-const present = (page: Page) => page.getByRole("button", { name: "Present", exact: true });
-const controls = (page: Page) => page.getByRole("group", { name: "Presenting" });
-const exit = (page: Page) => controls(page).getByRole("button", { name: "Exit" });
 const rail = (page: Page) => page.getByRole("navigation", { name: "Rail" });
 const options = (page: Page) => page.getByRole("button", { name: "Options", exact: true });
-
-async function startPresenting(page: Page) {
-  await present(page).click();
-  await expect(exit(page)).toBeVisible();
-  await settled(page);
-}
 
 async function expectNormalViewer(page: Page) {
   await expect(rail(page)).toBeVisible();
   await expect(options(page)).toBeVisible();
   await expect(controls(page)).toHaveCount(0);
-}
-
-/** Clicks a spot of the canvas with nothing drawn on it. */
-async function clickEmptyCanvas(page: Page) {
-  const spot = await page.evaluate(() => {
-    for (let y = window.innerHeight - 10; y > 0; y -= 20)
-      for (let x = 10; x < window.innerWidth; x += 20) if (document.elementFromPoint(x, y)?.matches(".react-flow__pane")) return { x, y };
-    throw new Error("no empty canvas on screen");
-  });
-  await page.mouse.click(spot.x, spot.y);
 }
 
 const canvasBox = (page: Page) => page.locator("[data-canvas]").evaluate((el) => el.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number });
