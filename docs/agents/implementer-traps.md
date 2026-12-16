@@ -32,6 +32,10 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - The Panel moves focus to its heading whenever its content changes. A control that must keep focus while the place changes (the Tour card) sits inside an element with `data-keeps-focus`.
 - App's `Screen` returns a different tree for a Dynamic View than for a Structural one. Anything that must survive a move between them, with its focus, sits at the same child index in both (as `tourCard` does), or it remounts.
 - Something that changes the canvas's height in place (the Tour board) needs a refit: add its flag to both `fitKey`s, the Structural one in `App.tsx` and the Dynamic one in `DynamicScreen.tsx`. React Flow's stored height lags a frame behind such a change, so `Fitter` measures `[data-canvas]` when it fits.
+- While presenting, the Place can hold what isn't drawn: an ADR, or on a Dynamic View an Element or a Lens. A key handler acts on what is on screen, not on what the Place holds.
+- `DynamicScreen` takes Space on the whole window to play. A button outside its Step controls stops Space from reaching it (`keepSpace` in `viewer/src/PresentControls.tsx`), or Space plays instead of pressing the button.
+- Clearing the Step during playback restarts it from Step 1, unless playback stops too.
+- A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` by the zoom.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
 - The dynamic step graph's `.arc-graph-node` reuses `.arc-box` and `.arc-name`. Style Structural cards under `.arc-card`, or the step graph changes too.
 - A card has no border, so a card a Lens steps back to the ground draws a 1.5px inset `box-shadow` in `line`, or it vanishes; an open box under the same rule sets `box-shadow: none`.
@@ -52,10 +56,11 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 ## e2e
 
 - Playwright reads a computed `strokeDasharray` as `"2px, 4px"`, not the `"2 4"` written in CSS or SVG. Assert the computed form.
+- `browser.newPage()` makes a new context with its own storage, so it can't show state leaking between tabs. Use `context.newPage()`.
 
 ## Viewer plate
 
-- A Dynamic View's mode tools (`modeTools` in `viewer/src/DynamicScreen.tsx`) make the plate much wider than a Structural View's. Check every plate layout change on the checkout site's `#/view/shop:full-checkout` too; `e2e/plate.spec.ts` loops over both.
+- A Dynamic View's mode tools (`modeTools` in `viewer/src/DynamicScreen.tsx`) make the plate much wider than a Structural View's. Check every plate layout change on the checkout site's `#/view/shop:full-checkout` too; `e2e/plate.spec.ts` loops over both. A new tool on the plate moves the width where that plate needs two rows (959px): update it in `plate.css`, the spec's widths and `.impeccable/design-full.md`.
 - In `viewer/src/styles/plate.css`, `@container where` rules stop at 767px and below, where `.arc-where` is `display: contents` and so is no container. Repeat what they set, such as crumb min-widths, in the phone block.
 - A `min-width` on a crumb inside a `min-width: 0` nav overflows the nav and draws over its neighbours. The nav clips its overflow; keep it that way.
 - Put a non-menu row, such as an Options sub-menu's Back row, outside the `role="menu"` element. Inside it, e2e `getByRole("menuitem")` counts include it.

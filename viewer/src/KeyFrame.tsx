@@ -1,11 +1,15 @@
 import { useState, type ReactNode } from "react";
+import { usePresent } from "./present.ts";
 
 /**
  * The Key's folding card, shared by every canvas. It starts folded so it never covers the drawing;
  * a visitor's own toggle is remembered.
  */
 export function KeyFrame({ children }: { children: ReactNode }) {
-  const [open, setOpen] = useState(() => readKeyOpen());
+  const [stored, setStored] = useState(() => readKeyOpen());
+  // Presenting, the Key is the mode's own, opened from its controls; the visitor's remembered Key is neither read nor written.
+  const { presenting, key } = usePresent();
+  const open = presenting ? key : stored;
   return (
     <details
       className="arc-key"
@@ -13,8 +17,8 @@ export function KeyFrame({ children }: { children: ReactNode }) {
       onToggle={(e) => {
         // The element also fires toggle when it first renders open; only a visitor's own toggle is remembered.
         const next = (e.currentTarget as HTMLDetailsElement).open;
-        if (next === open) return;
-        setOpen(next);
+        if (presenting || next === open) return;
+        setStored(next);
         writeKeyOpen(next);
       }}
     >

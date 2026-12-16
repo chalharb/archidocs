@@ -3,6 +3,7 @@ import { memo, useEffect, useEffectEvent, useMemo } from "react";
 import { fragmentTrail, type ResolvedDynamicView, type ResolvedView, type ViewEdge } from "../../src/core/views/index.ts";
 import { sequenceMessages, sequenceParticipants, type SequenceMessage } from "../../src/render/sequence.ts";
 import { EdgeLine } from "./Canvas.tsx";
+import { useMaxFitZoom } from "./present.ts";
 import { useLayout } from "./layout.ts";
 import type { Workspace } from "./workspace.ts";
 import { DynamicKey } from "./DynamicKey.tsx";
@@ -15,6 +16,8 @@ export interface StepGraphProps {
   fitKey: string;
   selected: number | null;
   onSelect: (n: number) => void;
+  /** A click on empty canvas. */
+  onPaneClick: (() => void) | undefined;
   onSettled: (fitKey: string) => void;
 }
 
@@ -67,7 +70,7 @@ export function StepGraph(props: StepGraphProps) {
   );
 }
 
-function Graph({ workspace, view, brokers, fitKey, selected, onSelect, onSettled }: StepGraphProps) {
+function Graph({ workspace, view, brokers, fitKey, selected, onSelect, onPaneClick, onSettled }: StepGraphProps) {
   const { graph, pairs } = useMemo(() => stepGraph(workspace, view, brokers), [workspace, view, brokers]);
   const { laidOut, error } = useLayout(graph);
   const layout = laidOut?.view === graph ? laidOut.layout : undefined;
@@ -124,6 +127,7 @@ function Graph({ workspace, view, brokers, fitKey, selected, onSelect, onSettled
       nodesConnectable={false}
       elementsSelectable={false}
       proOptions={{ hideAttribution: true }}
+      onPaneClick={onPaneClick}
     >
       <Controls position="bottom-right" showInteractive={false} />
       <DynamicKey />
@@ -137,9 +141,10 @@ function GraphFitter({ width, height, edges, fitKey, onSettled }: { width: numbe
   const { setViewport } = useReactFlow();
   const w = useViewportStore((s) => s.width);
   const h = useViewportStore((s) => s.height);
+  const maxZoom = useMaxFitZoom();
   const fit = useEffectEvent(() => {
     const pad = 32;
-    const zoom = Math.min(1, (w - 2 * pad) / Math.max(width, 1), (h - 2 * pad) / Math.max(height, 1));
+    const zoom = Math.min(maxZoom, (w - 2 * pad) / Math.max(width, 1), (h - 2 * pad) / Math.max(height, 1));
     void setViewport({ x: (w - width * zoom) / 2, y: (h - height * zoom) / 2, zoom });
     let frame = 0;
     const whenDrawn = () => {

@@ -11,6 +11,8 @@ import { useDismiss } from "./dismiss.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
 import type { RevisionEntry } from "../../src/revisions/index.ts";
 import { Steady } from "./steady.tsx";
+import { usePresent } from "./present.ts";
+import { PresentButton } from "./PresentControls.tsx";
 
 export interface LocationBarProps {
   workspace: Workspace;
@@ -77,6 +79,7 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
       </div>
       <div className="arc-tools">
         {modeTools}
+        <PresentButton />
         <CopyLink />
         <OptionsMenu
           timeline={timeline}
@@ -137,7 +140,9 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
 /** Each layout direction in words, so the control reads without a legend. */
 const DIRECTION_LABEL: Record<Direction, string> = { LR: "Left → right", RL: "Right → left", TB: "Top → bottom", BT: "Bottom → top" };
 
+/** Runs an export; its failure banner is chrome, so presenting hides it. */
 export function useExport(view: string) {
+  const { presenting } = usePresent();
   const [failure, setFailure] = useState<{ view: string; message: string }>();
   if (failure && failure.view !== view) setFailure(undefined);
   const run = useCallback(
@@ -147,7 +152,7 @@ export function useExport(view: string) {
     },
     [view],
   );
-  const alert = failure && (
+  const alert = failure && !presenting && (
     <p className="arc-banner" role="alert">
       Export failed: {failure.message}
     </p>

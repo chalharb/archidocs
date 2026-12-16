@@ -1,0 +1,70 @@
+/* Presentation mode (ADR 0016): only the diagram, in the window. The Rail, plate, Panel and Tour board are not rendered; this gives their space to the canvas. */
+.arc-presenting.arc-app {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* With the plate gone the canvas would sit in an automatic row with no height. */
+.arc-presenting .arc-main,
+.arc-presenting .arc-main.arc-has-time {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.arc-presenting :is(.react-flow__minimap, .react-flow__controls) {
+  display: none;
+}
+
+/* Find, Key and Exit read at 1.5 times the normal text: one fixed size, no setting. */
+.arc-present-controls,
+.arc-presenting .arc-find,
+.arc-presenting .react-flow__panel.arc-key-panel {
+  zoom: 1.5;
+}
+
+.arc-present-controls {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 40;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--plate);
+  border: 1.5px solid var(--ink);
+}
+
+/* The Key opens below the controls; its own summary is not needed, as the controls' Key button folds it. */
+.arc-presenting .react-flow__panel.arc-key-panel {
+  top: 0;
+  bottom: auto;
+  margin: 0;
+  margin-top: 56px;
+  margin-left: 12px;
+}
+
+/* Below the controls and clear of the window's foot; in zoomed pixels, so the window's height is divided by the zoom. */
+.arc-presenting .arc-key {
+  max-height: calc(100vh / 1.5 - 68px);
+  overflow-y: auto;
+}
+
+.arc-presenting .arc-key:not([open]),
+.arc-presenting .arc-key summary {
+  display: none;
+}
+
+/* The Rail is gone, so Find opens from the screen's edge, below the controls. */
+.arc-presenting .arc-scrim {
+  inset: 0;
+}
+
+.arc-presenting .arc-flyout {
+  top: 56px;
+  left: 0;
+}
+
+/* Present is a plate tool, and the plate gives way to the Rail's phone layout at 640px: no presenting there. */
+@media (max-width: 640px) {
+  .arc-tools > .arc-present {
+    display: none;
+  }
+}

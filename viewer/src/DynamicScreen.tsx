@@ -9,6 +9,7 @@ import { SequenceChart } from "./SequenceChart.tsx";
 import { StepGraph } from "./StepGraph.tsx";
 import { useReducedMotion } from "./motion.ts";
 import { usePreferences } from "./preferences.ts";
+import { usePresent } from "./present.ts";
 import { Glyph } from "./DynamicKey.tsx";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
@@ -25,6 +26,8 @@ export interface DynamicScreenProps {
   keys: boolean;
   /** The Panel, over the chart's right edge: the walkthrough, or the Step, Element or ADR stacked on it. */
   panel: ReactNode;
+  /** While presenting, clears the selected Step and what is stacked on it. */
+  onClearStep: () => void;
   /** Draws the shared Location plate, and the notes under it, with this mode's tools, Step controls and Export. */
   plate: (mode: Required<Pick<LocationBarProps, "modeTools" | "strip" | "onExport">>) => ReactNode;
 }
@@ -35,7 +38,7 @@ export interface DynamicScreenProps {
  * below it the sequence chart (or the numbered-Step graph), with the Panel
  * over its right edge. The selected Step is shared by all of them, and lives in the URL.
  */
-export function DynamicScreen({ workspace, view, place, keys, panel, plate }: DynamicScreenProps) {
+export function DynamicScreen({ workspace, view, place, keys, panel, onClearStep, plate }: DynamicScreenProps) {
   const steps = view.steps;
   const brokersDefault = workspace.bundle.viewer.brokers;
   const brokers = place.brokers ?? brokersDefault;
@@ -45,10 +48,11 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
   const [playing, setPlaying] = useState(false);
   const { shortcuts } = usePreferences();
   const reducedMotion = useReducedMotion();
+  const { presenting } = usePresent();
   const name = useCallback((id: string) => workspace.name(id), [workspace]);
   const layout = useMemo(() => layoutSequence(view, { name, brokers }), [view, name, brokers]);
   // As in App: a Tour's board takes the canvas's foot, so starting or closing one refits (the charts remount on this key).
-  const fitKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}|${place.tour ? "tour" : ""}`;
+  const fitKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}`;
   const [settled, setSettled] = useState<string>();
   const [exportFailure, runExport] = useExport(view.id);
 
@@ -62,6 +66,14 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
     if (index < 0 || index === steps.length - 1) selectAt(0);
     setPlaying(steps.length > 1);
   }, [playing, index, steps.length, selectAt]);
+
+  // Presenting has no Panel to close, so a click on empty canvas clears the Step, and playback with it.
+  const onPaneClick = presenting
+    ? () => {
+        setPlaying(false);
+        onClearStep();
+      }
+    : undefined;
 
   // While playing, each Step stays about PLAY_MS; playback stops on the last one.
   useEffect(() => {
@@ -144,7 +156,7 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
         <section className="arc-dyn-main" aria-label="Chart">
           <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
             {place.graph ? (
-              <StepGraph key={fitKey} workspace={workspace} view={view} brokers={brokers} fitKey={fitKey} selected={step?.n ?? null} onSelect={select} onSettled={setSettled} />
+              <StepGraph key={fitKey} workspace={workspace} view={view} brokers={brokers} fitKey={fitKey} selected={step?.n ?? null} onSelect={select} onPaneClick={onPaneClick} onSettled={setSettled} />
             ) : (
               <SequenceChart
                 key={fitKey}
@@ -156,6 +168,7 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
                 playing={playing}
                 reducedMotion={reducedMotion}
                 onSelect={select}
+                onPaneClick={onPaneClick}
                 onSettled={setSettled}
               />
             )}

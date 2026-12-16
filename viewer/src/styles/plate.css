@@ -1,4 +1,4 @@
-/* Location plate: the station sign across the top. One row from 768px up (a Dynamic View's from 900px); narrower plates get planned rows (see the end of this file). */
+/* Location plate: the station sign across the top. One row from 768px up (a Dynamic View's from 960px); narrower plates get planned rows (see the end of this file). */
 .arc-location {
   position: relative;
   display: grid;
@@ -14,7 +14,8 @@
   z-index: 12;
 }
 
-.arc-location :focus-visible {
+.arc-location :focus-visible,
+.arc-present-controls :focus-visible {
   outline-color: var(--here);
 }
 
@@ -207,22 +208,22 @@
   }
 }
 
-/* On the plate the tools are quiet: no border until hover, focus or an open menu. The border is always there, transparent, so nothing shifts. */
-.arc-location .arc-tool {
+/* On the plate, and in the controls while presenting, the tools are quiet: no border until hover, focus or an open menu. The border is always there, transparent, so nothing shifts. */
+:is(.arc-location, .arc-present-controls) .arc-tool {
   border-color: transparent;
   background: transparent;
   color: var(--on-plate);
 }
 
-.arc-location .arc-tool:active,
-.arc-location .arc-tool:focus-visible,
-.arc-location .arc-tool[aria-expanded="true"] {
+:is(.arc-location, .arc-present-controls) .arc-tool:active,
+:is(.arc-location, .arc-present-controls) .arc-tool:focus-visible,
+:is(.arc-location, .arc-present-controls) .arc-tool[aria-expanded="true"] {
   border-color: var(--plate-line);
   background: rgba(255, 255, 255, 0.06);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .arc-location .arc-tool:hover {
+  :is(.arc-location, .arc-present-controls) .arc-tool:hover {
     border-color: var(--plate-line);
     background: rgba(255, 255, 255, 0.06);
   }
@@ -279,6 +280,14 @@
   }
 
   .arc-crumbs li:nth-last-child(2)::before {
+    display: none;
+  }
+}
+
+/* Shorter still, as beside the Changes toggle at 768px: the you-are-here tile alone, so it stays readable. */
+@container where (max-width: 360px) {
+  .arc-crumbs li:not(:last-child),
+  .arc-crumbs li:last-child::before {
     display: none;
   }
 }
@@ -440,8 +449,9 @@
   color: var(--muted);
 }
 
-/* A plate toggle button, such as Show brokers, while on. */
-.arc-location .arc-tools .arc-tool[aria-pressed="true"] {
+/* A plate toggle button, such as Show brokers, or the presenting controls' Key, while on. */
+.arc-location .arc-tools .arc-tool[aria-pressed="true"],
+.arc-present-controls .arc-tool[aria-pressed="true"] {
   background: var(--on-plate);
   border-color: var(--on-plate);
   color: var(--plate);
@@ -480,8 +490,8 @@
   visibility: hidden;
 }
 
-/* A Dynamic View's mode tools carry words, so up to 899px its plate takes two rows: where you are, then the tools. */
-@media (max-width: 899px) {
+/* A Dynamic View's mode tools carry words, so up to 959px its plate takes two rows: where you are, then the tools. */
+@media (max-width: 959px) {
   .arc-main-dynamic .arc-location {
     grid-template-columns: minmax(0, 1fr);
   }

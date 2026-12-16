@@ -3,6 +3,7 @@ import { memo, useEffect, useEffectEvent, useMemo, useRef, type CSSProperties } 
 import { SEQUENCE, viaLine, type Activation, type SequenceColumn, type SequenceFrame, type SequenceLayout, type SequenceRow } from "../../src/render/sequence.ts";
 import type { Workspace } from "./workspace.ts";
 import { DynamicKey } from "./DynamicKey.tsx";
+import { useMaxFitZoom } from "./present.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 /** The zoom never drops below this, so a wide chart pans sideways instead of shrinking out of reading size. */
@@ -24,6 +25,8 @@ export interface SequenceChartProps {
   playing: boolean;
   reducedMotion: boolean;
   onSelect: (n: number) => void;
+  /** A click on empty canvas. */
+  onPaneClick: (() => void) | undefined;
   /** Called once the chart is fitted and every arrow is drawn. */
   onSettled: (fitKey: string) => void;
 }
@@ -56,7 +59,7 @@ export function SequenceChart(props: SequenceChartProps) {
   );
 }
 
-function Chart({ workspace, layout, fitKey, selected, activeFragments, playing, reducedMotion, onSelect, onSettled }: SequenceChartProps) {
+function Chart({ workspace, layout, fitKey, selected, activeFragments, playing, reducedMotion, onSelect, onPaneClick, onSettled }: SequenceChartProps) {
   const nodes = useMemo<Node<LifelineData | FrameData>[]>(
     () => [
       ...layout.columns.map((column): Node<LifelineData> => ({
@@ -126,6 +129,7 @@ function Chart({ workspace, layout, fitKey, selected, activeFragments, playing, 
       nodesConnectable={false}
       elementsSelectable={false}
       proOptions={{ hideAttribution: true }}
+      onPaneClick={onPaneClick}
     >
       <svg className="arc-defs" aria-hidden="true">
         <defs>
@@ -152,10 +156,11 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
   const height = useViewportStore((s) => s.height);
   const sized = width > 0 && height > 0;
   const fitted = useRef<string | null>(null);
+  const maxZoom = useMaxFitZoom();
 
   // A new chart refits; a resize alone leaves the camera where it is, so the effect reads the size without watching it.
   const fit = useEffectEvent(() => {
-    void setViewport(fitViewport(layout, width, height));
+    void setViewport(fitViewport(layout, width, height, maxZoom));
     fitted.current = fitKey;
     let frame = 0;
     const whenDrawn = () => {
@@ -189,7 +194,7 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
   });
   useEffect(() => follow(), [selected, playing, fitKey, sized]);
   return (
-    <Controls position="bottom-right" showInteractive={false} onFitView={() => void setViewport(fitViewport(layout, width, height), cameraMotion(reducedMotion))} />
+    <Controls position="bottom-right" showInteractive={false} onFitView={() => void setViewport(fitViewport(layout, width, height, maxZoom), cameraMotion(reducedMotion))} />
   );
 }
 
@@ -200,8 +205,8 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
 const cameraMotion = (reducedMotion: boolean) => ({ duration: reducedMotion ? 0 : CAMERA_MS, interpolate: "linear" as const });
 
 /** The whole chart when it fits at MIN_ZOOM or more, else MIN_ZOOM from the top left; centred across when narrower than the screen. */
-function fitViewport(layout: SequenceLayout, width: number, height: number) {
-  const zoom = Math.max(MIN_ZOOM, Math.min(1, (width - 2 * MARGIN) / layout.width, (height - MARGIN) / layout.height));
+function fitViewport(layout: SequenceLayout, width: number, height: number, maxZoom: number) {
+  const zoom = Math.max(MIN_ZOOM, Math.min(maxZoom, (width - 2 * MARGIN) / layout.width, (height - MARGIN) / layout.height));
   const x = layout.width * zoom <= width ? (width - layout.width * zoom) / 2 : MARGIN;
   return { x, y: MARGIN / 2, zoom };
 }

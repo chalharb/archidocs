@@ -29,6 +29,7 @@ import { PHONE, usePanelWidth } from "./panel-width.tsx";
 import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "../../src/place/index.ts";
 import { KeyFrame } from "./KeyFrame.tsx";
+import { useMaxFitZoom, usePresent } from "./present.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 /** Each kind's pictogram, and a Service's type when it isn't a plain app. */
@@ -154,6 +155,7 @@ export function Canvas(props: CanvasProps) {
 
 function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed, picks, ring, onSelect, onSelectEdge, onPick, onToggle, onOpenView, onSettled }: CanvasProps) {
   const { view, layout } = laidOut;
+  const { presenting } = usePresent();
   const reducedMotion = useReducedMotion();
   const animate = !reducedMotion && view.nodes.length <= ANIMATE_MAX_NODES;
   const zoomedOut = useViewportStore((s) => s.transform[2] < DETAIL_ZOOM);
@@ -331,7 +333,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       {view.nodes.length > MINIMAP_MIN_NODES && <MiniMap position="top-right" className="arc-minimap" pannable zoomable ariaLabel="Overview" nodeStrokeWidth={0} />}
       <Controls position="bottom-right" showInteractive={false} />
       <Fitter laidOut={laidOut} fitKey={fitKey} selected={selected ?? (selectedEdge ? "edge" : null)} animate={animate} onSettled={onSettled} />
-      <KeepBesidePanel selected={selected} animate={animate} drawingWidth={layout.width} />
+      <KeepBesidePanel selected={presenting ? null : selected} animate={animate} drawingWidth={layout.width} />
       <CtrlWheelZoom />
     </ReactFlow>
   );
@@ -430,6 +432,8 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
   const width = useViewportStore((s) => s.width);
   const panel = usePanelWidth();
   const storeHeight = useViewportStore((s) => s.height);
+  const { presenting } = usePresent();
+  const maxZoom = useMaxFitZoom();
   const first = useRef(true);
   const fitted = useRef<string>(undefined);
   const sized = width > 0 && storeHeight > 0;
@@ -443,10 +447,13 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
     fitted.current = fitKey;
     let duration = 0;
     if (refit) {
-      // Measured now, not from the store: a Tour's board shrinks the canvas in the same render that changes fitKey.
-      const height = document.querySelector<HTMLElement>("[data-canvas]")?.clientHeight || storeHeight;
-      const room = selected === null ? width : besidePanel(width, panel);
-      const fit = Math.min(1, (room - 2 * FIT_PAD) / Math.max(layout.width, 1), (height - 2 * FIT_PAD) / Math.max(layout.height, 1));
+      // Measured now, not from the store: a Tour's board or the chrome presenting hides changes the canvas in the same render that changes fitKey.
+      const canvas = document.querySelector<HTMLElement>("[data-canvas]");
+      const height = canvas?.clientHeight || storeHeight;
+      const across = canvas?.clientWidth || width;
+      // The Panel stays hidden while presenting, so nothing takes the canvas's right edge.
+      const room = selected === null || presenting ? across : besidePanel(across, panel);
+      const fit = Math.min(maxZoom, (room - 2 * FIT_PAD) / Math.max(layout.width, 1), (height - 2 * FIT_PAD) / Math.max(layout.height, 1));
       const zoom = Math.max(MIN_FIT_ZOOM, fit);
       // Centred when the whole drawing fits; otherwise on the selected box, or else from the drawing's top-left corner,
       // where a View starts reading. The drawing's edges never come in past the padding.
