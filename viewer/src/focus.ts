@@ -11,6 +11,7 @@ export function focusDim(nodes: readonly Pick<ViewNode, "id" | "parent">[], edge
   const picked = (selectedEdge ? [selectedEdge.from, selectedEdge.to] : selected ? [selected] : []).filter((id) => ids.has(id));
   if (picked.length === 0) return undefined;
   const parent = new Map(nodes.map((n) => [n.id, n.parent ?? null]));
+  // Walks the boxes as drawn, which can be held by another box than the model's parent.
   const within = (id: string, of: Set<string>): boolean => {
     for (let at: string | null | undefined = id; at; at = parent.get(at)) if (of.has(at)) return true;
     return false;

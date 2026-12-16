@@ -164,8 +164,9 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const animate = !reducedMotion && view.nodes.length <= ANIMATE_MAX_NODES;
   const zoomedOut = useViewportStore((s) => s.transform[2] < DETAIL_ZOOM);
 
-  // Focus: while presenting with no Lens on, a selection steps back the boxes it isn't connected to, as a Lens does. A Lens alone decides otherwise.
-  const dim = useMemo(() => (presenting && !lensed ? focusDim(view.nodes, layout.edges, selected, selectedEdge) : undefined), [presenting, lensed, view, layout, selected, selectedEdge]);
+  // A Lens or a Compare alone decides what is stepped back: an unchanged box already has the dimmed look.
+  const focusing = presenting && !lensed && !view.nodes.some((n) => n.change);
+  const dim = useMemo(() => (focusing ? focusDim(view.nodes, layout.edges, selected, selectedEdge) : undefined), [focusing, view, layout, selected, selectedEdge]);
   const marks = useMemo(() => (lensed ? new Map(lensed.nodes.map((n) => [n.id, n.mark])) : new Map([...(dim ?? [])].map((id) => [id, FOCUS_DIM]))), [lensed, dim]);
   const litEdges = useMemo(() => (lensed ? new Map(lensed.edges.map((e) => [edgeId(e), e.lit === true])) : undefined), [lensed]);
 
@@ -246,7 +247,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   }, [view, layout, workspace, drawing, open, onToggle, onOpenView, depth, edgeZ]);
 
   // A dimmed box keeps one node object while it stays dimmed, so moving the selection re-renders only the boxes whose state changed.
-  const dimmedBoxes = useMemo(() => (presenting ? new Map(boxes.map((n) => [n.id, { ...n, data: { ...n.data, mark: FOCUS_DIM, ring } }])) : undefined), [presenting, boxes, ring]);
+  const dimmedBoxes = useMemo(() => (focusing ? new Map(boxes.map((n) => [n.id, { ...n, data: { ...n.data, mark: FOCUS_DIM, ring } }])) : undefined), [focusing, boxes, ring]);
   const marked = useMemo(
     () =>
       boxes.map((n) => {

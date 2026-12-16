@@ -145,21 +145,14 @@ test.describe("Focus while presenting, on the Networking View", () => {
 test.describe("Focus while presenting, in Compare", () => {
   test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.history}` });
 
-  test("a dimmed added, changed or removed box keeps its own mark", async ({ page }) => {
+  test("the Compare's own colours stay, and nothing dims", async ({ page }) => {
     await presenting(page, "#/view/c2?vs=v1&sel=shop:shopper");
-
-    for (const [id, change] of [
-      ["shop:wishlist", "added"],
-      ["shop:legacy", "removed"],
-    ] as const) {
-      await expect(node(page, id)).toHaveAttribute("data-hit", "false");
-      await expect(node(page, id)).toHaveAttribute("data-change", change);
-    }
     await expect(node(page, "shop:wishlist").getByTestId("added")).toBeVisible();
-    await expect(node(page, "shop:legacy")).toHaveClass(/arc-removed/);
-    // Web is the Shopper's neighbour: it stays undimmed and keeps its changed dot.
-    await expect(node(page, "shop:web")).not.toHaveAttribute("data-hit", /.*/);
-    await expect(node(page, "shop:web").getByTestId("changed")).toBeVisible();
+    expect(await dimmed(page)).toEqual([]);
+
+    // Focus comes back with the Compare gone.
+    await page.evaluate(() => (location.hash = "#/view/c2?sel=shop:shopper"));
+    await expect.poll(() => dimmed(page)).toContain("shop:wishlist");
   });
 });
 
