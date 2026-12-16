@@ -505,7 +505,7 @@ pre {
   margin-left: auto;
   color: var(--up);
 }
-/* The export at 85% of its size, so node names stay readable. It opens scrolled to its right
+/* The export at 70% of its size: names (16px in the export) show at about 11px and stay readable. It opens scrolled to its right
    edge, where the origin and the first ring sit; RTL scrolling does that without script. */
 .map {
   flex: 1;
