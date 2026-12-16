@@ -13,7 +13,7 @@ const titled = async (page: Page) => (await page.title()).replace(/ · Archidocs
 /** Changes View the way a link does, without a reload. It doesn't wait for the drawing: under a frozen clock that never settles. */
 async function goTo(page: Page, hash: string) {
   await page.evaluate((h) => (location.hash = h), hash);
-  await expect(page).toHaveURL(new RegExp(`${hash.replace(/[?]/g, "\\?")}$`));
+  await expect(page).toHaveURL((url) => url.hash === hash);
 }
 
 /** Fakes the clock and stops it, so only runFor moves a timer started from here on: the name's 3 seconds are then exact. */
