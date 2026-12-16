@@ -222,6 +222,10 @@ _Avoid_: Walkthrough (a Dynamic View's Panel), presentation, story
 One step of a **Tour**: a **Place** and a short Markdown note on what the reader sees there.
 _Avoid_: Slide, Step (a Dynamic View's)
 
+**Presentation mode**:
+A state of one browser tab that shows only the diagram, for sharing a screen on a call; it is a way to show a **Place** or a **Tour**, never part of either, so a link never carries it.
+_Avoid_: Fullscreen (the browser feature it asks for), slideshow, kiosk mode
+
 **Preferences**:
 One reader's choices of how the viewer looks and responds to them, such as theme or single-key shortcuts, kept in their own browser; they never change what a **Place** shows and are never part of a link.
 _Avoid_: Viewer settings (the Workspace author's `viewer:` block), settings
