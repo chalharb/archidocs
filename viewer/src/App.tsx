@@ -27,7 +27,7 @@ import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
 import { stopPlace, TourCard } from "./Tour.tsx";
-import { stopPresenting, usePresent } from "./present.ts";
+import { stopPresenting, toggleFullscreen, usePresent } from "./present.ts";
 import { PresentControls, PresentExit } from "./PresentControls.tsx";
 import { PresentOrientation } from "./PresentOrientation.tsx";
 
@@ -139,7 +139,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     return resolved?.kind === "dynamic" ? resolved : undefined;
   }, [plain, place.view]);
   const { shortcuts } = usePreferences();
-  const { presenting } = usePresent();
+  const { presenting, fitted } = usePresent();
   const { base, baseHidden, level, below, back, close } = usePanelStack(place, dynamic !== undefined);
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
@@ -153,7 +153,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   if (view) resolvedFor.set(view, `${place.view}|${openKey}|${place.at ?? ""}|${place.vs ?? ""}`);
   // Keyed by what its Layout was made for, not the place now, so a Layout still in flight never takes the new place's key.
   // A Tour's board takes the canvas's foot, so starting or closing one refits the drawing to what is left.
-  const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}`;
+  const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}|${fitted}`;
   const [settled, setSettled] = useState<LaidOut>();
   const ready = !loading && laidOut !== undefined && settled === laidOut && laidOut.view === view && laidOut.layout.direction === direction;
   const title = workspace.title(place.view);
@@ -229,6 +229,9 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
+      } else if (e.key.toLowerCase() === "f" && !e.repeat && presenting && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        toggleFullscreen();
       } else if (e.key === "Escape" && !finding && !saving && !e.defaultPrevented) {
         // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
         if (connectFrom !== null) setConnectFrom(null);
