@@ -1,0 +1,50 @@
+/* The top right while presenting: the View's name, and the time tag below it. */
+.arc-present-orient {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  /* The same 1.5 times the normal text as the controls. */
+  zoom: 1.5;
+  /* Stacked in one column, and clear of the controls and the Key (264px wide, 12px in from the left) at any width: 100vw is zoomed too, so divide it. */
+  max-width: min(22rem, calc(100vw / 1.5 - 300px));
+  /* A click meant for the diagram goes through. */
+  pointer-events: none;
+}
+
+.arc-present-orient p {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  margin: 0;
+}
+
+.arc-present-orient span {
+  padding: 4px 10px;
+  background: var(--plate);
+  border: 1.5px solid var(--ink);
+  color: var(--on-plate);
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* The tag is the standing warning that this is not the current architecture, so it takes the note colour. */
+.arc-present-orient p[role="note"] span {
+  background: var(--note);
+  border-color: var(--noteline);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* Narrower than this the longest name reaches the controls, so it starts below them. */
+@media (max-width: 1080px) {
+  .arc-present-orient {
+    top: 64px;
+  }
+}

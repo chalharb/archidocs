@@ -34,7 +34,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Something that changes the canvas's height in place (the Tour board) needs a refit: add its flag to both `fitKey`s, the Structural one in `App.tsx` and the Dynamic one in `DynamicScreen.tsx`. React Flow's stored height lags a frame behind such a change, so `Fitter` measures `[data-canvas]` when it fits.
 - While presenting, the Place can hold what isn't drawn: an ADR, or on a Dynamic View an Element or a Lens. A key handler acts on what is on screen, not on what the Place holds.
 - Clearing the Step during playback restarts it from Step 1, unless playback stops too.
-- A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` by the zoom.
+- A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` or `100vw` by the zoom.
   A percentage is already in the element's own units, so don't divide `100%`. Dragging inside a zoomed box does the pointer maths wrong.
 - Presentation mode lives in session storage, so a second `page.goto` in one test is still presenting and has no Present button. Split the test.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
@@ -57,7 +57,10 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 ## e2e
 
 - Playwright reads a computed `strokeDasharray` as `"2px, 4px"`, not the `"2 4"` written in CSS or SVG. Assert the computed form.
+- An edge's state classes (`arc-faded`, `arc-edge-picked`) sit on its wrapper `<g>`, not on `path[data-edge-from]`. Select `.arc-faded:has(path[…])`.
+- `open(page, hash)` resolves against the project's `baseURL`, the landscape site. For another site call `test.use({ baseURL })` in a describe block.
 - `browser.newPage()` makes a new context with its own storage, so it can't show state leaking between tabs. Use `context.newPage()`.
+- After `page.clock.pauseAt()`, `settled()` never returns, and timers started before `page.clock.install()` still run on the real clock. Present and settle first, then freeze the clock and start what you time.
 
 ## Viewer plate
 
