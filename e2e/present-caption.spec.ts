@@ -337,7 +337,7 @@ test.describe("Presentation mode: the caption and Details", () => {
     await settled(page);
     await page.getByRole("button", { name: "Preferences" }).click();
     const list = page.getByRole("region", { name: "Keyboard shortcuts" });
-    const row = list.locator('dl[aria-label="While presenting"]');
+    const row = list.locator("div", { has: page.getByText("Open or close Details", { exact: true }) });
     await expect(list.getByRole("heading", { level: 4 }).last()).toHaveText("While presenting");
     await expect(row.locator("kbd")).toHaveText(["I"]);
     await page.getByRole("switch", { name: "Single-key shortcuts" }).uncheck();
