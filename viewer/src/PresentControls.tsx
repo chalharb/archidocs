@@ -1,10 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Icon } from "./Icon.tsx";
 import { setPresentKey, startPresenting, stopPresenting, takeFocusTarget, usePresent } from "./present.ts";
 import { usePreferences } from "./preferences.ts";
 
 /** Space presses the focused button; it must not reach a Dynamic View's window handler, which plays on it. */
-const keepSpace = (e: KeyboardEvent) => e.key === " " && e.stopPropagation();
+const keepSpace = (e: ReactKeyboardEvent) => e.key === " " && e.stopPropagation();
 
 /** The quiet button on the Location plate, beside Copy link; the plate hides it at 640px and narrower. */
 export function PresentButton() {
