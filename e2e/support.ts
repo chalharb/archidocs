@@ -70,3 +70,14 @@ export async function expectDirection(page: Page, name: string) {
   await expect(page.getByRole("menuitem", { name: /^Layout direction/ })).toHaveAccessibleName(name);
   await page.keyboard.press("Escape");
 }
+
+export const present = (page: Page) => page.getByRole("button", { name: "Present", exact: true });
+export const controls = (page: Page) => page.getByRole("group", { name: "Presenting" });
+export const exit = (page: Page) => controls(page).getByRole("button", { name: "Exit" });
+
+/** Clicks Present and waits until the diagram is drawn without the chrome. */
+export async function startPresenting(page: Page) {
+  await present(page).click();
+  await expect(exit(page)).toBeVisible();
+  await settled(page);
+}

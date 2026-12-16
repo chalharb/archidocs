@@ -1,23 +1,14 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SITES } from "./sites.ts";
-import { hash, node, open, settled } from "./support.ts";
+import { controls, exit, hash, node, open, present, settled, startPresenting } from "./support.ts";
 
 const STRUCTURAL = "#/view/c2";
 const DYNAMIC = `${SITES.checkout}#/view/shop:full-checkout`;
 
 const PAY = `${SITES.checkout}#/view/shop:pay`;
 
-const present = (page: Page) => page.getByRole("button", { name: "Present", exact: true });
-const controls = (page: Page) => page.getByRole("group", { name: "Presenting" });
-const exit = (page: Page) => controls(page).getByRole("button", { name: "Exit" });
 const rail = (page: Page) => page.getByRole("navigation", { name: "Rail" });
 const options = (page: Page) => page.getByRole("button", { name: "Options", exact: true });
-
-async function startPresenting(page: Page) {
-  await present(page).click();
-  await expect(exit(page)).toBeVisible();
-  await settled(page);
-}
 
 async function expectNormalViewer(page: Page) {
   await expect(rail(page)).toBeVisible();
