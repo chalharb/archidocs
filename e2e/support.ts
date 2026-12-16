@@ -91,10 +91,14 @@ export async function expectNormalViewer(page: Page) {
 
 /** Clicks a spot of the canvas with nothing drawn on it. */
 export async function clickEmptyCanvas(page: Page) {
-  const spot = await page.evaluate(() => {
+  const spot = await emptySpot(page);
+  await page.mouse.click(spot.x, spot.y);
+}
+
+/** A point on the canvas with nothing drawn on it. */
+export const emptySpot = (page: Page) =>
+  page.evaluate(() => {
     for (let y = window.innerHeight - 10; y > 0; y -= 20)
       for (let x = 10; x < window.innerWidth; x += 20) if (document.elementFromPoint(x, y)?.matches(".react-flow__pane")) return { x, y };
     throw new Error("no empty canvas on screen");
   });
-  await page.mouse.click(spot.x, spot.y);
-}

@@ -52,23 +52,21 @@ export function PresentExit() {
   const { presenting } = usePresent();
   useEffect(() => {
     if (!presenting) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && leave();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stopPresenting();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      // There is no Present button here to focus, and the next View's must not take focus.
+      takeFocusTarget();
+    };
   }, [presenting]);
   return (
     presenting && (
       <div className="arc-present-controls" role="group" aria-label="Presenting">
-        <ExitButton onClick={leave} />
+        <ExitButton onClick={stopPresenting} />
       </div>
     )
   );
-}
-
-function leave() {
-  stopPresenting();
-  // There is no Present button here to focus, and the next View's must not take focus.
-  takeFocusTarget();
 }
 
 const ExitButton = ({ onClick }: { onClick: () => void }) => (

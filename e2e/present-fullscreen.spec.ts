@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SITES } from "./sites.ts";
-import { controls, exit, expectNormalViewer, hash, open, present, rail, settled, startPresenting } from "./support.ts";
+import { controls, emptySpot, exit, expectNormalViewer, hash, open, present, rail, settled, startPresenting } from "./support.ts";
 
 const STRUCTURAL = "#/view/c2";
 const PAY = `${SITES.checkout}#/view/shop:pay`;
@@ -224,6 +224,40 @@ test.describe("Presentation mode, in fullscreen", () => {
     await expect(toFullscreen(page)).toBeVisible();
   });
 
+  for (const [name, url] of [
+    ["Sequence", PAY],
+    ["Graph", `${PAY}?mode=graph`],
+  ] as const)
+    test(`${name}: switching keeps the focus on the Step`, async ({ page }) => {
+      await page.goto(url);
+      await settled(page);
+      await startPresenting(page);
+      await expectFullscreen(page, true);
+      await settled(page);
+      const step = page.locator("[data-canvas] :is([tabindex='0'], button)").first();
+      await step.focus();
+      await page.keyboard.press("f");
+      await expectFullscreen(page, false);
+      // Past the refit, which comes once the size settles.
+      await page.waitForTimeout(700);
+      await settled(page);
+      await expect(step).toBeFocused();
+    });
+
+  test("the browser's Esc on an unknown View leaves the focus alone on the next View", async ({ page }) => {
+    await open(page, STRUCTURAL);
+    await startPresenting(page);
+    await expectFullscreen(page, true);
+    await page.evaluate(() => (location.hash = "#/view/c2/shop:nope"));
+    await expect(page.getByText("No View c2/shop:nope")).toBeVisible();
+    await leaveLikeEsc(page);
+    await expect(exit(page)).toBeHidden();
+    await page.evaluate(() => (location.hash = "#/view/c1"));
+    await settled(page);
+    await expect(present(page)).toBeVisible();
+    await expect(present(page)).not.toBeFocused();
+  });
+
   test("a viewer that is already fullscreen is not trapped by presenting", async ({ page }) => {
     await open(page, STRUCTURAL);
     await page.evaluate(() => document.addEventListener("click", () => void document.documentElement.requestFullscreen(), { once: true }));
@@ -265,11 +299,7 @@ test.describe("Presentation mode, in fullscreen", () => {
 
 /** Drags the drawing by a bit; true when it moved. */
 async function pan(page: Page, drawn: string) {
-  const spot = await page.evaluate(() => {
-    for (let y = window.innerHeight - 10; y > 0; y -= 20)
-      for (let x = 10; x < window.innerWidth; x += 20) if (document.elementFromPoint(x, y)?.matches(".react-flow__pane")) return { x, y };
-    throw new Error("no empty canvas on screen");
-  });
+  const spot = await emptySpot(page);
   const left = () => page.locator(drawn).first().evaluate((el) => el.getBoundingClientRect().x);
   const before = await left();
   await page.mouse.move(spot.x, spot.y);

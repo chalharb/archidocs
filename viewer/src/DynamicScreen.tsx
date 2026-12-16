@@ -52,7 +52,9 @@ export function DynamicScreen({ workspace, view, place, keys, panel, onClearStep
   const name = useCallback((id: string) => workspace.name(id), [workspace]);
   const layout = useMemo(() => layoutSequence(view, { name, brokers }), [view, name, brokers]);
   // As in App: a Tour's board takes the canvas's foot, so starting or closing one refits (the charts remount on this key).
-  const fitKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}|${fitted}`;
+  const chartKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}`;
+  // A fullscreen change refits without a remount, which would drop the focus from a Step.
+  const fitKey = `${chartKey}|${fitted}`;
   const [settled, setSettled] = useState<string>();
   const [exportFailure, runExport] = useExport(view.id);
 
@@ -156,10 +158,10 @@ export function DynamicScreen({ workspace, view, place, keys, panel, onClearStep
         <section className="arc-dyn-main" aria-label="Chart">
           <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>
             {place.graph ? (
-              <StepGraph key={fitKey} workspace={workspace} view={view} brokers={brokers} fitKey={fitKey} selected={step?.n ?? null} onSelect={select} onPaneClick={onPaneClick} onSettled={setSettled} />
+              <StepGraph key={chartKey} workspace={workspace} view={view} brokers={brokers} fitKey={fitKey} selected={step?.n ?? null} onSelect={select} onPaneClick={onPaneClick} onSettled={setSettled} />
             ) : (
               <SequenceChart
-                key={fitKey}
+                key={chartKey}
                 workspace={workspace}
                 layout={layout}
                 fitKey={fitKey}
