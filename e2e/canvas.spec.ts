@@ -293,7 +293,7 @@ test.describe("event edges", () => {
     for (const e of events) expect(e.dash).toBe("2px, 4px");
     for (const d of dashes.filter((d) => d.kind === "call")) expect(d.dash).toBe("none");
     expect(events.some((e) => dashes.some((d) => d.kind === "call" && d.pair === e.pair))).toBe(true);
-    await expect(page.locator(".arc-edge-label").filter({ hasText: /^via / }).first()).toBeVisible();
+    await expect(page.locator(".arc-edge-label").filter({ hasText: /via / }).first()).toBeVisible();
 
     await page.locator(".arc-key summary").click();
     await expect(page.getByTestId("key-event")).toHaveText("Dotted: event (points the way it travels)");
@@ -343,7 +343,8 @@ test.describe("rendered geometry meets the layout rules", () => {
       const geometry = await renderedGeometry(page);
       expect(geometry.nodes.length).toBeGreaterThan(1);
       expect(geometry.edges.length).toBeGreaterThan(0);
-      expect(layoutProblems(geometry)).toEqual({ overlaps: [], throughNodes: [], diagonal: [], detached: [] });
+      expect(geometry.edges.filter((e) => e.labelBox)).not.toEqual([]);
+      expect(layoutProblems(geometry)).toEqual({ overlaps: [], throughNodes: [], diagonal: [], detached: [], labels: [] });
     });
 });
 
@@ -378,23 +379,27 @@ test.describe("Teams and zoom", () => {
     const team = (id: string) => node(page, id).getByTestId("team");
     await expect(team("shop:cart")).toHaveText("STO");
     await expect(team("shop:fraud-check")).toHaveText("PAY");
-    // The Team colour is the box's own left edge, as in the Variant D prototype.
-    const stripe = (id: string) => node(page, id).evaluate((el) => getComputedStyle(el).borderLeftColor);
-    expect(await stripe("shop:cart")).toBe(await stripe("shop:cart-db"));
-    expect(await stripe("shop:cart")).not.toBe(await stripe("shop:fraud-check"));
+    // The Team colour is the swatch at the left of the code tile, and no card has a coloured left edge.
+    const swatch = (id: string) => team(id).evaluate((el) => getComputedStyle(el).backgroundImage.match(/rgb\([^)]*\)/)![0]);
+    expect(await swatch("shop:cart")).toBe(await swatch("shop:cart-db"));
+    expect(await swatch("shop:cart")).not.toBe(await swatch("shop:fraud-check"));
+    expect(await node(page, "shop:cart").evaluate((el) => getComputedStyle(el).borderLeftWidth)).toBe("0px");
   });
 
-  test("below 45% zoom, sub-labels and Team codes hide", async ({ page }) => {
+  test("below 45% zoom, kind words, Team codes and edge labels hide", async ({ page }) => {
     await open(page, "#/view/c2");
-    const subLabel = node(page, "shop:web").getByTestId("sublabel");
+    const subLabel = node(page, "shop:web").getByTestId("kind");
     const team = node(page, "shop:web").getByTestId("team");
+    const edgeLabel = page.locator(".arc-edge-label").first();
     await expect(subLabel).toBeVisible();
     await expect(team).toBeVisible();
+    await expect(edgeLabel).toBeVisible();
 
     const zoomOut = page.getByRole("button", { name: "Zoom Out" });
     for (let i = 0; i < 6; i++) await zoomOut.click();
     await expect(subLabel).toBeHidden();
     await expect(team).toBeHidden();
+    await expect(edgeLabel).toBeHidden();
     await expect(node(page, "shop:web")).toContainText("Web");
   });
 });
@@ -485,5 +490,15 @@ test.describe("a Saved View that opens a box", () => {
     await settled(page);
     expect(hash(page)).toBe("#/view/shop:checkout-open");
     await expect(node(page, "shop:cart")).toHaveAttribute("data-parent", "shop:checkout");
+  });
+});
+
+test.describe("a card's description", () => {
+  test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.bigBank}` });
+
+  test("shows the Element's description under its name", async ({ page }) => {
+    await open(page, "#/view/c1");
+    await expect(node(page, "digital:customer").getByTestId("description")).toHaveText("A customer of the bank, with personal bank accounts.");
+    await expect(node(page, "digital:customer").getByTestId("description")).toBeVisible();
   });
 });

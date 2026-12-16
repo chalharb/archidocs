@@ -44,52 +44,51 @@
 }
 
 /* Dimmed, never gone: what a Lens leaves out steps back to the ground and a quiet frame, and its text stays readable. */
-.arc-box.arc-dim,
-.arc-box.arc-unchanged,
-:where(.arc-hovering) .arc-box:not(.arc-hover-end) {
-  background-color: var(--ground);
-  border-color: var(--line);
+.arc-card.arc-dim,
+.arc-card.arc-unchanged,
+:where(.arc-hovering) .arc-card:not(.arc-hover-end) {
+  --k: var(--ground);
+  --on-k: var(--faint);
+  --foot: var(--band-light);
+  background: var(--ground);
   color: var(--faint);
+  /* No frame on a card, so a stepped-back one keeps a quiet edge against the ground. */
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 
-.arc-box.arc-dim.arc-container,
-.arc-box.arc-unchanged.arc-container,
-:where(.arc-hovering) .arc-box.arc-container:not(.arc-hover-end) {
+.arc-card.arc-dim.arc-container,
+.arc-card.arc-unchanged.arc-container,
+:where(.arc-hovering) .arc-card.arc-container:not(.arc-hover-end) {
+  --kf: var(--faint);
   background: transparent;
+  border-color: var(--line);
+  box-shadow: none;
 }
 
-.arc-box.arc-dim .arc-sublabel,
-.arc-box.arc-dim .arc-kind-glyph,
-.arc-box.arc-unchanged .arc-sublabel,
-.arc-box.arc-unchanged .arc-kind-glyph,
-:where(.arc-hovering) .arc-box:not(.arc-hover-end) .arc-sublabel,
-:where(.arc-hovering) .arc-box:not(.arc-hover-end) .arc-kind-glyph {
-  color: var(--faint);
+.arc-card.arc-dim.arc-container .arc-team,
+.arc-card.arc-unchanged.arc-container .arc-team {
+  color: var(--code-fg);
 }
 
-/* On a lit box, secondary text is tinted from the ink, not grey. */
-.arc-box.arc-hit:not(:where(.arc-hovering *)) .arc-sublabel,
-.arc-box.arc-hit:not(:where(.arc-hovering *)) .arc-kind-glyph {
-  color: color-mix(in srgb, var(--ink) 78%, transparent);
+/* A hit box keeps its panel and takes a ring: violet on a path Lens, and by side on an impact Lens. */
+.arc-card.arc-hit:not(:where(.arc-hovering *, .arc-container)) {
+  box-shadow: 0 0 0 4px var(--path);
 }
 
-/* A hit node on a path Lens. Impact hits take their side's colour instead. */
-.arc-box.arc-hit:not(:where(.arc-hovering *)) {
+/* A hit open box on a path Lens takes the path colours instead. */
+.arc-card.arc-hit.arc-container:not(:where(.arc-hovering *)) {
+  --kf: var(--path);
   border-color: var(--path);
-  background-color: var(--pathbg);
+  background: var(--pathbg);
 }
 
 /* A Team Lens rings what the Team owns in the Team's own colour. */
-.arc-box.arc-ringed:not(:where(.arc-hovering *)) {
-  border-color: var(--nodeline);
-  border-left-color: var(--team, var(--nodeline));
-  background-color: var(--paper);
+.arc-card.arc-ringed:not(:where(.arc-hovering *)) {
   box-shadow: 0 0 0 4px var(--team, var(--ink));
 }
 
 /* The two ends of a hovered edge. */
-.arc-box.arc-hover-end {
-  border-color: var(--ink);
+.arc-card.arc-hover-end {
   box-shadow: 0 0 0 2px var(--ink);
 }
 
@@ -144,25 +143,21 @@
   outline: 1.5px solid var(--ink);
 }
 
-/* A hit box takes its side's colour: rust upstream, blue downstream (with a double frame), yellow at the origin. */
-.arc-box.arc-side-upstream:not(:where(.arc-hovering *)) {
-  border-color: var(--up);
-  background-color: var(--upbg);
+/* A hit box rings in its side's colour: rust upstream, blue downstream (set off by a gap), yellow at the origin. */
+.arc-card.arc-side-upstream:not(:where(.arc-hovering *)) {
+  box-shadow: 0 0 0 4px var(--up);
 }
 
-.arc-box.arc-side-downstream:not(:where(.arc-hovering *)) {
-  border-color: var(--down);
-  background-color: var(--downbg);
-  border-style: double;
-  border-width: 4px;
-  border-left-width: 6px;
-  border-left-style: solid;
+.arc-card.arc-side-downstream:not(:where(.arc-hovering *)) {
+  box-shadow:
+    0 0 0 3px var(--ground),
+    0 0 0 6px var(--down);
 }
 
-.arc-box.arc-side-origin:not(:where(.arc-hovering *)) {
-  border-color: var(--ink);
-  background-color: var(--herebg);
-  box-shadow: 0 0 0 4px var(--here);
+.arc-card.arc-side-origin:not(:where(.arc-hovering *)) {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 6px var(--here);
 }
 
 .arc-hovering .arc-badge {

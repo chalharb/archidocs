@@ -19,9 +19,13 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Fixtures hold a call and an event between the same two Elements (`relationshipWorkspace`, the landscape and checkout fixtures), so edge counts and goldens over them change whenever edges split or merge by kind. For a View with no event, use `infrastructure/prod` on the landscape e2e site, not `c1`.
 - An event edge is drawn against its stored direction. Layout and geometry checks use the drawn ends, not `from` and `to`: `drawnEnds(e)` in `src/render/layout.ts` and `test/render/geometry.ts`, `data-drawn-from`/`data-drawn-to` in `e2e/support.ts`. An arrow-direction change re-routes every golden whose fixture has an event, not only the ticket's own.
 - Layout route pieces carry the edge kind in their id, or two edges between one pair share a route. Ports are still shared per container, direction and branch, so twin edges overlap for about 36px at the port.
+- elkjs silently drops an edge label whose `text` is empty, so it reserves no room; `toElk` passes a placeholder text with the measured size. A label goes on a route piece only its own edge uses (`toElk` makes every edge's last piece its own), or ELK stacks several labels beside one line.
+- Don't reuse an edge's state classes (`arc-edge-picked`, `arc-faded`, `arc-hovered`) on anything else drawn with it: e2e counts them to find the picked or faded edge. Edge labels have their own (`arc-label-faded`, `arc-label-held`).
+- Time a change to an ELK layout option on a generated View of about 100 boxes and 200 labelled edges, not only on the examples: the guard test in `test/render/layout.test.ts` ("lays out a generated View of 100 boxes and 200 labelled edges in seconds") fails past 10s. `NETWORK_SIMPLEX` node placement looked better on the examples and took 40s there.
 - A new arrow style in `src/render/svg.ts` gets its own marker ids, emitted only when an edge of that kind is drawn. Changing the shared `marker()` or its `orient` rewrites every golden.
 - Box text and Key wording live once, in `src/render/structural.ts`, but a change there reaches every Structural golden: a longer Key label widens the picture and moves every position. Regenerate with `pnpm vitest run test/render -u` and read the text diff, not the coordinates.
 - A new Dynamic View message style in `MESSAGE_STYLES` (`src/render/sequence.ts`) adds a Key entry to every sequence golden: regenerate them with `pnpm vitest run test/render/sequence-svg.test.ts -u`.
+- The SVG export embeds only the 400 and 700 weights of Overpass, so a viewer weight of 800 is measured and drawn at 700 in the export. Leave slack in a box's name room (`HEAD_CHROME`). Every `fill` and `stroke` in the export must be a palette token, a flattened wash or stripe, or a Team colour (`test/render/tokens.test.ts`); a new derived colour joins that test's allowed set.
 
 ## Viewer
 
@@ -29,6 +33,13 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - App's `Screen` returns a different tree for a Dynamic View than for a Structural one. Anything that must survive a move between them, with its focus, sits at the same child index in both (as `tourCard` does), or it remounts.
 - Something that changes the canvas's height in place (the Tour board) needs a refit: add its flag to both `fitKey`s, the Structural one in `App.tsx` and the Dynamic one in `DynamicScreen.tsx`. React Flow's stored height lags a frame behind such a change, so `Fitter` measures `[data-canvas]` when it fits.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
+- The dynamic step graph's `.arc-graph-node` reuses `.arc-box` and `.arc-name`. Style Structural cards under `.arc-card`, or the step graph changes too.
+- A card has no border, so a card a Lens steps back to the ground draws a 1.5px inset `box-shadow` in `line`, or it vanishes; an open box under the same rule sets `box-shadow: none`.
+- A card's height is fixed (`NODE_SIZES`), so a two-line name is read from `namesTwoLines`, not from the box height.
+- A state class that sets the `background` shorthand (Compare's `.arc-removed`) wipes a card type's background image, such as the broker stripes. Set `background-color`.
+- Lens rings and the selection ring are all box-shadows on the card. Keep Lens selectors at low specificity (`:where()` inside `:not()`) and the selected rule higher, or a Lens hides the selection.
+- `website/src/lib/landing.ts` reads a card's geometry from the export SVG. Read the card's clip path, not every path in its group: Lens rings sit outside the card.
+- A change to card size moves the landing page's map: `website/src/pages/index.astro` shows the export at `MAP_SCALE`, and `website/e2e/landing.spec.ts` needs the first upstream ring to fit beside the origin in the pane without scrolling. Run the website e2e (`E2E_PROJECT=website`) after a card size change; it needs a full clone (`git fetch --unshallow`).
 
 ## Rules
 

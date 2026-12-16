@@ -16,12 +16,13 @@ import {
 import { Fragment, memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
 import { edgeId, type DrawnEnds, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
-import { KIND_NAMES, structuralDrawing, type KeyRow } from "../../src/render/structural.ts";
+import { KIND_NAMES, structuralDrawing, type DrawnBox, type KeyRow } from "../../src/render/structural.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
-import { midpoint, NODE_SIZES } from "../../src/render/layout.ts";
+import { LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, markPoint, namesTwoLines, type LabelBox } from "../../src/render/layout.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { targetStep } from "../../src/render/tokens.ts";
+import { describe } from "../../src/render/text.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { useMediaQuery, useReducedMotion } from "./motion.ts";
 import { PHONE, usePanelWidth } from "./panel-width.tsx";
@@ -43,10 +44,14 @@ const SIDE_ICON: Record<ImpactSide, IconName> = { origin: "origin", upstream: "u
 /** Animated transitions run up to this many nodes, and never with `prefers-reduced-motion`. */
 export const ANIMATE_MAX_NODES = 100;
 const DURATION = 300;
-/** Below this zoom, sub-labels and Team codes hide. */
+/** Below this zoom, kind words, descriptions, technologies, Team codes and edge labels hide: a card name is then under 7.2px on screen. */
 export const DETAIL_ZOOM = 0.45;
-/** A fit never shrinks the drawing below this; a bigger View opens at its start, readable, and pans for the rest. */
-export const MIN_FIT_ZOOM = 0.6;
+/**
+ * A fit never shrinks the drawing below this; a bigger View opens at its start, readable, and pans for the rest. At 0.5 a
+ * card's 16px name shows at 8px, the least that still reads, and it stays above DETAIL_ZOOM, so a fitted View always shows
+ * its kind words, descriptions and technologies.
+ */
+export const MIN_FIT_ZOOM = 0.5;
 /** The space kept between the drawing and the canvas edges, or the Panel. */
 const FIT_PAD = 32;
 /** How long a selection waits before panning, so a double-click's second click still lands on the same box. */
@@ -81,14 +86,20 @@ interface BoxData extends Record<string, unknown> {
   node: ViewNode;
   /** A Service's (or its Deployment's) type, when not a plain app: drawn as its own shape and glyph. */
   type: "datastore" | "broker" | undefined;
+  /** The kind word: "System", "External System", "Datastore". */
+  kind: string;
   sublabel: string;
+  /** The description, wrapped and cut as the export draws it. No description uses WebKit's line clamp, a suspect in an iOS Safari crash (#477). */
+  description: string[];
+  /** The whole description, as a tooltip, when its lines cut it. */
+  fullDescription: string | undefined;
   team: TeamStyle | undefined;
   /** A scaled Deployment's count chip; set, the box draws its stack. */
   chip: string | undefined;
   container: boolean;
   /** A Deployment Target's Target Depth ground: 1 for an outermost Target, one step more per Target it nests in, capped. */
   targetStep: number | undefined;
-  /** The box was laid out a line taller, for a name too long for the widest box. */
+  /** The name is too long for the widest box: it takes two lines and the description one. */
   twoLine: boolean;
   /** `+` when collapsed with children to show, `−` when opened by the viewer or an open System on the C2 Landscape, else neither. */
   toggle: "expand" | "collapse" | null;
@@ -123,8 +134,10 @@ interface RouteData extends Record<string, unknown> {
   drawn: DrawnEnds;
   /** What the edge carries, one Relationship a line: its tooltip. */
   tooltip: string;
-  /** A Network Connection's kind, or an event's `via <broker> · <channel>`, written on its line. */
-  label?: string;
+  /** What the edge says, on its line, as the Layout placed it. */
+  labelBox: LabelBox | undefined;
+  /** What the label's patch paints, bottom to top, so it shows what the open boxes around it show: a class per box. */
+  patch: string[];
   /** A Network Connection has no direction, so no head. */
   head: boolean;
   /** A bidirectional edge has a head at both ends. */
@@ -182,10 +195,14 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
 
   const boxes = useMemo<Node<BoxData>[]>(() => {
     return layout.nodes.map((box) => {
-      const { node, container, sublabel, type, team, chip, targetDepth } = drawing.boxes.get(box.id)!;
+      const { node, container, kind, sublabel, description, type, team, chip, targetDepth } = drawing.boxes.get(box.id)!;
       const element = workspace.byId.get(node.element ?? box.id);
       const canOpen = view.kind !== "c1" && !isEnvironmentLevel(view.kind) && node.collapsed && (node.kind === "system" || node.kind === "service");
       const wayIn = element && workspace.wayIn(element.id);
+      const toggle = canOpen ? "expand" : open.includes(box.id) ? "collapse" : null;
+      const wayInTo = wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element?.kind === "system" ? "landscape" : "own";
+      const twoLine = !container && namesTwoLines(node);
+      const lines = container ? [] : descLines(node.kind === "person", twoLine, chip !== undefined || toggle !== null || wayInTo !== null, description, box.width);
       return {
         id: box.id,
         type: "box",
@@ -201,15 +218,18 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
         data: {
           node,
           type,
+          kind,
           sublabel,
+          description: lines,
+          fullDescription: lines.at(-1)?.endsWith("…") ? description : undefined,
           team,
           chip,
           container,
           targetStep: targetDepth === undefined ? undefined : targetStep(targetDepth),
-          twoLine: !container && box.height > NODE_SIZES[node.kind].height,
-          toggle: canOpen ? "expand" : open.includes(box.id) ? "collapse" : null,
+          twoLine,
+          toggle,
           onToggle,
-          wayIn: wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element?.kind === "system" ? "landscape" : "own",
+          wayIn: wayInTo,
           onOpenView,
           change: node.change,
         },
@@ -245,7 +265,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     () =>
       layout.edges.map((e, i): Edge<RouteData> => {
         const id = edgeId(e);
-        const { kind, ends, label, head, tail } = drawing.edges.get(id)!;
+        const { kind, ends, head, tail } = drawing.edges.get(id)!;
         return {
           id,
           source: e.from,
@@ -264,13 +284,14 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
             kind,
             drawn: ends,
             tooltip: tooltips[i]!,
-            label,
+            labelBox: e.labelBox,
+            patch: e.labelBox ? labelHolders(layout.nodes, e.labelBox).flatMap((id) => patchOf(drawing.boxes.get(id)!, marks.get(id)) ?? []) : [],
             head,
             tail,
           },
         };
       }),
-    [layout, drawing, selected, pickedEdge, litEdges, tooltips, edgeZ],
+    [layout, drawing, selected, pickedEdge, litEdges, marks, tooltips, edgeZ],
   );
   // The hovered edge draws last, over the others.
   const edges = useMemo(() => {
@@ -401,8 +422,8 @@ function besidePanel(width: number, panel: number): number {
  * transition has finished. A new Layout under the same fitKey (a new Bundle swapped in by `archidocs dev`) keeps
  * the camera where the reader left it.
  * The fit uses the whole canvas unless something is selected (the Panel then takes the right edge), never
- * zooms past 1:1, and never below MIN_FIT_ZOOM: a View too big for that opens on its selected box, or else at its
- * start, and pans for the rest.
+ * zooms past 1:1, and never below MIN_FIT_ZOOM, where card names are still about 8px on screen: a View too big for
+ * that opens on its selected box, or else at its start, and pans for the rest.
  */
 function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: LaidOut; fitKey: string; selected: string | null; animate: boolean; onSettled: (laidOut: LaidOut) => void }) {
   const { setViewport } = useReactFlow();
@@ -503,8 +524,15 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
   return null;
 }
 
+/** A card's description lines: two, or one under a two-line name; a Person's three at the base, one fewer under a two-line name or beside a count, toggle or way-in. */
+function descLines(person: boolean, twoLine: boolean, footItem: boolean, description: string, width: number): string[] {
+  const max = person ? (twoLine ? 2 : 3) - (footItem ? 1 : 0) : twoLine ? 1 : 2;
+  // 2px spare, for a browser that draws the face a little wider than the embedded metrics.
+  return describe(description, max, width - 2 * (person ? 15 : 14) - 2);
+}
+
 const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
-  const { node, type, sublabel, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
+  const { node, type, kind, sublabel, description, fullDescription, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
   // A hovered edge's ends light, and everything else fades, over a Lens's marks.
   const mark = hover ? undefined : lensMark;
   const stop = (e: MouseEvent) => e.stopPropagation();
@@ -539,8 +567,20 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
       <Icon name="arrow" />
     </button>
   );
+  const headLabel = [kind, sublabel].filter(Boolean).join(" · ");
+  const instances = chip !== undefined && (
+    <span className="arc-instances" data-testid="instances" title={typeof node.instances === "number" ? `${node.instances} instances` : `Autoscales from ${chip.replace("–", " to ")} instances`}>
+      {chip}
+    </span>
+  );
+  const teamTile = team && (
+    <span className="arc-team" data-testid="team" title={`Owner: ${team.code}`}>
+      {team.code}
+    </span>
+  );
   const classes = [
     "arc-box",
+    "arc-card",
     `arc-${node.kind}`,
     type ? `arc-t-${type}` : "",
     container ? "arc-container" : "",
@@ -575,38 +615,52 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
       >
         <Handle type="target" position={Position.Left} isConnectable={false} className="arc-handle" />
         <Handle type="source" position={Position.Right} isConnectable={false} className="arc-handle" />
-        {/* As the Variant D prototype draws it: [+] glyph Name TEAM on one row, the sub-label under it. */}
-        <div className="arc-box-head">
-          {toggleButton}
-          <Icon name={KIND_ICON[type ?? node.kind]!} className="arc-kind-glyph" />
-          <span className="arc-name" data-testid="name">
-            {node.name}
-          </span>
-          {/* An open box's sub-label sits in its head row, after the name, and gives way to it when space runs out. */}
-          {container && (
-            <span className="arc-sublabel arc-csub" data-testid="sublabel" title={sublabel}>
-              {sublabel}
+        {container ? (
+          <div className="arc-box-head">
+            {toggleButton}
+            <Icon name={KIND_ICON[type ?? node.kind]!} className="arc-kind-glyph" />
+            <span className="arc-name" data-testid="name">
+              {node.name}
             </span>
-          )}
-          {chip !== undefined && (
-            <span className="arc-instances" data-testid="instances" title={typeof node.instances === "number" ? `${node.instances} instances` : `Autoscales from ${chip.replace("–", " to ")} instances`}>
-              {chip}
+            {/* An open box's kind sits in its head row, after the name, and gives way to it when space runs out. */}
+            <span className="arc-sublabel arc-csub" data-testid="sublabel" title={headLabel}>
+              {headLabel}
             </span>
-          )}
-          {team && (
-            <span className="arc-team" data-testid="team" title={`Owner: ${team.code}`}>
-              {team.code}
-            </span>
-          )}
-          {container && wayInButton}
-        </div>
-        {!container && (
-          <div className="arc-box-foot">
-            <div className="arc-sublabel" data-testid="sublabel" title={sublabel}>
-              {sublabel}
-            </div>
+            {chip !== undefined && instances}
+            {team && teamTile}
             {wayInButton}
           </div>
+        ) : (
+          <>
+            {/* A card: kind glyph and word with the Team tile, the name, the description, then a foot band with the technology, the scaled count, the toggle and the way in. */}
+            <div className="arc-box-top">
+              <Icon name={KIND_ICON[type ?? node.kind]!} className="arc-kind-glyph" />
+              <span className="arc-kind-word" data-testid="kind">
+                {kind}
+              </span>
+              {team && teamTile}
+            </div>
+            <span className="arc-name" data-testid="name">
+              {node.name}
+            </span>
+            <p className="arc-desc" data-testid="description" title={fullDescription}>
+              {/* A space between lines, so the text reads as one sentence. */}
+              {description.map((line, i) => (
+                <Fragment key={i}>
+                  {i > 0 && " "}
+                  <span>{line}</span>
+                </Fragment>
+              ))}
+            </p>
+            <div className="arc-box-foot">
+              <div className="arc-sublabel" data-testid="sublabel" title={sublabel}>
+                {sublabel}
+              </div>
+              {chip !== undefined && instances}
+              {toggleButton}
+              {wayInButton}
+            </div>
+          </>
         )}
         {mark?.distance !== undefined && !(container && !node.collapsed) && (
           <span className={`arc-badge arc-badge-${mark.side ?? "distance"}`}>
@@ -633,7 +687,8 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
   const d = data!.points.map((p, i) => `${i === 0 ? "M" : "L"}${round(p.x)} ${round(p.y)}`).join(" ");
   const { faded, picked, lit, hovered, change, tooltip, kind } = data!;
   // While a Lens is on it decides which edges stand out; selection fades edges only without one. A picked edge always stands out.
-  const classes = ["arc-edge", kind === "event" ? "arc-edge-event" : "", !picked && (lit === undefined ? faded : !lit) ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
+  const dim = !picked && (lit === undefined ? faded : !lit);
+  const classes = ["arc-edge", kind === "event" ? "arc-edge-event" : "", dim ? "arc-faded" : "", lit ? "arc-lit" : "", hovered ? "arc-hovered" : "", picked ? "arc-edge-picked" : "", change ? `arc-${change}` : ""];
   const path = (
     <EdgeLine
       className={classes.filter(Boolean).join(" ")}
@@ -655,11 +710,26 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
       <title>{tooltip}</title>
     </path>
   );
-  const mid = midpoint(data!.points);
-  const label = data!.label && (
-    <text className="arc-edge-label" x={mid.x} y={mid.y} dy="-0.4em" textAnchor="middle">
-      {data!.label}
-    </text>
+  const box = data!.labelBox;
+  const mid = markPoint(data!.points, box);
+  // Drawn as `drawLabel` in src/render/svg.ts draws it.
+  const label = box && (
+    <g className={["arc-edge-label", dim ? "arc-label-faded" : "", hovered || picked ? "arc-label-held" : ""].filter(Boolean).join(" ")} aria-hidden="true">
+      <rect x={box.x} y={box.y} width={box.width} height={box.height} />
+      {data!.patch.map((c, i) => (
+        <rect key={i} className={c} x={box.x} y={box.y} width={box.width} height={box.height} />
+      ))}
+      {box.title && (
+        <text x={box.x + box.width / 2} y={box.y + LABEL_PAD.y + LABEL_TITLE.baseline} fontSize={LABEL_TITLE.size} textAnchor="middle">
+          {box.title}
+        </text>
+      )}
+      {box.detail && (
+        <text className="arc-edge-detail" x={box.x + box.width / 2} y={box.y + LABEL_PAD.y + (box.title ? LABEL_TITLE.line : 0) + LABEL_DETAIL.baseline} fontSize={LABEL_DETAIL.size} textAnchor="middle">
+          {box.detail}
+        </text>
+      )}
+    </g>
   );
   if (change !== "added" && change !== "changed")
     return (
@@ -683,6 +753,18 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
       )}
     </>
   );
+}
+
+/**
+ * The class of the layer an open box adds under a label inside it, as its own background in canvas.css and lens.css;
+ * none when it is see-through. shortcut: ignores the hover fade of open boxes, while the label's text fades anyway.
+ */
+function patchOf({ node, targetDepth }: DrawnBox, mark: NodeMark | undefined): string | undefined {
+  if ((mark && !mark.hit) || node.change === "unchanged") return undefined;
+  if (node.change === "removed") return "arc-on-paper";
+  if (mark?.hit) return "arc-on-path";
+  if (targetDepth !== undefined) return `arc-on-target-${targetStep(targetDepth)}`;
+  return node.external ? "arc-on-external" : node.kind === "system" ? "arc-on-system" : "arc-on-service";
 }
 
 /** A marker takes its colour from its own ancestors, not from the line using it. */

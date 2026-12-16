@@ -1,4 +1,4 @@
-import { describeLens, drawnEnds, EDGE_STYLE, edgeId, instancesChip, targetLabel, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewNode } from "../core/views/index.ts";
+import { describeLens, drawnEnds, EDGE_STYLE, edgeId, instancesChip, targetDetail, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
 import type { Bundle, BundleLens } from "../schema/bundle.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 
@@ -11,8 +11,12 @@ export interface DrawnBox {
   node: ViewNode;
   /** An open box, drawn as a frame around the boxes inside it. */
   container: boolean;
-  /** The line under the name, or after it in an open box's head: "System · 4 Services", "datastore · PostgreSQL", "External System". */
+  /** The kind word in a card's top row, or in an open box's head after the name: "System", "External System", "Datastore", "Region". Drawn in capitals. */
+  kind: string;
+  /** The foot band's text: the technology, a Deployment's address, a collapsed System's "4 Services"; empty when there is none. */
   sublabel: string;
+  /** What the card says under the name: the Element's description (a Deployment's is the deployed Element's), or the Target's, its whitespace folded to single spaces; empty when there is none. */
+  description: string;
   /** A Service's (or its Deployment's) type when it isn't a plain app: drawn as its own shape. */
   type: "datastore" | "broker" | undefined;
   team: TeamStyle | undefined;
@@ -22,7 +26,7 @@ export interface DrawnBox {
   targetDepth: number | undefined;
 }
 
-/** How one edge is drawn: its line style, arrowheads and label. */
+/** How one edge is drawn: its line style and arrowheads. Its label is in the Layout, which reserves room for it. */
 export interface DrawnEdge {
   kind: EdgeKind;
   /** The two nodes the arrow runs between. */
@@ -31,8 +35,29 @@ export interface DrawnEdge {
   head: boolean;
   /** An arrowhead at the drawn `from` end too: a bidirectional edge. */
   tail: boolean;
-  /** A Network Connection's kind, or an event's `via <broker> · <channel>`. */
-  label: string | undefined;
+}
+
+/** What an edge's label says, uncut: a title line and a muted detail line, either of which may be empty. */
+export interface EdgeWords {
+  title: string;
+  detail: string;
+}
+
+/**
+ * An edge's label: a Relationship's description over its technology, after an
+ * event's `via <broker> · <channel>` so a cut line keeps it; "N relationships"
+ * over their technologies for a merged edge; a Network Connection's kind over its
+ * description. Undefined when there is nothing to say.
+ */
+export function edgeWords(edge: ViewEdge): EdgeWords | undefined {
+  const words = (title: string, ...details: (string | null | undefined)[]) => ({ title, detail: details.filter(Boolean).join(" · ") });
+  const { connection, relationships: rs } = edge;
+  const said = connection
+    ? words(connection.kind, connection.description)
+    : rs.length === 1
+      ? words(rs[0]!.description ?? "", edge.label, rs[0]!.technology)
+      : words(`${rs.length} relationships`, edge.label, [...new Set(rs.map((r) => r.technology).filter(Boolean))].join(", "));
+  return said.title || said.detail ? said : undefined;
 }
 
 /** One row of the Key: what a mark or line style on the View means. */
@@ -69,9 +94,17 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
     return `${kids.length} ${noun}${kids.length === 1 ? "" : "s"}`;
   };
 
-  const sublabel = (n: ViewNode, container: boolean, type: DrawnBox["type"]): string => {
+  const kind = (n: ViewNode, type: DrawnBox["type"]): string => {
     const target = n.kind === "target" ? targets.get(n.id) : undefined;
-    if (target) return targetLabel(target);
+    if (target) return target.kind;
+    if (n.kind === "system") return n.external ? "External System" : "System";
+    if (n.kind === "service" || n.kind === "deployment") return `${n.external ? "External " : ""}${type ? type[0]!.toUpperCase() + type.slice(1) : KIND_NAMES[n.kind]}`;
+    return KIND_NAMES[n.kind];
+  };
+
+  const sublabel = (n: ViewNode, container: boolean): string => {
+    const target = n.kind === "target" ? targets.get(n.id) : undefined;
+    if (target) return targetDetail(target);
     const element = elements.get(n.element ?? n.id);
     if (n.kind === "deployment") {
       const url = deployments.get(`${n.element}>${n.target}`)?.url;
@@ -79,12 +112,8 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
       const at = n.target === undefined ? undefined : targets.get(n.target)?.name;
       if (at) return at;
     }
-    const technology = element && "technology" in element ? element.technology : null;
-    if (n.kind === "system") return n.external ? "External System" : ["System", container || !element ? undefined : holds(element.id)].filter(Boolean).join(" · ");
-    if (n.kind === "service" || n.kind === "deployment") {
-      return [`${n.external ? "External " : ""}${type ?? KIND_NAMES[n.kind]}`, technology].filter(Boolean).join(" · ");
-    }
-    return [KIND_NAMES[n.kind], technology].filter(Boolean).join(" · ");
+    if (n.kind === "system") return n.external || container || !element ? "" : (holds(element.id) ?? "");
+    return (element && "technology" in element ? element.technology : null) ?? "";
   };
 
   const boxes = new Map(
@@ -98,7 +127,9 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
         {
           node: n,
           container,
-          sublabel: sublabel(n, container, type),
+          kind: kind(n, type),
+          sublabel: sublabel(n, container),
+          description: ((n.kind === "target" ? targets.get(n.id)?.description : element?.description) ?? "").replace(/\s+/g, " ").trim(),
           type,
           team: teams.get(owner ?? ""),
           chip: n.instances === undefined ? undefined : instancesChip(n.instances),
@@ -108,14 +139,14 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
     }),
   );
 
-  const edges = new Map(view.edges.map((e): [string, DrawnEdge] => [edgeId(e), { kind: e.kind, ends: drawnEnds(e), head: !e.connection, tail: e.kind === "bidirectional", label: e.connection?.kind ?? e.label }]));
+  const edges = new Map(view.edges.map((e): [string, DrawnEdge] => [edgeId(e), { kind: e.kind, ends: drawnEnds(e), head: !e.connection, tail: e.kind === "bidirectional" }]));
 
   const kinds = new Set(view.edges.map((e) => e.kind));
   const lens = view.lens;
   const key: KeyRow[] = [
-    { row: "team", label: "Left edge and code: owning Team" },
-    { row: "external", label: "Dashed: External" },
-    { row: "broker", label: "Striped base: broker" },
+    { row: "team", label: "Swatch and code: owning Team" },
+    { row: "external", label: "Grey, hatched: External" },
+    { row: "broker", label: "Striped band: broker" },
     ...(["call", "event", "bidirectional"] as const).filter((k) => kinds.has(k)).map((k) => ({ row: k, label: EDGE_STYLE[k].key })),
     ...(view.nodes.some((n) => n.instances !== undefined) ? [{ row: "scaled" as const, label: "Stacked: scaled (×3 fixed, 2–10 autoscale)" }] : []),
     ...(lens && "impact" in lens

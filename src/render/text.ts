@@ -34,8 +34,8 @@ export function wrap(s: string, size: number, max: number, weight: FontWeight = 
 }
 
 /** One `<text>` element. */
-export function text(x: number, y: number, s: string, { size, fill, anchor, weight = 400 }: { size: number; fill: string; anchor?: "end" | "middle"; weight?: FontWeight }): string {
-  return `<text x="${fmt(x)}" y="${fmt(y)}" font-size="${size}"${weight === 400 ? "" : ` font-weight="${weight}"`} fill="${fill}"${anchor ? ` text-anchor="${anchor}"` : ""}>${escape(s)}</text>`;
+export function text(x: number, y: number, s: string, { size, fill, anchor, weight = 400, spacing }: { size: number; fill: string; anchor?: "end" | "middle"; weight?: FontWeight; spacing?: number }): string {
+  return `<text x="${fmt(x)}" y="${fmt(y)}" font-size="${size}"${weight === 400 ? "" : ` font-weight="${weight}"`}${spacing ? ` letter-spacing="${spacing}"` : ""} fill="${fill}"${anchor ? ` text-anchor="${anchor}"` : ""}>${escape(s)}</text>`;
 }
 
 export const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -44,4 +44,16 @@ export const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt
 export function fmt(n: number): string {
   const r = Math.round(n * 100) / 100;
   return String(Object.is(r, -0) ? 0 : r);
+}
+
+/** A description in at most `max` lines of `room` px, the last one cut with an ellipsis. */
+export function describe(description: string, max: number, room: number): string[] {
+  const out: string[] = [];
+  let rest = description;
+  while (rest && out.length < max - 1) {
+    const [first, more] = wrap(rest, 12, room);
+    out.push(first);
+    rest = more;
+  }
+  return rest ? [...out, cut(rest, 12, room)] : out;
 }

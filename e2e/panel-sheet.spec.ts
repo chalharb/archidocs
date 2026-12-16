@@ -17,9 +17,8 @@ test.describe("the Panel as a phone bottom sheet", () => {
     expect(sheet.width).toBe(390);
     expect(Math.abs(sheet.height - canvas.height / 2)).toBeLessThanOrEqual(2);
     expect(Math.round(sheet.y + sheet.height)).toBe(Math.round(canvas.y + canvas.height));
-    const cart = await box(page, "shop:cart");
-    expect(cart.y + cart.height).toBeLessThanOrEqual(sheet.y);
-    expect(cart.y).toBeGreaterThanOrEqual(canvas.y);
+    await expect.poll(async () => (await box(page, "shop:cart")).y + (await box(page, "shop:cart")).height).toBeLessThanOrEqual(sheet.y);
+    expect((await box(page, "shop:cart")).y).toBeGreaterThanOrEqual(canvas.y);
     await expect(page.getByRole("separator", { name: "Resize panel" })).toHaveCount(0);
   });
 

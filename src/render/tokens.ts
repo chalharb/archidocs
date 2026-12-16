@@ -18,7 +18,7 @@ export interface Palette {
   ink: string;
   muted: string;
   faint: string;
-  /** Quiet frames: Deployment Targets, open boxes and stepped-back nodes. */
+  /** Quiet frames: Deployment Targets and stepped-back nodes. */
   line: string;
   /** Hairlines. */
   rule: string;
@@ -43,8 +43,29 @@ export interface Palette {
   edge: string;
   /** A stepped-back edge: solid, fainter, never faded or dashed. */
   "edge-faint": string;
-  /** An open box's translucent tint, as the viewer's CSS writes it. */
-  container: string;
+  /** The guide-sign panels (DESIGN.md Cards): a collapsed Element's fill by kind; Component is the one light panel, with ink text. */
+  "k-person": string;
+  "k-system": string;
+  "k-service": string;
+  "k-component": string;
+  "k-external": string;
+  /** Text and the Team code tile on a filled panel. */
+  "on-k": string;
+  /** An open box's frame and head label by kind: the panel colour in light, a brighter step of it in dark so it holds 3:1 on the ground. */
+  "kl-system": string;
+  "kl-service": string;
+  "kl-external": string;
+  /** An open box's translucent wash by kind, as the viewer's CSS writes it. */
+  "wash-system": string;
+  "wash-service": string;
+  "wash-external": string;
+  /** A broker's stripes on a filled panel, translucent white. */
+  stripe: string;
+  /** A card's foot band over its panel: black on the dark panels, ink on the light ones. */
+  band: string;
+  "band-light": string;
+  /** An External card's hatch stripes, translucent white. */
+  hatch: string;
   /** Target Depth grounds: a Deployment Target's fill, one step off its parent's per nesting level (see `targetStep`). */
   "target-1": string;
   "target-2": string;
@@ -82,7 +103,22 @@ export const PALETTES: Record<Theme, Palette> = {
     pathbg: "#efeaf9",
     edge: "#5b6573",
     "edge-faint": "#80878f",
-    container: "rgba(232, 234, 229, 0.6)",
+    "k-person": "#1c2633",
+    "k-system": "#14674b",
+    "k-service": "#1f5aa6",
+    "k-component": "#e4edf8",
+    "k-external": "#5d6670",
+    "on-k": "#ffffff",
+    "kl-system": "#14674b",
+    "kl-service": "#1f5aa6",
+    "kl-external": "#59626c",
+    "wash-system": "rgba(20, 103, 75, 0.08)",
+    "wash-service": "rgba(31, 90, 166, 0.08)",
+    "wash-external": "rgba(104, 113, 123, 0.1)",
+    stripe: "rgba(255, 255, 255, 0.28)",
+    band: "rgba(0, 0, 0, 0.18)",
+    "band-light": "rgba(28, 38, 51, 0.07)",
+    hatch: "rgba(255, 255, 255, 0.05)",
     "target-1": "#ebede8",
     "target-2": "#e2e5df",
     "target-3": "#d9ddd6",
@@ -109,7 +145,22 @@ export const PALETTES: Record<Theme, Palette> = {
     pathbg: "#2a2142",
     edge: "#8f99a5",
     "edge-faint": "#646d78",
-    container: "rgba(35, 44, 56, 0.55)",
+    "k-person": "#2a3a52",
+    "k-system": "#1b7a59",
+    "k-service": "#2c67b5",
+    "k-component": "#1d2b3d",
+    "k-external": "#4a5360",
+    "on-k": "#ffffff",
+    "kl-system": "#4fc194",
+    "kl-service": "#78aef5",
+    "kl-external": "#a9b2bd",
+    "wash-system": "rgba(79, 193, 148, 0.14)",
+    "wash-service": "rgba(120, 174, 245, 0.14)",
+    "wash-external": "rgba(169, 178, 189, 0.14)",
+    stripe: "rgba(255, 255, 255, 0.28)",
+    band: "rgba(0, 0, 0, 0.18)",
+    "band-light": "rgba(230, 234, 239, 0.07)",
+    hatch: "rgba(255, 255, 255, 0.05)",
     "target-1": "#0d1117",
     "target-2": "#0a0d12",
     "target-3": "#06080c",
@@ -128,3 +179,12 @@ export function flatten(rgba: string, under: string): string {
   const base = [1, 3, 5].map((i) => parseInt(under.slice(i, i + 2), 16));
   return `#${[m[1], m[2], m[3]].map((c, i) => Math.round(Number(c) * alpha + base[i]! * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
 }
+
+/** `colour` (a hex) at `alpha` over the solid hex `under`, as one solid hex: a card's quieter text, flattened for the export. */
+export function tone(colour: string, alpha: number, under: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+  return flatten(`rgba(${r}, ${g}, ${b}, ${alpha})`, under);
+}
+
+/** The opacity of a card's kind word and description over its panel; `.arc-kind-word` and `.arc-desc` in the viewer's canvas.css match. */
+export const QUIET = { kind: 0.9, description: 0.94 };

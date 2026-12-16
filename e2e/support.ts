@@ -31,7 +31,7 @@ export const hash = (page: Page) => new URL(page.url()).hash;
 
 /**
  * The canvas as drawn, in screen pixels: each node's box (with its parent)
- * and each edge's polyline, read from the rendered DOM.
+ * and each edge's polyline and label patch, read from the rendered DOM.
  */
 export async function renderedGeometry(page: Page): Promise<Geometry> {
   return page.evaluate(() => {
@@ -48,7 +48,11 @@ export async function renderedGeometry(page: Page): Promise<Geometry> {
         points.push({ x: p.x, y: p.y });
       }
       const drawn = path.dataset.drawnFrom ? { from: path.dataset.drawnFrom, to: path.dataset.drawnTo! } : undefined;
-      return { from: path.dataset.edgeFrom!, to: path.dataset.edgeTo!, drawn, points };
+      // The label's patch, mapped by the line's CTM, since a label hidden at low zoom has none of its own.
+      const patch = path.closest(".react-flow__edge")?.querySelector<SVGRectElement>(".arc-edge-label rect");
+      const corners = patch && [new DOMPoint(patch.x.baseVal.value, patch.y.baseVal.value), new DOMPoint(patch.x.baseVal.value + patch.width.baseVal.value, patch.y.baseVal.value + patch.height.baseVal.value)].map((p) => p.matrixTransform(m));
+      const labelBox = corners ? { x: corners[0]!.x, y: corners[0]!.y, width: corners[1]!.x - corners[0]!.x, height: corners[1]!.y - corners[0]!.y, title: "", detail: "" } : undefined;
+      return { from: path.dataset.edgeFrom!, to: path.dataset.edgeTo!, drawn, points, labelBox };
     });
     return { nodes, edges };
   });

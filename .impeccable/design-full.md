@@ -32,6 +32,11 @@ colors:
   target-1: "#ebede8"
   target-2: "#e2e5df"
   target-3: "#d9ddd6"
+  k-person: "#1c2633"
+  k-system: "#14674b"
+  k-service: "#1f5aa6"
+  k-component: "#e4edf8"
+  k-external: "#5d6670"
 typography:
   headline:
     fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"
@@ -118,8 +123,8 @@ typography:
     fontWeight: 400
 rounded:
   none: "0px"
-  datastore-base: "12px"
-  person-pill: "28px"
+  datastore-base: "16px"
+  person-pill: "20px"
 spacing:
   "1": "4px"
   "2": "8px"
@@ -179,17 +184,22 @@ components:
     backgroundColor: "{colors.plate}"
     textColor: "{colors.on-plate}"
   node:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.k-service}"
+    textColor: "#ffffff"
     typography: "{typography.body-strong}"
     rounded: "{rounded.none}"
     padding: "10px 14px"
-  way-in-tile:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.paper}"
+  node-component:
+    backgroundColor: "{colors.k-component}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.none}"
-    width: "22px"
-    height: "22px"
+    padding: "10px 14px"
+  way-in-tile:
+    backgroundColor: "#ffffff"
+    textColor: "{colors.k-service}"
+    rounded: "{rounded.none}"
+    width: "20px"
+    height: "20px"
   tab-active:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.paper}"
@@ -284,7 +294,7 @@ The landing page at archidocs.dev is a persuade surface in the same world, read 
 - Square corners everywhere in the chrome; shape carries meaning only on nodes.
 - No shadows. Depth is reversal (plate against ground) and ink frames.
 - Two chrome type sizes, 13px and 11px, in Overpass; Overpass Mono for ids.
-- Team ownership always shown as a colour stripe paired with a reversed code tile.
+- Team ownership always shown as a colour swatch inside a reversed code tile, never as a card's edge.
 - The landing page: plate fields top and bottom, stone between, white framed panes, a reading ramp of its own, yellow only inside the pictured viewer.
 
 ## Colors
@@ -303,11 +313,12 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 
 ### Neutral
 - **Stone Ground** (ground): the canvas and page background.
-- **Paper** (paper): Rail, Flyouts, nodes, the Panel, the Key, the state strip.
+- **Paper** (paper): Rail, Flyouts, the Panel, the Key, the state strip, and a removed box in Compare.
 - **Muted Slate** (muted) and **Faint Slate** (faint): secondary text and sub-labels; both pass AA on paper and ground.
 - **Stone Line** (line): quiet frames such as tool buttons on paper and Deployment Target containers.
 - **Stone Rule** (rule): hairlines between sections.
-- **Stone Tint** (tint): hover fills and collapsed-System fill.
+- **Stone Tint** (tint): hover fills.
+- **Guide Signs** (k-person, k-system, k-service, k-component, k-external): the panel of a collapsed Element by kind. Light: Person navy `#1c2633`, System guide green `#14674b`, Service and Deployment sign blue `#1f5aa6`, Component pale blue `#e4edf8` (ink text), External grey `#5d6670`. Night shift: `#2a3a52`, `#1b7a59`, `#2c67b5`, `#1d2b3d` (light text), `#4a5360`. White on every filled panel holds 5.2:1 or better over its hatch in light (External is the lowest) and 5.2:1 in Night shift; ink on Component holds 12:1. An open box's frame and head label take the kind's colour (kl-system, kl-service, kl-external; a brighter step in Night shift so it holds 3:1 on the ground) over a light wash of it (8% in light, 14% in Night shift).
 - **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#ebede8` / `#e2e5df` / `#d9ddd6` on the stone ground, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
 - **Plate Muted** / **Plate Line**: secondary text and button frames on the plate.
 - **Edge** / **Edge Faint**: Relationship lines (and, in Edge, the broker band); a stepped-back edge (faded by a lens, unchanged in Compare, a later Step) is drawn as a solid Edge Faint stroke at full opacity, never faded and never dashed.
@@ -315,7 +326,7 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 ### Named Rules
 **The One Yellow Rule.** The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields. It is never a brand accent, a hover, a warning or a highlight for emphasis.
 
-**The Stripe-And-Code Rule.** A Team's generated colour never appears alone. It is the 5–6px left edge of a node or code tile, always beside the Team code in a reversed tile.
+**The Stripe-And-Code Rule.** A Team's generated colour never appears alone. It is the 6px swatch at the left of a code tile, always beside the Team code; no card has a coloured edge. On a filled panel the tile is white with ink text; on a light one it is ink.
 
 **The No Decorative Greys Rule.** Every neutral has a job named above. A new grey needs a role, not a mood.
 
@@ -331,8 +342,8 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 ### Hierarchy
 - **Headline** (800, 22px, 1.15): the name of whatever the Panel shows, at its head. The only large type in the chrome.
 - **Plate Heading** (800, 13px, 0.08em, uppercase): Flyout titles and the you-are-here tile.
-- **Body** (400, 13px, 1.45): the base size for everything; node names set it at 700, breadcrumbs at 600.
-- **Label** (700, 11px, 0.04–0.06em, uppercase): rail labels, tool buttons, tabs, Deployment tiles, segmented controls, the Panel's kind line, node sub-labels (sub-labels in sentence case, 400).
+- **Body** (400, 13px, 1.45): the base size for everything; node names are the exception, at 15px 800 (see Nodes); breadcrumbs at 600.
+- **Label** (700, 11px, 0.04–0.06em, uppercase): rail labels, tool buttons, tabs, Deployment tiles, segmented controls and the Panel's kind line. A node's technology is 11px 400 in sentence case; its kind word is 10px 700.
 - **Label Strong** (800, 11px, 0.06–0.1em, uppercase): Team code tiles, View tags, the Key summary, the lens kind tile, group headings in trees.
 - **Mono** (400, 11px): ids beside the Panel's kind label.
 
@@ -388,16 +399,16 @@ The only box-shadows are zero-blur state rings, drawn outside the frame so the f
 - **Selection ring** (`box-shadow: 0 0 0 2px var(--ink), 0 0 0 6px var(--here)`): the selected node, ink inside yellow.
 - **Lens origin ring** (`box-shadow: 0 0 0 4px var(--here)`): the node a lens started from.
 - **Team ring** (`box-shadow: 0 0 0 4px var(--team)`): nodes ringed by the Team lens.
-- **Added ring** (`box-shadow: 0 0 0 2px var(--added)`): nodes added in Compare.
+- **Added ring** (`box-shadow: 0 0 0 3px var(--added)`): nodes added in Compare.
 
 ### Named Rules
 **The Flat Plate Rule.** Surfaces are flat at rest and in every state. A state is shown by a zero-blur ring, a fill or a reversal, never by lift.
 
 ## Shapes
 
-Every chrome surface has square corners (radius 0): buttons, tiles, tabs, Flyouts, the Panel, the Key and the zoom stack. Corners are spent only on nodes, where shape is an encoding the Key explains: a Person is a pill (28px radius), a datastore Service has a rounded base (0 0 12px 12px), a broker carries a striped band along its base, an External has a dashed frame with a solid Team edge, an open box (container) is a dashed frame on a translucent tint, and a Deployment Target is a quiet solid line frame on its Target Depth ground. A collapsed System is tinted with a 2px frame.
+Every chrome surface has square corners (radius 0): buttons, tiles, tabs, Flyouts, the Panel, the Key and the zoom stack. Corners are spent only on nodes, where shape is an encoding the Key explains: a Person has 20px corners all round and no foot band: its description sits at the base of the card, up to three lines, a datastore Service has a rounded base (0 0 16px 16px), a broker's foot band is translucent white stripes, an External is grey with a faint 135-degree hatch, an open box (container) is a solid frame in its kind's colour on a light wash of it (dashed when External), and a Deployment Target is a quiet solid line frame on its Target Depth ground. There are no drop shadows.
 
-**The Dash Means Something Rule.** A dash is reserved for External frames and open boxes on nodes, removed Relationships in Compare, and Return steps and lifelines in sequence charts. Nothing else is dashed, stepped-back edges included.
+**The Dash Means Something Rule.** A dash is reserved for External open boxes on nodes, removed Relationships in Compare, and Return steps and lifelines in sequence charts. Nothing else is dashed, stepped-back edges included.
 
 Pictograms are authored on a 16-unit grid with a single 1.75 stroke, square caps and mitred joins, in the current text colour, at 16px (20px in the rail). Chevrons and arrows drawn in CSS masks use the same square, mitred line.
 
@@ -423,10 +434,10 @@ The plate reflows on purpose, never by accident. From 900px it is one row: the l
 Paper Rail with an ink rule on its right edge, the Archidocs mark at the top (the "Doorway tile": its tile drawn in ink so it follows light and dark mode, its keystone in brand indigo `#5146E5`; see `assets/brand/`), and icon-over-label buttons that reverse to the plate when their flyout is open. Prefs (a gear) sits apart at the rail's foot; its Flyout holds the Preferences: Theme (System, Light, Dark) as a segmented control, a Single-key shortcuts switch (its tooltip says what it turns off), and a Keyboard shortcuts list that drops the single keys while the switch is off. Night shift applies when the Theme, or the OS under System, is Dark. Flyouts have a plate-coloured head with an uppercase title and a framed square close button; tree rows are 32px, hover tint, current row in here-wash with an 800 label.
 
 ### Team code tile
-The reversed plate tile: ink fill, paper text, 11px 800 tracked code, with the Team colour as a 5px leading band. It appears on every node, in trees, in the Panel's owner line and in the Key.
+The reversed plate tile: ink fill, paper text, 11px 800 tracked code, with the Team colour as a 5px leading band. On a node card it is 10px, with a 6px swatch, white on a filled panel and ink on a light one. It appears on every node, in trees, in the Panel's owner line and in the Key.
 
 ### Nodes (signature)
-Paper box with a 1.5px ink frame and a 6px Team-coloured left edge; one head row of expand toggle, kind pictogram, bold name and Team code tile, with an 11px muted sub-label beneath. Shape encodes kind (see Shapes). A box is laid out wide enough for its name: its kind's size, widened in 10px steps up to 360px, past which the name takes a second line; an open box is at least as wide as its head row needs. Padding is 10px by 14px, so the head row breathes. Where a box has a View of its own, a reversed ink arrow tile (22px, the "way in") ends its foot row, or its head row on an open box; the + beside the name opens the box here, the tile goes down a level, and a double-click still does the same. Lens badges sit on the top edge as small filled tiles (Upstream rust, Downstream blue, Origin yellow), each with an arrow or mark and a word.
+A guide sign: a flat panel filled with its kind's colour (see Guide Signs), white text, square corners, no shadow and no border or inset rule. Every card has the same fixed rows, left-aligned from the top (padding 12px 14px 0): a 16px head row holding the kind pictogram, the kind word in 10px 700 capitals at 90% opacity (PERSON, SYSTEM, SERVICE, DATASTORE, BROKER, COMPONENT, DEPLOYMENT, EXTERNAL SYSTEM) and the Team tile at the right; the name at 16px/20px 800; the element's description at 12px/16px at 94% opacity, at most two lines; and a 26px foot band across the card's base (black at 18% over the panel, ink at 7% on the Component; the broker's stripes instead) holding the technology in 10.5px Overpass Mono (a collapsed System says "4 Services", a Deployment its address), a scaled Deployment's count chip and, at its right, the + toggle and the way-in tile as 18px squares. A band with no technology stays, so every card has one shape: 272px wide by 124px high. External is a faint hatch (white at 5%, 7px stripes at 135 degrees), not a dashed rule. Box type sizes are 16, 12, 10.5 and 10px; the Two Sizes Rule governs chrome, not diagram boxes. Shape encodes kind (see Shapes). A box is laid out wide enough for its name: 272px, widened in 10px steps up to 360px, past which the name takes a second line and the description one (the height never changes); an open box is at least as wide as its head row needs, and carries its toggle, pictogram, name, kind and tile in a head row set in the kind's colour. Where a box has a View of its own, a solid way-in tile (18px, the text colour with the panel colour as its arrow) ends the foot band, or the head row on an open box; the + opens the box here, the tile goes down a level, and a double-click still does the same. On a panel, Lens and Compare states are rings, not fills: a hit rings in its side's colour (rust upstream, blue downstream set off by a gap, yellow with an ink line at the origin, violet on a path, the Team's own on a Team Lens), what a Lens leaves out steps back to the ground with a quiet frame, and a removed box is the one paper card, dashed in red. Lens badges sit on the top edge as small filled tiles (Upstream rust, Downstream blue, Origin yellow), each with an arrow or mark and a word.
 
 ### Map Key
 One Key on every canvas, bottom-left, replacing the minimap. A 264px paper card with an ink frame and a plate-coloured summary bar ("KEY", 11px 800, 0.1em) that folds it. It starts folded so it never covers the drawing, and a visitor's own choice is remembered. Each row pairs a 28x16 swatch drawn in the canvas's own vocabulary (code tile, dashed, striped base, origin ring, up and down fills, held mark) with a sentence.
@@ -483,7 +494,7 @@ A full-width table at Landing Small: Label Strong muted heads over an ink rule, 
 
 ### Do:
 - **Do** reserve yellow (#ffc629) for you-are-here: the current scope tile, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields.
-- **Do** pair every Team colour with its reversed code tile, and draw it as the left edge of the node.
+- **Do** pair every Team colour with its reversed code tile, and draw it as the tile's swatch, never as a node's edge.
 - **Do** set chrome in 13px and 11px only, and rank by weight, uppercase and reversal.
 - **Do** frame surfaces with 1.5px ink and keep every chrome corner square.
 - **Do** express state with zero-blur rings, fills or reversal.

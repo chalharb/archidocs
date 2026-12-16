@@ -18,31 +18,112 @@
   --xy-minimap-node-background-color: var(--line);
 }
 
-/* Nodes: [+] kind Name TEAM on one row, the sub-label under it, the Team colour as the box's own left edge. */
-.arc-box {
+/* Cards: a flat panel in its kind's colour, no frame, laid out in fixed rows so they line up across cards: the head row
+   (glyph, kind word, Team tile), the name, two lines of description, and a foot band across the base. External is
+   hatched. --k is the panel, --on-k the text and the tile's ground, --foot the band's tint. */
+.arc-card {
+  --k: var(--k-service);
+  --foot: var(--band);
   position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 4px;
   width: 100%;
   height: 100%;
-  padding: 8px 12px 8px 12px;
-  background: var(--paper);
-  color: var(--ink);
-  border: 1.5px solid var(--nodeline);
-  border-left: 6px solid var(--team, var(--nodeline));
+  padding: 12px 14px 0;
+  background: var(--k);
+  color: var(--on-k);
   /* Visible, so impact badges can sit on the top edge; the name clips itself. */
   overflow: visible;
   cursor: pointer;
   transition: opacity 0.2s var(--ease);
 }
 
-.arc-box-head {
+/* A Person is round all over and has no foot band: its description sits at the base, up to three lines. */
+.arc-card.arc-person {
+  --k: var(--k-person);
+  padding: 13px 15px 12px;
+  border-radius: 20px;
+}
+
+.arc-card.arc-system {
+  --k: var(--k-system);
+}
+
+.arc-card.arc-component,
+.arc-card.arc-target {
+  --k: var(--k-component);
+  --on-k: var(--ink);
+  --foot: var(--band-light);
+}
+
+.arc-card.arc-external {
+  --k: var(--k-external);
+}
+
+.arc-card.arc-external:not(.arc-container) {
+  background-image: repeating-linear-gradient(135deg, transparent 0 7px, var(--hatch) 7px 14px);
+}
+
+/* A Service's type changes its shape: a datastore's rounded base, a broker's striped band. */
+.arc-card.arc-t-datastore {
+  border-radius: 0 0 16px 16px;
+}
+
+.arc-card.arc-t-broker .arc-box-foot {
+  background: repeating-linear-gradient(90deg, transparent 0 4px, var(--stripe) 4px 8px);
+}
+
+.arc-card.arc-component.arc-t-broker .arc-box-foot,
+.arc-card.arc-target.arc-t-broker .arc-box-foot {
+  background: repeating-linear-gradient(90deg, transparent 0 4px, var(--edge) 4px 8px);
+}
+
+/* A card's Team code: the Team colour as a swatch beside the code, which sits reversed on the panel. */
+.arc-card .arc-team {
+  padding: 0 5px 0 10px;
+  border: 0;
+  background: linear-gradient(90deg, var(--team, var(--faint)) 5px, var(--on-k) 5px);
+  color: var(--k);
+  font: 800 10px/16px var(--sans);
+}
+
+.arc-card.arc-container .arc-team {
+  background: linear-gradient(90deg, var(--team, var(--faint)) 5px, var(--code-bg) 5px);
+  color: var(--code-fg);
+}
+
+.arc-box-top {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  height: 16px;
+  white-space: nowrap;
+}
+
+.arc-box-top .arc-kind-glyph {
+  width: 13px;
+  height: 13px;
+  opacity: 0.85;
+}
+
+.arc-kind-word {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.arc-box-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   white-space: nowrap;
   min-width: 0;
 }
@@ -55,30 +136,106 @@
   text-overflow: ellipsis;
 }
 
+/* A card's name: bigger and heavier than the chrome, on its own row. */
+.arc-card:not(.arc-container) .arc-name {
+  flex: none;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 20px;
+}
+
+/* The description: two lines, or one when the name takes two; an empty one keeps its room. Canvas.tsx wraps and cuts the lines:
+   no description uses WebKit's line clamp, a suspect in an iOS Safari crash (#477). */
+.arc-desc {
+  flex: none;
+  height: 32px;
+  margin: 3px 0 0;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  opacity: 0.94;
+}
+
+.arc-card.arc-two-line .arc-desc {
+  height: 16px;
+}
+
+.arc-desc > span {
+  display: block;
+  white-space: nowrap;
+}
+
 .arc-kind-glyph {
+  flex: none;
   width: 14px;
   height: 14px;
-  color: var(--muted);
 }
 
 .arc-sublabel {
-  margin-top: 0;
   font-size: 11px;
-  color: var(--muted);
+  line-height: 1.35;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* The foot band across the card's base, full width: the technology in mono, then the scaled count, the toggle and the way in. */
+.arc-box-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  height: 26px;
+  margin: auto -14px 0;
+  padding: 0 8px 0 14px;
+  background: var(--foot);
+}
+
+.arc-box-foot .arc-sublabel {
+  flex: 1;
+  min-width: 0;
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0.01em;
+}
+
+.arc-card.arc-person .arc-desc {
+  height: auto;
+  margin-top: auto;
+}
+
+/* A Person with a count, toggle or way-in gives their row at the base to them: one line less of description. */
+.arc-card.arc-person:has(.arc-box-foot > :not(.arc-sublabel)) .arc-desc {
+  margin-bottom: 18px;
+}
+
+/* What would sit in a band, a Person's toggle, way-in or count, sits at the bottom right. */
+.arc-card.arc-person .arc-box-foot {
+  position: absolute;
+  right: 15px;
+  bottom: 12px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+
+.arc-card.arc-t-datastore .arc-box-foot {
+  border-radius: 0 0 16px 16px;
+}
+
+/* On a panel the toggle and way-in are reversed squares: the text colour as their ground, the panel's as their mark. */
 .arc-toggle {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1.5px solid var(--ink);
-  background: var(--paper);
+  border: 0;
+  background: var(--on-k, var(--ink));
+  color: var(--k, var(--paper));
   line-height: 0;
 }
 
@@ -90,58 +247,41 @@
 
 /* Touch has no hover: the same look shows while a finger is down. */
 .arc-toggle:active {
-  background: var(--ink);
-  color: var(--paper);
+  background: transparent;
+  color: var(--on-k, var(--ink));
+  box-shadow: inset 0 0 0 1.5px var(--on-k, var(--ink));
 }
 
 @media (hover: hover) and (pointer: fine) {
   .arc-toggle:hover {
-    background: var(--ink);
-    color: var(--paper);
+    background: transparent;
+    color: var(--on-k, var(--ink));
+    box-shadow: inset 0 0 0 1.5px var(--on-k, var(--ink));
   }
 }
 
-.arc-box.arc-person {
-  border-radius: 36px;
-  padding-left: 18px;
-  padding-right: 16px;
-}
-
-/* A collapsed System reads as a group: tinted, with a heavier frame. */
-.arc-box.arc-system:not(.arc-container) {
-  background: var(--tint);
-  border-width: 2px;
-  border-left-width: 6px;
-}
-
-/* A Service's type changes its shape: a datastore's rounded base, a broker's striped band. */
-.arc-box.arc-t-datastore {
-  border-radius: 0 0 12px 12px;
-}
-
-.arc-box.arc-t-broker {
-  background: var(--paper) repeating-linear-gradient(90deg, transparent 0 4px, var(--edge) 4px 8px) left bottom / 100% 9px no-repeat;
-}
-
-.arc-box.arc-external {
-  border-style: dashed;
-  border-left-style: solid;
-}
-
-/* An open box: a solid frame around what it holds, its head row at the top; only an External one is dashed. */
+/* An open box: a frame and head label in its kind's colour on a light wash of it, its head row at the top. External is dashed. */
 .arc-box.arc-container {
+  --kf: var(--kl-service);
+  --wash: var(--wash-service);
+  --k: var(--paper);
+  --on-k: var(--kf);
   justify-content: flex-start;
-  padding-top: 10px;
-  background: var(--container);
-  border-color: var(--line);
-  border-width: 1.5px;
-  border-left-width: 6px;
+  padding: 10px 14px;
+  background: var(--wash);
+  color: var(--kf);
+  border: 1.5px solid var(--kf);
+}
+
+.arc-box.arc-container.arc-system {
+  --kf: var(--kl-system);
+  --wash: var(--wash-system);
 }
 
 .arc-box.arc-container.arc-external {
-  border-color: var(--nodeline);
+  --kf: var(--kl-external);
+  --wash: var(--wash-external);
   border-style: dashed;
-  border-left-style: solid;
 }
 
 .arc-container .arc-box-head {
@@ -166,6 +306,7 @@
 
 /* A Deployment Target is a solid, quiet frame on its Target Depth ground, one step off its parent's, so nesting reads at a glance. */
 .arc-box.arc-target.arc-container {
+  --kf: var(--ink);
   border: 1.5px solid var(--line);
 }
 
@@ -194,8 +335,8 @@
   position: absolute;
   inset: 0;
   box-sizing: border-box;
-  background: var(--paper);
-  border: 1.5px solid var(--nodeline);
+  background: var(--k-service);
+  border: 1.5px solid var(--ground);
 }
 
 .arc-stack::before {
@@ -212,18 +353,17 @@
   border-color: var(--line);
 }
 
-/* A scaled Deployment's count, `×3` or `2–10`, beside the Team code. */
+/* A scaled Deployment's count, `×3` or `2–10`, in the foot band. */
 .arc-instances {
   flex: none;
   padding: 0 5px;
   border: 1px solid currentColor;
-  background: var(--paper);
   font: 700 10px/14px var(--sans);
   white-space: nowrap;
 }
 
 /* Selected: an ink frame inside the yellow you-are-here ring. */
-.arc-box.arc-selected {
+.arc-flow .arc-card.arc-selected {
   box-shadow:
     0 0 0 2px var(--ink),
     0 0 0 6px var(--here);
@@ -327,8 +467,8 @@
 .arc-key-team {
   width: auto;
   border: 0;
-  padding: 1px 5px 0 4px;
-  border-left: 4px solid #c0392b;
+  padding: 1px 5px 0 5px;
+  border-left: 6px solid #c0392b;
   background: var(--code-bg);
   color: var(--code-fg);
   font: 800 11px/14px var(--sans);
@@ -336,11 +476,13 @@
 }
 
 .arc-key-external {
-  border-style: dashed;
+  border: 0;
+  background: var(--k-external) repeating-linear-gradient(135deg, transparent 0 7px, var(--hatch) 7px 14px);
 }
 
 .arc-key-broker {
-  background: var(--paper) repeating-linear-gradient(90deg, transparent 0 3px, var(--edge) 3px 6px) left bottom / 100% 5px no-repeat;
+  border: 0;
+  background: var(--k-service) repeating-linear-gradient(90deg, transparent 0 3px, var(--stripe) 3px 6px) left bottom / 100% 9px no-repeat;
 }
 
 .arc-key-event {
@@ -387,11 +529,13 @@
   width: 22px;
   height: 12px;
   margin: 0 6px 4px 0;
+  border: 0;
+  background: var(--k-service);
   box-shadow:
-    3px 3px 0 -1.5px var(--paper),
-    3px 3px 0 0 var(--ink),
-    6px 6px 0 -1.5px var(--paper),
-    6px 6px 0 0 var(--ink);
+    3px 3px 0 0 var(--ground),
+    3px 3px 0 1.5px var(--k-service),
+    6px 6px 0 0 var(--ground),
+    6px 6px 0 1.5px var(--k-service);
 }
 
 .arc-key-origin {
@@ -444,11 +588,57 @@
   transition: color 150ms var(--ease);
 }
 
-/* A Network Connection's kind, written on its line. */
+/* What an edge says, on a square patch of ground over its line: the title in ink, the detail muted. */
 .arc-edge-label {
-  fill: var(--muted);
-  font-size: 11px;
+  fill: var(--ink);
   pointer-events: none;
+}
+
+.arc-edge-label rect {
+  fill: var(--ground);
+}
+
+/* Layers over a label's ground, one per open box around it, as each box paints its own background, so the patch matches it. */
+.arc-edge-label .arc-on-system {
+  fill: var(--wash-system);
+}
+
+.arc-edge-label .arc-on-service {
+  fill: var(--wash-service);
+}
+
+.arc-edge-label .arc-on-external {
+  fill: var(--wash-external);
+}
+
+.arc-edge-label .arc-on-target-1 {
+  fill: var(--target-1);
+}
+
+.arc-edge-label .arc-on-target-2 {
+  fill: var(--target-2);
+}
+
+.arc-edge-label .arc-on-target-3 {
+  fill: var(--target-3);
+}
+
+.arc-edge-label .arc-on-path {
+  fill: var(--pathbg);
+}
+
+.arc-edge-label .arc-on-paper {
+  fill: var(--paper);
+}
+
+.arc-edge-label .arc-edge-detail {
+  fill: var(--muted);
+}
+
+/* A label fades with its edge: faded by a selection or a Lens, or while another edge is hovered. */
+.arc-edge-label.arc-label-faded text,
+:where(.arc-hovering) .arc-edge-label:not(.arc-label-held) text {
+  fill: var(--faint);
 }
 
 /* An edge's hover target: a wide, unseen stroke over the line. */
@@ -479,9 +669,12 @@
   pointer-events: none;
 }
 
-/* Below 45% zoom, sub-labels and Team codes hide. */
+/* Below 45% zoom, sub-labels, kind words, Team codes and edge labels hide. */
 .arc-zoomed-out .arc-sublabel,
-.arc-zoomed-out .arc-team {
+.arc-zoomed-out .arc-desc,
+.arc-zoomed-out .arc-kind-word,
+.arc-zoomed-out .arc-team,
+.arc-zoomed-out .arc-edge-label {
   display: none;
 }
 

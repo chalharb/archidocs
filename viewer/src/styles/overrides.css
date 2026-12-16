@@ -168,13 +168,8 @@
   }
 }
 
-/* Roomier nodes: every box is laid out wide enough for its name (`nodeSize`), so the head row breathes
+/* Every box is laid out wide enough for its name (`nodeSize`), so the card breathes
    and a name is cut only past the widest box, where it takes a second line instead. */
-.arc-box {
-  gap: 6px;
-  padding: 10px 14px;
-}
-
 .arc-box-head {
   gap: 8px;
 }
@@ -183,7 +178,8 @@
   line-height: 1.3;
 }
 
-.arc-box.arc-two-line .arc-name {
+.arc-card.arc-two-line .arc-name {
+  height: 40px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -193,57 +189,26 @@
 
 .arc-kind-glyph {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 
 .arc-team {
   flex: none;
 }
 
-.arc-sublabel {
-  line-height: 1.35;
-}
-
-/* The foot row: the sub-label, and the way in at its end where the box has a View of its own. */
-.arc-box-foot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.arc-box-foot .arc-sublabel {
-  flex: 1;
-  min-width: 0;
-}
-
-.arc-toggle {
-  width: 22px;
-  height: 22px;
-}
-
-.arc-box.arc-person {
-  padding-left: 20px;
-  padding-right: 18px;
-}
-
-.arc-box.arc-container {
-  padding: 10px 14px;
-}
-
-/* The way in: a reversed arrow tile at the end of the head row: the box's own View, or from C1 the C2 Landscape.
-   The + beside the name opens the box here; the tile goes down a level. */
+/* The way in: a solid arrow tile, the card's text colour with the panel's colour as its arrow: the box's own View, or from C1 the C2 Landscape.
+   The + opens the box here; the tile goes down a level. */
 .arc-way-in {
   flex: none;
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   padding: 0;
-  border: 1.5px solid var(--ink);
-  background: var(--ink);
-  color: var(--paper);
+  border: 0;
+  background: var(--on-k, var(--ink));
+  color: var(--k, var(--paper));
   line-height: 0;
 }
 
@@ -255,14 +220,16 @@
 
 /* Touch has no hover: the same look shows while a finger is down. */
 .arc-way-in:active {
-  background: var(--paper);
-  color: var(--ink);
+  background: transparent;
+  color: var(--on-k, var(--ink));
+  box-shadow: inset 0 0 0 1.5px var(--on-k, var(--ink));
 }
 
 @media (hover: hover) and (pointer: fine) {
   .arc-way-in:hover {
-    background: var(--paper);
-    color: var(--ink);
+    background: transparent;
+    color: var(--on-k, var(--ink));
+    box-shadow: inset 0 0 0 1.5px var(--on-k, var(--ink));
   }
 }
 

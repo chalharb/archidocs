@@ -20,7 +20,7 @@ import { WORKED_LINKS } from "../reference/viewer-urls.ts";
 
 const landing = await captureLanding();
 const example = findExample(QUESTION.example);
-const MAP_SCALE = 0.85;
+const MAP_SCALE = 0.7;
 const map = await landingDiagram();
 const live = liveViewerUrl(example, landing.view.id);
 

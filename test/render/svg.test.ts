@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { structuralView } from "../support/views.ts";
 import { layoutView, PALETTES, renderSvg, type RenderSource } from "../../src/render/index.ts";
+import { flatten } from "../../src/render/tokens.ts";
 import { infrastructureWorkspace, bidirectionalWorkspace, landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
 
@@ -96,7 +97,7 @@ describe("renderSvg", () => {
     expect(seen).toContain("Fraud check");
     expect(seen).toContain("PAY");
     expect(seen).toContain("Cart DB");
-    expect(seen).toContain("datastore");
+    expect(seen).toContain("DATASTORE");
   });
 
   it("orients arrowheads with plain `auto`, which every viewer supports", async () => {
@@ -109,14 +110,24 @@ describe("renderSvg", () => {
   it("has a key for the Team stripe and code, External and broker", async () => {
     const svg = await render(workspace, "c1");
 
-    expect(texts(svg)).toEqual(expect.arrayContaining(["Left edge and code: owning Team", "Dashed: External", "Striped base: broker"]));
+    expect(texts(svg)).toEqual(expect.arrayContaining(["Swatch and code: owning Team", "Grey, hatched: External", "Striped band: broker"]));
   });
 
-  it("draws a broker's stripes as a band along its base, under a label on the plain fill", async () => {
+  it("draws a broker's stripes as the foot band, in translucent white flattened onto its panel", async () => {
     const svg = await render(workspace, "c1");
+    const events = svg.split("<g>").find((g) => g.includes(">Events<"))!;
 
-    expect(svg).toMatch(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="9" fill="url\(#broker\)" clip-path/);
-    expect(svg).not.toMatch(/<path [^>]*fill="url\(#broker\)"/);
+    expect(events).toMatch(/<path d="[^"]*" fill="url\(#clip-\d+-stripes\)"\/>/);
+    expect(events).toContain(`fill="${flatten(PALETTES.light.stripe, PALETTES.light["k-service"])}"`);
+  });
+
+  it("backs a label with what the box it sits in shows, and one outside any box with the ground", async () => {
+    const svg = await render(workspace, "c2");
+    const patch = (title: string) => new RegExp(`<g><rect [^>]*fill="([^"]+)"/><text [^>]*>${title}<`).exec(svg)![1];
+    const light = PALETTES.light;
+
+    expect(patch("Reads and writes carts")).toBe(flatten(light["wash-system"], light.ground));
+    expect(patch("Browses and buys")).toBe(light.ground);
   });
 
   it("uses the viewer's light tokens by default and its Night shift tokens with the dark theme", async () => {
@@ -160,6 +171,44 @@ describe("renderSvg", () => {
     expect(svg).not.toContain("<Web &");
   });
 
+  /** A card's description lines, the 12px regular text in the group whose name starts `name`, with each baseline and the card's bottom. */
+  const description = (svg: string, name: string) => {
+    const card = svg.split("<g>").find((g) => g.includes(` font-weight="700" fill="#ffffff">${name}`))!;
+    const top = Number(/<clipPath id="[^"]+"><path d="M[\d.]+,([\d.]+)/.exec(card)![1]);
+    const lines = [...card.matchAll(/<text x="[\d.]+" y="([\d.]+)" font-size="12" fill="[^"]+">(.*?)<\/text>/g)];
+    return { lines: texts(lines.map((m) => m[0]).join("")), baselines: lines.map((m) => Number(m[1])), bottom: top + 124 };
+  };
+  const words = "Takes card payments for every shop in the group, settles them nightly with the acquiring bank and keeps the ledger";
+
+  it("wraps a description in two lines under the name, its whitespace folded, ending a longer one in an ellipsis", async () => {
+    const svg = await render({ ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("    name: Web\n", `    name: Web\n    description: |\n      ${words.replace(" every ", "  every\n      ")}\n`) }, "c1");
+    const { lines } = description(svg, "Web");
+
+    expect(lines).toHaveLength(2);
+    expect(words.startsWith(lines[0]!)).toBe(true);
+    expect(lines[1]!.endsWith("…")).toBe(true);
+    expect(words).toContain(lines[1]!.slice(0, -1));
+  });
+
+  it("sets a Person's description at the base in three lines, or two under a two-line name", async () => {
+    const person = (name: string) => ({ ...workspace, "shop/people.yaml": workspace["shop/people.yaml"]!.replace("    name: Shopper\n", `    name: ${name}\n    description: ${words}\n`) });
+    const long = "Shopper with a name too long to fit on one line of the widest card";
+    const one = description(await render(person("Shopper"), "c1"), "Shopper");
+    const two = description(await render(person(long), "c1"), "Shopper with");
+
+    expect(one.lines).toHaveLength(3);
+    expect(one.baselines.at(-1)).toBe(one.bottom - 16);
+    expect(two.lines).toHaveLength(2);
+    expect(two.baselines.at(-1)).toBe(two.bottom - 16);
+  });
+
+  it("escapes a description, so any text is safe in the SVG", async () => {
+    const svg = await render({ ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("    name: Web\n", `    name: Web\n    description: 'Serves <pages> & "assets"'\n`) }, "c1");
+
+    expect(description(svg, "Web").lines).toEqual(['Serves <pages> & "assets"']);
+    expect(svg).toContain("Serves &lt;pages&gt; &amp; &quot;assets&quot;");
+  });
+
   it("embeds Overpass Regular and Bold, so it draws the same without the font installed", async () => {
     const svg = await render(workspace, "c1");
 
@@ -198,19 +247,19 @@ describe("renderSvg with a Lens", () => {
 
   it("steps back what the Lens misses in solid faint colours, never fading it, and lights what it hits", async () => {
     const svg = await render(lensed, "shop:cart-impact");
-    const { line, ground, faint, up, upbg } = PALETTES.light;
+    const { line, faint, up } = PALETTES.light;
 
     expect(svg).not.toMatch(/opacity/);
     // Cart DB and Payments API are not upstream of Cart, nor are the edges to them.
-    expect(svg.match(new RegExp(`fill="${ground}"/><path [^>]*stroke="${line}"`, "g"))?.length).toBe(2);
+    expect(svg.match(new RegExp(`<path [^>]*fill="none" stroke="${line}"`, "g"))?.length).toBe(2);
     expect(texts(svg.split("<g>").filter((g) => g.includes(`fill="${faint}">`)).join(""))).toEqual(expect.arrayContaining(["Cart DB", "Payments API"]));
     expect(svg.match(/marker-end="url\(#arrow-faint\)"/g)?.length).toBe(2);
     expect(svg).toMatch(/marker-end="url\(#arrow-lit\)"/);
-    expect(svg).toContain(`fill="${upbg}"/><path `);
-    expect(svg).toContain(`stroke="${up}"`);
+    // A hit keeps its panel and takes a ring in its side's colour, drawn behind it.
+    expect(svg).toMatch(new RegExp(`<path d="[^"]*" fill="${up}"/><clipPath`));
   });
 
-  it("lifts a Downstream broker's band above its inner frame", async () => {
+  it("rings a Downstream broker in blue, set off by a gap", async () => {
     const downstream: Files = {
       ...workspace,
       "shop/views.yaml": `views:
@@ -225,13 +274,9 @@ describe("renderSvg with a Lens", () => {
     };
     const svg = await render(downstream, "shop:history-impact");
     const events = svg.split("<g>").find((g) => g.includes(">Events<"))!;
-    // The bottom of the outer frame, then of the inner one.
-    const [outer, inner] = [...events.matchAll(/<path d="M[\d.]+,[\d.]+ L[\d.]+,[\d.]+ L[\d.]+,([\d.]+) [^"]*" fill="none"/g)].map((m) => Number(m[1]));
-    const band = Number(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="9" fill="url\(#broker\)"/.exec(events)![1]);
 
-    expect(events).toContain(`fill="${PALETTES.light.downbg}"`);
-    expect(band + 9).toBe(inner);
-    expect(inner).toBe(outer! - 3);
+    // Downstream's ring is blue with a ground-coloured gap inside it, both behind the panel.
+    expect(events).toMatch(new RegExp(`fill="${PALETTES.light.down}"/><path d="[^"]*" fill="${PALETTES.light.ground}"/><clipPath`));
   });
 
   it("draws a View without a Lens unchanged", async () => {
@@ -312,7 +357,7 @@ describe("a scaled Deployment", () => {
 
     expect(t.filter((s) => s === "×3" || s === "2–10").sort()).toEqual(["2–10", "×3"]);
     expect(t).toContain("Stacked: scaled (×3 fixed, 2–10 autoscale)");
-    expect(svg.split("<g>").filter((g) => /<rect [^>]*width="\d+(\.\d+)?" height="68"/.test(g))).toHaveLength(2);
+    expect(svg.split("<g>").filter((g) => /<rect [^>]*width="\d+(\.\d+)?" height="124"/.test(g))).toHaveLength(2);
   });
 
   it("leaves the chip and the Key row out of a View with no scaled Deployment", async () => {

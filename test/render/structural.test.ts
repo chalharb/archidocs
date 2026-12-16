@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { edgeId } from "../../src/core/views/index.ts";
-import { structuralDrawing } from "../../src/render/structural.ts";
+import { edgeWords, structuralDrawing } from "../../src/render/structural.ts";
 import { bidirectionalWorkspace, infrastructureWorkspace, landscapeWorkspace, relationshipWorkspace } from "../support/fixtures.ts";
 import { networkingWorkspace } from "../support/networking.ts";
 import { structuralView } from "../support/views.ts";
@@ -27,24 +27,24 @@ const sublabels = (drawing: Awaited<ReturnType<typeof draw>>) => Object.fromEntr
 const rows = (drawing: Awaited<ReturnType<typeof draw>>) => drawing.key.map((r) => r.row);
 
 describe("structuralDrawing's boxes", () => {
-  it("writes each Service type lowercase with its technology, and a plain app as a Service", async () => {
+  it("names the kind in capitals' words, a Service's type as its kind, and the technology as the sub-label", async () => {
     const drawing = await draw(workspace, "c1");
 
-    expect(drawing.boxes.get("shop:events")).toMatchObject({ sublabel: "broker · Kafka", type: "broker" });
-    expect(drawing.boxes.get("shop:web")).toMatchObject({ sublabel: "Service", type: undefined });
-    expect((await draw(workspace, "c2/shop:checkout")).boxes.get("shop:cart-db")).toMatchObject({ sublabel: "datastore", type: "datastore" });
+    expect(drawing.boxes.get("shop:events")).toMatchObject({ kind: "Broker", sublabel: "Kafka", type: "broker" });
+    expect(drawing.boxes.get("shop:web")).toMatchObject({ kind: "Service", sublabel: "", type: undefined });
+    expect((await draw(workspace, "c2/shop:checkout")).boxes.get("shop:cart-db")).toMatchObject({ kind: "Datastore", sublabel: "", type: "datastore" });
   });
 
   it("marks an External System once, with no EXT prefix", async () => {
     const drawing = await draw(workspace, "c1");
 
-    expect(drawing.boxes.get("payments:psp")?.sublabel).toBe("External System");
-    expect([...drawing.boxes.values()].some((b) => b.sublabel.includes("EXT"))).toBe(false);
+    expect(drawing.boxes.get("payments:psp")?.kind).toBe("External System");
+    expect([...drawing.boxes.values()].some((b) => b.kind.includes("EXT") || b.sublabel.includes("EXT"))).toBe(false);
   });
 
   it("counts what a collapsed System holds, and leaves the count off an open one", async () => {
-    expect(sublabels(await draw(workspace, "c1"))["shop:checkout"]).toMatch(/^System · \d+ Services$/);
-    expect(sublabels(await draw(workspace, "c2/shop:checkout"))["shop:checkout"]).toBe("System");
+    expect(sublabels(await draw(workspace, "c1"))["shop:checkout"]).toMatch(/^\d+ Services$/);
+    expect(sublabels(await draw(workspace, "c2/shop:checkout"))["shop:checkout"]).toBe("");
   });
 
   it("writes a Deployment's URL host, else the name of the Target it runs on", async () => {
@@ -55,10 +55,14 @@ describe("structuralDrawing's boxes", () => {
     expect(deployment("shop:web", "platform:eks-us").sublabel).toBe("EKS us");
   });
 
-  it("gives a Deployment Target its targetLabel and its Target Depth", async () => {
-    const drawing = await draw(infrastructureWorkspace, "infrastructure/prod");
+  it("gives a Deployment Target its details and its Target Depth", async () => {
+    const sized = { ...infrastructureWorkspace, "platform/targets.yaml": infrastructureWorkspace["platform/targets.yaml"]!.replace("name: EKS us\n        kind: cluster\n", "name: EKS us\n        kind: cluster\n        size: m5.large\n        os: linux\n") };
+    const drawing = await draw(sized, "infrastructure/prod");
 
-    expect(drawing.boxes.get("platform:eks-eu")).toMatchObject({ sublabel: "cluster", targetDepth: 2, container: true });
+    expect(drawing.boxes.get("platform:eks-us")).toMatchObject({ kind: "cluster", sublabel: "m5.large · linux" });
+    expect(drawing.boxes.get("platform:eks-eu")?.sublabel).toBe("");
+
+    expect(drawing.boxes.get("platform:eks-eu")).toMatchObject({ kind: "cluster", targetDepth: 2, container: true });
     expect(drawing.boxes.get("platform:ns-shop")?.targetDepth).toBe(3);
     expect(drawing.boxes.get("platform:aws-eu")?.targetDepth).toBe(1);
   });
@@ -85,7 +89,7 @@ describe("structuralDrawing's edges", () => {
     const drawing = await draw(workspace, "c3/shop:cart");
     const call = [...drawing.edges.values()].find((e) => e.kind === "call")!;
 
-    expect(call).toMatchObject({ head: true, tail: false, label: undefined });
+    expect(call).toMatchObject({ head: true, tail: false });
   });
 
   it("draws an event from Publisher to Subscriber, labelled with its broker and channel", async () => {
@@ -93,7 +97,7 @@ describe("structuralDrawing's edges", () => {
     const view = structuralView(bundle, "c3/payments:payments-api")!;
     const event = view.edges.find((e) => e.kind === "event")!;
 
-    expect(structuralDrawing(view, bundle).edges.get(edgeId(event))).toEqual({ kind: "event", ends: { from: event.to, to: event.from }, head: true, tail: false, label: "via Events · payment.captured" });
+    expect(structuralDrawing(view, bundle).edges.get(edgeId(event))).toEqual({ kind: "event", ends: { from: event.to, to: event.from }, head: true, tail: false });
   });
 
   it("draws a bidirectional edge with a head at both ends", async () => {
@@ -105,7 +109,45 @@ describe("structuralDrawing's edges", () => {
   it("draws a Network Connection headless, labelled with its kind", async () => {
     const drawing = await draw(networkingWorkspace, "networking/prod");
 
-    expect([...drawing.edges.values()].find((e) => e.kind === "connection")).toMatchObject({ head: false, tail: false, label: "peering" });
+    expect([...drawing.edges.values()].find((e) => e.kind === "connection")).toMatchObject({ head: false, tail: false });
+  });
+});
+
+describe("edgeWords", () => {
+  const edges = async (files: Files, viewId: string, options?: ResolveOptions) => {
+    const { bundle } = await loadWorkspace(files);
+    return structuralView(bundle, viewId, options)!.edges;
+  };
+
+  it("says a Relationship's description, then its technology", async () => {
+    const shopper = (await edges(landscapeWorkspace, "c2")).find((e) => e.from === "shop:shopper")!;
+
+    expect(edgeWords(shopper)).toEqual({ title: "Browses and buys", detail: "HTTPS" });
+  });
+
+  it("says an event's broker and channel before its technology, so a cut detail line keeps them", async () => {
+    const event = (await edges(relationshipWorkspace, "c3/payments:payments-api")).find((e) => e.kind === "event")!;
+
+    expect(edgeWords(event)).toEqual({ title: "Payment events", detail: "via Events · payment.captured" });
+    expect(edgeWords({ ...event, relationships: [{ ...event.relationships[0]!, technology: "Kafka" }] })!.detail).toBe("via Events · payment.captured · Kafka");
+  });
+
+  it("counts the Relationships of a merged edge", async () => {
+    const merged = (await edges(relationshipWorkspace, "c2/shop:checkout")).find((e) => e.relationships.length === 2)!;
+
+    expect(edgeWords(merged)).toEqual({ title: "2 relationships", detail: "" });
+  });
+
+  it("says a Network Connection's kind, then its description", async () => {
+    const connections = (await edges(networkingWorkspace, "networking/prod")).filter((e) => e.kind === "connection");
+
+    expect(connections.map(edgeWords)).toContainEqual({ title: "peering", detail: "Cross-region" });
+  });
+
+  it("says nothing for a Relationship with neither description nor technology", async () => {
+    const bare = { from: "a", to: "b", kind: "call" as const, relationships: [{ id: null, from: "a", to: "b", description: null, technology: null, interaction: "sync" as const, via: null, channel: null, tags: [], source: { file: "x", line: 1 } }] };
+
+    expect(edgeWords(bare)).toBeUndefined();
   });
 });
 
