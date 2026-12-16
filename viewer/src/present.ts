@@ -70,3 +70,6 @@ export function usePresent(): { presenting: boolean; key: boolean } {
   const phone = useMediaQuery(PHONE);
   return { presenting: on && !phone, key };
 }
+
+/** How far fitting may enlarge a drawing: 1:1, or while presenting up to 1.6, to fill the space the chrome left. */
+export const useMaxFitZoom = () => (usePresent().presenting ? 1.6 : 1);

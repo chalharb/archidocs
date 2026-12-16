@@ -32,30 +32,6 @@
   border: 1.5px solid var(--ink);
 }
 
-.arc-present-controls .arc-tool {
-  border-color: transparent;
-  background: transparent;
-  color: var(--on-plate);
-}
-
-.arc-present-controls .arc-tool:focus-visible {
-  outline: 2px solid var(--here);
-  outline-offset: 1px;
-}
-
-.arc-present-controls .arc-tool[aria-pressed="true"] {
-  background: var(--on-plate);
-  border-color: var(--on-plate);
-  color: var(--plate);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .arc-present-controls .arc-tool:hover:not([aria-pressed="true"]) {
-    border-color: var(--plate-line);
-    background: rgba(255, 255, 255, 0.06);
-  }
-}
-
 /* The Key opens below the controls; its own summary is not needed, as the controls' Key button folds it. */
 .arc-presenting .react-flow__panel.arc-key-panel {
   top: 0;
@@ -65,6 +41,7 @@
   margin-left: 12px;
 }
 
+.arc-presenting .arc-key:not([open]),
 .arc-presenting .arc-key summary {
   display: none;
 }

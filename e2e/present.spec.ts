@@ -5,6 +5,8 @@ import { hash, node, open, settled } from "./support.ts";
 const STRUCTURAL = "#/view/c2";
 const DYNAMIC = `${SITES.checkout}#/view/shop:full-checkout`;
 
+const PAY = `${SITES.checkout}#/view/shop:pay`;
+
 const present = (page: Page) => page.getByRole("button", { name: "Present", exact: true });
 const controls = (page: Page) => page.getByRole("group", { name: "Presenting" });
 const exit = (page: Page) => controls(page).getByRole("button", { name: "Exit" });
@@ -21,6 +23,16 @@ async function expectNormalViewer(page: Page) {
   await expect(rail(page)).toBeVisible();
   await expect(options(page)).toBeVisible();
   await expect(controls(page)).toHaveCount(0);
+}
+
+/** Clicks a spot of the canvas with nothing drawn on it. */
+async function clickEmptyCanvas(page: Page) {
+  const spot = await page.evaluate(() => {
+    for (let y = window.innerHeight - 10; y > 0; y -= 20)
+      for (let x = 10; x < window.innerWidth; x += 20) if (document.elementFromPoint(x, y)?.matches(".react-flow__pane")) return { x, y };
+    throw new Error("no empty canvas on screen");
+  });
+  await page.mouse.click(spot.x, spot.y);
 }
 
 const canvasBox = (page: Page) => page.locator("[data-canvas]").evaluate((el) => el.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number });
@@ -40,6 +52,8 @@ test.describe("Presentation mode, in the window", () => {
       await expect(options(page)).toBeHidden();
       await expect(present(page)).toBeHidden();
       await expect(page.getByRole("button", { name: "Zoom In" })).toBeHidden();
+      // The folded Key leaves no empty frame behind.
+      await expect(page.locator("details")).toBeHidden();
       expect(hash(page)).toBe(before);
       // The canvas takes the whole window, with no plate row above it.
       const size = page.viewportSize()!;
@@ -57,7 +71,7 @@ test.describe("Presentation mode, in the window", () => {
 
   test("the drawing refits to the space it gains, and grows no more than 1.6 times", async ({ page }) => {
     await open(page, "#/view/c1");
-    const width = () => node(page, "shop:shop").or(page.locator("[data-node]").first()).evaluate((el) => el.getBoundingClientRect().width);
+    const width = () => node(page, "shop:checkout").evaluate((el) => el.getBoundingClientRect().width);
     const normal = await width();
     await startPresenting(page);
     await expect.poll(width).toBeGreaterThan(normal);
@@ -67,7 +81,109 @@ test.describe("Presentation mode, in the window", () => {
     await expect.poll(width).toBeCloseTo(normal, 0);
   });
 
-  test("a reload keeps the mode; a copied link opened in a new tab shows the normal viewer", async ({ page, browser }) => {
+  for (const [chart, mode, drawn] of [
+    ["Sequence", "", "[data-header]"],
+    ["Graph", "?mode=graph", "[data-graph-node]"],
+  ] as const) {
+    test(`on a Dynamic View's ${chart} the drawing refits on entering and leaving`, async ({ page }) => {
+      await page.goto(`${PAY}${mode}`);
+      await settled(page);
+      const box = () => page.locator(drawn).first().evaluate((el) => el.getBoundingClientRect().toJSON() as { x: number; width: number });
+      const normal = await box();
+      await startPresenting(page);
+      await expect.poll(async () => (await box()).width).toBeGreaterThan(normal.width * 1.05);
+      await exit(page).click();
+      await settled(page);
+      await expect.poll(async () => (await box()).width).toBeCloseTo(normal.width, 0);
+      expect((await box()).x).toBeCloseTo(normal.x, 0);
+    });
+
+    test(`on a Dynamic View's ${chart} a click on empty canvas clears the Step only while presenting`, async ({ page }) => {
+      await page.goto(`${PAY}${mode}${mode ? "&" : "?"}step=2`);
+      await settled(page);
+      await clickEmptyCanvas(page);
+      expect(hash(page)).toContain("step=2");
+
+      await startPresenting(page);
+      await clickEmptyCanvas(page);
+      await expect.poll(() => hash(page)).not.toContain("step=");
+      await expect(exit(page)).toBeVisible();
+
+      // Playback ends with its Step, rather than starting over from the first.
+      await page.keyboard.press("Space");
+      await expect.poll(() => hash(page)).toContain("step=1");
+      await clickEmptyCanvas(page);
+      await expect.poll(() => hash(page)).not.toContain("step=");
+      await page.waitForTimeout(1600);
+      expect(hash(page)).not.toContain("step=");
+    });
+  }
+
+  test("on a Dynamic View Space presses the focused control and starts no playback", async ({ page }) => {
+    await page.goto(DYNAMIC);
+    await settled(page);
+    await startPresenting(page);
+    await controls(page).getByRole("button", { name: "Key" }).focus();
+    await page.keyboard.press("Space");
+    await expect(controls(page).getByRole("button", { name: "Key" })).toHaveAttribute("aria-pressed", "true");
+    expect(hash(page)).not.toContain("step=");
+    await exit(page).focus();
+    await page.keyboard.press("Space");
+    await expectNormalViewer(page);
+    expect(hash(page)).not.toContain("step=");
+  });
+
+  for (const [name, place, title] of [
+    ["an unknown View", "#/view/c2/shop:nope?team=payments-team&sel=shop:cart", "No View c2/shop:nope"],
+    ["an unknown Revision", "#/view/c2?at=zzz&sel=shop:cart", "No Revision “zzz”"],
+  ] as const) {
+    test(`${name} has an Exit while presenting, Escape leaves in one press, and / opens no Find`, async ({ page }) => {
+      await open(page, STRUCTURAL);
+      await startPresenting(page);
+      await page.evaluate((to) => (window.location.hash = to), place);
+      const heading = page.getByRole("heading", { name: title });
+      await expect(heading).toBeVisible();
+      await page.keyboard.press("/");
+      await page.keyboard.press("Escape");
+      await expect(controls(page)).toHaveCount(0);
+      expect(hash(page)).toBe(new URL(place, "http://x").hash);
+      await page.getByRole("link", { name: /Open the C1 Landscape|Back to latest/ }).click();
+      await settled(page);
+      await expectNormalViewer(page);
+      await expect(page.getByRole("dialog", { name: "Find" })).toHaveCount(0);
+      await expect(present(page)).not.toBeFocused();
+
+      await startPresenting(page);
+      await page.evaluate((to) => (window.location.hash = to), place);
+      await expect(heading).toBeVisible();
+      await exit(page).click();
+      await expect(heading).toBeVisible();
+      await expect(controls(page)).toHaveCount(0);
+    });
+  }
+
+  for (const [name, place, extras] of [
+    ["the minimap", `${SITES.big}#/view/c2?open=${["a", "b", "c", "d", "e", "f"].map((s) => `land:sys-${s}`).join(",")}`, (page: Page) => [page.getByRole("img", { name: "Overview" })]],
+    ["the Tour board", `${SITES.bigBank}#/view/c1?tour=digital:first-day&stop=1`, (page: Page) => [page.getByRole("region", { name: /^Tour:/ })]],
+    ["the Revision note and the state strip", `${SITES.history}#/view/c2?team=storefront-team&at=v1&vs=v1`, (page: Page) => [page.getByRole("status", { name: "Past Revision" }), page.getByRole("region", { name: "Lens" }), page.getByRole("region", { name: "Compare" })]],
+    [
+      "a Dynamic View's Revision and Compare notes and Step controls",
+      `${SITES.history}#/view/shop:fraud-flow?at=v1&vs=v1`,
+      (page: Page) => [page.getByRole("status", { name: "Past Revision" }), page.getByRole("status", { name: "Compare" }), page.getByRole("group", { name: "Step controls" })],
+    ],
+  ] as const) {
+    test(`presenting hides ${name}, and Exit brings back what it hid`, async ({ page }) => {
+      await page.goto(place);
+      await settled(page);
+      for (const extra of extras(page)) await expect(extra).toBeVisible();
+      await startPresenting(page);
+      for (const extra of extras(page)) await expect(extra).toBeHidden();
+      await exit(page).click();
+      for (const extra of extras(page)) await expect(extra).toBeVisible();
+    });
+  }
+
+  test("a reload keeps the mode; a copied link opened in a new tab shows the normal viewer", async ({ page, context }) => {
     await open(page, `${STRUCTURAL}/shop:checkout`);
     await startPresenting(page);
     const link = page.url();
@@ -77,7 +193,8 @@ test.describe("Presentation mode, in the window", () => {
     await expect(options(page)).toBeHidden();
     expect(page.url()).toBe(link);
 
-    const other = await browser.newPage();
+    // In the same context, so a mode kept anywhere tabs share would show here.
+    const other = await context.newPage();
     await other.goto(link);
     await settled(other);
     await expectNormalViewer(other);
@@ -140,7 +257,7 @@ test.describe("Presentation mode, in the window", () => {
     await find.getByRole("button", { name: "Close" }).click();
     await expect(find).toBeHidden();
 
-    // Selecting shows no Panel and no text until the caption lands.
+    // Selecting shows no Panel.
     await node(page, "shop:cart").getByTestId("name").click();
     await expect(node(page, "shop:cart")).toHaveAttribute("aria-selected", "true");
     await expect(page.getByRole("complementary", { name: "Panel" })).toHaveCount(0);
@@ -174,8 +291,31 @@ test.describe("Presentation mode, in the window", () => {
     await expectNormalViewer(page);
   });
 
+  for (const [name, place, presses] of [
+    ["an Element with an ADR, then the Lens", `${SITES.decisions}#/view/c2?sel=shop:cart&team=storefront-team&adr=shop:0002`, ["#/view/c2?team=storefront-team", "#/view/c2"]],
+    ["an edge with an ADR", `${SITES.decisions}#/view/c2/shop:checkout?rel=shop:cart,shop:cart-db&adr=shop:0002`, ["#/view/c2/shop:checkout"]],
+    ["the Lens and leaves an ADR alone", `${SITES.decisions}#/view/c2?team=storefront-team&adr=shop:0002`, ["#/view/c2?adr=shop:0002"]],
+    ["a Step with what is stacked on it", `${PAY}?step=2&sel=payments:fraud-scorer&adr=payments:0001`, ["#/view/shop:pay"]],
+    ["nothing for an Element and a Lens a Dynamic View doesn't draw", `${PAY}?sel=payments:fraud-scorer&team=payments-team`, []],
+  ] as const) {
+    test(`Escape clears ${name}, one press for each thing on screen, then leaves`, async ({ page }) => {
+      await page.goto(place);
+      await settled(page);
+      await startPresenting(page);
+      const before = hash(page);
+      for (const after of presses) {
+        await page.keyboard.press("Escape");
+        await expect.poll(() => hash(page)).toBe(after);
+        await expect(exit(page)).toBeVisible();
+      }
+      await page.keyboard.press("Escape");
+      await expectNormalViewer(page);
+      expect(hash(page)).toBe(presses.at(-1) ?? before);
+    });
+  }
+
   test("on a Dynamic View Escape takes the Step, then the mode", async ({ page }) => {
-    await page.goto(`${DYNAMIC}`);
+    await page.goto(DYNAMIC);
     await settled(page);
     await startPresenting(page);
     await page.keyboard.press("ArrowDown");
@@ -192,6 +332,9 @@ test.describe("Presentation mode, in the window", () => {
     await startPresenting(page);
     const gesture = page.getByText("Shift-click picks for export");
     await expect(gesture).toBeHidden();
+    // Folded, nothing of it is drawn: not its frame either.
+    const frame = page.locator("details").filter({ has: gesture });
+    await expect(frame).toBeHidden();
     const key = controls(page).getByRole("button", { name: "Key" });
     await key.click();
     await expect(gesture).toBeVisible();
@@ -200,7 +343,7 @@ test.describe("Presentation mode, in the window", () => {
     expect(await page.evaluate(() => window.localStorage.getItem("archidocs.key"))).toBeNull();
 
     await key.click();
-    await expect(gesture).toBeHidden();
+    await expect(frame).toBeHidden();
     await key.click();
     await exit(page).click();
     // The Key is as the normal viewer had it: folded.

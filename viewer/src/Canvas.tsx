@@ -29,7 +29,7 @@ import { PHONE, usePanelWidth } from "./panel-width.tsx";
 import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "../../src/place/index.ts";
 import { KeyFrame } from "./KeyFrame.tsx";
-import { usePresent } from "./present.ts";
+import { useMaxFitZoom, usePresent } from "./present.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 /** Each kind's pictogram, and a Service's type when it isn't a plain app. */
@@ -53,8 +53,6 @@ export const DETAIL_ZOOM = 0.45;
  * its kind words, descriptions and technologies.
  */
 export const MIN_FIT_ZOOM = 0.5;
-/** While presenting, a small drawing may grow past 1:1 up to this, to fill the space the chrome left. */
-export const PRESENT_MAX_ZOOM = 1.6;
 /** The space kept between the drawing and the canvas edges, or the Panel. */
 const FIT_PAD = 32;
 /** How long a selection waits before panning, so a double-click's second click still lands on the same box. */
@@ -435,6 +433,7 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
   const panel = usePanelWidth();
   const storeHeight = useViewportStore((s) => s.height);
   const { presenting } = usePresent();
+  const maxZoom = useMaxFitZoom();
   const first = useRef(true);
   const fitted = useRef<string>(undefined);
   const sized = width > 0 && storeHeight > 0;
@@ -454,7 +453,7 @@ function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: La
       const across = canvas?.clientWidth || width;
       // The Panel stays hidden while presenting, so nothing takes the canvas's right edge.
       const room = selected === null || presenting ? across : besidePanel(across, panel);
-      const fit = Math.min(presenting ? PRESENT_MAX_ZOOM : 1, (room - 2 * FIT_PAD) / Math.max(layout.width, 1), (height - 2 * FIT_PAD) / Math.max(layout.height, 1));
+      const fit = Math.min(maxZoom, (room - 2 * FIT_PAD) / Math.max(layout.width, 1), (height - 2 * FIT_PAD) / Math.max(layout.height, 1));
       const zoom = Math.max(MIN_FIT_ZOOM, fit);
       // Centred when the whole drawing fits; otherwise on the selected box, or else from the drawing's top-left corner,
       // where a View starts reading. The drawing's edges never come in past the padding.

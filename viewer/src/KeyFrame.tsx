@@ -26,7 +26,7 @@ export function KeyFrame({ children }: { children: ReactNode }) {
       <summary
         onClick={(e) => {
           // Remembered here, as the click lands: the toggle event comes a task later, and a reload can beat it.
-          if (!presenting) writeKeyOpen(!(e.currentTarget.parentElement as HTMLDetailsElement).open);
+          writeKeyOpen(!(e.currentTarget.parentElement as HTMLDetailsElement).open);
         }}
       >
         Key

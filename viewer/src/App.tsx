@@ -28,7 +28,7 @@ import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
 import { stopPlace, TourCard } from "./Tour.tsx";
 import { stopPresenting, usePresent } from "./present.ts";
-import { PresentControls } from "./PresentControls.tsx";
+import { PresentControls, PresentExit } from "./PresentControls.tsx";
 
 /**
  * Loads the latest Bundle (migrated and parsed, so a malformed one shows
@@ -93,7 +93,13 @@ function AtTime({ latest, timeline, name, mcp }: { latest: Bundle; timeline: Tim
     return { before, after, changes: diff(before, after), label: timeline.compareLabel(vs!, atRevision) };
   }, [times, timeline]);
   const workspace = useMemo(() => (comparison ? new Workspace(unionBundle(comparison.before, comparison.after), name) : plain), [comparison, plain, name]);
-  if (state?.kind === "problem") return <Unavailable problem={state.problem} place={place} />;
+  if (state?.kind === "problem")
+    return (
+      <>
+        <PresentExit />
+        <Unavailable problem={state.problem} place={place} />
+      </>
+    );
   if (!workspace || !plain) return <Message title="Loading the Revision…" />;
   return <Screen workspace={workspace} plain={plain} comparison={comparison} timeline={timeline} at={times?.at} loading={loading} mcp={mcp} />;
 }
@@ -201,7 +207,19 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   const pick = useCallback((id: string) => go(togglePick(place, id), { replace: true }), [place]);
 
+  const step = dynamic?.steps.find((s) => s.n === place.step);
+  // The selected edge, while the View on screen still draws it.
+  const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
+  // What presenting shows of the Panel's stack: a Dynamic View draws its Step, a Structural one its Element or edge.
+  const selectionShown = dynamic ? step !== undefined : place.selected !== null || edge !== undefined;
+  const clearSelection = useCallback(() => {
+    if (selectionShown) go({ ...place, selected: null, edge: null, adr: null, step: null }, { replace: true });
+  }, [place, selectionShown]);
+  const onScreen = view !== undefined || dynamic !== undefined;
+
   useEffect(() => {
+    // An unknown View's screen has no Find, Panel or Lens for a key to act on.
+    if (!onScreen) return;
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
@@ -210,16 +228,19 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       } else if (e.key === "Escape" && !finding && !saving && !e.defaultPrevented) {
         // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
         if (connectFrom !== null) setConnectFrom(null);
-        else if (back) go(back, { replace: true });
-        // Hiding base content is a Preference, which presenting never writes (the Panel is hidden then anyway).
-        else if (base && level === base && !presenting) setBaseHidden(base, true);
+        else if (presenting) {
+          // Each press clears something on screen: never the hidden Panel's content, nor a Lens a Dynamic View doesn't draw.
+          if (selectionShown) clearSelection();
+          else if (place.lens !== null && !dynamic) setLens(null);
+          else stopPresenting();
+        } else if (back) go(back, { replace: true });
+        else if (base && level === base) setBaseHidden(base, true);
         else if (place.lens !== null) setLens(null);
-        else if (presenting) stopPresenting();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [finding, saving, connectFrom, place, shortcuts, setLens, base, level, back, presenting]);
+  }, [onScreen, finding, saving, connectFrom, place, shortcuts, setLens, base, level, back, presenting, selectionShown, clearSelection, dynamic]);
 
   const [elementTab, setElementTab] = useState<Tab>("Overview");
   // The ADR link that opened the Panel's ADR from its Element: Back returns focus to it.
@@ -280,7 +301,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   const openStepView = useCallback((target: string, step: ResolvedStep) => go(stepViewPlace(workspace, place, target, step)), [workspace, place]);
 
-  const rail = (
+  const appClass = presenting ? "arc-app arc-presenting" : "arc-app";
+  const rail = presenting ? null : (
     <Rail
       workspace={workspace}
       view={place.view}
@@ -304,8 +326,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // On a Dynamic View an Element is picked in the Panel, never by double-clicking the canvas.
   const panelFor = dynamic ? known : delayed;
   const panelTarget = panelFor === undefined ? undefined : workspace.targets.get(panelFor);
-  // The selected edge, while the View on screen still draws it.
-  const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
   const nodeName = (id: string) => view?.nodes.find((n) => n.id === id)?.name ?? workspace.name(id);
   const links: PanelLinks = { onFocus: focus, onOpenView: (v) => go(viewPlace(v, null, place.lens, place)), onOpenAdr: openAdr };
   const element = panelTarget
@@ -327,7 +347,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           onDeployed: (target, nodes) => go({ ...viewPlace(target, null, null, place), picks: nodes }),
         })
       : edge && relationshipContent({ workspace, edge, nodeName, onSelectNode: select, links });
-  const step = dynamic?.steps.find((s) => s.n === place.step);
   // Each level of the Panel's stack (ADR 0014): what it shows, what "← Back to {item}" calls it, and base content's plate toggle.
   const levels: Record<PanelLevel, { content: () => PanelContent | undefined; name: string | undefined; toggle?: string }> = {
     walkthrough: { content: () => dynamic && walkthroughContent({ workspace: plain, view: dynamic, onSelectStep: (n) => go({ ...place, step: n }, { replace: true }) }), name: "walkthrough", toggle: "Walkthrough" },
@@ -368,8 +387,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   if (dynamic) {
     return (
-      <div className={presenting ? "arc-app arc-presenting" : "arc-app"}>
-        {!presenting && rail}
+      <div className={appClass}>
+        {rail}
         {controls}
         {finding && (
           <Find
@@ -388,6 +407,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             place={place}
             keys={!finding}
             panel={panel}
+            onClearStep={clearSelection}
             plate={(mode) =>
               !presenting && (
                 <>
@@ -430,15 +450,18 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   if (!view) {
     return (
-      <Message title={`No View ${place.view}`}>
-        <a href={formatPlace({ ...HOME, at: place.at, vs: place.vs })}>Open the C1 Landscape</a>
-      </Message>
+      <>
+        <PresentExit />
+        <Message title={`No View ${place.view}`}>
+          <a href={formatPlace({ ...HOME, at: place.at, vs: place.vs })}>Open the C1 Landscape</a>
+        </Message>
+      </>
     );
   }
 
   return (
-    <div className={presenting ? "arc-app arc-presenting" : "arc-app"}>
-      {!presenting && rail}
+    <div className={appClass}>
+      {rail}
       {controls}
       {finding && (
         <Find
@@ -481,7 +504,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           />
         )}
         {!presenting && at && <AtBanner revision={at} place={place} />}
-        {!presenting && exportFailure}
+        {exportFailure}
         {connectFrom !== null && (
           <p className="arc-banner" role="status">
             Pick the node to connect {workspace.name(connectFrom)} to: click it, or press / to find it. Escape cancels.
