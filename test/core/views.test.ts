@@ -207,6 +207,31 @@ describe("C2 per System", () => {
     expect(view?.nodes.filter((n) => n.parent === "shop:cart").map((n) => n.id)).toEqual(["shop:checkout-ui"]);
     expect(view?.edges.map((e) => [e.from, e.to])).toContainEqual(["shop:checkout-ui", "payments:payments"]);
   });
+
+  it("opens a neighbour with only what the focus reaches", async () => {
+    const { bundle } = await loadWorkspace({
+      ...relationshipWorkspace,
+      "payments/model.yaml": `systems:
+  payments:
+    name: Payments
+    services:
+      payments-api:
+        name: Payments API
+        components:
+          charges:
+            name: Charges
+          refunds:
+            name: Refunds
+      ledger:
+        name: Ledger
+`,
+    });
+    const view = structuralView(bundle, "c2/shop:checkout", { expand: ["payments:payments", "payments:payments-api"] });
+    const inside = (id: string) => view?.nodes.filter((n) => n.parent === id).map((n) => n.id);
+
+    expect(inside("payments:payments")).toEqual(["payments:payments-api"]);
+    expect(inside("payments:payments-api")).toEqual(["payments:charges"]);
+  });
 });
 
 describe("C3 per Service", () => {
