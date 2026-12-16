@@ -41,6 +41,12 @@
   margin-left: 12px;
 }
 
+/* Below the controls and clear of the window's foot; in zoomed pixels, so the window's height is divided by the zoom. */
+.arc-presenting .arc-key {
+  max-height: calc(100vh / 1.5 - 68px);
+  overflow-y: auto;
+}
+
 .arc-presenting .arc-key:not([open]),
 .arc-presenting .arc-key summary {
   display: none;

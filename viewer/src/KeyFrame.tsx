@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { setPresentKey, usePresent } from "./present.ts";
+import { usePresent } from "./present.ts";
 
 /**
  * The Key's folding card, shared by every canvas. It starts folded so it never covers the drawing;
@@ -17,8 +17,7 @@ export function KeyFrame({ children }: { children: ReactNode }) {
       onToggle={(e) => {
         // The element also fires toggle when it first renders open; only a visitor's own toggle is remembered.
         const next = (e.currentTarget as HTMLDetailsElement).open;
-        if (next === open) return;
-        if (presenting) return setPresentKey(next);
+        if (presenting || next === open) return;
         setStored(next);
         writeKeyOpen(next);
       }}

@@ -163,8 +163,9 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const [finding, setFinding] = useState(false);
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // Presenting hides what Connect to… is shown in, so it ends there.
+  // Presenting shows neither Connect to… nor Save as View, so both end there.
   if (presenting && connectFrom !== null) setConnectFrom(null);
+  if (presenting && saving) setSaving(false);
 
   useEffect(() => {
     document.title = title ? `${title} · Archidocs` : "Archidocs";
@@ -185,15 +186,25 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     [connectFrom, setLens],
   );
 
+  const step = dynamic?.steps.find((s) => s.n === place.step);
+  // The selected edge, while the View on screen still draws it.
+  const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
+  // What presenting shows of the Panel's stack: a Dynamic View draws its Step, a Structural one its Element or edge.
+  const selectionShown = dynamic ? step !== undefined : place.selected !== null || edge !== undefined;
+  const clearSelection = useCallback(() => {
+    if (selectionShown) go({ ...place, selected: null, edge: null, adr: null, step: null }, { replace: true });
+  }, [place, selectionShown]);
+
   const select = useCallback(
     (id: string | null) => {
       if (connectFrom !== null && id !== null) {
         connect(id);
         return;
       }
-      go({ ...place, selected: id, edge: null }, { replace: true });
+      if (id === null && presenting) clearSelection();
+      else go({ ...place, selected: id, edge: null }, { replace: true });
     },
-    [place, connectFrom, connect],
+    [place, connectFrom, connect, presenting, clearSelection],
   );
 
   /** Selects an edge, which shows its Relationships in the Panel; ignored while Connect to… waits for a node. */
@@ -207,14 +218,6 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   const pick = useCallback((id: string) => go(togglePick(place, id), { replace: true }), [place]);
 
-  const step = dynamic?.steps.find((s) => s.n === place.step);
-  // The selected edge, while the View on screen still draws it.
-  const edge = place.edge === null || view === undefined ? undefined : findEdge(view.edges, place.edge);
-  // What presenting shows of the Panel's stack: a Dynamic View draws its Step, a Structural one its Element or edge.
-  const selectionShown = dynamic ? step !== undefined : place.selected !== null || edge !== undefined;
-  const clearSelection = useCallback(() => {
-    if (selectionShown) go({ ...place, selected: null, edge: null, adr: null, step: null }, { replace: true });
-  }, [place, selectionShown]);
   const onScreen = view !== undefined || dynamic !== undefined;
 
   useEffect(() => {

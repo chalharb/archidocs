@@ -122,7 +122,10 @@ test.describe("Presentation mode, in the window", () => {
   test("on a Dynamic View Space presses the focused control and starts no playback", async ({ page }) => {
     await page.goto(DYNAMIC);
     await settled(page);
-    await startPresenting(page);
+    await present(page).focus();
+    await page.keyboard.press("Space");
+    await expect(exit(page)).toBeVisible();
+    expect(hash(page)).not.toContain("step=");
     await controls(page).getByRole("button", { name: "Key" }).focus();
     await page.keyboard.press("Space");
     await expect(controls(page).getByRole("button", { name: "Key" })).toHaveAttribute("aria-pressed", "true");
@@ -313,6 +316,36 @@ test.describe("Presentation mode, in the window", () => {
       expect(hash(page)).toBe(presses.at(-1) ?? before);
     });
   }
+
+  test("a click on empty canvas clears an Element with the ADR stacked on it", async ({ page }) => {
+    await page.goto(`${SITES.decisions}#/view/c2?sel=shop:cart&adr=shop:0002`);
+    await settled(page);
+    await startPresenting(page);
+    await clickEmptyCanvas(page);
+    await expect.poll(() => hash(page)).toBe("#/view/c2");
+  });
+
+  test("starting to present closes Save as View", async ({ page }) => {
+    await open(page, STRUCTURAL);
+    await page.getByRole("button", { name: "Save as View" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await present(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(exit(page)).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("a Key taller than the window scrolls", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await open(page, STRUCTURAL);
+    await startPresenting(page);
+    await controls(page).getByRole("button", { name: "Key" }).click();
+    const last = page.getByText("Shift-click picks");
+    await expect(last).not.toBeInViewport({ ratio: 1 });
+    await page.getByText("Swatch and code: owning Team").hover();
+    await page.mouse.wheel(0, 600);
+    await expect(last).toBeInViewport({ ratio: 0.95 });
+  });
 
   test("on a Dynamic View Escape takes the Step, then the mode", async ({ page }) => {
     await page.goto(DYNAMIC);

@@ -1,7 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { Icon } from "./Icon.tsx";
 import { setPresentKey, startPresenting, stopPresenting, takeFocusTarget, usePresent } from "./present.ts";
 import { usePreferences } from "./preferences.ts";
+
+/** Space presses the focused button; it must not reach a Dynamic View's window handler, which plays on it. */
+const keepSpace = (e: KeyboardEvent) => e.key === " " && e.stopPropagation();
 
 /** The quiet button on the Location plate, beside Copy link; the plate hides it at 640px and narrower. */
 export function PresentButton() {
@@ -10,7 +13,7 @@ export function PresentButton() {
     if (takeFocusTarget() === "present") button.current?.focus();
   }, []);
   return (
-    <button ref={button} type="button" className="arc-tool arc-present" aria-label="Present" title="Show only the diagram, for sharing your screen" onClick={startPresenting}>
+    <button ref={button} type="button" className="arc-tool arc-present" aria-label="Present" title="Show only the diagram, for sharing your screen" onClick={startPresenting} onKeyDown={keepSpace}>
       <Icon name="present" />
       <span className="arc-tool-label">Present</span>
     </button>
@@ -26,8 +29,7 @@ export function PresentControls({ onFind }: { onFind: () => void }) {
     if (takeFocusTarget() === "controls") root.current?.querySelector("button")?.focus();
   }, []);
   return (
-    // Space presses the focused button; it must not reach a Dynamic View's window handler, which plays on it.
-    <div ref={root} className="arc-present-controls" role="group" aria-label="Presenting" onKeyDown={(e) => e.key === " " && e.stopPropagation()}>
+    <div ref={root} className="arc-present-controls" role="group" aria-label="Presenting" onKeyDown={keepSpace}>
       <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "/" : undefined} onClick={onFind}>
         <Icon name="find" />
         Find
