@@ -284,6 +284,14 @@
   }
 }
 
+/* Shorter still, as beside the Changes toggle at 768px: the you-are-here tile alone, so it stays readable. */
+@container where (max-width: 360px) {
+  .arc-crumbs li:not(:last-child),
+  .arc-crumbs li:last-child::before {
+    display: none;
+  }
+}
+
 /* Wide plates spell the tools out; narrower ones keep the pictograms (still named for screen readers and in a tooltip). */
 @media (max-width: 1279px) {
   .arc-tool-label {
