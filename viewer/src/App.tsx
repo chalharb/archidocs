@@ -20,7 +20,7 @@ import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, changesContent, Unavailable, useTimes } from "./History.tsx";
 import { SITE_FILE_PATH, type RevisionEntry, type SiteFile } from "../../src/revisions/index.ts";
-import { loadTimeline, pointLabel, site, type Timeline } from "./revisions.ts";
+import { loadTimeline, pointLabel, shortDate, site, type Timeline } from "./revisions.ts";
 import { setBaseHidden, usePreferences } from "./preferences.ts";
 import { remember } from "./recent.ts";
 import { usePanelStack } from "./panel-stack.ts";
@@ -29,6 +29,7 @@ import { structuralView, Workspace } from "./workspace.ts";
 import { stopPlace, TourCard } from "./Tour.tsx";
 import { stopPresenting, toggleFullscreen, usePresent } from "./present.ts";
 import { PresentControls, PresentExit } from "./PresentControls.tsx";
+import { PresentOrientation } from "./PresentOrientation.tsx";
 
 /**
  * Loads the latest Bundle (migrated and parsed, so a malformed one shows
@@ -385,6 +386,15 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // At the same place in both screens' trees, so the card and its focus survive a Stop that moves between a Dynamic View and a Structural one.
   const tourCard = presenting ? null : <TourCard workspace={workspace} place={place} />;
   const controls = presenting && <PresentControls onFind={() => setFinding(true)} />;
+  // The last child in both trees, next to tourCard, so a move between a Structural and a Dynamic View keeps it, and its live region with it.
+  const orientation = (
+    <PresentOrientation
+      view={place.view}
+      name={title}
+      at={at && `Viewing ${pointLabel(at)} · ${shortDate(at)}`}
+      compare={dynamic ? undefined : comparison && `Compare ${comparison.label}`}
+    />
+  );
   const baseToggle = base && (
     <button type="button" className="arc-tool" aria-pressed={!baseHidden} onClick={() => setBaseHidden(base, !baseHidden)}>
       {levels[base].toggle}
@@ -450,6 +460,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           />
         </main>
         {tourCard}
+        {orientation}
       </div>
     );
   }
@@ -543,6 +554,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
         </div>
       </main>
       {tourCard}
+      {orientation}
     </div>
   );
 }

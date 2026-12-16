@@ -37,7 +37,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Fullscreen (`viewer/src/present.ts`): `requestFullscreen` must run inside the click or key press. A `fullscreenchange` to windowed ends the mode unless the viewer asked for it (`quiet`), so any new code that leaves fullscreen goes through `leaveFullscreen`. Playwright can't send the browser's Esc: call `document.exitFullscreen()` in the page instead, and use the Window button before `setViewportSize`, which fails in fullscreen. A refit that must not follow every resize hangs on `fitted`, which counts settled fullscreen changes.
 - Playwright's WebKit can send a mouse click to the wrong point on a recent macOS. Click a button on an empty page first; if that misses, drive the viewer by keyboard (`focus()`, then Enter), which also counts as the user's gesture.
 - Clearing the Step during playback restarts it from Step 1, unless playback stops too.
-- A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` by the zoom.
+- A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` or `100vw` by the zoom.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
 - The dynamic step graph's `.arc-graph-node` reuses `.arc-box` and `.arc-name`. Style Structural cards under `.arc-card`, or the step graph changes too.
 - A card has no border, so a card a Lens steps back to the ground draws a 1.5px inset `box-shadow` in `line`, or it vanishes; an open box under the same rule sets `box-shadow: none`.
@@ -58,7 +58,10 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 ## e2e
 
 - Playwright reads a computed `strokeDasharray` as `"2px, 4px"`, not the `"2 4"` written in CSS or SVG. Assert the computed form.
+- An edge's state classes (`arc-faded`, `arc-edge-picked`) sit on its wrapper `<g>`, not on `path[data-edge-from]`. Select `.arc-faded:has(path[…])`.
+- `open(page, hash)` resolves against the project's `baseURL`, the landscape site. For another site call `test.use({ baseURL })` in a describe block.
 - `browser.newPage()` makes a new context with its own storage, so it can't show state leaking between tabs. Use `context.newPage()`.
+- After `page.clock.pauseAt()`, `settled()` never returns, and timers started before `page.clock.install()` still run on the real clock. Present and settle first, then freeze the clock and start what you time.
 
 ## Viewer plate
 
