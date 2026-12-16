@@ -146,7 +146,7 @@
 }
 
 /* The description: two lines, or one when the name takes two; an empty one keeps its room. Canvas.tsx wraps and cuts the lines:
-   no card uses WebKit's line clamp, a suspect in an iOS Safari crash (#477). */
+   no description uses WebKit's line clamp, a suspect in an iOS Safari crash (#477). */
 .arc-desc {
   flex: none;
   height: 32px;

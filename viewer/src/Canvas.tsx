@@ -89,8 +89,10 @@ interface BoxData extends Record<string, unknown> {
   /** The kind word: "System", "External System", "Datastore". */
   kind: string;
   sublabel: string;
-  /** The description, wrapped and cut as the export draws it. No card uses WebKit's line clamp, a suspect in an iOS Safari crash (#477). */
+  /** The description, wrapped and cut as the export draws it. No description uses WebKit's line clamp, a suspect in an iOS Safari crash (#477). */
   description: string[];
+  /** The whole description, as a tooltip, when its lines cut it. */
+  fullDescription: string | undefined;
   team: TeamStyle | undefined;
   /** A scaled Deployment's count chip; set, the box draws its stack. */
   chip: string | undefined;
@@ -200,6 +202,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       const toggle = canOpen ? "expand" : open.includes(box.id) ? "collapse" : null;
       const wayInTo = wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element?.kind === "system" ? "landscape" : "own";
       const twoLine = !container && namesTwoLines(node);
+      const lines = container ? [] : descLines(node.kind === "person", twoLine, chip !== undefined || toggle !== null || wayInTo !== null, description, box.width);
       return {
         id: box.id,
         type: "box",
@@ -217,7 +220,8 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           type,
           kind,
           sublabel,
-          description: container ? [] : descLines(node.kind === "person", twoLine, chip !== undefined || toggle !== null || wayInTo !== null, description, box.width),
+          description: lines,
+          fullDescription: lines.at(-1)?.endsWith("…") ? description : undefined,
           team,
           chip,
           container,
@@ -523,11 +527,12 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
 /** A card's description lines: two, or one under a two-line name; a Person's three at the base, one fewer under a two-line name or beside a count, toggle or way-in. */
 function descLines(person: boolean, twoLine: boolean, footItem: boolean, description: string, width: number): string[] {
   const max = person ? (twoLine ? 2 : 3) - (footItem ? 1 : 0) : twoLine ? 1 : 2;
-  return describe(description, max, width - 2 * (person ? 15 : 14));
+  // 2px spare, for a browser that draws the face a little wider than the embedded metrics.
+  return describe(description, max, width - 2 * (person ? 15 : 14) - 2);
 }
 
 const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
-  const { node, type, kind, sublabel, description, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
+  const { node, type, kind, sublabel, description, fullDescription, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
   // A hovered edge's ends light, and everything else fades, over a Lens's marks.
   const mark = hover ? undefined : lensMark;
   const stop = (e: MouseEvent) => e.stopPropagation();
@@ -638,7 +643,7 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
             <span className="arc-name" data-testid="name">
               {node.name}
             </span>
-            <p className="arc-desc" data-testid="description">
+            <p className="arc-desc" data-testid="description" title={fullDescription}>
               {/* A space between lines, so the text reads as one sentence. */}
               {description.map((line, i) => (
                 <Fragment key={i}>
