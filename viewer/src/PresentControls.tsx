@@ -1,6 +1,6 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Icon } from "./Icon.tsx";
-import { setPresentKey, startPresenting, stopPresenting, takeFocusTarget, usePresent } from "./present.ts";
+import { canFullscreen, setPresentKey, startPresenting, stopPresenting, takeFocusTarget, toggleFullscreen, usePresent } from "./present.ts";
 import { usePreferences } from "./preferences.ts";
 
 /** Space presses the focused button; it must not reach a Dynamic View's window handler, which plays on it. */
@@ -22,7 +22,7 @@ export function PresentButton() {
 
 /** The top-left corner while presenting: Find, Key and Exit. */
 export function PresentControls({ onFind }: { onFind: () => void }) {
-  const { key } = usePresent();
+  const { key, full } = usePresent();
   const { shortcuts } = usePreferences();
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -37,6 +37,11 @@ export function PresentControls({ onFind }: { onFind: () => void }) {
       <button type="button" className="arc-tool" aria-pressed={key} onClick={() => setPresentKey(!key)}>
         Key
       </button>
+      {canFullscreen() && (
+        <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "F" : undefined} onClick={toggleFullscreen}>
+          {full ? "Window" : "Fullscreen"}
+        </button>
+      )}
       <ExitButton onClick={stopPresenting} />
     </div>
   );
@@ -47,23 +52,21 @@ export function PresentExit() {
   const { presenting } = usePresent();
   useEffect(() => {
     if (!presenting) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && leave();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && stopPresenting();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      // There is no Present button here to focus, and the next View's must not take focus.
+      takeFocusTarget();
+    };
   }, [presenting]);
   return (
     presenting && (
       <div className="arc-present-controls" role="group" aria-label="Presenting">
-        <ExitButton onClick={leave} />
+        <ExitButton onClick={stopPresenting} />
       </div>
     )
   );
-}
-
-function leave() {
-  stopPresenting();
-  // There is no Present button here to focus, and the next View's must not take focus.
-  takeFocusTarget();
 }
 
 const ExitButton = ({ onClick }: { onClick: () => void }) => (

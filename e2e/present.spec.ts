@@ -1,20 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SITES } from "./sites.ts";
-import { clickEmptyCanvas, controls, exit, hash, node, open, present, settled, startPresenting } from "./support.ts";
+import { clickEmptyCanvas, controls, exit, expectNormalViewer, hash, node, open, options, present, rail, settled, startPresenting } from "./support.ts";
 
 const STRUCTURAL = "#/view/c2";
 const DYNAMIC = `${SITES.checkout}#/view/shop:full-checkout`;
 
 const PAY = `${SITES.checkout}#/view/shop:pay`;
-
-const rail = (page: Page) => page.getByRole("navigation", { name: "Rail" });
-const options = (page: Page) => page.getByRole("button", { name: "Options", exact: true });
-
-async function expectNormalViewer(page: Page) {
-  await expect(rail(page)).toBeVisible();
-  await expect(options(page)).toBeVisible();
-  await expect(controls(page)).toHaveCount(0);
-}
 
 const canvasBox = (page: Page) => page.locator("[data-canvas]").evaluate((el) => el.getBoundingClientRect().toJSON() as { x: number; y: number; width: number; height: number });
 
@@ -192,6 +183,9 @@ test.describe("Presentation mode, in the window", () => {
 
     await page.setViewportSize({ width: 1000, height: 800 });
     await startPresenting(page);
+    // Presenting goes fullscreen, and a fullscreen window cannot be resized: back to the window first.
+    await controls(page).getByRole("button", { name: "Window" }).click();
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
     await page.setViewportSize({ width: 600, height: 800 });
     await expectNormalViewer(page);
     await page.reload();
@@ -384,10 +378,12 @@ test.describe("Presentation mode, in the window", () => {
     await present(page).focus();
     await page.keyboard.press("Enter");
     await expect(exit(page)).toBeVisible();
-    // Focus lands in the controls, which Tab walks through: Find, Key, Exit.
+    // Focus lands in the controls, which Tab walks through: Find, Key, Window, Exit.
     await expect(controls(page).getByRole("button", { name: "Find" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(controls(page).getByRole("button", { name: "Key" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(controls(page).getByRole("button", { name: "Window" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(exit(page)).toBeFocused();
     await page.keyboard.press("Enter");

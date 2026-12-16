@@ -76,6 +76,8 @@ export const present = (page: Page) => page.getByRole("button", { name: "Present
 /** The controls in the top-left corner while presenting. */
 export const controls = (page: Page) => page.getByRole("group", { name: "Presenting" });
 export const exit = (page: Page) => controls(page).getByRole("button", { name: "Exit" });
+export const rail = (page: Page) => page.getByRole("navigation", { name: "Rail" });
+export const options = (page: Page) => page.getByRole("button", { name: "Options", exact: true });
 
 /** Presses Present and waits for the diagram to refit to the whole window. */
 export async function startPresenting(page: Page) {
@@ -84,12 +86,22 @@ export async function startPresenting(page: Page) {
   await settled(page);
 }
 
+export async function expectNormalViewer(page: Page) {
+  await expect(rail(page)).toBeVisible();
+  await expect(options(page)).toBeVisible();
+  await expect(controls(page)).toHaveCount(0);
+}
+
 /** Clicks a spot of the canvas with nothing drawn on it. */
 export async function clickEmptyCanvas(page: Page) {
-  const spot = await page.evaluate(() => {
+  const spot = await emptySpot(page);
+  await page.mouse.click(spot.x, spot.y);
+}
+
+/** A point on the canvas with nothing drawn on it. */
+export const emptySpot = (page: Page) =>
+  page.evaluate(() => {
     for (let y = window.innerHeight - 10; y > 0; y -= 20)
       for (let x = 10; x < window.innerWidth; x += 20) if (document.elementFromPoint(x, y)?.matches(".react-flow__pane")) return { x, y };
     throw new Error("no empty canvas on screen");
   });
-  await page.mouse.click(spot.x, spot.y);
-}
