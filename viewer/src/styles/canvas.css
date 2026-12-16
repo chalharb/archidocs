@@ -145,15 +145,13 @@
   line-height: 20px;
 }
 
-/* The description: two lines, or one when the name takes two; an empty one keeps its room. */
+/* The description: two lines, or one when the name takes two; an empty one keeps its room. Canvas.tsx wraps and cuts the lines:
+   no card uses WebKit's line clamp, a suspect in an iOS Safari crash (#477). */
 .arc-desc {
   flex: none;
   height: 32px;
   margin: 3px 0 0;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   font-size: 12px;
   line-height: 16px;
   opacity: 0.94;
@@ -161,7 +159,11 @@
 
 .arc-card.arc-two-line .arc-desc {
   height: 16px;
-  -webkit-line-clamp: 1;
+}
+
+.arc-desc > span {
+  display: block;
+  white-space: nowrap;
 }
 
 .arc-kind-glyph {
@@ -201,21 +203,11 @@
 .arc-card.arc-person .arc-desc {
   height: auto;
   margin-top: auto;
-  -webkit-line-clamp: 3;
-}
-
-.arc-card.arc-person.arc-two-line .arc-desc {
-  -webkit-line-clamp: 2;
 }
 
 /* A Person with a count, toggle or way-in gives their row at the base to them: one line less of description. */
 .arc-card.arc-person:has(.arc-box-foot > :not(.arc-sublabel)) .arc-desc {
   margin-bottom: 18px;
-  -webkit-line-clamp: 2;
-}
-
-.arc-card.arc-person.arc-two-line:has(.arc-box-foot > :not(.arc-sublabel)) .arc-desc {
-  -webkit-line-clamp: 1;
 }
 
 /* What would sit in a band, a Person's toggle, way-in or count, sits at the bottom right. */

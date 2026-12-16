@@ -4,7 +4,7 @@ import { FONT_FAMILY, FONTS } from "./font.ts";
 import { chipWidth, LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, NAME_LINE, NAME_SIZE, namesTwoLines, type Layout, type LaidOutEdge, type LaidOutNode } from "./layout.ts";
 import { structuralDrawing, type DrawnBox, type DrawnEdge, type KeyRow } from "./structural.ts";
 import type { TeamStyle } from "./teams.ts";
-import { cut, fmt, text, textWidth, wrap } from "./text.ts";
+import { cut, describe, fmt, text, textWidth, wrap } from "./text.ts";
 import { flatten, PALETTES, QUIET, targetStep, tone, type Palette, type Theme } from "./tokens.ts";
 
 /** Where a picture comes from, for its source line: the Workspace's name, the commit and its date (both null before the first commit). */
@@ -195,18 +195,6 @@ function badge(c: Palette, n: ViewNode, box: LaidOutNode): string[] {
     `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="16" fill="${fill}"${frame ? ` stroke="${frame}" stroke-width="${FRAME}"` : ""}/>`,
     text(x + 6, y + 12, words, { size: 10, fill: ink, weight: 700 }),
   ];
-}
-
-/** A description in at most `max` lines of `room` px, the last one cut with an ellipsis. */
-function describe(description: string, max: number, room: number): string[] {
-  const out: string[] = [];
-  let rest = description;
-  while (rest && out.length < max - 1) {
-    const [first, more] = wrap(rest, 12, room);
-    out.push(first);
-    rest = more;
-  }
-  return rest ? [...out, cut(rest, 12, room)] : out;
 }
 
 function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel, description }: DrawnBox, box: LaidOutNode, ringLens: boolean, clip: string): string {

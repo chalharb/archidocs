@@ -22,6 +22,7 @@ import type { LaidOut } from "./layout.ts";
 import { LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, markPoint, namesTwoLines, type LabelBox } from "../../src/render/layout.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { targetStep } from "../../src/render/tokens.ts";
+import { describe } from "../../src/render/text.ts";
 import { Icon, type IconName } from "./Icon.tsx";
 import { useMediaQuery, useReducedMotion } from "./motion.ts";
 import { PHONE, usePanelWidth } from "./panel-width.tsx";
@@ -88,7 +89,8 @@ interface BoxData extends Record<string, unknown> {
   /** The kind word: "System", "External System", "Datastore". */
   kind: string;
   sublabel: string;
-  description: string;
+  /** The description, wrapped and cut as the export draws it. No card uses WebKit's line clamp, a suspect in an iOS Safari crash (#477). */
+  description: string[];
   team: TeamStyle | undefined;
   /** A scaled Deployment's count chip; set, the box draws its stack. */
   chip: string | undefined;
@@ -195,6 +197,9 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       const element = workspace.byId.get(node.element ?? box.id);
       const canOpen = view.kind !== "c1" && !isEnvironmentLevel(view.kind) && node.collapsed && (node.kind === "system" || node.kind === "service");
       const wayIn = element && workspace.wayIn(element.id);
+      const toggle = canOpen ? "expand" : open.includes(box.id) ? "collapse" : null;
+      const wayInTo = wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element?.kind === "system" ? "landscape" : "own";
+      const twoLine = !container && namesTwoLines(node);
       return {
         id: box.id,
         type: "box",
@@ -212,15 +217,15 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           type,
           kind,
           sublabel,
-          description,
+          description: container ? [] : descLines(node.kind === "person", twoLine, chip !== undefined || toggle !== null || wayInTo !== null, description, box.width),
           team,
           chip,
           container,
           targetStep: targetDepth === undefined ? undefined : targetStep(targetDepth),
-          twoLine: !container && namesTwoLines(node),
-          toggle: canOpen ? "expand" : open.includes(box.id) ? "collapse" : null,
+          twoLine,
+          toggle,
           onToggle,
-          wayIn: wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element?.kind === "system" ? "landscape" : "own",
+          wayIn: wayInTo,
           onOpenView,
           change: node.change,
         },
@@ -515,6 +520,12 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
   return null;
 }
 
+/** A card's description lines: two, or one under a two-line name; a Person's three at the base, one fewer under a two-line name or beside a count, toggle or way-in. */
+function descLines(person: boolean, twoLine: boolean, footItem: boolean, description: string, width: number): string[] {
+  const max = person ? (twoLine ? 2 : 3) - (footItem ? 1 : 0) : twoLine ? 1 : 2;
+  return describe(description, max, width - 2 * (person ? 15 : 14));
+}
+
 const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
   const { node, type, kind, sublabel, description, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
   // A hovered edge's ends light, and everything else fades, over a Lens's marks.
@@ -628,7 +639,13 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
               {node.name}
             </span>
             <p className="arc-desc" data-testid="description">
-              {description}
+              {/* A space between lines, so the text reads as one sentence. */}
+              {description.map((line, i) => (
+                <Fragment key={i}>
+                  {i > 0 && " "}
+                  <span>{line}</span>
+                </Fragment>
+              ))}
             </p>
             <div className="arc-box-foot">
               <div className="arc-sublabel" data-testid="sublabel" title={sublabel}>

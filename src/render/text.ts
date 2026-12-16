@@ -45,3 +45,15 @@ export function fmt(n: number): string {
   const r = Math.round(n * 100) / 100;
   return String(Object.is(r, -0) ? 0 : r);
 }
+
+/** A description in at most `max` lines of `room` px, the last one cut with an ellipsis. */
+export function describe(description: string, max: number, room: number): string[] {
+  const out: string[] = [];
+  let rest = description;
+  while (rest && out.length < max - 1) {
+    const [first, more] = wrap(rest, 12, room);
+    out.push(first);
+    rest = more;
+  }
+  return rest ? [...out, cut(rest, 12, room)] : out;
+}
