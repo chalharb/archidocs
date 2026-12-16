@@ -1,4 +1,4 @@
-/* Location plate: the station sign across the top. One row from 768px up (a Dynamic View's from 900px); narrower plates get planned rows (see the end of this file). */
+/* Location plate: the station sign across the top. One row from 768px up (a Dynamic View's from 960px); narrower plates get planned rows (see the end of this file). */
 .arc-location {
   position: relative;
   display: grid;
@@ -480,8 +480,8 @@
   visibility: hidden;
 }
 
-/* A Dynamic View's mode tools carry words, so up to 899px its plate takes two rows: where you are, then the tools. */
-@media (max-width: 899px) {
+/* A Dynamic View's mode tools carry words, so up to 959px its plate takes two rows: where you are, then the tools. */
+@media (max-width: 959px) {
   .arc-main-dynamic .arc-location {
     grid-template-columns: minmax(0, 1fr);
   }

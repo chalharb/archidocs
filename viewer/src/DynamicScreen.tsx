@@ -9,6 +9,7 @@ import { SequenceChart } from "./SequenceChart.tsx";
 import { StepGraph } from "./StepGraph.tsx";
 import { useReducedMotion } from "./motion.ts";
 import { usePreferences } from "./preferences.ts";
+import { usePresent } from "./present.ts";
 import { Glyph } from "./DynamicKey.tsx";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
@@ -45,10 +46,11 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
   const [playing, setPlaying] = useState(false);
   const { shortcuts } = usePreferences();
   const reducedMotion = useReducedMotion();
+  const { presenting } = usePresent();
   const name = useCallback((id: string) => workspace.name(id), [workspace]);
   const layout = useMemo(() => layoutSequence(view, { name, brokers }), [view, name, brokers]);
   // As in App: a Tour's board takes the canvas's foot, so starting or closing one refits (the charts remount on this key).
-  const fitKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}|${place.tour ? "tour" : ""}`;
+  const fitKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}`;
   const [settled, setSettled] = useState<string>();
   const [exportFailure, runExport] = useExport(view.id);
 
@@ -139,7 +141,7 @@ export function DynamicScreen({ workspace, view, place, keys, panel, plate }: Dy
         ),
         onExport: (_, format) => runExport(sequencePicture(workspace, view, brokers, format), fileName(view.id, format)),
       })}
-      {exportFailure}
+      {!presenting && exportFailure}
       <div className="arc-dynamic">
         <section className="arc-dyn-main" aria-label="Chart">
           <div className="arc-canvas" data-canvas data-state={ready ? "ready" : "busy"}>

@@ -12,7 +12,7 @@ const PLATES = [
 
 test.describe("the location plate", () => {
   for (const { name, url, phoneRows } of PLATES)
-  for (const width of [375, 767, 768, 820, 899, 900, 1024, 1280, 1600]) {
+  for (const width of [375, 767, 768, 820, 899, 900, 959, 960, 1024, 1280, 1600]) {
     test(`on ${name} at ${width}px no control overlaps another and nothing overflows`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(url);

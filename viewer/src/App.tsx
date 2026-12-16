@@ -27,6 +27,8 @@ import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
 import { stopPlace, TourCard } from "./Tour.tsx";
+import { stopPresenting, usePresent } from "./present.ts";
+import { PresentControls } from "./PresentControls.tsx";
 
 /**
  * Loads the latest Bundle (migrated and parsed, so a malformed one shows
@@ -130,6 +132,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     return resolved?.kind === "dynamic" ? resolved : undefined;
   }, [plain, place.view]);
   const { shortcuts } = usePreferences();
+  const { presenting } = usePresent();
   const { base, baseHidden, level, below, back, close } = usePanelStack(place, dynamic !== undefined);
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
@@ -143,7 +146,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   if (view) resolvedFor.set(view, `${place.view}|${openKey}|${place.at ?? ""}|${place.vs ?? ""}`);
   // Keyed by what its Layout was made for, not the place now, so a Layout still in flight never takes the new place's key.
   // A Tour's board takes the canvas's foot, so starting or closing one refits the drawing to what is left.
-  const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}|${place.tour ? "tour" : ""}`;
+  const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}`;
   const [settled, setSettled] = useState<LaidOut>();
   const ready = !loading && laidOut !== undefined && settled === laidOut && laidOut.view === view && laidOut.layout.direction === direction;
   const title = workspace.title(place.view);
@@ -154,6 +157,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const [finding, setFinding] = useState(false);
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Presenting hides what Connect to… is shown in, so it ends there.
+  if (presenting && connectFrom !== null) setConnectFrom(null);
 
   useEffect(() => {
     document.title = title ? `${title} · Archidocs` : "Archidocs";
@@ -206,13 +211,15 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
         // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
         if (connectFrom !== null) setConnectFrom(null);
         else if (back) go(back, { replace: true });
-        else if (base && level === base) setBaseHidden(base, true);
+        // Hiding base content is a Preference, which presenting never writes (the Panel is hidden then anyway).
+        else if (base && level === base && !presenting) setBaseHidden(base, true);
         else if (place.lens !== null) setLens(null);
+        else if (presenting) stopPresenting();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [finding, saving, connectFrom, place, shortcuts, setLens, base, level, back]);
+  }, [finding, saving, connectFrom, place, shortcuts, setLens, base, level, back, presenting]);
 
   const [elementTab, setElementTab] = useState<Tab>("Overview");
   // The ADR link that opened the Panel's ADR from its Element: Back returns focus to it.
@@ -334,7 +341,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
   const backTo = below && levels[below].name;
-  const panel = content && level && (
+  const panel = !presenting && content && level && (
     <Panel
       content={content}
       level={level}
@@ -351,7 +358,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     />
   );
   // At the same place in both screens' trees, so the card and its focus survive a Stop that moves between a Dynamic View and a Structural one.
-  const tourCard = <TourCard workspace={workspace} place={place} />;
+  const tourCard = presenting ? null : <TourCard workspace={workspace} place={place} />;
+  const controls = presenting && <PresentControls onFind={() => setFinding(true)} />;
   const baseToggle = base && (
     <button type="button" className="arc-tool" aria-pressed={!baseHidden} onClick={() => setBaseHidden(base, !baseHidden)}>
       {levels[base].toggle}
@@ -360,8 +368,9 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
 
   if (dynamic) {
     return (
-      <div className="arc-app">
-        {rail}
+      <div className={presenting ? "arc-app arc-presenting" : "arc-app"}>
+        {!presenting && rail}
+        {controls}
         {finding && (
           <Find
             workspace={workspace}
@@ -379,37 +388,39 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             place={place}
             keys={!finding}
             panel={panel}
-            plate={(mode) => (
-              <>
-                <LocationBar
-                  workspace={plain}
-                  place={place}
-                  compare={undefined}
-                  timeline={timeline}
-                  onCollapse={collapse}
-                  onDirection={setDirection}
-                  onLens={setLens}
-                  onPicks={(picks) => go({ ...place, picks }, { replace: true })}
-                  environment={undefined}
-                  lastEnvironment={lastEnvironment}
-                  onTime={(time) => go({ ...place, ...time })}
-                  {...mode}
-                  modeTools={
-                    <>
-                      {mode.modeTools}
-                      {baseToggle}
-                    </>
-                  }
-                />
-                {at && <AtBanner revision={at} place={place} />}
-                {place.vs && (
-                  <p className="arc-at" role="status" aria-label="Compare">
-                    <span>Compare isn't shown on Dynamic Views.</span>
-                    <a href={formatPlace({ ...place, vs: null })}>Clear compare</a>
-                  </p>
-                )}
-              </>
-            )}
+            plate={(mode) =>
+              !presenting && (
+                <>
+                  <LocationBar
+                    workspace={plain}
+                    place={place}
+                    compare={undefined}
+                    timeline={timeline}
+                    onCollapse={collapse}
+                    onDirection={setDirection}
+                    onLens={setLens}
+                    onPicks={(picks) => go({ ...place, picks }, { replace: true })}
+                    environment={undefined}
+                    lastEnvironment={lastEnvironment}
+                    onTime={(time) => go({ ...place, ...time })}
+                    {...mode}
+                    modeTools={
+                      <>
+                        {mode.modeTools}
+                        {baseToggle}
+                      </>
+                    }
+                  />
+                  {at && <AtBanner revision={at} place={place} />}
+                  {place.vs && (
+                    <p className="arc-at" role="status" aria-label="Compare">
+                      <span>Compare isn't shown on Dynamic Views.</span>
+                      <a href={formatPlace({ ...place, vs: null })}>Clear compare</a>
+                    </p>
+                  )}
+                </>
+              )
+            }
           />
         </main>
         {tourCard}
@@ -426,8 +437,9 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   }
 
   return (
-    <div className="arc-app">
-      {rail}
+    <div className={presenting ? "arc-app arc-presenting" : "arc-app"}>
+      {!presenting && rail}
+      {controls}
       {finding && (
         <Find
           workspace={workspace}
@@ -441,23 +453,25 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
         />
       )}
       <main className={at ? "arc-main arc-has-time" : "arc-main"}>
-        <LocationBar
-          workspace={workspace}
-          place={place}
-          direction={place.direction ?? view.direction}
-          compare={comparison?.label}
-          timeline={timeline}
-          onCollapse={collapse}
-          onDirection={setDirection}
-          onLens={setLens}
-          onPicks={(picks) => go({ ...place, picks }, { replace: true })}
-          onExport={exportPicture}
-          onSaveAsView={() => setSaving(true)}
-          environment={view.environment}
-          lastEnvironment={lastEnvironment}
-          onTime={(time) => go({ ...place, ...time })}
-          modeTools={baseToggle}
-        />
+        {!presenting && (
+          <LocationBar
+            workspace={workspace}
+            place={place}
+            direction={place.direction ?? view.direction}
+            compare={comparison?.label}
+            timeline={timeline}
+            onCollapse={collapse}
+            onDirection={setDirection}
+            onLens={setLens}
+            onPicks={(picks) => go({ ...place, picks }, { replace: true })}
+            onExport={exportPicture}
+            onSaveAsView={() => setSaving(true)}
+            environment={view.environment}
+            lastEnvironment={lastEnvironment}
+            onTime={(time) => go({ ...place, ...time })}
+            modeTools={baseToggle}
+          />
+        )}
         {saving && (
           <SaveAsView
             workspace={workspace}
@@ -466,8 +480,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             onClose={() => setSaving(false)}
           />
         )}
-        {at && <AtBanner revision={at} place={place} />}
-        {exportFailure}
+        {!presenting && at && <AtBanner revision={at} place={place} />}
+        {!presenting && exportFailure}
         {connectFrom !== null && (
           <p className="arc-banner" role="status">
             Pick the node to connect {workspace.name(connectFrom)} to: click it, or press / to find it. Escape cancels.

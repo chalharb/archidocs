@@ -29,6 +29,7 @@ const PATHS = {
   back: <path d="M10 2.5 4.5 8l5.5 5.5" />,
   forward: <path d="M6 2.5 11.5 8 6 13.5" />,
   close: <path d="M3 3l10 10M13 3 3 13" />,
+  present: <path d="M2 2.5h12v8H2zM8 10.5v3M5 13.5h6" />,
   plus: <path d="M8 3v10M3 8h10" />,
   minus: <path d="M3 8h10" />,
   copy: <path d="M5.5 5.5h8v8h-8zM2.5 10.5v-8h8" />,

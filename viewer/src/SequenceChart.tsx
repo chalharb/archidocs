@@ -3,6 +3,8 @@ import { memo, useEffect, useEffectEvent, useMemo, useRef, type CSSProperties } 
 import { SEQUENCE, viaLine, type Activation, type SequenceColumn, type SequenceFrame, type SequenceLayout, type SequenceRow } from "../../src/render/sequence.ts";
 import type { Workspace } from "./workspace.ts";
 import { DynamicKey } from "./DynamicKey.tsx";
+import { PRESENT_MAX_ZOOM } from "./Canvas.tsx";
+import { usePresent } from "./present.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 /** The zoom never drops below this, so a wide chart pans sideways instead of shrinking out of reading size. */
@@ -152,10 +154,11 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
   const height = useViewportStore((s) => s.height);
   const sized = width > 0 && height > 0;
   const fitted = useRef<string | null>(null);
+  const grow = usePresent().presenting ? PRESENT_MAX_ZOOM : 1;
 
   // A new chart refits; a resize alone leaves the camera where it is, so the effect reads the size without watching it.
   const fit = useEffectEvent(() => {
-    void setViewport(fitViewport(layout, width, height));
+    void setViewport(fitViewport(layout, width, height, grow));
     fitted.current = fitKey;
     let frame = 0;
     const whenDrawn = () => {
@@ -189,7 +192,7 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
   });
   useEffect(() => follow(), [selected, playing, fitKey, sized]);
   return (
-    <Controls position="bottom-right" showInteractive={false} onFitView={() => void setViewport(fitViewport(layout, width, height), cameraMotion(reducedMotion))} />
+    <Controls position="bottom-right" showInteractive={false} onFitView={() => void setViewport(fitViewport(layout, width, height, grow), cameraMotion(reducedMotion))} />
   );
 }
 
@@ -200,8 +203,8 @@ function Camera({ layout, fitKey, selected, playing, reducedMotion, onSettled }:
 const cameraMotion = (reducedMotion: boolean) => ({ duration: reducedMotion ? 0 : CAMERA_MS, interpolate: "linear" as const });
 
 /** The whole chart when it fits at MIN_ZOOM or more, else MIN_ZOOM from the top left; centred across when narrower than the screen. */
-function fitViewport(layout: SequenceLayout, width: number, height: number) {
-  const zoom = Math.max(MIN_ZOOM, Math.min(1, (width - 2 * MARGIN) / layout.width, (height - MARGIN) / layout.height));
+function fitViewport(layout: SequenceLayout, width: number, height: number, grow: number) {
+  const zoom = Math.max(MIN_ZOOM, Math.min(grow, (width - 2 * MARGIN) / layout.width, (height - MARGIN) / layout.height));
   const x = layout.width * zoom <= width ? (width - layout.width * zoom) / 2 : MARGIN;
   return { x, y: MARGIN / 2, zoom };
 }

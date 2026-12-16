@@ -2,7 +2,8 @@ import { Controls, EdgeLabelRenderer, Handle, Position, ReactFlow, ReactFlowProv
 import { memo, useEffect, useEffectEvent, useMemo } from "react";
 import { fragmentTrail, type ResolvedDynamicView, type ResolvedView, type ViewEdge } from "../../src/core/views/index.ts";
 import { sequenceMessages, sequenceParticipants, type SequenceMessage } from "../../src/render/sequence.ts";
-import { EdgeLine } from "./Canvas.tsx";
+import { EdgeLine, PRESENT_MAX_ZOOM } from "./Canvas.tsx";
+import { usePresent } from "./present.ts";
 import { useLayout } from "./layout.ts";
 import type { Workspace } from "./workspace.ts";
 import { DynamicKey } from "./DynamicKey.tsx";
@@ -137,9 +138,10 @@ function GraphFitter({ width, height, edges, fitKey, onSettled }: { width: numbe
   const { setViewport } = useReactFlow();
   const w = useViewportStore((s) => s.width);
   const h = useViewportStore((s) => s.height);
+  const grow = usePresent().presenting ? PRESENT_MAX_ZOOM : 1;
   const fit = useEffectEvent(() => {
     const pad = 32;
-    const zoom = Math.min(1, (w - 2 * pad) / Math.max(width, 1), (h - 2 * pad) / Math.max(height, 1));
+    const zoom = Math.min(grow, (w - 2 * pad) / Math.max(width, 1), (h - 2 * pad) / Math.max(height, 1));
     void setViewport({ x: (w - width * zoom) / 2, y: (h - height * zoom) / 2, zoom });
     let frame = 0;
     const whenDrawn = () => {

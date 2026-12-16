@@ -11,6 +11,7 @@ import { useDismiss } from "./dismiss.ts";
 import { pointLabel, type Timeline } from "./revisions.ts";
 import type { RevisionEntry } from "../../src/revisions/index.ts";
 import { Steady } from "./steady.tsx";
+import { PresentButton } from "./PresentControls.tsx";
 
 export interface LocationBarProps {
   workspace: Workspace;
@@ -77,6 +78,7 @@ export function LocationBar({ workspace, place, direction, compare, timeline, on
       </div>
       <div className="arc-tools">
         {modeTools}
+        <PresentButton />
         <CopyLink />
         <OptionsMenu
           timeline={timeline}
