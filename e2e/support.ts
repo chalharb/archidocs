@@ -71,12 +71,15 @@ export async function expectDirection(page: Page, name: string) {
   await page.keyboard.press("Escape");
 }
 
+/** Presentation mode's Present button, on the plate. */
 export const present = (page: Page) => page.getByRole("button", { name: "Present", exact: true });
+/** The controls in the top-left corner while presenting. */
 export const controls = (page: Page) => page.getByRole("group", { name: "Presenting" });
 export const exit = (page: Page) => controls(page).getByRole("button", { name: "Exit" });
 export const rail = (page: Page) => page.getByRole("navigation", { name: "Rail" });
 export const options = (page: Page) => page.getByRole("button", { name: "Options", exact: true });
 
+/** Presses Present and waits for the diagram to refit to the whole window. */
 export async function startPresenting(page: Page) {
   await present(page).click();
   await expect(exit(page)).toBeVisible();

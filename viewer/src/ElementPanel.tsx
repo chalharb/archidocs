@@ -26,7 +26,8 @@ export interface ElementPanelProps {
   /** Whether the View on screen is a Logical View: only there are the impact and path Lenses offered. */
   logical: boolean;
   onLens: (lens: Lens) => void;
-  onConnect: (from: string) => void;
+  /** Absent while presenting, which has no Connect to…. */
+  onConnect?: (from: string) => void;
   links: PanelLinks;
   /** Opens the Element's own View. */
   onOpenItsView: (id: string) => void;
@@ -156,10 +157,12 @@ function ElementBody({ workspace, id, element, logical, onLens, onConnect, links
                     <Icon name="impact" />
                     Upstream &amp; downstream
                   </button>
-                  <button type="button" className="arc-action" title="Lights the paths to the node you pick next, and picks every node on them" onClick={() => onConnect(id)}>
-                    <Icon name="connect" />
-                    Connect to…
-                  </button>
+                  {onConnect && (
+                    <button type="button" className="arc-action" title="Lights the paths to the node you pick next, and picks every node on them" onClick={() => onConnect(id)}>
+                      <Icon name="connect" />
+                      Connect to…
+                    </button>
+                  )}
                 </>
               )}
               {ownViewId(workspace.bundle, id) !== undefined && (

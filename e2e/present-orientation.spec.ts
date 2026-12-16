@@ -203,4 +203,16 @@ test.describe("Where they sit", () => {
       expect(String(hit)).not.toContain("arc-present-orient");
     });
   }
+
+  for (const width of [800, 1440])
+    test(`at ${width}px the tag makes way for Details, clear of it and of the controls`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await open(page, "#/view/c2?at=v1&sel=shop:cart");
+      await startPresenting(page);
+      await page.keyboard.press("i");
+      const panel = page.getByRole("complementary", { name: "Panel" });
+      await expect.poll(async () => (await panel.boundingBox())!.x + (await panel.boundingBox())!.width).toBeCloseTo(width, 0);
+      expect(await overlap(timeTag(page), panel)).toBe(false);
+      expect(await overlap(timeTag(page), controls(page))).toBe(false);
+    });
 });
