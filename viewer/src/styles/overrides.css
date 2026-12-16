@@ -179,6 +179,7 @@
 }
 
 .arc-card.arc-two-line .arc-name {
+  height: 40px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -202,10 +203,10 @@
   flex: none;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   padding: 0;
-  border: 1.5px solid var(--on-k, var(--ink));
+  border: 0;
   background: var(--on-k, var(--ink));
   color: var(--k, var(--paper));
   line-height: 0;
@@ -221,12 +222,14 @@
 .arc-way-in:active {
   background: transparent;
   color: var(--on-k, var(--ink));
+  box-shadow: inset 0 0 0 1.5px var(--on-k, var(--ink));
 }
 
 @media (hover: hover) and (pointer: fine) {
   .arc-way-in:hover {
     background: transparent;
     color: var(--on-k, var(--ink));
+    box-shadow: inset 0 0 0 1.5px var(--on-k, var(--ink));
   }
 }
 

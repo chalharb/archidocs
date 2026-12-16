@@ -49,9 +49,11 @@
 :where(.arc-hovering) .arc-card:not(.arc-hover-end) {
   --k: var(--ground);
   --on-k: var(--faint);
-  --rule: var(--line);
+  --foot: var(--band-light);
   background: var(--ground);
   color: var(--faint);
+  /* No frame on a card, so a stepped-back one keeps a quiet edge against the ground. */
+  box-shadow: inset 0 0 0 1.5px var(--line);
 }
 
 .arc-card.arc-dim.arc-container,
@@ -60,6 +62,7 @@
   --kf: var(--faint);
   background: transparent;
   border-color: var(--line);
+  box-shadow: none;
 }
 
 .arc-card.arc-dim.arc-container .arc-team,

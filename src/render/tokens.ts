@@ -49,7 +49,7 @@ export interface Palette {
   "k-service": string;
   "k-component": string;
   "k-external": string;
-  /** Text, the inset rule and the Team code tile on a filled panel. */
+  /** Text and the Team code tile on a filled panel. */
   "on-k": string;
   /** An open box's frame and head label by kind: the panel colour in light, a brighter step of it in dark so it holds 3:1 on the ground. */
   "kl-system": string;
@@ -61,6 +61,11 @@ export interface Palette {
   "wash-external": string;
   /** A broker's stripes on a filled panel, translucent white. */
   stripe: string;
+  /** A card's foot band over its panel: black on the dark panels, ink on the light ones. */
+  band: string;
+  "band-light": string;
+  /** An External card's hatch stripes, translucent white. */
+  hatch: string;
   /** Target Depth grounds: a Deployment Target's fill, one step off its parent's per nesting level (see `targetStep`). */
   "target-1": string;
   "target-2": string;
@@ -111,6 +116,9 @@ export const PALETTES: Record<Theme, Palette> = {
     "wash-service": "rgba(31, 90, 166, 0.08)",
     "wash-external": "rgba(104, 113, 123, 0.1)",
     stripe: "rgba(255, 255, 255, 0.28)",
+    band: "rgba(0, 0, 0, 0.18)",
+    "band-light": "rgba(28, 38, 51, 0.07)",
+    hatch: "rgba(255, 255, 255, 0.05)",
     "target-1": "#ebede8",
     "target-2": "#e2e5df",
     "target-3": "#d9ddd6",
@@ -150,6 +158,9 @@ export const PALETTES: Record<Theme, Palette> = {
     "wash-service": "rgba(120, 174, 245, 0.14)",
     "wash-external": "rgba(169, 178, 189, 0.14)",
     stripe: "rgba(255, 255, 255, 0.28)",
+    band: "rgba(0, 0, 0, 0.18)",
+    "band-light": "rgba(230, 234, 239, 0.07)",
+    hatch: "rgba(255, 255, 255, 0.05)",
     "target-1": "#0d1117",
     "target-2": "#0a0d12",
     "target-3": "#06080c",
@@ -167,4 +178,10 @@ export function flatten(rgba: string, under: string): string {
   const alpha = Number(m[4]);
   const base = [1, 3, 5].map((i) => parseInt(under.slice(i, i + 2), 16));
   return `#${[m[1], m[2], m[3]].map((c, i) => Math.round(Number(c) * alpha + base[i]! * (1 - alpha)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** `colour` (a hex) at `alpha` over the solid hex `under`, as one solid hex: a card's quieter text, flattened for the export. */
+export function tone(colour: string, alpha: number, under: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
+  return flatten(`rgba(${r}, ${g}, ${b}, ${alpha})`, under);
 }

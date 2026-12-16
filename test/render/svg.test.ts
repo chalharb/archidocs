@@ -110,14 +110,14 @@ describe("renderSvg", () => {
   it("has a key for the Team stripe and code, External and broker", async () => {
     const svg = await render(workspace, "c1");
 
-    expect(texts(svg)).toEqual(expect.arrayContaining(["Swatch and code: owning Team", "Grey, dashed rule: External", "Striped base: broker"]));
+    expect(texts(svg)).toEqual(expect.arrayContaining(["Swatch and code: owning Team", "Grey, hatched: External", "Striped band: broker"]));
   });
 
-  it("draws a broker's stripes as a band along its base, in translucent white flattened onto its panel", async () => {
+  it("draws a broker's stripes as the foot band, in translucent white flattened onto its panel", async () => {
     const svg = await render(workspace, "c1");
     const events = svg.split("<g>").find((g) => g.includes(">Events<"))!;
 
-    expect(events).toMatch(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="9" fill="url\(#clip-\d+-stripes\)" clip-path/);
+    expect(events).toMatch(/<path d="[^"]*" fill="url\(#clip-\d+-stripes\)"\/>/);
     expect(events).toContain(`fill="${flatten(PALETTES.light.stripe, PALETTES.light["k-service"])}"`);
   });
 
@@ -209,11 +209,11 @@ describe("renderSvg with a Lens", () => {
 
   it("steps back what the Lens misses in solid faint colours, never fading it, and lights what it hits", async () => {
     const svg = await render(lensed, "shop:cart-impact");
-    const { line, ground, faint, up } = PALETTES.light;
+    const { line, faint, up } = PALETTES.light;
 
     expect(svg).not.toMatch(/opacity/);
     // Cart DB and Payments API are not upstream of Cart, nor are the edges to them.
-    expect(svg.match(new RegExp(`fill="${ground}"/><path [^>]*stroke="${line}"`, "g"))?.length).toBe(2);
+    expect(svg.match(new RegExp(`<path [^>]*fill="none" stroke="${line}"`, "g"))?.length).toBe(2);
     expect(texts(svg.split("<g>").filter((g) => g.includes(`fill="${faint}">`)).join(""))).toEqual(expect.arrayContaining(["Cart DB", "Payments API"]));
     expect(svg.match(/marker-end="url\(#arrow-faint\)"/g)?.length).toBe(2);
     expect(svg).toMatch(/marker-end="url\(#arrow-lit\)"/);
@@ -319,7 +319,7 @@ describe("a scaled Deployment", () => {
 
     expect(t.filter((s) => s === "×3" || s === "2–10").sort()).toEqual(["2–10", "×3"]);
     expect(t).toContain("Stacked: scaled (×3 fixed, 2–10 autoscale)");
-    expect(svg.split("<g>").filter((g) => /<rect [^>]*width="\d+(\.\d+)?" height="80"/.test(g))).toHaveLength(2);
+    expect(svg.split("<g>").filter((g) => /<rect [^>]*width="\d+(\.\d+)?" height="124"/.test(g))).toHaveLength(2);
   });
 
   it("leaves the chip and the Key row out of a View with no scaled Deployment", async () => {

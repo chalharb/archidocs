@@ -50,33 +50,21 @@ export interface LayoutOptionsInput {
   elk?: ELK;
 }
 
+/** Every collapsed box is one card: head row, name, two lines of description and a foot band, so layered layers align. */
+const CARD = { width: 272, height: 124 };
 /** The least size of a node per kind; `nodeSize` widens it for a long name. Containers are sized by their contents. */
-export const NODE_SIZES: Record<ViewNode["kind"], { width: number; height: number }> = {
-  // A guide-sign card stacks a top row (glyph, kind word, Team tile), the name and a foot row (technology, toggle, way in).
-  person: { width: 210, height: 84 },
-  system: { width: 230, height: 84 },
-  service: { width: 220, height: 80 },
-  component: { width: 210, height: 76 },
-  target: { width: 240, height: 84 },
-  deployment: { width: 220, height: 80 },
-};
+export const NODE_SIZES: Record<ViewNode["kind"], { width: number; height: number }> = { person: CARD, system: CARD, service: CARD, component: CARD, target: CARD, deployment: CARD };
 
-/** No box grows wider than this for its name; a longer name takes a second line instead. */
+/** No box grows wider than this for its name; a longer name takes a second line instead, and the description drops to one. */
 export const NODE_MAX_WIDTH = 360;
-/** The extra height a box gets for a second line of name. */
-export const NAME_LINE = 18;
-/** A card's name size and weight: 15px bold, on its own row under the kind word. */
-export const NAME_SIZE = 15;
-/** What a card's name row holds beside the name: its side padding, with a little slack for the viewer's heavier 800 weight. */
+/** A card's name size and line height: 16px bold (800 in the viewer), a line of 20px. */
+export const NAME_SIZE = 16;
+export const NAME_LINE = 20;
+/** A card's side padding, with a little slack for the viewer's heavier 800 weight. */
 const HEAD_CHROME = 36;
 /** The expand toggle of a collapsed System or Service in the foot row, and the way-in tile in an open box's head row. */
 const TOGGLE_CHROME = 30;
 const WAY_IN_CHROME = 30;
-
-/** The room a box of this kind needs beside its name: a Person's pill takes a wider margin. */
-function headChrome(n: ViewNode): number {
-  return HEAD_CHROME + (n.kind === "person" ? 14 : 0);
-}
 
 /** A scaled Deployment's count chip, `×3` or `2–10`, as wide as the viewer and the SVG draw it. */
 export function chipWidth(chip: string): number {
@@ -84,24 +72,23 @@ export function chipWidth(chip: string): number {
 }
 
 /** The width a box of `width` leaves for its name. */
-export function nameRoom(n: ViewNode, width: number): number {
-  return width - headChrome(n);
+export function nameRoom(width: number): number {
+  return width - HEAD_CHROME;
 }
 
 /**
- * A box's size: its kind's size, widened in 10px steps until its name fits on one line, up to NODE_MAX_WIDTH;
- * a name longer than that takes two lines and the box grows by one. Measured with the embedded font's advances,
+ * A box's size: the card, widened in 10px steps until its name fits on one line, up to NODE_MAX_WIDTH;
+ * a longer name takes two lines inside the same height. Measured with the embedded font's advances,
  * so the same View lays out the same everywhere.
  */
 export function nodeSize(n: ViewNode): { width: number; height: number } {
   const base = NODE_SIZES[n.kind];
-  const wanted = Math.ceil((textWidth(n.name, NAME_SIZE, 700) + headChrome(n)) / 10) * 10;
-  const width = Math.min(NODE_MAX_WIDTH, Math.max(base.width, wanted));
-  return { width, height: base.height + (namesTwoLines(n) ? NAME_LINE : 0) };
+  const wanted = Math.ceil((textWidth(n.name, NAME_SIZE, 700) + HEAD_CHROME) / 10) * 10;
+  return { width: Math.min(NODE_MAX_WIDTH, Math.max(base.width, wanted)), height: base.height };
 }
 
 export function namesTwoLines(n: ViewNode): boolean {
-  return textWidth(n.name, NAME_SIZE, 700) + headChrome(n) > NODE_MAX_WIDTH;
+  return textWidth(n.name, NAME_SIZE, 700) + HEAD_CHROME > NODE_MAX_WIDTH;
 }
 
 /** What an open box's head row holds beside its name: padding, glyph, its kind in words and the Team code tile. */

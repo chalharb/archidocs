@@ -19,7 +19,7 @@ import type { BundleRelationship } from "../../src/schema/bundle.ts";
 import { KIND_NAMES, structuralDrawing, type DrawnBox, type KeyRow } from "../../src/render/structural.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
-import { LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, markPoint, NODE_SIZES, type LabelBox } from "../../src/render/layout.ts";
+import { LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, markPoint, namesTwoLines, type LabelBox } from "../../src/render/layout.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { targetStep } from "../../src/render/tokens.ts";
 import { Icon, type IconName } from "./Icon.tsx";
@@ -46,7 +46,7 @@ const DURATION = 300;
 /** Below this zoom, sub-labels and Team codes hide. */
 export const DETAIL_ZOOM = 0.45;
 /** A fit never shrinks the drawing below this; a bigger View opens at its start, readable, and pans for the rest. */
-export const MIN_FIT_ZOOM = 0.6;
+export const MIN_FIT_ZOOM = 0.5;
 /** The space kept between the drawing and the canvas edges, or the Panel. */
 const FIT_PAD = 32;
 /** How long a selection waits before panning, so a double-click's second click still lands on the same box. */
@@ -84,13 +84,14 @@ interface BoxData extends Record<string, unknown> {
   /** The kind word: "System", "External System", "Datastore". */
   kind: string;
   sublabel: string;
+  description: string;
   team: TeamStyle | undefined;
   /** A scaled Deployment's count chip; set, the box draws its stack. */
   chip: string | undefined;
   container: boolean;
   /** A Deployment Target's Target Depth ground: 1 for an outermost Target, one step more per Target it nests in, capped. */
   targetStep: number | undefined;
-  /** The box was laid out a line taller, for a name too long for the widest box. */
+  /** The name is too long for the widest box: it takes two lines and the description one. */
   twoLine: boolean;
   /** `+` when collapsed with children to show, `−` when opened by the viewer or an open System on the C2 Landscape, else neither. */
   toggle: "expand" | "collapse" | null;
@@ -186,7 +187,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
 
   const boxes = useMemo<Node<BoxData>[]>(() => {
     return layout.nodes.map((box) => {
-      const { node, container, kind, sublabel, type, team, chip, targetDepth } = drawing.boxes.get(box.id)!;
+      const { node, container, kind, sublabel, description, type, team, chip, targetDepth } = drawing.boxes.get(box.id)!;
       const element = workspace.byId.get(node.element ?? box.id);
       const canOpen = view.kind !== "c1" && !isEnvironmentLevel(view.kind) && node.collapsed && (node.kind === "system" || node.kind === "service");
       const wayIn = element && workspace.wayIn(element.id);
@@ -207,11 +208,12 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           type,
           kind,
           sublabel,
+          description,
           team,
           chip,
           container,
           targetStep: targetDepth === undefined ? undefined : targetStep(targetDepth),
-          twoLine: !container && box.height > NODE_SIZES[node.kind].height,
+          twoLine: !container && namesTwoLines(node),
           toggle: canOpen ? "expand" : open.includes(box.id) ? "collapse" : null,
           onToggle,
           wayIn: wayIn === undefined || wayIn === view.id ? null : view.id === "c1" && element?.kind === "system" ? "landscape" : "own",
@@ -510,7 +512,7 @@ function KeepBesidePanel({ selected, animate, drawingWidth }: { selected: string
 }
 
 const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
-  const { node, type, kind, sublabel, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
+  const { node, type, kind, sublabel, description, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
   // A hovered edge's ends light, and everything else fades, over a Lens's marks.
   const mark = hover ? undefined : lensMark;
   const stop = (e: MouseEvent) => e.stopPropagation();
@@ -610,22 +612,25 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
           </div>
         ) : (
           <>
-            {/* A guide-sign card: kind glyph and word with the Team tile, the name, then the technology and the toggle and way in. */}
+            {/* A card: kind glyph and word with the Team tile, the name, the description, then a foot band with the technology, the scaled count, the toggle and the way in. */}
             <div className="arc-box-top">
               <Icon name={KIND_ICON[type ?? node.kind]!} className="arc-kind-glyph" />
               <span className="arc-kind-word" data-testid="kind">
                 {kind}
               </span>
-              {chip !== undefined && instances}
               {team && teamTile}
             </div>
             <span className="arc-name" data-testid="name">
               {node.name}
             </span>
+            <p className="arc-desc" data-testid="description">
+              {description}
+            </p>
             <div className="arc-box-foot">
               <div className="arc-sublabel" data-testid="sublabel" title={sublabel}>
                 {sublabel}
               </div>
+              {chip !== undefined && instances}
               {toggleButton}
               {wayInButton}
             </div>

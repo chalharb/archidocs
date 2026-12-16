@@ -5,7 +5,7 @@ import { chipWidth, LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, NAME_LIN
 import { structuralDrawing, type DrawnBox, type DrawnEdge, type KeyRow } from "./structural.ts";
 import type { TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
-import { flatten, PALETTES, targetStep, type Palette, type Theme } from "./tokens.ts";
+import { flatten, PALETTES, targetStep, tone, type Palette, type Theme } from "./tokens.ts";
 
 /** Where a picture comes from, for its source line: the Workspace's name, the commit and its date (both null before the first commit). */
 export interface RenderSource {
@@ -31,10 +31,11 @@ const HEADER = 72;
 const KEY = 44;
 /** Every frame, as the viewer draws it. */
 const FRAME = 1.5;
-/** A card's inset rule: its distance from the edge, as the viewer draws it. */
-const INSET = 5;
+/** A card's padding, its foot band's height and the room a name or description line has between the paddings. */
+const CARD_PAD = 14;
+const BAND = 26;
 /** The Team swatch beside a code tile's letters. */
-const SWATCH = 6;
+const SWATCH = 5;
 /** Letter-spacing of a kind word (0.08em at 10px) and of a Team code (0.06em at 10px). */
 const KIND_SPACING = 0.8;
 const CODE_SPACING = 0.6;
@@ -83,7 +84,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   const drawn = (n: ViewNode) => (box(n).container ? drawContainer(c, box(n), boxes.get(n.id)!, groundOf(box(n))) : drawNode(c, box(n), boxes.get(n.id)!, ring, `clip-${clips++}`));
 
   return [
-    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${rows.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${stripes("key-broker", flatten(c.stripe, c["k-service"]))}`),
+    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${rows.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${stripes("key-broker", flatten(c.stripe, c["k-service"]))}${hatch("key-hatch", flatten(c.hatch, c["k-external"]))}`),
     text(PAD, 34, title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
@@ -112,6 +113,9 @@ const marker = (id: string, fill: string, orient = "auto") =>
 /** A broker's vertical stripes in `colour`, drawn as a band along the box's base. */
 const stripes = (id: string, colour: string) => `<pattern id="${id}" width="8" height="9" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="9" fill="${colour}"/></pattern>`;
 
+/** An External card's diagonal hatch in `colour`: 7px stripes at 135 degrees, as the viewer's CSS draws them. */
+const hatch = (id: string, colour: string) => `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect x="7" width="7" height="14" fill="${colour}"/></pattern>`;
+
 /** A rectangle with its own radius per corner (top-left, top-right, bottom-right, bottom-left), as a path. */
 function shape(x: number, y: number, w: number, h: number, [tl, tr, br, bl]: [number, number, number, number]): string {
   const arc = (r: number, x2: number, y2: number) => (r ? `A${fmt(r)},${fmt(r)} 0 0 1 ${fmt(x2)},${fmt(y2)} ` : "");
@@ -137,31 +141,37 @@ export function codeTile(c: Palette, team: TeamStyle, right: number, top: number
   ].join("");
 }
 
-/** A card's panel by kind: its fill, and the text, rule and tile that sit on it. Component is the one light panel, with ink text. */
-function panel(c: Palette, n: ViewNode): { fill: string; on: string; rule: string } {
-  if (n.kind === "component" || n.kind === "target") return { fill: c["k-component"], on: c.ink, rule: c.line };
-  const fill = c[n.external ? "k-external" : n.kind === "person" ? "k-person" : n.kind === "system" ? "k-system" : "k-service"];
-  return { fill, on: c["on-k"], rule: c["on-k"] };
-}
-
 /** How a node's Lens mark changes its panel, text and rings, as the viewer's `.arc-dim`, `.arc-side-*`, `.arc-hit` and `.arc-ringed` do. */
 interface Look {
   fill: string;
-  /** Name, kind word, technology and the Team tile's ground. */
+  /** Name, technology and the Team tile's ground. */
   on: string;
-  /** The inset rule. */
-  rule: string;
+  /** The kind word and the description, quieter than the name. */
+  kindWord: string;
+  desc: string;
+  /** The foot band's tint. */
+  band: string;
   stripe: string;
+  /** An External card's hatch stripes over its fill. */
+  hatch: string | undefined;
+  /** A quiet frame on a card a Lens steps back to the ground, which would otherwise vanish. */
+  frame: string | undefined;
   /** Rings outside the panel, outermost first, each `d` px out from its edge: a Lens's mark, drawn behind the panel. */
   rings: { d: number; color: string }[];
 }
 
+/** A card's colours on `fill`, its text `on`: the kind word at 78% and the description at 86%, the band tint over the fill. */
+function paint(c: Palette, fill: string, on: string, band: string): Omit<Look, "stripe" | "hatch" | "frame" | "rings"> {
+  return { fill, on, kindWord: tone(on, 0.78, fill), desc: tone(on, 0.86, fill), band: flatten(band, fill) };
+}
+
 function look(c: Palette, n: ViewNode, team: TeamStyle | undefined, ringLens: boolean): Look {
-  const p = panel(c, n);
-  const plain: Look = { ...p, stripe: p.fill === c["k-component"] ? c.edge : flatten(c.stripe, p.fill), rings: [] };
+  const light = n.kind === "component" || n.kind === "target";
+  const fill = c[light ? "k-component" : n.external ? "k-external" : n.kind === "person" ? "k-person" : n.kind === "system" ? "k-system" : "k-service"];
+  const plain: Look = { ...paint(c, fill, light ? c.ink : c["on-k"], light ? c["band-light"] : c.band), stripe: light ? c.edge : flatten(c.stripe, fill), hatch: n.external ? flatten(c.hatch, fill) : undefined, frame: undefined, rings: [] };
   const mark = n.mark;
   if (!mark) return plain;
-  if (!mark.hit) return { fill: c.ground, on: c.faint, rule: c.line, stripe: c["edge-faint"], rings: [] };
+  if (!mark.hit) return { ...paint(c, c.ground, c.faint, c["band-light"]), stripe: c["edge-faint"], hatch: undefined, frame: c.line, rings: [] };
   if (ringLens) return { ...plain, rings: [{ d: 4, color: team?.color ?? c.ink }] };
   if (mark.side === "origin") return { ...plain, rings: [{ d: 6, color: c.here }, { d: 2, color: c.ink }] };
   if (mark.side === "upstream") return { ...plain, rings: [{ d: 4, color: c.up }] };
@@ -184,45 +194,53 @@ function badge(c: Palette, n: ViewNode, box: LaidOutNode): string[] {
   ];
 }
 
-function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel }: DrawnBox, box: LaidOutNode, ringLens: boolean, clip: string): string {
+function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel, description }: DrawnBox, box: LaidOutNode, ringLens: boolean, clip: string): string {
   const { x, y, width: w, height: h } = box;
   const l = look(c, n, team, ringLens);
   const person = n.kind === "person";
+  // A Person is round all over, a datastore has a rounded base; the foot band follows the bottom corners.
   const radii = (grow: number): [number, number, number, number] => {
-    const r = person ? Math.min(40, h / 2) + grow : 0;
-    const b = type === "datastore" ? 12 + grow : r;
-    return grow < 0 ? [Math.max(0, r), Math.max(0, r), Math.max(0, b), Math.max(0, b)] : [r, r, b, b];
+    const r = Math.max(0, (person ? 22 : 0) + grow);
+    const b = Math.max(0, type === "datastore" ? 16 + grow : r);
+    return [r, r, b, b];
   };
   const d = shape(x, y, w, h, radii(0));
-  const left = x + (person ? 22 : 14);
-  const right = x + w - (person ? 20 : 14);
-  const tile = team ? codeTile(c, team, right, y + 9, { bg: l.on, fg: l.fill, band: SWATCH }) : "";
+  const left = x + CARD_PAD;
+  const right = x + w - CARD_PAD;
+  const room = right - left;
+  const bandTop = y + h - BAND;
+  const tile = team ? codeTile(c, team, right, y + 12, { bg: l.on, fg: l.fill, band: SWATCH }) : "";
   const tileRoom = team ? tileWidth(team.code, SWATCH) + 8 : 0;
-  const chipRight = right - tileRoom;
   const chipRoom = chip === undefined ? 0 : chipWidth(chip) + 8;
-  const word = cut(kind.toUpperCase(), 10, right - left - tileRoom - chipRoom - KIND_SPACING * kind.length, 700);
-  const nameRoom = right - left;
-  const [first, rest] = namesTwoLines(n) ? wrap(n.name, NAME_SIZE, nameRoom, 700) : [cut(n.name, NAME_SIZE, nameRoom, 700), ""];
-  // The name sits midway between the top row and the foot row, as the viewer's flex column spreads them.
-  const nameTop = y + 24 + (h - 54 - (rest ? 2 * NAME_LINE : NAME_LINE)) / 2;
+  const word = cut(kind.toUpperCase(), 10, room - tileRoom - KIND_SPACING * kind.length, 700);
+  const two = namesTwoLines(n);
+  const [first, rest] = two ? wrap(n.name, NAME_SIZE, room, 700) : [cut(n.name, NAME_SIZE, room, 700), ""];
+  const nameTop = y + 36;
+  const descTop = nameTop + (two ? 2 * NAME_LINE : NAME_LINE) + 3;
+  const [d1, d2] = description ? (two ? [cut(description, 12, room), ""] : wrap(description, 12, room)) : ["", ""];
+  const band = shape(x, bandTop, w, BAND, [0, 0, ...radii(0).slice(2)] as [number, number, number, number]);
   return [
     `<g>`,
     ...(chip === undefined ? [] : stack(c, l, x, y, w, h)),
     ...l.rings.map((r) => `<path d="${shape(x - r.d, y - r.d, w + 2 * r.d, h + 2 * r.d, radii(r.d))}" fill="${r.color}"/>`),
     `<clipPath id="${clip}"><path d="${d}"/></clipPath>`,
     `<path d="${d}" fill="${l.fill}"/>`,
+    ...(l.hatch ? [hatch(`${clip}-hatch`, l.hatch), `<path d="${d}" fill="url(#${clip}-hatch)"/>`] : []),
     ...(type === "broker"
-      ? [`<pattern id="${clip}-stripes" width="8" height="9" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="9" fill="${l.stripe}"/></pattern>`, `<rect x="${fmt(x)}" y="${fmt(y + h - 9)}" width="${fmt(w)}" height="9" fill="url(#${clip}-stripes)" clip-path="url(#${clip})"/>`]
-      : []),
-    `<path d="${shape(x + INSET, y + INSET, w - 2 * INSET, h - 2 * INSET, radii(-INSET))}" fill="none" stroke="${l.rule}" stroke-width="${FRAME}"${n.external ? ` stroke-dasharray="6 4"` : ""}/>`,
-    text(left, y + 21, word, { size: 10, fill: l.on, weight: 700, spacing: KIND_SPACING }),
-    ...(chip === undefined ? [] : [countChip(l, chip, chipRight, y + 9)]),
+      ? [`<pattern id="${clip}-stripes" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="8" fill="${l.stripe}"/></pattern>`, `<path d="${band}" fill="url(#${clip}-stripes)"/>`]
+      : [`<path d="${band}" fill="${l.band}"/>`]),
+    ...(l.frame ? [`<path d="${shape(x + 0.75, y + 0.75, w - 1.5, h - 1.5, radii(-0.75))}" fill="none" stroke="${l.frame}" stroke-width="${FRAME}"/>`] : []),
+    text(left, y + 23, word, { size: 10, fill: l.kindWord, weight: 700, spacing: KIND_SPACING }),
+    ...(chip === undefined ? [] : [countChip(l, chip, right, bandTop + 5)]),
     tile,
-    text(left, nameTop + 14.3, first, { size: NAME_SIZE, fill: l.on, weight: 700 }),
-    ...(rest ? [text(left, nameTop + 14.3 + NAME_LINE, cut(rest, NAME_SIZE, nameRoom, 700), { size: NAME_SIZE, fill: l.on, weight: 700 })] : []),
-    ...(sublabel ? [text(left, y + h - 16, cut(sublabel, 11, right - left), { size: 11, fill: l.on })] : []),
+    text(left, nameTop + 15, first, { size: NAME_SIZE, fill: l.on, weight: 700 }),
+    ...(rest ? [text(left, nameTop + 15 + NAME_LINE, cut(rest, NAME_SIZE, room, 700), { size: NAME_SIZE, fill: l.on, weight: 700 })] : []),
+    ...(d1 ? [text(left, descTop + 12, d1, { size: 12, fill: l.desc })] : []),
+    ...(d2 ? [text(left, descTop + 28, cut(d2, 12, room), { size: 12, fill: l.desc })] : []),
+    // shortcut: Overpass Mono isn't embedded in the export, so the technology is set in Overpass Regular; embed the mono face if that matters.
+    ...(sublabel ? [text(left, y + h - 9, cut(sublabel, 11, room - chipRoom), { size: 11, fill: l.on })] : []),
     ...badge(c, n, box),
-    ...(n.mark?.hit && n.collapsed ? [`<rect x="${fmt(x + w - 42)}" y="${fmt(y + h - 18)}" width="10" height="10" fill="${l.on}" stroke="${l.fill}" stroke-width="2"/>`] : []),
+    ...(n.mark?.hit && n.collapsed ? [`<rect x="${fmt(x + w - 26)}" y="${fmt(y + h - 18)}" width="10" height="10" fill="${l.on}" stroke="${l.fill}" stroke-width="2"/>`] : []),
     `</g>`,
   ].join("");
 }
@@ -340,7 +358,7 @@ function drawKey(c: Palette, rows: KeyRow[]): { parts: string[]; width: number }
         return;
       }
       case "external":
-        parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c["k-external"]}"/><rect x="${fmt(x + 3)}" y="7" width="22" height="10" fill="none" stroke="${c["on-k"]}" stroke-width="1" stroke-dasharray="3 2"/>`);
+        parts.push(`<rect x="${fmt(x)}" y="4" width="28" height="16" fill="${c["k-external"]}"/><rect x="${fmt(x)}" y="4" width="28" height="16" fill="url(#key-hatch)"/>`);
         x += 36;
         return;
       case "broker":

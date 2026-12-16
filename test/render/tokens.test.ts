@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { load, nodeFileSystem, resolveView } from "../../src/core/index.ts";
 import { layoutView, PALETTES, renderSequenceSvg, renderSvg, teamStyles, themes, type Theme } from "../../src/render/index.ts";
-import { flatten } from "../../src/render/tokens.ts";
+import { flatten, tone } from "../../src/render/tokens.ts";
 
 const css = await readFile(new URL("../../viewer/src/styles/tokens.css", import.meta.url), "utf8");
 
@@ -45,7 +45,14 @@ describe.each(["big-bank", "kitchen-sink"])("exports of examples/%s", async (exa
     const grounds = [p.ground, p["target-1"], p["target-2"], p["target-3"]];
     const washes = [p["wash-system"], p["wash-service"], p["wash-external"]].flatMap((w) => grounds.map((g) => flatten(w, g)));
     const stripes = [p["k-person"], p["k-system"], p["k-service"], p["k-external"], p["k-component"]].map((k) => flatten(p.stripe, k));
-    const allowed = new Set([...Object.values(p), ...washes, ...stripes, ...teamColours, "none"].map((c) => c.toLowerCase()));
+    // A card's quieter text and foot band, flattened over each fill it can have: its kind's, or the ground a Lens steps it back to.
+    const cards = [p["k-person"], p["k-system"], p["k-service"], p["k-external"], p["k-component"], p.ground].flatMap((fill) => [
+      ...[p["on-k"], p.ink, p.faint].flatMap((on) => [tone(on, 0.78, fill), tone(on, 0.86, fill)]),
+      flatten(p.band, fill),
+      flatten(p["band-light"], fill),
+      flatten(p.hatch, fill),
+    ]);
+    const allowed = new Set([...Object.values(p), ...washes, ...stripes, ...cards, ...teamColours, "none"].map((c) => c.toLowerCase()));
     for (const { id } of bundle.views) {
       const svg = await draw(id, theme);
       const opacities = [...svg.matchAll(/(?:^|[\s"])(?:fill-|stroke-)?opacity[=:]\s*"?([\d.]+)/g)].map((m) => Number(m[1]));

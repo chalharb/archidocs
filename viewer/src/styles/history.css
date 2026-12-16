@@ -37,7 +37,7 @@
 .arc-box.arc-removed {
   --k: var(--paper);
   --on-k: var(--ink);
-  --rule: transparent;
+  --foot: var(--band-light);
   /* Paper under a broker's stripes too: the colour alone, keeping the stripes, which need a colour that shows on paper. */
   --stripe: var(--edge);
   border: 1.5px dashed var(--removed);

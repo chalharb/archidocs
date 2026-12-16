@@ -103,6 +103,9 @@
   --wash-service: rgba(31, 90, 166, 0.08);
   --wash-external: rgba(104, 113, 123, 0.1);
   --stripe: rgba(255, 255, 255, 0.28);
+  --band: rgba(0, 0, 0, 0.18);
+  --band-light: rgba(28, 38, 51, 0.07);
+  --hatch: rgba(255, 255, 255, 0.05);
   /* Target Depth: a Deployment Target's ground, one step darker per level it nests, capped at the third. */
   --target-1: #ebede8;
   --target-2: #e2e5df;
@@ -168,6 +171,9 @@
   --wash-service: rgba(120, 174, 245, 0.14);
   --wash-external: rgba(169, 178, 189, 0.14);
   --stripe: rgba(255, 255, 255, 0.28);
+  --band: rgba(0, 0, 0, 0.18);
+  --band-light: rgba(230, 234, 239, 0.07);
+  --hatch: rgba(255, 255, 255, 0.05);
   --target-1: #0d1117;
   --target-2: #0a0d12;
   --target-3: #06080c;

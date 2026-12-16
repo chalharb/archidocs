@@ -123,8 +123,8 @@ typography:
     fontWeight: 400
 rounded:
   none: "0px"
-  datastore-base: "12px"
-  person-pill: "40px"
+  datastore-base: "16px"
+  person-pill: "22px"
 spacing:
   "1": "4px"
   "2": "8px"
@@ -281,12 +281,12 @@ Name: Archidocs
 Colors: ground #f3f4f1, paper #ffffff, ink #1c2633, muted #4f5966, faint #616a76, line #c4c9c1, rule #e2e4df, tint #e8eae5, plate #1c2633, on-plate #ffffff, plate-muted #c3cbd6, plate-line #48566b, here #ffc629, on-here #1c2633 (+16 more in the frontmatter)
 Fonts: Overpass (headline, body, body-strong, plate-heading, label, label-strong, landing-display, landing-headline, landing-title, landing-lede, landing-question, landing-body, landing-small, landing-button); Overpass Mono (mono, landing-mono)
 Spacing: 1 4px, 2 8px, 3 12px, 4 16px, 5 20px, 6 24px
-Radius: none 0px, datastore-base 12px, person-pill 40px
+Radius: none 0px, datastore-base 16px, person-pill 22px
 North Star: "The Wayfinding Plate"
 Rules:
 - The One Yellow Rule. The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields.
 - The Stripe-And-Code Rule. A Team's generated colour never appears alone: it is the swatch of a code tile, never a card's edge.
-- The Guide Sign Rule. A collapsed Element is a flat panel in its kind's colour (Person navy, System green, Service and Deployment blue, Component pale blue, External grey), white text and a white rule inset 5px; the kind word and Team tile head it, the name is 15px 800 under it. Box type sizes are 15px (name), 11px (technology) and 10px (kind word, Team code), and the Two Sizes Rule governs chrome only.
+- The Guide Sign Rule. A collapsed Element is a flat panel in its kind's colour (Person navy, System green, Service and Deployment blue, Component pale blue, External grey), white text, no border or rule; External carries a faint hatch. Every card has the same rows, left-aligned from the top: the kind word and Team tile, the name (16px 800), up to two lines of description (12px), and a foot band across the base tinted darker than the panel, holding the technology in mono. Readability beats compactness. Box type sizes are 16px (name), 12px (description), 10.5px (technology) and 10px (kind word, Team code), and the Two Sizes Rule governs chrome only.
 - The No Decorative Greys Rule. Every neutral has a job named above.
 - The Pictured Yellow Rule. On the landing page the yellow appears only as the you-are-here tile inside the pictured viewer pane.
 - The Two Sizes Rule. Chrome is set in 13px and 11px only.

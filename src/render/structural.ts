@@ -13,8 +13,10 @@ export interface DrawnBox {
   container: boolean;
   /** The kind word in a card's top row, or in an open box's head after the name: "System", "External System", "Datastore", "Region". Drawn in capitals. */
   kind: string;
-  /** The line under the name: the technology, a Deployment's address, a collapsed System's "4 Services"; empty when there is none. */
+  /** The foot band's text: the technology, a Deployment's address, a collapsed System's "4 Services"; empty when there is none. */
   sublabel: string;
+  /** What the card says under the name: the Element's description (a Deployment's is the deployed Element's), or the Target's; empty when there is none. */
+  description: string;
   /** A Service's (or its Deployment's) type when it isn't a plain app: drawn as its own shape. */
   type: "datastore" | "broker" | undefined;
   team: TeamStyle | undefined;
@@ -127,6 +129,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
           container,
           kind: kind(n, type),
           sublabel: sublabel(n, container),
+          description: (n.kind === "target" ? targets.get(n.id)?.description : element?.description) ?? "",
           type,
           team: teams.get(owner ?? ""),
           chip: n.instances === undefined ? undefined : instancesChip(n.instances),
@@ -142,8 +145,8 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
   const lens = view.lens;
   const key: KeyRow[] = [
     { row: "team", label: "Swatch and code: owning Team" },
-    { row: "external", label: "Grey, dashed rule: External" },
-    { row: "broker", label: "Striped base: broker" },
+    { row: "external", label: "Grey, hatched: External" },
+    { row: "broker", label: "Striped band: broker" },
     ...(["call", "event", "bidirectional"] as const).filter((k) => kinds.has(k)).map((k) => ({ row: k, label: EDGE_STYLE[k].key })),
     ...(view.nodes.some((n) => n.instances !== undefined) ? [{ row: "scaled" as const, label: "Stacked: scaled (×3 fixed, 2–10 autoscale)" }] : []),
     ...(lens && "impact" in lens

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { structuralView } from "../support/views.ts";
 import type { ResolvedView, ViewEdge, ViewNode } from "../../src/core/views/index.ts";
 import { layoutView } from "../../src/render/index.ts";
-import { labelHolders, markPoint, NAME_LINE, NAME_SIZE, NODE_MAX_WIDTH, NODE_SIZES, nameRoom, nodeSize } from "../../src/render/layout.ts";
+import { labelHolders, markPoint, NAME_SIZE, NODE_MAX_WIDTH, NODE_SIZES, nameRoom, nodeSize } from "../../src/render/layout.ts";
 import { textWidth } from "../../src/render/text.ts";
 import { infrastructureWorkspace, landscapeWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace } from "../support/workspace.ts";
@@ -176,16 +176,16 @@ describe("nodeSize", () => {
   });
 
   it("widens the box until a long name fits on one line", () => {
-    const name = "Mainframe Banking Facade";
+    const name = "Mainframe Banking System Facade";
     const { width, height } = nodeSize(node(name));
     expect(width).toBeGreaterThan(NODE_SIZES.service.width);
-    expect(nameRoom(node(name), width)).toBeGreaterThanOrEqual(textWidth(name, NAME_SIZE, 700));
+    expect(nameRoom(width)).toBeGreaterThanOrEqual(textWidth(name, NAME_SIZE, 700));
     expect(height).toBe(NODE_SIZES.service.height);
   });
 
-  it("caps the width and gives a longer name a second line", () => {
+  it("caps the width and keeps the height for a longer name, which takes a second line", () => {
     const size = nodeSize(node("Accounts Summary and Quarterly Regulatory Reporting Controller"));
-    expect(size).toEqual({ width: NODE_MAX_WIDTH, height: NODE_SIZES.service.height + NAME_LINE });
+    expect(size).toEqual({ width: NODE_MAX_WIDTH, height: NODE_SIZES.service.height });
   });
 });
 
