@@ -227,6 +227,8 @@ test.describe("Presentation mode: the caption and Details", () => {
     await expect(panel(page)).toBeVisible();
     await expect(panel(page).getByRole("heading", { name: "Cart" })).toBeFocused();
     await expect(panel(page).getByRole("tab", { name: "URLs" })).toBeVisible();
+    await expect(panel(page).getByRole("button", { name: "Both ways impact" })).toBeVisible();
+    await expect(panel(page).getByRole("button", { name: "Connect to…" })).toHaveCount(0);
     expect(await camera(page)).toEqual(before);
     await page.keyboard.press("i");
     await expect(panel(page)).toHaveCount(0);

@@ -131,6 +131,10 @@
   align-items: flex-start;
 }
 
+.arc-presenting:has(.arc-panel) .arc-present-orient span {
+  text-align: left;
+}
+
 /* Dragging a zoomed edge would resize by the wrong amount; Details has its width. */
 .arc-presenting .arc-resizer {
   display: none;

@@ -240,7 +240,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
-      } else if ((e.key === "i" || e.key === "I") && presenting && shortcuts && !finding && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      } else if (e.key.toLowerCase() === "i" && !e.repeat && presenting && shortcuts && !finding && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         if (details) closeDetails();
         else setDetails(true);
@@ -360,7 +360,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           comparison,
           logical: switchOf(workspace, place.view) === "logical",
           onLens: setLens,
-          onConnect: setConnectFrom,
+          onConnect: presenting ? undefined : setConnectFrom,
           links,
           onOpenItsView: openView,
           tab: elementTab,
