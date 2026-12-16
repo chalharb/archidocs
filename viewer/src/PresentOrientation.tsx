@@ -14,7 +14,7 @@ interface OrientationProps {
 
 /**
  * The top-right corner while presenting, for the audience: the View's name for 3 seconds whenever the View changes
- * (and on entering), and a tag for as long as a past Revision or a Compare is on screen.
+ * (and on entering, or once another Revision has loaded), and a tag for as long as a past Revision or a Compare is on screen.
  * The region is always there, so a screen reader announces the name when it is added; the page title changes silently.
  */
 export function PresentOrientation({ view, name, at, compare }: OrientationProps) {

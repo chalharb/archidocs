@@ -16,7 +16,7 @@ async function goTo(page: Page, hash: string) {
   await expect(page).toHaveURL(new RegExp(`${hash.replace(/[?]/g, "\\?")}$`));
 }
 
-/** Fakes the clock and stops it, so only runFor moves it: the name's 3 seconds are then exact, however long the page takes to settle. */
+/** Fakes the clock and stops it, so only runFor moves a timer started from here on: the name's 3 seconds are then exact. */
 async function freezeClock(page: Page) {
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1000));
@@ -65,9 +65,9 @@ test.describe("The View's name while presenting", () => {
     await open(page, "#/view/shop:fraud-flow");
     await startPresenting(page);
     await expect(viewName(page)).toHaveText(await titled(page));
-    await freezeClock(page);
-    await page.clock.runFor(3100);
+    // The time since entering runs on the real clock.
     await expect(viewName(page)).toHaveText("");
+    await freezeClock(page);
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.clock.runFor(100);
@@ -77,9 +77,8 @@ test.describe("The View's name while presenting", () => {
   test("moving between a Structural and a Dynamic View shows it and keeps the one live region", async ({ page }) => {
     await open(page, "#/view/c2");
     await startPresenting(page);
-    await freezeClock(page);
-    await page.clock.runFor(3100);
     await expect(viewName(page)).toHaveText("");
+    await freezeClock(page);
     const region = await viewName(page).elementHandle();
     await goTo(page, "#/view/shop:fraud-flow");
     await expect(viewName(page)).toHaveText(await titled(page));
@@ -115,9 +114,9 @@ test.describe("The time tag while presenting", () => {
   test("stays on a past Revision, past the 3 seconds", async ({ page }) => {
     await open(page, "#/view/c2?at=v1");
     await startPresenting(page);
+    await expect(viewName(page)).toHaveText("");
     await freezeClock(page);
     await page.clock.runFor(10_000);
-    await expect(viewName(page)).toHaveText("");
     await expect(timeTag(page)).toContainText("Viewing v1");
     await expect(timeTag(page)).not.toContainText("Compare");
   });
