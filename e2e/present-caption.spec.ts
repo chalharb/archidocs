@@ -167,6 +167,50 @@ test.describe("Presentation mode: the caption and Details", () => {
       expect(box.y + box.height).toBeLessThanOrEqual(700);
     });
 
+  test("two Relationships with the same text show once, and go with their edge", async ({ page }) => {
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const bundle = await (await route.fetch()).json();
+      const first = bundle.relationships.find((r: { from: string; to: string }) => r.from === "shop:web" && r.to === "shop:cart");
+      first.description = "Same";
+      bundle.relationships.push({ ...first });
+      await route.fulfill({ json: bundle });
+    });
+    await present(page, `${SITES.landscape}#/view/c2?rel=shop:web,shop:cart`);
+    await expect(caption(page).getByText("Same")).toHaveCount(1);
+    await page.evaluate(() => (location.hash = "#/view/c2?rel=shop:cart,shop:cart-db"));
+    await expect(caption(page)).toContainText("Reads and writes carts");
+    await expect(caption(page)).not.toContainText("Same");
+  });
+
+  test("Space presses the Details button on a Dynamic View, and starts no playback", async ({ page }) => {
+    await present(page, `${PAY}?step=1`);
+    await detailsButton(page).focus();
+    await page.keyboard.press("Space");
+    await expect(panel(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pause" })).toHaveCount(0);
+    expect(hash(page)).toContain("step=1");
+  });
+
+  test("a click on empty canvas with Details open leaves the focus off the controls", async ({ page }) => {
+    await present(page, `${PAY}?step=1`);
+    await page.keyboard.press("i");
+    await expect(panel(page)).toBeVisible();
+    await clickEmptyCanvas(page);
+    await expect(panel(page)).toHaveCount(0);
+    await expect(controls(page).locator(":focus")).toHaveCount(0);
+  });
+
+  test("Details does not come back after a Revision that isn't there", async ({ page }) => {
+    await present(page, `${DECISIONS}?sel=shop:cart`);
+    await page.keyboard.press("i");
+    await expect(panel(page)).toBeVisible();
+    await page.evaluate(() => (location.hash = "#/view/c2?at=nope&sel=shop:cart"));
+    await expect(page.getByText(/No Revision/)).toBeVisible();
+    await page.evaluate(() => (location.hash = "#/view/c2?sel=shop:cart"));
+    await expect(caption(page).getByRole("heading", { name: "Cart" })).toBeVisible();
+    await expect(panel(page)).toHaveCount(0);
+  });
+
   test("closing Details on a Step focuses the Details button", async ({ page }) => {
     await present(page, `${PAY}?step=2`);
     await page.keyboard.press("i");

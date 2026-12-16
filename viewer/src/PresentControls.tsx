@@ -4,7 +4,7 @@ import { setPresentKey, startPresenting, stopPresenting, takeFocusTarget, usePre
 import { usePreferences } from "./preferences.ts";
 
 /** Space presses the focused button; it must not reach a Dynamic View's window handler, which plays on it. */
-const keepSpace = (e: ReactKeyboardEvent) => e.key === " " && e.stopPropagation();
+export const keepSpace = (e: ReactKeyboardEvent) => e.key === " " && e.stopPropagation();
 
 /** The quiet button on the Location plate, beside Copy link; the plate hides it at 640px and narrower. */
 export function PresentButton() {

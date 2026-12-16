@@ -33,7 +33,6 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - App's `Screen` returns a different tree for a Dynamic View than for a Structural one. Anything that must survive a move between them, with its focus, sits at the same child index in both (as `tourCard` does), or it remounts.
 - Something that changes the canvas's height in place (the Tour board) needs a refit: add its flag to both `fitKey`s, the Structural one in `App.tsx` and the Dynamic one in `DynamicScreen.tsx`. React Flow's stored height lags a frame behind such a change, so `Fitter` measures `[data-canvas]` when it fits.
 - While presenting, the Place can hold what isn't drawn: an ADR, or on a Dynamic View an Element or a Lens. A key handler acts on what is on screen, not on what the Place holds.
-- `DynamicScreen` takes Space on the whole window to play. A button outside its Step controls stops Space from reaching it (`keepSpace` in `viewer/src/PresentControls.tsx`), or Space plays instead of pressing the button.
 - Clearing the Step during playback restarts it from Step 1, unless playback stops too.
 - A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` by the zoom.
   A percentage is already in the element's own units, so don't divide `100%`. Dragging inside a zoomed box does the pointer maths wrong.

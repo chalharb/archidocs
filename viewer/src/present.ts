@@ -9,8 +9,6 @@ import { PHONE } from "./panel-width.tsx";
 interface PresentState {
   on: boolean;
   key: boolean;
-  /** The full Panel is open over the diagram. Open only while there is a caption or an ADR for it to show. */
-  details: boolean;
 }
 
 // viewer/index.html does not read this: unlike the Theme, the mode needs no first paint.
@@ -24,7 +22,7 @@ function wasOn(): boolean {
   }
 }
 
-let state: PresentState = { on: wasOn(), key: false, details: false };
+let state: PresentState = { on: wasOn(), key: false };
 const listeners = new Set<() => void>();
 
 function set(next: PresentState) {
@@ -48,16 +46,15 @@ export const takeFocusTarget = () => {
 
 export function startPresenting() {
   focusNext = "controls";
-  set({ on: true, key: false, details: false });
+  set({ on: true, key: false });
 }
 
 export function stopPresenting() {
   focusNext = "present";
-  set({ on: false, key: false, details: false });
+  set({ on: false, key: false });
 }
 
 export const setPresentKey = (key: boolean) => set({ ...state, key });
-export const setPresentDetails = (details: boolean) => set({ ...state, details });
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
@@ -68,10 +65,10 @@ const subscribe = (listener: () => void) => {
  * Whether the screen is presenting, and the mode's Key. A phone-width window never presents, so one narrowed or
  * reloaded there always has the Rail and plate; the tab keeps the mode for when it widens again.
  */
-export function usePresent(): { presenting: boolean; key: boolean; details: boolean } {
-  const { on, key, details } = useSyncExternalStore(subscribe, () => state);
+export function usePresent(): { presenting: boolean; key: boolean } {
+  const { on, key } = useSyncExternalStore(subscribe, () => state);
   const phone = useMediaQuery(PHONE);
-  return { presenting: on && !phone, key, details };
+  return { presenting: on && !phone, key };
 }
 
 /** How far fitting may enlarge a drawing: 1:1, or while presenting up to 1.6, to fill the space the chrome left. */

@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { drawnEnds, type ResolvedStep, type ResolvedView, type ViewEdge } from "../../src/core/views/index.ts";
 import { Markdown } from "./markdown.tsx";
+import { keepSpace } from "./PresentControls.tsx";
 import type { Workspace } from "./workspace.ts";
 
 /** What the caption says about the selection: the Element, edge or Step the Panel would describe. */
@@ -79,7 +80,8 @@ export function captionFor({ workspace, view, selected, element, edge, step, nod
   }
   if (edge) {
     const { from, to } = drawnEnds(edge);
-    const carries = edge.relationships.map((r) => [r.description, r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean);
+    // Each line is its own React key, so a repeated one would outlive its edge.
+    const carries = unique(edge.relationships.map((r) => [r.description, r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean));
     return {
       name: `${nodeName(from)} → ${nodeName(to)}`,
       kind: edge.relationships.length > 1 ? `Relationship · ${edge.relationships.length} declared` : "Relationship",
@@ -166,7 +168,7 @@ export function Caption({ model, canDetails, shortcut, onDetails }: CaptionProps
         )}
       </div>
       {model && canDetails && (
-        <button type="button" className="arc-tool arc-caption-details" aria-keyshortcuts={shortcut ? "I" : undefined} onClick={onDetails}>
+        <button type="button" className="arc-tool arc-caption-details" aria-keyshortcuts={shortcut ? "I" : undefined} onClick={onDetails} onKeyDown={keepSpace}>
           Details
           {shortcut && <kbd aria-hidden="true">I</kbd>}
         </button>

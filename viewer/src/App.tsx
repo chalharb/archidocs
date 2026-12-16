@@ -28,7 +28,7 @@ import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
 import { stopPlace, TourCard } from "./Tour.tsx";
-import { setPresentDetails, stopPresenting, usePresent } from "./present.ts";
+import { stopPresenting, usePresent } from "./present.ts";
 import { PresentControls, PresentExit } from "./PresentControls.tsx";
 
 /**
@@ -139,7 +139,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     return resolved?.kind === "dynamic" ? resolved : undefined;
   }, [plain, place.view]);
   const { shortcuts } = usePreferences();
-  const { presenting, details } = usePresent();
+  const { presenting } = usePresent();
   const { base, baseHidden, level, below, back, close } = usePanelStack(place, dynamic !== undefined);
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
@@ -164,6 +164,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const [finding, setFinding] = useState(false);
   const [connectFrom, setConnectFrom] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Presenting, the full Panel is open over the diagram; it ends with what it shows (below), and is never in the Place.
+  const [details, setDetails] = useState(false);
   // Presenting shows neither Connect to… nor Save as View, so both end there.
   if (presenting && connectFrom !== null) setConnectFrom(null);
   if (presenting && saving) setSaving(false);
@@ -201,7 +203,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const shownBack = presenting && back && !stillShown(back) ? null : back;
   /** Closes Details; an ADR that was alone in the Place goes with it, as it has no caption to return to. */
   const closeDetails = useCallback(() => {
-    setPresentDetails(false);
+    setDetails(false);
     if (!selectionShown && place.adr !== null) go({ ...place, adr: null }, { replace: true });
   }, [place, selectionShown]);
 
@@ -240,9 +242,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
         setFinding(true);
       } else if ((e.key === "i" || e.key === "I") && presenting && shortcuts && !finding && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
-        // With nothing for Details to show the state is reset below, so the key does nothing.
         if (details) closeDetails();
-        else setPresentDetails(true);
+        else setDetails(true);
       } else if (e.key === "Escape" && !finding && !saving && !e.defaultPrevented) {
         // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
         if (connectFrom !== null) setConnectFrom(null);
@@ -385,13 +386,11 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // Details opens the Panel over the diagram; it has nothing to show without a caption (or an ADR alone in the Place, which is only shown here).
   const canDetails = presenting && (captionModel !== undefined || place.adr !== null) && content !== undefined;
   const detailsOpen = canDetails && details;
-  useEffect(() => {
-    if (details && !canDetails) setPresentDetails(false);
-  }, [details, canDetails]);
-  // Closing Details leaves focus on the canvas node it came from; with none, on the Details button, else the controls.
+  if (details && !canDetails) setDetails(false);
+  // Closing Details leaves focus on the canvas node it came from; with none, on the Details button.
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && !detailsOpen && (!document.activeElement || document.activeElement === document.body)) (document.querySelector<HTMLElement>(".arc-caption-details") ?? document.querySelector<HTMLElement>(".arc-present-controls button"))?.focus();
+    if (wasOpen.current && !detailsOpen && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>(".arc-caption-details")?.focus();
     wasOpen.current = detailsOpen;
   }, [detailsOpen]);
   const panel = (presenting ? detailsOpen : true) && content && level && (
@@ -413,7 +412,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // Over the diagram, in both screens: the caption while presenting, and the Panel.
   const overlays = (
     <>
-      {presenting && <Caption model={detailsOpen ? undefined : captionModel} canDetails={canDetails} shortcut={shortcuts} onDetails={() => setPresentDetails(true)} />}
+      {presenting && <Caption model={detailsOpen ? undefined : captionModel} canDetails={canDetails} shortcut={shortcuts} onDetails={() => setDetails(true)} />}
       {panel}
     </>
   );
