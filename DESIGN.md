@@ -124,7 +124,7 @@ typography:
 rounded:
   none: "0px"
   datastore-base: "16px"
-  person-pill: "22px"
+  person-pill: "20px"
 spacing:
   "1": "4px"
   "2": "8px"
@@ -281,7 +281,7 @@ Name: Archidocs
 Colors: ground #f3f4f1, paper #ffffff, ink #1c2633, muted #4f5966, faint #616a76, line #c4c9c1, rule #e2e4df, tint #e8eae5, plate #1c2633, on-plate #ffffff, plate-muted #c3cbd6, plate-line #48566b, here #ffc629, on-here #1c2633 (+16 more in the frontmatter)
 Fonts: Overpass (headline, body, body-strong, plate-heading, label, label-strong, landing-display, landing-headline, landing-title, landing-lede, landing-question, landing-body, landing-small, landing-button); Overpass Mono (mono, landing-mono)
 Spacing: 1 4px, 2 8px, 3 12px, 4 16px, 5 20px, 6 24px
-Radius: none 0px, datastore-base 16px, person-pill 22px
+Radius: none 0px, datastore-base 16px, person-pill 20px
 North Star: "The Wayfinding Plate"
 Rules:
 - The One Yellow Rule. The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields.

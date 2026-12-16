@@ -124,7 +124,7 @@ typography:
 rounded:
   none: "0px"
   datastore-base: "16px"
-  person-pill: "22px"
+  person-pill: "20px"
 spacing:
   "1": "4px"
   "2": "8px"
@@ -406,7 +406,7 @@ The only box-shadows are zero-blur state rings, drawn outside the frame so the f
 
 ## Shapes
 
-Every chrome surface has square corners (radius 0): buttons, tiles, tabs, Flyouts, the Panel, the Key and the zoom stack. Corners are spent only on nodes, where shape is an encoding the Key explains: a Person has 22px corners all round (the foot band follows them), a datastore Service has a rounded base (0 0 16px 16px), a broker's foot band is translucent white stripes, an External is grey with a faint 135-degree hatch, an open box (container) is a solid frame in its kind's colour on a light wash of it (dashed when External), and a Deployment Target is a quiet solid line frame on its Target Depth ground. There are no drop shadows.
+Every chrome surface has square corners (radius 0): buttons, tiles, tabs, Flyouts, the Panel, the Key and the zoom stack. Corners are spent only on nodes, where shape is an encoding the Key explains: a Person has 20px corners all round and no foot band: its description sits at the base of the card, up to three lines, a datastore Service has a rounded base (0 0 16px 16px), a broker's foot band is translucent white stripes, an External is grey with a faint 135-degree hatch, an open box (container) is a solid frame in its kind's colour on a light wash of it (dashed when External), and a Deployment Target is a quiet solid line frame on its Target Depth ground. There are no drop shadows.
 
 **The Dash Means Something Rule.** A dash is reserved for External open boxes on nodes, removed Relationships in Compare, and Return steps and lifelines in sequence charts. Nothing else is dashed, stepped-back edges included.
 

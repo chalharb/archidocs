@@ -194,30 +194,45 @@ function badge(c: Palette, n: ViewNode, box: LaidOutNode): string[] {
   ];
 }
 
+/** A description in at most `max` lines of `room` px, the last one cut with an ellipsis. */
+function describe(description: string, max: number, room: number): string[] {
+  const out: string[] = [];
+  let rest = description;
+  while (rest && out.length < max - 1) {
+    const [first, more] = wrap(rest, 12, room);
+    out.push(first);
+    rest = more;
+  }
+  return rest ? [...out, cut(rest, 12, room)] : out;
+}
+
 function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel, description }: DrawnBox, box: LaidOutNode, ringLens: boolean, clip: string): string {
   const { x, y, width: w, height: h } = box;
   const l = look(c, n, team, ringLens);
   const person = n.kind === "person";
-  // A Person is round all over, a datastore has a rounded base; the foot band follows the bottom corners.
+  // A Person is round all over and has no foot band: its description sits at the base. A datastore has a rounded base, which its band follows.
   const radii = (grow: number): [number, number, number, number] => {
-    const r = Math.max(0, (person ? 22 : 0) + grow);
+    const r = Math.max(0, (person ? 20 : 0) + grow);
     const b = Math.max(0, type === "datastore" ? 16 + grow : r);
     return [r, r, b, b];
   };
   const d = shape(x, y, w, h, radii(0));
-  const left = x + CARD_PAD;
-  const right = x + w - CARD_PAD;
+  const pad = person ? 15 : CARD_PAD;
+  const top = y + (person ? 13 : 12);
+  const left = x + pad;
+  const right = x + w - pad;
   const room = right - left;
   const bandTop = y + h - BAND;
-  const tile = team ? codeTile(c, team, right, y + 12, { bg: l.on, fg: l.fill, band: SWATCH }) : "";
+  const tile = team ? codeTile(c, team, right, top, { bg: l.on, fg: l.fill, band: SWATCH }) : "";
   const tileRoom = team ? tileWidth(team.code, SWATCH) + 8 : 0;
   const chipRoom = chip === undefined ? 0 : chipWidth(chip) + 8;
   const word = cut(kind.toUpperCase(), 10, room - tileRoom - KIND_SPACING * kind.length, 700);
   const two = namesTwoLines(n);
   const [first, rest] = two ? wrap(n.name, NAME_SIZE, room, 700) : [cut(n.name, NAME_SIZE, room, 700), ""];
-  const nameTop = y + 36;
-  const descTop = nameTop + (two ? 2 * NAME_LINE : NAME_LINE) + 3;
-  const [d1, d2] = description ? (two ? [cut(description, 12, room), ""] : wrap(description, 12, room)) : ["", ""];
+  const nameTop = top + 24;
+  // A card's description is two lines, or one under a two-line name; a Person's sits at the base, in three lines, or two under a two-line name.
+  const lines = describe(description, person ? (two ? 2 : 3) : two ? 1 : 2, room);
+  const descTop = person ? y + h - 12 - 16 * lines.length : nameTop + (two ? 2 * NAME_LINE : NAME_LINE) + 3;
   const band = shape(x, bandTop, w, BAND, [0, 0, ...radii(0).slice(2)] as [number, number, number, number]);
   return [
     `<g>`,
@@ -228,17 +243,16 @@ function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel, descr
     ...(l.hatch ? [hatch(`${clip}-hatch`, l.hatch), `<path d="${d}" fill="url(#${clip}-hatch)"/>`] : []),
     ...(type === "broker"
       ? [`<pattern id="${clip}-stripes" width="8" height="8" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="8" fill="${l.stripe}"/></pattern>`, `<path d="${band}" fill="url(#${clip}-stripes)"/>`]
-      : [`<path d="${band}" fill="${l.band}"/>`]),
+      : person ? [] : [`<path d="${band}" fill="${l.band}"/>`]),
     ...(l.frame ? [`<path d="${shape(x + 0.75, y + 0.75, w - 1.5, h - 1.5, radii(-0.75))}" fill="none" stroke="${l.frame}" stroke-width="${FRAME}"/>`] : []),
-    text(left, y + 23, word, { size: 10, fill: l.kindWord, weight: 700, spacing: KIND_SPACING }),
-    ...(chip === undefined ? [] : [countChip(l, chip, right, bandTop + 5)]),
+    text(left, top + 11, word, { size: 10, fill: l.kindWord, weight: 700, spacing: KIND_SPACING }),
+    ...(chip === undefined ? [] : [countChip(l, chip, right, person ? y + h - 28 : bandTop + 5)]),
     tile,
     text(left, nameTop + 15, first, { size: NAME_SIZE, fill: l.on, weight: 700 }),
     ...(rest ? [text(left, nameTop + 15 + NAME_LINE, cut(rest, NAME_SIZE, room, 700), { size: NAME_SIZE, fill: l.on, weight: 700 })] : []),
-    ...(d1 ? [text(left, descTop + 12, d1, { size: 12, fill: l.desc })] : []),
-    ...(d2 ? [text(left, descTop + 28, cut(d2, 12, room), { size: 12, fill: l.desc })] : []),
+    ...lines.map((line, i) => text(left, descTop + 16 * i + 12, line, { size: 12, fill: l.desc })),
     // shortcut: Overpass Mono isn't embedded in the export, so the technology is set in Overpass Regular; embed the mono face if that matters.
-    ...(sublabel ? [text(left, y + h - 9, cut(sublabel, 11, room - chipRoom), { size: 11, fill: l.on })] : []),
+    ...(sublabel && !person ? [text(left, y + h - 9, cut(sublabel, 11, room - chipRoom), { size: 11, fill: l.on })] : []),
     ...badge(c, n, box),
     ...(n.mark?.hit && n.collapsed ? [`<rect x="${fmt(x + w - 26)}" y="${fmt(y + h - 18)}" width="10" height="10" fill="${l.on}" stroke="${l.fill}" stroke-width="2"/>`] : []),
     `</g>`,

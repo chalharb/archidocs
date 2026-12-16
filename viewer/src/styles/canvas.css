@@ -39,9 +39,11 @@
   transition: opacity 0.2s var(--ease);
 }
 
+/* A Person is round all over and has no foot band: its description sits at the base, up to three lines. */
 .arc-card.arc-person {
   --k: var(--k-person);
-  border-radius: 22px;
+  padding: 13px 15px 12px;
+  border-radius: 20px;
 }
 
 .arc-card.arc-system {
@@ -196,9 +198,25 @@
   letter-spacing: 0.01em;
 }
 
+.arc-card.arc-person .arc-desc {
+  height: auto;
+  margin-top: auto;
+  -webkit-line-clamp: 3;
+}
+
+.arc-card.arc-person.arc-two-line .arc-desc {
+  -webkit-line-clamp: 2;
+}
+
+/* What would sit in a band, a Person's toggle, way-in or count, sits at the bottom right. */
 .arc-card.arc-person .arc-box-foot {
-  padding-right: 14px;
-  border-radius: 0 0 22px 22px;
+  position: absolute;
+  right: 15px;
+  bottom: 12px;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
 }
 
 .arc-card.arc-t-datastore .arc-box-foot {
