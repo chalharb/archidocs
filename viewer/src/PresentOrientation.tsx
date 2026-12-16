@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { usePresent } from "./present.ts";
 
-export const NAME_MS = 3000;
+const NAME_MS = 3000;
 
 interface OrientationProps {
   /** The View on screen; a change of it, or entering the mode, shows the name. */

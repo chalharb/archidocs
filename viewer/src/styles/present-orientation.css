@@ -1,4 +1,4 @@
-/* Where the View's name and the time tag sit, the one place to move them; Details (#484) takes the right-hand side. */
+/* The top right while presenting: the View's name, and the time tag below it. */
 .arc-present-orient {
   position: fixed;
   top: 12px;
