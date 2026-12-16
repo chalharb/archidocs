@@ -116,6 +116,65 @@ test.describe("Presentation mode: the caption and Details", () => {
     expect(strip!.y + strip!.height).toBeLessThanOrEqual(600);
   });
 
+  for (const [width, height] of [
+    [641, 700],
+    [641, 420],
+    [800, 700],
+    [1440, 500],
+  ] as const)
+    test(`at ${width}x${height} long text ends in "…": nothing is cut off at the foot of the strip`, async ({ page }) => {
+      const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
+      await page.route("**/workspace.bundle.json", async (route) => {
+        const bundle = await (await route.fetch()).json();
+        for (const el of bundle.elements) {
+          el.name = `${el.name} ${words(15)}`;
+          if (el.id === "shop:cart") el.description = words(150);
+        }
+        await route.fulfill({ json: bundle });
+      });
+      await page.setViewportSize({ width, height });
+      await present(page, `${SITES.landscape}#/view/c2?sel=shop:cart`);
+      await expect(caption(page)).toContainText("word149");
+      await expect(caption(page)).toContainText("Used by");
+      const strip = await caption(page).evaluate((el) => ({ content: el.scrollHeight, shown: el.clientHeight }));
+      expect(strip.content).toBeLessThanOrEqual(strip.shown);
+      const [box, bar] = [(await caption(page).boundingBox())!, (await controls(page).boundingBox())!];
+      expect(box.y).toBeGreaterThan(bar.y + bar.height);
+    });
+
+  test("an edge that carries more than 3 Relationships says how many more", async ({ page }) => {
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const bundle = await (await route.fetch()).json();
+      const first = bundle.relationships.find((r: { from: string; to: string }) => r.from === "shop:web" && r.to === "shop:cart");
+      for (let i = 0; i < 4; i++) bundle.relationships.push({ ...first, description: `Extra ${i}` });
+      await route.fulfill({ json: bundle });
+    });
+    await present(page, `${SITES.landscape}#/view/c2?rel=shop:web,shop:cart`);
+    await expect(caption(page)).toContainText("5 declared");
+    await expect(caption(page)).toContainText("and 2 more");
+  });
+
+  for (const width of [641, 800, 1080, 1081, 1440])
+    test(`at ${width}px Details stays clear of the controls, and wide enough to read`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await present(page, `${SITES.landscape}#/view/c2?sel=shop:cart`);
+      await page.keyboard.press("i");
+      // It slides in.
+      await expect.poll(async () => (await panel(page).boundingBox())!.x + (await panel(page).boundingBox())!.width).toBeCloseTo(width, 0);
+      const [box, bar] = [(await panel(page).boundingBox())!, (await controls(page).boundingBox())!];
+      expect(box.x >= bar.x + bar.width || box.y >= bar.y + bar.height).toBe(true);
+      expect(box.width).toBeGreaterThanOrEqual(500);
+      expect(box.y + box.height).toBeLessThanOrEqual(700);
+    });
+
+  test("closing Details on a Step focuses the Details button", async ({ page }) => {
+    await present(page, `${PAY}?step=2`);
+    await page.keyboard.press("i");
+    await expect(panel(page)).toBeVisible();
+    await page.keyboard.press("i");
+    await expect(detailsButton(page)).toBeFocused();
+  });
+
   test("I and the Details button open the Panel over the diagram, and I and Close return to the caption", async ({ page }) => {
     await present(page, `${DECISIONS}?sel=shop:cart`);
     const before = await camera(page);

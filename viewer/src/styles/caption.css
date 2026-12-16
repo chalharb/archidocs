@@ -10,15 +10,14 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  /* Never reaches the controls at the top left: they take about 56px, zoomed. */
-  max-height: calc((100% - 72px) / 1.5);
+  /* Never reaches the controls at the top left: they end 55px down, zoomed. The clamps below keep the text inside this. */
+  max-height: calc(100% - 72px);
   overflow: hidden;
   padding: 10px 12px 10px 14px;
   background: var(--plate);
   color: var(--on-plate);
   border: 1.5px solid var(--ink);
   border-left: 6px solid var(--here);
-  box-shadow: 0 4px 16px rgba(16, 21, 28, 0.25);
 }
 
 /* No caption: nothing shows, but the live region stays in the page so the next text is announced. */
@@ -26,7 +25,6 @@
   height: 0;
   padding: 0;
   border: 0;
-  box-shadow: none;
 }
 
 .arc-caption-text {
@@ -65,12 +63,23 @@
   color: var(--here);
 }
 
-/* A description of any length keeps the strip to a few lines; Details holds the rest. */
-.arc-caption-description {
+/* Text of any length keeps the strip to a few lines and ends in "…"; Details holds the rest. */
+.arc-caption :is(.arc-caption-name, .arc-caption-line, .arc-caption-description) {
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.arc-caption .arc-caption-description {
+  -webkit-line-clamp: 3;
+}
+
+/* A short window, such as a laptop's with the browser's bars, has room for one line of each. */
+@media (max-height: 560px) {
+  .arc-caption :is(.arc-caption-name, .arc-caption-line, .arc-caption-description) {
+    -webkit-line-clamp: 1;
+  }
 }
 
 .arc-caption-description > * {
@@ -98,10 +107,28 @@
   border: 1px solid var(--plate-muted);
 }
 
-/* Details: the Panel keeps its stack and its Close button, bigger, and covers the diagram instead of sharing the canvas. Its width is never more than the window leaves clear of the controls. */
+/* Details: the Panel keeps its stack and its Close button, bigger, and covers the diagram instead of sharing the canvas. Beside the controls, it stays clear of them (at most 516px, with the Fullscreen button). */
 .arc-presenting .arc-panel {
   zoom: 1.5;
-  width: min(var(--arc-panel-w, 340px), calc((100vw - 300px) / 1.5));
+  width: min(var(--arc-panel-w, 340px), calc((100vw - 540px) / 1.5));
+}
+
+/* With too little room beside the controls, it starts below them. */
+@media (max-width: 1080px) {
+  .arc-presenting .arc-panel {
+    top: 64px;
+    width: min(var(--arc-panel-w, 340px), calc(100vw / 1.5));
+    border-top: 1.5px solid var(--ink);
+  }
+}
+
+/* The View's name and the time tag have the top right; Details takes it, so they go where the caption was. */
+.arc-presenting:has(.arc-panel) .arc-present-orient {
+  top: auto;
+  right: auto;
+  bottom: 12px;
+  left: 12px;
+  align-items: flex-start;
 }
 
 /* Dragging a zoomed edge would resize by the wrong amount; Details has its width. */

@@ -241,7 +241,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       } else if ((e.key === "i" || e.key === "I") && presenting && shortcuts && !finding && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         // With nothing for Details to show the state is reset below, so the key does nothing.
-        setPresentDetails(!details);
+        if (details) closeDetails();
+        else setPresentDetails(true);
       } else if (e.key === "Escape" && !finding && !saving && !e.defaultPrevented) {
         // An open Flyout or plate menu closes first: it claims Escape with preventDefault, listening in the capture phase.
         if (connectFrom !== null) setConnectFrom(null);
@@ -390,10 +391,10 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // Closing Details leaves focus on the canvas node it came from; with none, on the Details button, else the controls.
   const wasOpen = useRef(false);
   useEffect(() => {
-    if (wasOpen.current && !detailsOpen && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>(".arc-caption-details, .arc-present-controls button")?.focus();
+    if (wasOpen.current && !detailsOpen && (!document.activeElement || document.activeElement === document.body)) (document.querySelector<HTMLElement>(".arc-caption-details") ?? document.querySelector<HTMLElement>(".arc-present-controls button"))?.focus();
     wasOpen.current = detailsOpen;
   }, [detailsOpen]);
-  const panelBox = (presenting ? detailsOpen : true) && content && level && (
+  const panel = (presenting ? detailsOpen : true) && content && level && (
     <Panel
       content={content}
       level={level}
@@ -409,10 +410,11 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       onClose={() => (presenting ? closeDetails() : close(selection || undefined))}
     />
   );
-  const panel = (
+  // Over the diagram, in both screens: the caption while presenting, and the Panel.
+  const overlays = (
     <>
       {presenting && <Caption model={detailsOpen ? undefined : captionModel} canDetails={canDetails} shortcut={shortcuts} onDetails={() => setPresentDetails(true)} />}
-      {panelBox}
+      {panel}
     </>
   );
   // At the same place in both screens' trees, so the card and its focus survive a Stop that moves between a Dynamic View and a Structural one.
@@ -445,7 +447,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             view={dynamic}
             place={place}
             keys={!finding}
-            panel={panel}
+            panel={overlays}
             onClearStep={clearSelection}
             plate={(mode) =>
               !presenting && (
@@ -571,7 +573,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
                 onSettled={setSettled}
               />
             )}
-            {panel}
+            {overlays}
           </div>
         </div>
       </main>

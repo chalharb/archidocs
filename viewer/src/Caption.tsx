@@ -24,6 +24,8 @@ const KIND = { call: "Call", return: "Return", event: "Event" } as const;
 const CHANGE = { added: "Added in this comparison", removed: "Removed in this comparison", changed: "Changed in this comparison" } as const;
 /** The most names a "Calls" or "Used by" line lists before it says how many more. */
 const NAMES = 4;
+/** The most lines an edge's caption lists of what it carries before it says how many more. */
+const CARRIES = 3;
 
 const firstParagraph = (s: string | null | undefined) => s?.split(/\n\s*\n/)[0]?.trim() || undefined;
 const unique = (xs: string[]) => [...new Set(xs)];
@@ -144,11 +146,12 @@ export function Caption({ model, canDetails, shortcut, onDetails }: CaptionProps
                 <Markdown source={model.description} shift={2} />
               </div>
             )}
-            {model.carries?.slice(0, 3).map((line) => (
+            {model.carries?.slice(0, CARRIES).map((line) => (
               <p key={line} className="arc-caption-line">
                 {line}
               </p>
             ))}
+            {model.carries && model.carries.length > CARRIES && <p className="arc-caption-line">and {model.carries.length - CARRIES} more</p>}
             {calls && (
               <p className="arc-caption-line">
                 <b>Calls</b> {calls}
