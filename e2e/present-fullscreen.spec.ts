@@ -23,6 +23,19 @@ const slowFullscreen = (page: Page) =>
     };
   });
 
+/** Makes leaving fullscreen slow, and counts the times it was left. */
+const slowLeaving = (page: Page) =>
+  page.addInitScript(() => {
+    const leave = Document.prototype.exitFullscreen;
+    Document.prototype.exitFullscreen = async function (this: Document) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return leave.call(this);
+    };
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement) document.documentElement.dataset.left = String(Number(document.documentElement.dataset.left ?? 0) + 1);
+    });
+  });
+
 const preferShortcuts = (page: Page, shortcuts: boolean) => page.addInitScript((value) => localStorage.setItem("archidocs.preferences", JSON.stringify({ shortcuts: value })), shortcuts);
 
 test.describe("Presentation mode, in fullscreen", () => {
@@ -173,6 +186,42 @@ test.describe("Presentation mode, in fullscreen", () => {
     await page.waitForTimeout(800);
     await expectFullscreen(page, false);
     await expectNormalViewer(page);
+  });
+
+  test("F pressed again while leaving goes back to fullscreen", async ({ page }) => {
+    await slowLeaving(page);
+    await open(page, STRUCTURAL);
+    await startPresenting(page);
+    await expectFullscreen(page, true);
+    await page.keyboard.press("f");
+    await page.keyboard.press("f");
+    await expect(page.locator("html")).toHaveAttribute("data-left", "1");
+    await expectFullscreen(page, true);
+    await expect(toWindow(page)).toBeVisible();
+  });
+
+  test("Present pressed while Exit is still leaving goes back to fullscreen", async ({ page }) => {
+    await slowLeaving(page);
+    await open(page, STRUCTURAL);
+    await startPresenting(page);
+    await expectFullscreen(page, true);
+    await exit(page).click();
+    await present(page).click();
+    await expect(page.locator("html")).toHaveAttribute("data-left", "1");
+    await expectFullscreen(page, true);
+    await expect(toWindow(page)).toBeVisible();
+  });
+
+  test("holding F switches once", async ({ page }) => {
+    await open(page, STRUCTURAL);
+    await startPresenting(page);
+    await expectFullscreen(page, true);
+    // A second down without an up is a key repeat.
+    await page.keyboard.down("f");
+    await page.keyboard.down("f");
+    await page.keyboard.up("f");
+    await expectFullscreen(page, false);
+    await expect(toFullscreen(page)).toBeVisible();
   });
 
   test("a viewer that is already fullscreen is not trapped by presenting", async ({ page }) => {

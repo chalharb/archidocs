@@ -228,7 +228,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
-      } else if (e.key.toLowerCase() === "f" && presenting && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      } else if (e.key.toLowerCase() === "f" && !e.repeat && presenting && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         toggleFullscreen();
       } else if (e.key === "Escape" && !finding && !saving && !e.defaultPrevented) {

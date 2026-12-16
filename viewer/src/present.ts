@@ -123,7 +123,8 @@ if (typeof document !== "undefined") {
     if (!isFullscreen()) {
       if (quiet) {
         quiet = false;
-        set({ ...state, full: false });
+        // F, or Present after Exit, came while the leaving was in flight: go back in.
+        if (state.on && state.full) enterFullscreen();
       } else if (state.on && state.full) {
         // Left by the browser, such as its Esc.
         stopPresenting();
