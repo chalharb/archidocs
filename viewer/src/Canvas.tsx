@@ -246,17 +246,14 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     });
   }, [view, layout, workspace, drawing, open, onToggle, onOpenView, depth, edgeZ]);
 
-  // A dimmed box keeps one node object while it stays dimmed, so moving the selection re-renders only the boxes whose state changed.
-  const dimmedBoxes = useMemo(() => (focusing ? new Map(boxes.map((n) => [n.id, { ...n, data: { ...n.data, mark: FOCUS_DIM, ring } }])) : undefined), [focusing, boxes, ring]);
   const marked = useMemo(
     () =>
       boxes.map((n) => {
         const mark = marks.get(n.id);
         const picked = picks.includes(n.id);
-        if (mark === FOCUS_DIM && !picked) return dimmedBoxes!.get(n.id)!;
         return n.id === selected || mark || picked ? { ...n, selected: n.id === selected, data: { ...n.data, mark, ring, picked } } : n;
       }),
-    [boxes, selected, marks, ring, picks, dimmedBoxes],
+    [boxes, selected, marks, ring, picks],
   );
   const nodes = useMemo(
     () => (hovered ? marked.map((n) => (n.id === hovered.from || n.id === hovered.to ? { ...n, data: { ...n.data, hover: "end" as const } } : n)) : marked),
