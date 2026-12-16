@@ -107,7 +107,7 @@ export const PALETTES: Record<Theme, Palette> = {
     "k-system": "#14674b",
     "k-service": "#1f5aa6",
     "k-component": "#e4edf8",
-    "k-external": "#68717b",
+    "k-external": "#5d6670",
     "on-k": "#ffffff",
     "kl-system": "#14674b",
     "kl-service": "#1f5aa6",
@@ -185,3 +185,6 @@ export function tone(colour: string, alpha: number, under: string): string {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(colour.slice(i, i + 2), 16));
   return flatten(`rgba(${r}, ${g}, ${b}, ${alpha})`, under);
 }
+
+/** The opacity of a card's kind word and description over its panel; `.arc-kind-word` and `.arc-desc` in the viewer's canvas.css match. */
+export const QUIET = { kind: 0.9, description: 0.94 };

@@ -15,7 +15,7 @@ export interface DrawnBox {
   kind: string;
   /** The foot band's text: the technology, a Deployment's address, a collapsed System's "4 Services"; empty when there is none. */
   sublabel: string;
-  /** What the card says under the name: the Element's description (a Deployment's is the deployed Element's), or the Target's; empty when there is none. */
+  /** What the card says under the name: the Element's description (a Deployment's is the deployed Element's), or the Target's, its whitespace folded to single spaces; empty when there is none. */
   description: string;
   /** A Service's (or its Deployment's) type when it isn't a plain app: drawn as its own shape. */
   type: "datastore" | "broker" | undefined;
@@ -129,7 +129,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
           container,
           kind: kind(n, type),
           sublabel: sublabel(n, container),
-          description: (n.kind === "target" ? targets.get(n.id)?.description : element?.description) ?? "",
+          description: ((n.kind === "target" ? targets.get(n.id)?.description : element?.description) ?? "").replace(/\s+/g, " ").trim(),
           type,
           team: teams.get(owner ?? ""),
           chip: n.instances === undefined ? undefined : instancesChip(n.instances),

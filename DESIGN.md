@@ -36,7 +36,7 @@ colors:
   k-system: "#14674b"
   k-service: "#1f5aa6"
   k-component: "#e4edf8"
-  k-external: "#68717b"
+  k-external: "#5d6670"
 typography:
   headline:
     fontFamily: "Overpass, ui-sans-serif, system-ui, sans-serif"

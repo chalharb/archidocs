@@ -43,9 +43,13 @@ const SIDE_ICON: Record<ImpactSide, IconName> = { origin: "origin", upstream: "u
 /** Animated transitions run up to this many nodes, and never with `prefers-reduced-motion`. */
 export const ANIMATE_MAX_NODES = 100;
 const DURATION = 300;
-/** Below this zoom, sub-labels and Team codes hide. */
+/** Below this zoom, kind words, descriptions, technologies, Team codes and edge labels hide: a card name is then under 7.2px on screen. */
 export const DETAIL_ZOOM = 0.45;
-/** A fit never shrinks the drawing below this; a bigger View opens at its start, readable, and pans for the rest. */
+/**
+ * A fit never shrinks the drawing below this; a bigger View opens at its start, readable, and pans for the rest. At 0.5 a
+ * card's 16px name shows at 8px, the least that still reads, and it stays above DETAIL_ZOOM, so a fitted View always shows
+ * its kind words, descriptions and technologies.
+ */
 export const MIN_FIT_ZOOM = 0.5;
 /** The space kept between the drawing and the canvas edges, or the Panel. */
 const FIT_PAD = 32;
@@ -409,8 +413,8 @@ function besidePanel(width: number, panel: number): number {
  * transition has finished. A new Layout under the same fitKey (a new Bundle swapped in by `archidocs dev`) keeps
  * the camera where the reader left it.
  * The fit uses the whole canvas unless something is selected (the Panel then takes the right edge), never
- * zooms past 1:1, and never below MIN_FIT_ZOOM: a View too big for that opens on its selected box, or else at its
- * start, and pans for the rest.
+ * zooms past 1:1, and never below MIN_FIT_ZOOM, where card names are still about 8px on screen: a View too big for
+ * that opens on its selected box, or else at its start, and pans for the rest.
  */
 function Fitter({ laidOut, fitKey, selected, animate, onSettled }: { laidOut: LaidOut; fitKey: string; selected: string | null; animate: boolean; onSettled: (laidOut: LaidOut) => void }) {
   const { setViewport } = useReactFlow();

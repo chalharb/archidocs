@@ -117,7 +117,7 @@
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  opacity: 0.78;
+  opacity: 0.9;
 }
 
 .arc-box-head {
@@ -156,7 +156,7 @@
   -webkit-line-clamp: 2;
   font-size: 12px;
   line-height: 16px;
-  opacity: 0.86;
+  opacity: 0.94;
 }
 
 .arc-card.arc-two-line .arc-desc {
@@ -206,6 +206,16 @@
 
 .arc-card.arc-person.arc-two-line .arc-desc {
   -webkit-line-clamp: 2;
+}
+
+/* A Person with a count, toggle or way-in gives their row at the base to them: one line less of description. */
+.arc-card.arc-person:has(.arc-box-foot > :not(.arc-sublabel)) .arc-desc {
+  margin-bottom: 18px;
+  -webkit-line-clamp: 2;
+}
+
+.arc-card.arc-person.arc-two-line:has(.arc-box-foot > :not(.arc-sublabel)) .arc-desc {
+  -webkit-line-clamp: 1;
 }
 
 /* What would sit in a band, a Person's toggle, way-in or count, sits at the bottom right. */

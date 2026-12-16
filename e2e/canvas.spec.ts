@@ -492,3 +492,13 @@ test.describe("a Saved View that opens a box", () => {
     await expect(node(page, "shop:cart")).toHaveAttribute("data-parent", "shop:checkout");
   });
 });
+
+test.describe("a card's description", () => {
+  test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.bigBank}` });
+
+  test("shows the Element's description under its name", async ({ page }) => {
+    await open(page, "#/view/c1");
+    await expect(node(page, "digital:customer").getByTestId("description")).toHaveText("A customer of the bank, with personal bank accounts.");
+    await expect(node(page, "digital:customer").getByTestId("description")).toBeVisible();
+  });
+});

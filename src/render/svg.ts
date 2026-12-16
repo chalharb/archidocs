@@ -5,7 +5,7 @@ import { chipWidth, LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, NAME_LIN
 import { structuralDrawing, type DrawnBox, type DrawnEdge, type KeyRow } from "./structural.ts";
 import type { TeamStyle } from "./teams.ts";
 import { cut, fmt, text, textWidth, wrap } from "./text.ts";
-import { flatten, PALETTES, targetStep, tone, type Palette, type Theme } from "./tokens.ts";
+import { flatten, PALETTES, QUIET, targetStep, tone, type Palette, type Theme } from "./tokens.ts";
 
 /** Where a picture comes from, for its source line: the Workspace's name, the commit and its date (both null before the first commit). */
 export interface RenderSource {
@@ -31,7 +31,7 @@ const HEADER = 72;
 const KEY = 44;
 /** Every frame, as the viewer draws it. */
 const FRAME = 1.5;
-/** A card's padding, its foot band's height and the room a name or description line has between the paddings. */
+/** A card's side padding and its foot band's height. */
 const CARD_PAD = 14;
 const BAND = 26;
 /** The Team swatch beside a code tile's letters. */
@@ -84,7 +84,7 @@ export function renderSvg({ bundle, view, layout, source, theme = "light", label
   const drawn = (n: ViewNode) => (box(n).container ? drawContainer(c, box(n), boxes.get(n.id)!, groundOf(box(n))) : drawNode(c, box(n), boxes.get(n.id)!, ring, `clip-${clips++}`));
 
   return [
-    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${rows.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${stripes("key-broker", flatten(c.stripe, c["k-service"]))}${hatch("key-hatch", flatten(c.hatch, c["k-external"]))}`),
+    ...opening(width, height, c.ground, `${marker("arrow", c.edge)}${rows.has("bidirectional") ? startMarkers(c, view.lens !== undefined) : ""}${view.lens ? marker("arrow-faint", c["edge-faint"]) + marker("arrow-lit", c.ink) : ""}${stripes("key-broker", flatten(c.stripe, c["k-service"]))}${rows.has("external") ? hatch("key-hatch", flatten(c.hatch, c["k-external"])) : ""}`),
     text(PAD, 34, title, { size: 20, fill: c.ink, weight: 700 }),
     text(PAD, 56, subtitle, { size: 12, fill: c.muted }),
     `<g transform="translate(${PAD},${HEADER})">`,
@@ -113,7 +113,7 @@ const marker = (id: string, fill: string, orient = "auto") =>
 /** A broker's vertical stripes in `colour`, drawn as a band along the box's base. */
 const stripes = (id: string, colour: string) => `<pattern id="${id}" width="8" height="9" patternUnits="userSpaceOnUse"><rect x="4" width="4" height="9" fill="${colour}"/></pattern>`;
 
-/** An External card's diagonal hatch in `colour`: 7px stripes at 135 degrees, as the viewer's CSS draws them. */
+/** An External card's diagonal hatch in `colour`: 7px stripes at 135 degrees. */
 const hatch = (id: string, colour: string) => `<pattern id="${id}" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect x="7" width="7" height="14" fill="${colour}"/></pattern>`;
 
 /** A rectangle with its own radius per corner (top-left, top-right, bottom-right, bottom-left), as a path. */
@@ -160,14 +160,17 @@ interface Look {
   rings: { d: number; color: string }[];
 }
 
-/** A card's colours on `fill`, its text `on`: the kind word at 78% and the description at 86%, the band tint over the fill. */
+/** A card's colours on `fill`, its text `on`: the kind word and the description quieter (QUIET), the band tint over the fill. */
 function paint(c: Palette, fill: string, on: string, band: string): Omit<Look, "stripe" | "hatch" | "frame" | "rings"> {
-  return { fill, on, kindWord: tone(on, 0.78, fill), desc: tone(on, 0.86, fill), band: flatten(band, fill) };
+  return { fill, on, kindWord: tone(on, QUIET.kind, fill), desc: tone(on, QUIET.description, fill), band: flatten(band, fill) };
 }
+
+/** A card's panel token by node kind; an External card is `k-external` whatever its kind. */
+const PANEL = { person: "k-person", system: "k-system", service: "k-service", deployment: "k-service", component: "k-component", target: "k-component" } as const;
 
 function look(c: Palette, n: ViewNode, team: TeamStyle | undefined, ringLens: boolean): Look {
   const light = n.kind === "component" || n.kind === "target";
-  const fill = c[light ? "k-component" : n.external ? "k-external" : n.kind === "person" ? "k-person" : n.kind === "system" ? "k-system" : "k-service"];
+  const fill = c[n.external && !light ? "k-external" : PANEL[n.kind]];
   const plain: Look = { ...paint(c, fill, light ? c.ink : c["on-k"], light ? c["band-light"] : c.band), stripe: light ? c.edge : flatten(c.stripe, fill), hatch: n.external ? flatten(c.hatch, fill) : undefined, frame: undefined, rings: [] };
   const mark = n.mark;
   if (!mark) return plain;
@@ -225,14 +228,16 @@ function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel, descr
   const bandTop = y + h - BAND;
   const tile = team ? codeTile(c, team, right, top, { bg: l.on, fg: l.fill, band: SWATCH }) : "";
   const tileRoom = team ? tileWidth(team.code, SWATCH) + 8 : 0;
-  const chipRoom = chip === undefined ? 0 : chipWidth(chip) + 8;
+  // The band's technology runs from the card's padding to 8px short of its right edge, less the count chip and a 4px gap.
+  const techRoom = w - CARD_PAD - 8 - (chip === undefined ? 0 : chipWidth(chip) + 4);
   const word = cut(kind.toUpperCase(), 10, room - tileRoom - KIND_SPACING * kind.length, 700);
   const two = namesTwoLines(n);
   const [first, rest] = two ? wrap(n.name, NAME_SIZE, room, 700) : [cut(n.name, NAME_SIZE, room, 700), ""];
   const nameTop = top + 24;
-  // A card's description is two lines, or one under a two-line name; a Person's sits at the base, in three lines, or two under a two-line name.
-  const lines = describe(description, person ? (two ? 2 : 3) : two ? 1 : 2, room);
-  const descTop = person ? y + h - 12 - 16 * lines.length : nameTop + (two ? 2 * NAME_LINE : NAME_LINE) + 3;
+  // A card's description is two lines, or one under a two-line name. A Person's sits at the base in three lines, or two under a
+  // two-line name, one fewer with a count chip, which takes the base row's right end.
+  const lines = describe(description, person ? (two ? 2 : 3) - (chip === undefined ? 0 : 1) : two ? 1 : 2, room);
+  const descTop = person ? y + h - 12 - (chip === undefined ? 0 : 18) - 16 * lines.length : nameTop + (two ? 2 * NAME_LINE : NAME_LINE) + 3;
   const band = shape(x, bandTop, w, BAND, [0, 0, ...radii(0).slice(2)] as [number, number, number, number]);
   return [
     `<g>`,
@@ -246,13 +251,13 @@ function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel, descr
       : person ? [] : [`<path d="${band}" fill="${l.band}"/>`]),
     ...(l.frame ? [`<path d="${shape(x + 0.75, y + 0.75, w - 1.5, h - 1.5, radii(-0.75))}" fill="none" stroke="${l.frame}" stroke-width="${FRAME}"/>`] : []),
     text(left, top + 11, word, { size: 10, fill: l.kindWord, weight: 700, spacing: KIND_SPACING }),
-    ...(chip === undefined ? [] : [countChip(l, chip, right, person ? y + h - 28 : bandTop + 5)]),
+    ...(chip === undefined ? [] : [countChip(l, chip, person ? right : x + w - 8, person ? y + h - 28 : bandTop + 5)]),
     tile,
     text(left, nameTop + 15, first, { size: NAME_SIZE, fill: l.on, weight: 700 }),
     ...(rest ? [text(left, nameTop + 15 + NAME_LINE, cut(rest, NAME_SIZE, room, 700), { size: NAME_SIZE, fill: l.on, weight: 700 })] : []),
     ...lines.map((line, i) => text(left, descTop + 16 * i + 12, line, { size: 12, fill: l.desc })),
     // shortcut: Overpass Mono isn't embedded in the export, so the technology is set in Overpass Regular; embed the mono face if that matters.
-    ...(sublabel && !person ? [text(left, y + h - 9, cut(sublabel, 11, room - chipRoom), { size: 11, fill: l.on })] : []),
+    ...(sublabel && !person ? [text(left, y + h - 9, cut(sublabel, 11, techRoom), { size: 11, fill: l.on })] : []),
     ...badge(c, n, box),
     ...(n.mark?.hit && n.collapsed ? [`<rect x="${fmt(x + w - 26)}" y="${fmt(y + h - 18)}" width="10" height="10" fill="${l.on}" stroke="${l.fill}" stroke-width="2"/>`] : []),
     `</g>`,

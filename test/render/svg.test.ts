@@ -171,6 +171,44 @@ describe("renderSvg", () => {
     expect(svg).not.toContain("<Web &");
   });
 
+  /** A card's description lines, the 12px regular text in the group whose name starts `name`, with each baseline and the card's bottom. */
+  const description = (svg: string, name: string) => {
+    const card = svg.split("<g>").find((g) => g.includes(` font-weight="700" fill="#ffffff">${name}`))!;
+    const top = Number(/<clipPath id="[^"]+"><path d="M[\d.]+,([\d.]+)/.exec(card)![1]);
+    const lines = [...card.matchAll(/<text x="[\d.]+" y="([\d.]+)" font-size="12" fill="[^"]+">(.*?)<\/text>/g)];
+    return { lines: texts(lines.map((m) => m[0]).join("")), baselines: lines.map((m) => Number(m[1])), bottom: top + 124 };
+  };
+  const words = "Takes card payments for every shop in the group, settles them nightly with the acquiring bank and keeps the ledger";
+
+  it("wraps a description in two lines under the name, its whitespace folded, ending a longer one in an ellipsis", async () => {
+    const svg = await render({ ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("    name: Web\n", `    name: Web\n    description: |\n      ${words.replace(" every ", "  every\n      ")}\n`) }, "c1");
+    const { lines } = description(svg, "Web");
+
+    expect(lines).toHaveLength(2);
+    expect(words.startsWith(lines[0]!)).toBe(true);
+    expect(lines[1]!.endsWith("…")).toBe(true);
+    expect(words).toContain(lines[1]!.slice(0, -1));
+  });
+
+  it("sets a Person's description at the base in three lines, or two under a two-line name", async () => {
+    const person = (name: string) => ({ ...workspace, "shop/people.yaml": workspace["shop/people.yaml"]!.replace("    name: Shopper\n", `    name: ${name}\n    description: ${words}\n`) });
+    const long = "Shopper with a name too long to fit on one line of the widest card";
+    const one = description(await render(person("Shopper"), "c1"), "Shopper");
+    const two = description(await render(person(long), "c1"), "Shopper with");
+
+    expect(one.lines).toHaveLength(3);
+    expect(one.baselines.at(-1)).toBe(one.bottom - 16);
+    expect(two.lines).toHaveLength(2);
+    expect(two.baselines.at(-1)).toBe(two.bottom - 16);
+  });
+
+  it("escapes a description, so any text is safe in the SVG", async () => {
+    const svg = await render({ ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("    name: Web\n", `    name: Web\n    description: 'Serves <pages> & "assets"'\n`) }, "c1");
+
+    expect(description(svg, "Web").lines).toEqual(['Serves <pages> & "assets"']);
+    expect(svg).toContain("Serves &lt;pages&gt; &amp; &quot;assets&quot;");
+  });
+
   it("embeds Overpass Regular and Bold, so it draws the same without the font installed", async () => {
     const svg = await render(workspace, "c1");
 

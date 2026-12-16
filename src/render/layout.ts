@@ -50,7 +50,7 @@ export interface LayoutOptionsInput {
   elk?: ELK;
 }
 
-/** Every collapsed box is one card: head row, name, two lines of description and a foot band, so layered layers align. */
+/** Every collapsed box is one card: head row, name, two lines of description and a foot band. */
 const CARD = { width: 272, height: 124 };
 /** The least size of a node per kind; `nodeSize` widens it for a long name. Containers are sized by their contents. */
 export const NODE_SIZES: Record<ViewNode["kind"], { width: number; height: number }> = { person: CARD, system: CARD, service: CARD, component: CARD, target: CARD, deployment: CARD };
