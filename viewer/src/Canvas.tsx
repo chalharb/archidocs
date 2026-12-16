@@ -30,6 +30,7 @@ import type { Workspace } from "./workspace.ts";
 import type { EdgeRef } from "../../src/place/index.ts";
 import { KeyFrame } from "./KeyFrame.tsx";
 import { useMaxFitZoom, usePresent } from "./present.ts";
+import { focusDim } from "./focus.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 /** Each kind's pictogram, and a Service's type when it isn't a plain app. */
@@ -145,6 +146,9 @@ interface RouteData extends Record<string, unknown> {
   tail: boolean;
 }
 
+/** Focus's mark: stepped back like a box a Lens leaves out, with no ring or badge. */
+const FOCUS_DIM: NodeMark = { hit: false };
+
 export function Canvas(props: CanvasProps) {
   return (
     <ReactFlowProvider>
@@ -160,7 +164,10 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const animate = !reducedMotion && view.nodes.length <= ANIMATE_MAX_NODES;
   const zoomedOut = useViewportStore((s) => s.transform[2] < DETAIL_ZOOM);
 
-  const marks = useMemo(() => new Map(lensed?.nodes.map((n) => [n.id, n.mark]) ?? []), [lensed]);
+  // A Lens or a Compare alone decides what is stepped back: an unchanged box already has the dimmed look.
+  const focusing = presenting && !lensed && !view.nodes.some((n) => n.change);
+  const dim = useMemo(() => (focusing ? focusDim(view.nodes, layout.edges, selected, selectedEdge) : undefined), [focusing, view, layout, selected, selectedEdge]);
+  const marks = useMemo(() => (lensed ? new Map(lensed.nodes.map((n) => [n.id, n.mark])) : new Map([...(dim ?? [])].map((id) => [id, FOCUS_DIM]))), [lensed, dim]);
   const litEdges = useMemo(() => (lensed ? new Map(lensed.edges.map((e) => [edgeId(e), e.lit === true])) : undefined), [lensed]);
 
   // The hovered edge, while it is still on screen: it lights over any Lens or selection, which return when it is left.
