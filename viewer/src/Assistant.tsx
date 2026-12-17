@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect } from "react";
 import type { ChatProbe } from "../../src/chat/probe.ts";
+import type { Place } from "../../src/place/index.ts";
 import { closeAssistant } from "./assistant.ts";
 import { Close } from "./Rail.tsx";
+import type { Workspace } from "./workspace.ts";
 
 // The chat code, `useChat` and all, is its own chunk: it loads when the drawer first opens, and only where the endpoint answered.
 const AssistantChat = lazy(() => import("./AssistantChat.tsx"));
@@ -9,9 +11,10 @@ const AssistantChat = lazy(() => import("./AssistantChat.tsx"));
 /**
  * The Assistant's drawer, to the left of the canvas and outside the Panel (ADR 0014, ADR 0017). The privacy line
  * is here, not in the lazy chunk, so it is in view before the chat loads and whatever happens in it.
- * `at` is the Revision on screen, as the URL names it; none for the latest.
+ * `at` is the Revision on screen, as the URL names it; none for the latest. `workspace` and `place` are what the
+ * answers' ids link into.
  */
-export function Assistant({ probe, at }: { probe: ChatProbe; at: string | undefined }) {
+export function Assistant({ probe, at, workspace, place }: { probe: ChatProbe; at: string | undefined; workspace: Workspace; place: Place }) {
   // Closed with focus inside it (Escape, Close, the shortcut), focus goes back to the button that opens it.
   useEffect(
     () => () => {
@@ -40,7 +43,7 @@ export function Assistant({ probe, at }: { probe: ChatProbe; at: string | undefi
         {probe.model} answers, run by {probe.provider}. Your questions, and the parts of this Workspace an answer needs, are sent to {probe.provider}.
       </p>
       <Suspense fallback={<p className="arc-assistant-hint">Loading…</p>}>
-        <AssistantChat at={at} />
+        <AssistantChat at={at} workspace={workspace} place={place} />
       </Suspense>
     </aside>
   );

@@ -1,16 +1,10 @@
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { formatPlace, parsePlace, type Place } from "../../src/place/index.ts";
-import type { BundleTour } from "../../src/schema/bundle.ts";
+import { formatPlace, type Place } from "../../src/place/index.ts";
 import { go } from "./history.ts";
+import { stopPlace } from "./navigate.ts";
 import { Markdown } from "./markdown.tsx";
 import { Close } from "./Rail.tsx";
 import type { Workspace } from "./workspace.ts";
-
-/** The place Stop `n` (from 1) of a Tour opens, the Tour playing on it; `at` and `vs` carry over unless the Stop sets its own. */
-export function stopPlace(tour: BundleTour, n: number, from: Pick<Place, "at" | "vs">): Place {
-  const place = parsePlace(tour.stops[n - 1]!.place);
-  return { ...place, at: place.at ?? from.at, vs: place.vs ?? from.vs, tour: { id: tour.id, stop: n } };
-}
 
 /**
  * The Tour player: a route board docked under the canvas. Its plate row draws

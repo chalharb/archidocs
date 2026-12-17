@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { exit, open, present, rail, settled, startPresenting, press } from "./support.ts";
+import { exit, hash, open, present, rail, settled, startPresenting, press } from "./support.ts";
 
 const PROBE = { endpoint: "archidocs/chat", provider: "anthropic", model: "claude-test" };
 
@@ -105,6 +105,27 @@ test.describe("the Assistant drawer", () => {
     await ask(page, "What is here?");
     await expect(drawer(page).locator("strong")).toBeVisible();
     expect(bodies[0]!.at).toBe("v1");
+  });
+
+  test("an id in an answer that the Bundle knows is a link to its Place, and a click keeps the drawer open", async ({ page }) => {
+    await endpoint(page, () => ({ body: answer("Ask **`shop:cart`**, see shop:0001, not shop:nothing. Docs: [x](https://evil.test/x)") }));
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.decisions}#/view/c2`);
+    await settled(page);
+    await toggle(page).click();
+    await ask(page, "Who owns the cart?");
+    const log = drawer(page).getByRole("list", { name: "Conversation" });
+    await expect(log.getByRole("link")).toHaveCount(2);
+    await expect(log.getByText("shop:nothing")).toBeVisible();
+    await expect(log.getByText("https://evil.test/x")).toBeVisible();
+    const cart = log.getByRole("link", { name: "shop:cart" });
+    expect(await cart.getAttribute("target")).toBeNull();
+    await cart.click();
+    expect(hash(page)).toContain("sel=shop:cart");
+    await expect(drawer(page)).toBeVisible();
+    await log.getByRole("link", { name: "shop:0001" }).click();
+    expect(hash(page)).toContain("adr=shop:0001");
+    await expect(drawer(page)).toBeVisible();
+    await expect(drawer(page).getByRole("status")).toContainText("shop:cart");
   });
 
   test("the privacy line names the provider and is always in view", async ({ page }) => {

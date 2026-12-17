@@ -1,7 +1,10 @@
 import { Chat, useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { Place } from "../../src/place/index.ts";
 import { Markdown } from "./markdown.tsx";
+import { placeLinks, type PlaceLinks } from "./place-links.ts";
+import type { Workspace } from "./workspace.ts";
 
 /**
  * The tab's one conversation. It lives here, outside any component, so it survives a move of Place, a swap between
@@ -24,16 +27,17 @@ function reason(error: Error): string {
 }
 
 /** An answer, as the viewer's Markdown. Item ids in it become links to their Places here. */
-function Answer({ text }: { text: string }) {
+function Answer({ text, places }: { text: string; places: PlaceLinks }) {
   return (
     <div className="arc-markdown arc-assistant-answer">
-      <Markdown source={text} shift={2} />
+      <Markdown source={text} shift={2} places={places} />
     </div>
   );
 }
 
 /** `at` is the Revision on screen, as the URL names it; none for the latest. The default export, so it loads lazily. */
-export default function AssistantChat({ at }: { at: string | undefined }) {
+export default function AssistantChat({ at, workspace, place }: { at: string | undefined; workspace: Workspace; place: Place }) {
+  const places = useMemo(() => placeLinks(workspace, place), [workspace, place]);
   const { messages, sendMessage, regenerate, stop, status, error, clearError } = useChat({ chat });
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
@@ -73,7 +77,7 @@ export default function AssistantChat({ at }: { at: string | undefined }) {
           return (
             <li key={message.id} className={`arc-assistant-${message.role}`} aria-busy={streaming}>
               <span className="arc-assistant-who">{message.role === "user" ? "You" : "Assistant"}</span>
-              {message.role === "user" ? <p>{text}</p> : text && <Answer text={text} />}
+              {message.role === "user" ? <p>{text}</p> : text && <Answer text={text} places={places} />}
             </li>
           );
         })}

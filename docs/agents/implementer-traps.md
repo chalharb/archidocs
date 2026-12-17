@@ -52,6 +52,8 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - A touch can end with `pointercancel`, and a hovering pen with only `pointerleave`: never wait for `pointerup` alone.
 - The viewer may import only node-free modules from `src/`, `import type` included: its tsconfig has no Node types. Put a shared type in a small node-free file, such as `src/chat/probe.ts`.
 - The AI SDK's `Chat` instance lives outside React (`viewer/src/AssistantChat.tsx`), or a swap between a Structural and a Dynamic View drops the conversation. React can batch `submitted`, `streaming` and `ready`, so an effect on `status` must not rely on seeing `streaming`.
+- A module a `test/viewer/` unit test imports must not reach `viewer/src/Rail.tsx` (it touches `document` at load): shared navigation helpers live in `viewer/src/navigate.ts`, not in a component file such as `Tour.tsx`.
+- An Assistant answer's text is the model's: `Markdown` takes `places` for it, which turns known ids into Place links and shows every other link and image as text (ADR 0017). Never pass `places` for an ADR body or any text a Team wrote.
 - A new single-key shortcut goes in `SINGLE_KEYS`, `SHORTCUTS` and the switch's hint text (`viewer/src/Rail.tsx`). List it only when the thing it opens exists.
 
 ## Rules
