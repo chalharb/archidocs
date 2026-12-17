@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Icon } from "./Icon.tsx";
 import { canFullscreen, setPresentKey, startPresenting, stopPresenting, takeFocusTarget, toggleFullscreen, usePresent } from "./present.ts";
+import { PointingTools } from "./PointingTools.tsx";
 import { usePreferences } from "./preferences.ts";
 
 /** Space presses the focused button; it must not reach a Dynamic View's window handler, which plays on it. */
@@ -43,6 +44,7 @@ export function PresentControls({ onFind }: { onFind: () => void }) {
         </button>
       )}
       <ExitButton onClick={stopPresenting} />
+      <PointingTools />
     </div>
   );
 }

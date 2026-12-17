@@ -10,8 +10,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  /* Never reaches the controls at the top left: they end 55px down, zoomed. The clamps below keep the text inside this. */
-  max-height: calc(100% - 72px);
+  /* Never reaches the controls at the top left: they end 91px down, zoomed. The clamps below keep the text inside this. */
+  max-height: calc(100% - 108px);
   overflow: hidden;
   padding: 10px 12px 10px 14px;
   background: var(--plate);
@@ -116,7 +116,7 @@
 /* With too little room beside the controls, it starts below them. */
 @media (max-width: 1080px) {
   .arc-presenting .arc-panel {
-    top: 64px;
+    top: 100px;
     width: min(var(--arc-panel-w, 340px), calc(100vw / 1.5));
     border-top: 1.5px solid var(--ink);
   }

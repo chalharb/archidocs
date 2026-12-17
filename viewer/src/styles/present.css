@@ -26,6 +26,9 @@
   left: 12px;
   z-index: 40;
   display: flex;
+  flex-wrap: wrap;
+  /* 100vw is zoomed too. */
+  max-width: calc(100vw / 1.5 - 24px);
   gap: 4px;
   padding: 4px;
   background: var(--plate);
@@ -37,13 +40,13 @@
   top: 0;
   bottom: auto;
   margin: 0;
-  margin-top: 56px;
+  margin-top: 92px;
   margin-left: 12px;
 }
 
 /* Below the controls and clear of the window's foot; in zoomed pixels, so the window's height is divided by the zoom. */
 .arc-presenting .arc-key {
-  max-height: calc(100vh / 1.5 - 68px);
+  max-height: calc(100vh / 1.5 - 104px);
   overflow-y: auto;
 }
 
@@ -58,7 +61,7 @@
 }
 
 .arc-presenting .arc-flyout {
-  top: 56px;
+  top: 92px;
   left: 0;
 }
 

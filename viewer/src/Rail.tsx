@@ -277,10 +277,10 @@ function Copyable({ label, text }: { label: string; text: string }) {
   );
 }
 
-const SINGLE_KEY_HINT = "Lets /, J and K work anywhere on the page, and F and I while presenting. Turn off if they fire by accident, for example with speech input.";
+const SINGLE_KEY_HINT = "Lets /, J and K work anywhere on the page, and R, D, F and I while presenting. Turn off if they fire by accident, for example with speech input.";
 
 /** The keys the Single-key shortcuts switch turns off (WCAG 2.2 SC 2.1.4); the others always work. */
-const SINGLE_KEYS = new Set(["/", "J", "K", "F", "I"]);
+const SINGLE_KEYS = new Set(["/", "J", "K", "F", "I", "R", "D"]);
 
 /** Every key the viewer answers to, for the Preferences list; keep in step with the handlers in App, DynamicScreen, Find and panel-width. */
 const SHORTCUTS = [
@@ -325,6 +325,8 @@ const SHORTCUTS = [
     rows: [
       { keys: ["F"], what: "Switch between fullscreen and the window" },
       { keys: ["I"], what: "Open or close Details" },
+      { keys: ["R"], what: "Hold to show a ring around the pointer" },
+      { keys: ["D"], what: "Hold to draw; the line fades after about 3 seconds" },
     ],
   },
 ];
