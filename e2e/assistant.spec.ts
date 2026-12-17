@@ -241,6 +241,65 @@ test.describe("the Assistant drawer", () => {
     ]);
   });
 
+  test("tool calls show above the answer and stay with it, a failed one says so, and the next question holds text only", async ({ page }) => {
+    const call = (toolCallId: string, toolName: string, input: string): StepPart => ({ type: "tool-call", toolCallId, toolName, input });
+    const bodies = await endpoint(page, (n) =>
+      n === 1
+        ? streamed([step("tool-calls", call("a", "get_guide", JSON.stringify({ skill: "authoring" })), call("b", "get_nothing", JSON.stringify({ id: 7 }))), step("stop", ...text("It is Web."))])
+        : { body: answer("Fine.") },
+    );
+    await open(page, "#/view/c2");
+    await toggle(page).click();
+    await ask(page, "One?");
+    await expect(drawer(page).getByRole("status")).toHaveText("It is Web.");
+    const calls = drawer(page).getByRole("list", { name: "Tool calls" }).getByRole("listitem");
+    await expect(calls).toHaveCount(2);
+    await expect(calls.nth(0)).toContainText("Get guide");
+    await expect(calls.nth(0)).toContainText("Done");
+    await expect(calls.nth(1)).toContainText("Get nothing");
+    await expect(calls.nth(1)).toContainText("id: 7");
+    await expect(calls.nth(1)).toContainText("Failed");
+    await expect(drawer(page).getByText("Reading the Model…")).toHaveCount(0);
+    await ask(page, "Two?");
+    await expect.poll(() => bodies.length).toBe(2);
+    expect(bodies[1]!.messages.map(({ role, parts }) => [role, parts])).toEqual([
+      ["user", [{ type: "text", text: "One?" }]],
+      ["assistant", [{ type: "text", text: "It is Web." }]],
+      ["user", [{ type: "text", text: "Two?" }]],
+    ]);
+  });
+
+  test("a call that runs shows as running, its arguments as plain text, and stopping leaves it stopped", async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = window.fetch;
+      window.fetch = async (input, init) => {
+        if (init?.method !== "POST" || !String(input).endsWith("chat")) return real(input, init);
+        const encoder = new TextEncoder();
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            const send = (chunk: object) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
+            send({ type: "start" });
+            send({ type: "tool-input-available", toolCallId: "c", toolName: "find_elements", input: { query: "**<b>bold</b>**" }, dynamic: true });
+          },
+        });
+        return new Response(body, { headers: { "content-type": "text/event-stream" } });
+      };
+    });
+    await endpoint(page);
+    await open(page, "#/view/c2");
+    await toggle(page).click();
+    await ask(page, "Find it");
+    const row = drawer(page).getByRole("list", { name: "Tool calls" }).getByRole("listitem");
+    await expect(row).toContainText("Running");
+    await expect(row).toContainText("Find elements");
+    await expect(row).toContainText("query: **<b>bold</b>**");
+    await expect(row.locator("b, strong")).toHaveCount(0);
+    await expect(drawer(page).getByText("Reading the Model…")).toHaveCount(0);
+    await drawer(page).getByRole("button", { name: "Stop" }).click();
+    await expect(row).toContainText("Stopped");
+    await expect(row).not.toContainText("Running");
+  });
+
   test("Send keeps the focus when the answer ends, and does nothing while there is no question", async ({ page }) => {
     let reply = () => {};
     const bodies = await endpoint(page, () => new Promise((done) => (reply = () => done({ body: answer("Done.") }))));

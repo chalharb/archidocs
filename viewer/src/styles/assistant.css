@@ -152,3 +152,55 @@ p.arc-assistant-hint {
   opacity: 0.5;
   cursor: default;
 }
+
+/* The Assistant's tool calls, above its answer: a row each, state first so the words line up and colour is never alone. */
+.arc-assistant-calls {
+  margin: 4px 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 11px;
+}
+
+.arc-assistant-call {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 0;
+}
+
+.arc-call-state {
+  flex: none;
+  min-width: 72px;
+  font-weight: 800;
+}
+
+.arc-call-name {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Wraps when long: a cut would hide the rest from touch and the keyboard. */
+.arc-call-args {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.arc-call-done .arc-call-state {
+  color: var(--added);
+}
+
+.arc-call-failed .arc-call-state {
+  color: var(--removed);
+}
+
+.arc-call-running .arc-call-state,
+.arc-call-stopped .arc-call-state {
+  color: var(--muted);
+}
