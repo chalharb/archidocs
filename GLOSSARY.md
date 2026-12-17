@@ -148,6 +148,10 @@ _Avoid_: Deployment (a Model term), docs site, static export
 The read-only MCP server that answers at `/mcp` beside a **Published Site**, from that site's **Workspace Bundles**; anyone who can reach the site can reach it, and no one else.
 _Avoid_: Remote MCP, cloud MCP, MCP server (unqualified)
 
+**Hosted Chat Endpoint**:
+The read-only handler that answers the **Assistant** at `/chat` beside a **Published Site**, with the same read tools and the same reach as the **Hosted MCP Endpoint**, through a model the site's host chose.
+_Avoid_: AI endpoint, chat server, LLM proxy
+
 **Change**:
 One item of the Model added, removed or changed between two Revisions.
 _Avoid_: Delta, diff entry
@@ -233,3 +237,7 @@ _Avoid_: Viewer settings (the Workspace author's `viewer:` block), settings
 **Layout**:
 The positions of Elements in a diagram, held apart from the model itself so it never changes what the architecture means.
 _Avoid_: Diagram (as a synonym), arrangement
+
+**Assistant**:
+The read-only chat in the viewer that answers a reader's questions about the **Model** through a **Hosted Chat Endpoint**; it lives in one browser tab, so a link never carries it.
+_Avoid_: Chatbot, copilot, AI, agent
