@@ -159,11 +159,13 @@ describe("layout on hand-built Views", () => {
       const [a, b] = [ids[random(100)]!, ids[random(100)]!];
       if (a !== b) pairs.set(`${a}>${b}`, [a, b]);
     }
-    const started = performance.now();
+    // Processor time, so other work on the machine does not count.
+    const started = process.cpuUsage();
     const layout = await layoutView(handView(ids, [...pairs.values()]));
 
     // About 1s on a laptop; network-simplex node placement took 40s here.
-    expect(performance.now() - started).toBeLessThan(10_000);
+    const { user, system } = process.cpuUsage(started);
+    expect((user + system) / 1000).toBeLessThan(10_000);
     expect(layout.edges.filter((e) => e.labelBox)).toHaveLength(200);
   });
 });
