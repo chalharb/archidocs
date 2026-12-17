@@ -23,3 +23,8 @@ Decided on 2026-12-09 in review of PR #409, as of `chalharb/archidocs@56d8c87`; 
 ## Presentation mode (#478)
 
 - On 2026-12-16, Focus (#485) was left off while a Compare is shown, though the spec names only a Lens: Compare already draws unchanged boxes in the dimmed look, so a connected unchanged box could not be told from a dimmed one.
+
+## The Assistant (#512)
+
+- On 2026-12-16, the guide "Add the Assistant" kept its table of options, though a guide holds no field lists: reference pages are generated, so the table had no other home.
+- On 2026-12-16, `archidocs dev` refusing a foreign `Origin`, and turning the Assistant off with `--host` beyond loopback, were accepted though the spec does not name them: each answer costs the user money.

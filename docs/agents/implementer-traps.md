@@ -97,3 +97,8 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Load `src/chat/hosted.ts` in the CLI only through the dynamic import in `src/cli/chat-model.ts`. `ai` is an optional peer, so a static import breaks every plain install.
 - A page in another origin can POST to `archidocs dev` without a preflight. A new POST route there needs the Origin check that `/chat` has, not only the Host check.
 - `readerSource` trusts the latest Bundle for 60 seconds. A live source such as `dev` builds the endpoint again when the Bundle changes.
+- In Node, a `Request` that is garbage collected, or an SDK's clone of one, stops passing on its client's abort. Send each streamed response through `whenDone(request, …)` (`src/mcp/when-done.ts`).
+- `onError` on `toUIMessageStream` also replaces the texts of tool errors, unless `redactToolErrors: false` is set.
+- Vitest loads modules itself, so a `registerHooks` resolve hook never runs in-process. Only a spawned CLI tests it (`test/cli/dev-chat.test.ts`).
+- react-markdown blanks a link whose target looks like an unknown protocol (`core:atm`). Handle ids in the Markdown tree (`linkIds`), before the `a` component.
+- Build an e2e chat stream with `streamed(…)` in `e2e/assistant.spec.ts`, which runs the real endpoint over a mock model. A hand-written stream hid a wrong error text.

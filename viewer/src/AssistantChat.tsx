@@ -118,7 +118,15 @@ export default function AssistantChat({ at, workspace, place }: { at: string | u
       {problem && (
         <div className="arc-assistant-error" role="alert">
           <p>{problem}</p>
-          <button type="button" className="arc-tool" onClick={() => void regenerate({ body: { at } })}>
+          <button
+            type="button"
+            className="arc-tool"
+            onClick={() => {
+              // This button goes away with the problem, and would take the focus with it.
+              input.current?.focus();
+              void regenerate({ body: { at } });
+            }}
+          >
             Retry
           </button>
         </div>

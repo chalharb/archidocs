@@ -190,6 +190,7 @@ test.describe("the Assistant drawer", () => {
     await expect(alert).toContainText(FAILED);
     await expect(alert).not.toContainText("The provider is down");
     await alert.getByRole("button", { name: "Retry" }).click();
+    await expect(drawer(page).getByRole("textbox", { name: "Question" })).toBeFocused();
     await expect(drawer(page).getByRole("list", { name: "Conversation" }).getByText("Back again.")).toBeVisible();
     await expect(drawer(page).getByRole("alert")).toHaveCount(0);
     expect(bodies).toHaveLength(2);
