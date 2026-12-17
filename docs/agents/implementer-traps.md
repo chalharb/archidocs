@@ -61,6 +61,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 
 ## e2e
 
+- Playwright's `focus()` scrolls even an `overflow: hidden` box, so it hides cut-off text. Test that text can be reached with `page.mouse.wheel`.
 - Playwright reads a computed `strokeDasharray` as `"2px, 4px"`, not the `"2 4"` written in CSS or SVG. Assert the computed form.
 - An edge's state classes (`arc-faded`, `arc-edge-picked`) sit on its wrapper `<g>`, not on `path[data-edge-from]`. Select `.arc-faded:has(path[…])`.
 - `open(page, hash)` resolves against the project's `baseURL`, the landscape site. For another site call `test.use({ baseURL })` in a describe block.

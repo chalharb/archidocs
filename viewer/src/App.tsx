@@ -178,6 +178,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     setPlaying(false);
     if (was.stop !== stop) setDetails(false);
   }
+  // A Revision can lack the Dynamic View at the same Place: coming back must not start it again.
+  if (playing && !dynamic) setPlaying(false);
   // Presenting shows neither Connect to… nor Save as View, so both end there.
   if (presenting && connectFrom !== null) setConnectFrom(null);
   if (presenting && saving) setSaving(false);

@@ -70,14 +70,11 @@ export function usePresentTour(workspace: Workspace, place: Place, dynamic: Reso
   };
 }
 
-/** Widgets that answer to the arrow keys themselves: a tab, menu item, option or slider keeps them. */
-const usesArrows = (t: EventTarget | null) => t instanceof Element && t.closest('[role="tab"],[role="menuitem"],[role="option"],[role="slider"],[role="radio"]') !== null;
-
 /**
  * While presenting: → and Page Down go to the next Stop (or Step, on a Dynamic View with no Tour), ← and Page Up to the
  * previous. They always work. They win over panning, moving a selected node and scrolling, wherever focus is, even in the
- * note or Details, so a remote never stalls: ↑ and ↓ and Home and End scroll those. Typing in a field and a widget that
- * uses the arrows itself keep their keys. N shows the note, as the single-key shortcuts Preference allows.
+ * note or Details, so a remote never stalls: ↑ and ↓ and Home and End scroll those. Typing in a
+ * field keeps its keys. N shows the note, as the single-key shortcuts Preference allows.
  */
 export function usePresentKeys(tour: PresentTour | undefined, active: boolean, shortcuts: boolean) {
   useEffect(() => {
@@ -91,7 +88,7 @@ export function usePresentKeys(tour: PresentTour | undefined, active: boolean, s
         return;
       }
       const dir = e.key === "ArrowRight" || e.key === "PageDown" ? 1 : e.key === "ArrowLeft" || e.key === "PageUp" ? -1 : 0;
-      if (dir === 0 || ((e.key === "ArrowRight" || e.key === "ArrowLeft") && usesArrows(e.target))) return;
+      if (dir === 0) return;
       // Captured, so a node's own arrow handling and the canvas's panning never see the key.
       e.preventDefault();
       e.stopPropagation();

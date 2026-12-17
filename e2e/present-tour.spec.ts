@@ -251,14 +251,36 @@ test.describe("Presentation mode: a Tour", () => {
       expect((await caption(page).boundingBox())!.x).toBe(before.x);
     });
 
-  test("in a short window the View's name covers neither the controls nor the caption", async ({ page }) => {
-    await page.setViewportSize({ width: 900, height: 500 });
+  for (const [width, height, over] of [
+    [900, 500, "Note"],
+    [780, 560, "Note"],
+    [700, 700, "Note"],
+    [700, 600, "Note"],
+    [700, 500, "Note"],
+    [650, 800, "Note"],
+    [1000, 600, "Key"],
+    [700, 700, "Key"],
+  ] as const)
+    test(`the View's name covers neither the controls nor the caption at ${width}x${height} with the ${over} open`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await presentTour(page, 2);
+      const name = page.getByRole("status", { name: "View" }).locator("span");
+      // It shows for 3 seconds and does not move in them, so read it first.
+      const n = (await name.boundingBox())!;
+      await controls(page).getByRole("button", { name: over }).click();
+      const [bar, strip] = [(await controls(page).boundingBox())!, (await caption(page).boundingBox())!];
+      expect(n.x >= bar.x + bar.width || n.y >= bar.y + bar.height).toBe(true);
+      expect(n.y + n.height).toBeLessThanOrEqual(strip.y);
+    });
+
+  test("a note with more to read shows a scrollbar", async ({ playwright, browserName }) => {
+    // Playwright hides every scrollbar unless told not to.
+    const browser = await playwright[browserName].launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+    const page = await browser.newPage({ baseURL: BANK, viewport: { width: 900, height: 500 } });
     await presentTour(page, 2);
     await page.keyboard.press("n");
-    const name = page.getByRole("status", { name: "View" }).locator("span");
-    const [n, bar, strip] = [(await name.boundingBox())!, (await controls(page).boundingBox())!, (await caption(page).boundingBox())!];
-    expect(n.x).toBeGreaterThanOrEqual(bar.x + bar.width);
-    expect(n.y + n.height).toBeLessThanOrEqual(strip.y);
+    expect(await noteBox(page).evaluate((el: HTMLElement) => el.offsetWidth - el.clientWidth)).toBeGreaterThanOrEqual(8);
+    await browser.close();
   });
 
   test("a Stop that opens an unknown View keeps the count, Back and Next, with focus on them", async ({ page }) => {
@@ -317,6 +339,16 @@ test.describe("Presentation mode: a Tour", () => {
     await expect(panel(page)).toHaveCount(0);
     await expect(caption(page)).toContainText("Stop 4 / 6");
     await expect(next(page)).toBeFocused();
+  });
+
+  test("the arrow keys move the Stop from a tab in Details too", async ({ page }) => {
+    await presentTour(page, 2);
+    await page.keyboard.press("i");
+    await panel(page).getByRole("tab", { name: "URLs" }).click();
+    await expect(panel(page).getByRole("tab", { name: "URLs" })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(count(page)).toHaveText("Stop 3 / 6");
+    await expect(panel(page)).toHaveCount(0);
   });
 
   test("with Details open, Next keeps its own focus as it closes Details", async ({ page }) => {
@@ -447,5 +479,32 @@ test.describe("Presentation mode: a Tour on a Dynamic View", () => {
     await expect(count(page)).toHaveText("Stop 6 / 6");
     await page.waitForTimeout(PLAY_MS * 1.5);
     await expect(caption(page)).toContainText("Step 1 of");
+  });
+
+  test("playback stops at a Revision without the View, and does not start again on the way back, in the normal viewer too", async ({ page }) => {
+    const { revisions } = await (await page.request.get("bundles/index.json")).json();
+    const past = revisions.at(1).sha as string;
+    await page.route(`**/bundles/**${past.slice(0, 7)}**`, async (route) => {
+      const bundle = await (await route.fetch()).json();
+      bundle.views = bundle.views.filter((v: { id: string }) => v.id !== "digital:sign-in");
+      bundle.tours = [];
+      await route.fulfill({ json: bundle });
+    });
+    await open(page, "#/view/digital:sign-in?step=1");
+    const visitPast = async () => {
+      await page.evaluate((at) => (location.hash = `#/view/digital:sign-in?at=${at}`), past.slice(0, 7));
+      await expect(page.getByRole("heading", { name: "No View digital:sign-in" })).toBeVisible();
+    };
+    // Its first load shows a loading message, which would end playback by itself.
+    await visitPast();
+    await page.goBack();
+    await page.getByRole("button", { name: "Play" }).click();
+    await expect.poll(() => hash(page)).toContain("step=2");
+    await visitPast();
+    await page.goBack();
+    await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+    const step = hash(page);
+    await page.waitForTimeout(PLAY_MS * 1.5);
+    expect(hash(page)).toBe(step);
   });
 });

@@ -10,14 +10,21 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  /* Never reaches the controls at the top left: they end 55px down, zoomed. The clamps below keep the text inside this. */
-  max-height: calc(100% - var(--controls-end, 56px) - 16px);
+  /* Never reaches the controls at the top left, with room between them for the View's name, up to two lines. */
+  max-height: calc(100% - var(--controls-end, 56px) - 72px);
   overflow: hidden;
   padding: 10px 12px 10px 14px;
   background: var(--plate);
   color: var(--on-plate);
   border: 1.5px solid var(--ink);
   border-left: 6px solid var(--here);
+}
+
+/* In a short window the View's name is beside the controls (present-orientation.css), so the strip has its room. */
+@media (max-height: 560px) and (min-width: 800px) {
+  .arc-caption {
+    max-height: calc(100% - var(--controls-end, 56px) - 16px);
+  }
 }
 
 /* No caption: nothing shows, but the live region stays in the page so the next text is announced. */
@@ -171,19 +178,8 @@
   }
 }
 
-/* The View's name, up to two lines, fits between the controls and the strip; in a shorter window it is beside the controls. */
-@media (max-width: 900px) and (min-height: 561px) {
-  .arc-presenting:has(.arc-key[open]) .arc-caption {
-    max-height: calc(100% - var(--controls-end, 56px) - 72px);
-  }
-}
-
 .arc-caption-text {
   flex: 0 0 auto;
-}
-
-.arc-caption-details {
-  align-self: flex-start;
 }
 
 .arc-caption-stop {
@@ -211,6 +207,8 @@
 
 /* The scrollbar is drawn always, and the edge that has more past it is shaded, so cut-off text is never a surprise. */
 :is(.arc-caption-body, .arc-caption-note) {
+  /* The inherited color (tokens.css) would turn off the scrollbar drawn below. */
+  scrollbar-color: auto;
   background:
     linear-gradient(var(--plate) 30%, transparent) top / 100% 20px no-repeat local,
     linear-gradient(transparent, var(--plate) 70%) bottom / 100% 20px no-repeat local,
