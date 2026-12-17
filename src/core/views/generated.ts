@@ -68,30 +68,39 @@ function landscape(model: ModelIndex, kind: ViewKind, title: string, expand: rea
   return build(model, { id: kind, kind, title }, shown, () => true);
 }
 
-/** Adds the children of each `expand`ed System or Service that is shown, opening them in the order Saved Views do. */
-function open(model: ModelIndex, shown: Set<string>, expand: readonly string[]): void {
+/** Adds the children of each `expand`ed System or Service that is shown and `keep`s, opening them in the order Saved Views do. A box that would open empty opens in full. */
+function open(model: ModelIndex, shown: Set<string>, expand: readonly string[], keep: (id: string) => boolean = () => true): void {
   const boxes = expand.filter((id) => ["system", "service"].includes(model.byId.get(id)?.kind ?? "")).map((id) => ({ id }));
-  for (const { id } of shallowestFirst(model, boxes)) if (shown.has(id)) for (const child of model.children(id)) shown.add(child.id);
+  for (const { id } of shallowestFirst(model, boxes)) {
+    if (!shown.has(id)) continue;
+    const children = model.children(id);
+    const kept = children.filter((c) => keep(c.id));
+    for (const child of kept.length > 0 ? kept : children) shown.add(child.id);
+  }
 }
 
 /**
  * One Element opened as a container around its children, plus its direct
  * neighbours: every Element outside it with a Relationship to anything
  * inside it, collapsed to its highest ancestor that does not contain the
- * focus. Only Relationships touching the focus become edges.
+ * focus. An expanded neighbour opens with only the Elements those
+ * Relationships reach. Only Relationships touching the focus become edges.
  */
 function focused(model: ModelIndex, head: Pick<ResolvedView, "id" | "kind" | "title">, focus: BundleElement, expand: readonly string[]): ResolvedView {
   const inside = (id: string) => model.ancestry(id).includes(focus.id);
   const touches = (r: BundleRelationship) => inside(r.from) || inside(r.to);
   const shown = new Set([focus.id, ...model.children(focus.id).map((c) => c.id)]);
+  const reached = new Set<string>();
   for (const r of model.relationships) {
     if (!touches(r)) continue;
     for (const end of [r.from, r.to]) {
       if (inside(end) || !model.byId.has(end)) continue;
-      const separating = model.ancestry(end).filter((a) => !model.ancestry(focus.id).includes(a));
+      const chain = model.ancestry(end);
+      for (const a of chain) reached.add(a);
+      const separating = chain.filter((a) => !model.ancestry(focus.id).includes(a));
       shown.add(separating.at(-1)!);
     }
   }
-  open(model, shown, expand);
+  open(model, shown, expand, (id) => inside(id) || reached.has(id));
   return build(model, head, shown, touches);
 }
