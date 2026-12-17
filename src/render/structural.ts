@@ -3,7 +3,8 @@ import type { Bundle, BundleLens, ServiceType } from "../schema/bundle.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
 
 /** A Service type's label: the capitalised type, bar `web` and `mobile`, which say "app". */
-export const typeLabel = (type: ServiceType): string => ({ web: "Web app", mobile: "Mobile app" })[type as "web"] ?? type[0]!.toUpperCase() + type.slice(1);
+const TYPE_LABELS: Partial<Record<ServiceType, string>> = { web: "Web app", mobile: "Mobile app" };
+export const typeLabel = (type: ServiceType): string => TYPE_LABELS[type] ?? type[0]!.toUpperCase() + type.slice(1);
 
 /** Each node kind's display name. */
 export const KIND_NAMES: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };

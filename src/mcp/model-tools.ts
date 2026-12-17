@@ -302,7 +302,7 @@ export function registerOwnershipTools(host: ToolHost): void {
     {
       title: "List gaps",
       description:
-        "What the Model leaves empty, grouped by Project and Owner Team: an Element's `description`; a Service's or Component's `technology`; for a Service you run (`type: app`, not external) its `repository`, its `deployments` when it has none (any non-external Service), and `api-docs` when a non-Person calls it and no `links` label or Deployment `endpoints` name mentions api, openapi or swagger; a Relationship's `description` and `technology`, and an async one's `channel`; a Deployment `url` of a Service you run. Tags, links, metadata and Owners are never gaps. Use it to find what to fill.",
+        "What the Model leaves empty, grouped by Project and Owner Team: an Element's `description`; a Service's or Component's `technology`; for a Service you run (not external) its `repository` (types `app`, `web`, `mobile`), its `deployments` when it has none (any type but `mobile`), and `api-docs` (types `app`, `web`) when a non-Person calls it and no `links` label or Deployment `endpoints` name mentions api, openapi or swagger; a Relationship's `description` and `technology`, and an async one's `channel`; a Deployment `url` of an `app` or `web` Service you run. Tags, links, metadata and Owners are never gaps. Use it to find what to fill.",
       input: z.object({
         project: z.string().min(1).optional().describe("Only this Project's gaps"),
         owner: z.string().min(1).optional().describe("Only the gaps of items this Team owns"),

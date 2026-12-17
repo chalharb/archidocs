@@ -41,7 +41,7 @@ const ownType = (e: BundleElement | undefined) => (e?.kind === "service" && !e.e
 const isApp = (e: BundleElement | undefined) => ownType(e) === "app" || ownType(e) === "web";
 
 /** Has a repository to fill in: an application, or a `mobile` app. */
-const hasRepository = (e: BundleElement) => isApp(e) || ownType(e) === "mobile";
+const hasRepository = (e: BundleElement): e is Extract<BundleElement, { kind: "service" }> => isApp(e) || ownType(e) === "mobile";
 
 /** Is deployed to a Target: any Service you run but `mobile`, which ships through app stores. */
 const isDeployed = (e: BundleElement) => ownType(e) !== undefined && ownType(e) !== "mobile";
@@ -56,12 +56,13 @@ const empty = (value: string | null | undefined) => value === null || value === 
  *
  * - Every Element: `description`.
  * - A Service or Component: `technology`.
- * - A Service you run (`type: app`, not External): `repository`.
- * - A Service not External: `deployments` when it has none.
- * - A Service you run that a non-Person calls: `api-docs` when no `links`
- *   label and no Deployment `endpoints` name matches api, openapi or swagger.
+ * - A Service you run (not External) of type `app`, `web` or `mobile`: `repository`.
+ * - A Service you run, bar `mobile`: `deployments` when it has none.
+ * - An `app` or `web` Service you run that a non-Person calls: `api-docs` when
+ *   no `links` label and no Deployment `endpoints` name matches api, openapi
+ *   or swagger.
  * - A Relationship: `description`, `technology`; an async one also `channel`.
- * - A Deployment of a Service you run: `url`.
+ * - A Deployment of an `app` or `web` Service you run: `url`.
  *
  * Ordered by Project, then Owner Team; within a Team, Elements, then
  * Relationships, then Deployments, each in Bundle order. A Gap names its
@@ -87,7 +88,7 @@ export function listGaps(bundle: Bundle, filter: GapFilter = {}): Gap[] {
     add(projectOf(e.id), e.owner, "element", e.id, [
       empty(e.description) && "description",
       (e.kind === "service" || e.kind === "component") && empty(e.technology) && "technology",
-      e.kind === "service" && hasRepository(e) && empty(e.repository) && "repository",
+      hasRepository(e) && empty(e.repository) && "repository",
       isDeployed(e) && runs.length === 0 && "deployments",
       isApp(e) && called.has(e.id) && !documented() && "api-docs",
     ]);

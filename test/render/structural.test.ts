@@ -35,20 +35,15 @@ describe("structuralDrawing's boxes", () => {
     expect((await draw(workspace, "c2/shop:checkout")).boxes.get("shop:cart-db")).toMatchObject({ kind: "Datastore", sublabel: "", type: "datastore" });
   });
 
-  it("labels a `web` Service as a Web app, and a plain Service still as a Service", async () => {
-    const withWeb = { ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("    name: Web\n", "    name: Web\n    type: web\n") };
-    expect((await draw(withWeb, "c1")).boxes.get("shop:web")).toMatchObject({ kind: "Web app", type: "web" });
-    expect((await draw(workspace, "c1")).boxes.get("shop:web")).toMatchObject({ kind: "Service", type: undefined });
-  });
-
   it.each([
+    [undefined, "Service"],
     ["web", "Web app"],
     ["mobile", "Mobile app"],
     ["cache", "Cache"],
     ["storage", "Storage"],
     ["search", "Search"],
   ])("labels a `%s` Service %s", async (type, kind) => {
-    const typed = { ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("    name: Web\n", `    name: Web\n    type: ${type}\n`) };
+    const typed = type ? { ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("    name: Web\n", `    name: Web\n    type: ${type}\n`) } : workspace;
     expect((await draw(typed, "c1")).boxes.get("shop:web")).toMatchObject({ kind, type });
   });
 

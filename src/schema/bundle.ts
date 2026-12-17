@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AdrStatus } from "./adr.ts";
-import { Interaction, TargetCategory, fragmentOperators, type FragmentOperator } from "./workspace.ts";
+import { Interaction, SERVICE_TYPES, TargetCategory, fragmentOperators, type FragmentOperator, type ServiceType } from "./workspace.ts";
 
 export const SCHEMA_VERSION = 1;
 
@@ -28,9 +28,7 @@ const element = <K extends string, F extends z.ZodRawShape>(kind: K, fields: F) 
   return z.object({ id, kind: z.literal(kind), ...rest, ...fields, source: Source });
 };
 
-/** Every Service `type`, `app` first: the plain default. */
-export const SERVICE_TYPES = ["app", "web", "mobile", "datastore", "cache", "storage", "search", "broker"] as const;
-export type ServiceType = (typeof SERVICE_TYPES)[number];
+export { SERVICE_TYPES, type ServiceType };
 
 export const BundleElement = z.discriminatedUnion("kind", [
   element("person", {}),

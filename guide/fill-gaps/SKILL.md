@@ -38,12 +38,12 @@ What `list_gaps` and `archidocs gaps` report:
 | --- | --- | --- |
 | Every Element | `description` | empty |
 | Service, Component | `technology` | empty |
-| Service you run (`type: app`, not `external`) | `repository` | empty |
-| Service you run | Deployments | it has none in any Environment |
-| Service you run that another Element calls | API docs | no `links` label and no Deployment `endpoints` name mentions api, openapi or swagger |
+| Service you run (not `external`) of type `app`, `web` or `mobile` | `repository` | empty |
+| Service you run, bar `mobile` | Deployments | it has none in any Environment |
+| `app` or `web` Service you run that another Element calls | API docs | no `links` label and no Deployment `endpoints` name mentions api, openapi or swagger |
 | Relationship | `description`, `technology` | empty |
 | async Relationship | `channel` | empty |
-| Deployment of a Service you run | `url` | empty |
+| Deployment of an `app` or `web` Service you run | `url` | empty |
 
 Fields such as `tags`, `links`, `metadata` and `instances` are left out on purpose: they are optional by design, and an empty one says nothing is missing. An Owner is never a gap in the scan, because every Element inherits the Project's; ask about it only when evidence names another Team (a CODEOWNERS line, a team label in a Helm chart).
 
