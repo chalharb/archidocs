@@ -1,16 +1,20 @@
 import type { ComponentProps, ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import type { PlaceLinks } from "./place-links.ts";
 
 /**
  * Renders GitHub-flavored Markdown (tables, strikethrough, task lists,
  * autolinks, nested lists) as React elements, never as HTML strings, and
  * ignores raw HTML, so nothing in a body can run script. Headings shift down
  * by `shift` levels so they nest under the reader's own title.
+ *
+ * With `places`, the text is the model's (ADR 0017): each id it names that `places` knows becomes a link to its
+ * Place, and any other link or image, a URL it wrote, is shown as text.
  */
-export function Markdown({ source, shift = 0 }: { source: string; shift?: number }) {
+export function Markdown({ source, shift = 0, places }: { source: string; shift?: number; places?: PlaceLinks }) {
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components(shift)}>
+    <ReactMarkdown remarkPlugins={places ? [remarkGfm, () => (tree: Node) => linkIds(tree, places)] : [remarkGfm]} components={places ? { ...components(shift), ...asText } : components(shift)}>
       {source}
     </ReactMarkdown>
   );
@@ -48,3 +52,51 @@ function Link({ href, children }: { href: string | undefined; children: ReactNod
     </a>
   );
 }
+
+/** The model's links and images, shown as text; only the links `linkIds` made are anchors, and those are the viewer's own. */
+const asText: Components = {
+  a: ({ href, children, node }) => (node?.properties?.dataPlace === undefined ? <>{children}{href && href !== children ? ` (${href})` : ""}</> : <a href={href}>{children}</a>),
+  img: ({ src, alt }) => <>{alt ? `${alt} (${src})` : src}</>,
+};
+
+/** The part of an mdast node that `linkIds` reads and writes. */
+interface Node {
+  type: string;
+  value?: string;
+  children?: Node[];
+  url?: string;
+  data?: unknown;
+}
+
+/** What an id is made of: a lowercase slug with `:`, `/` and `@` joining Projects, Views and Deployments. */
+const ID = /(?<![\w@:/.-])[a-z0-9][a-z0-9:/@-]*/g;
+
+/** Turns each id `places` knows into a link: in text, and for an inline code span that is only an id. Never inside a link, an image or a code block. */
+function linkIds(parent: Node, places: PlaceLinks): void {
+  parent.children = parent.children?.flatMap((node): Node[] => {
+    if (node.type === "inlineCode") {
+      const url = places(node.value!, true);
+      return url === undefined ? [node] : [placeLink(url, [node])];
+    }
+    if (node.type !== "text") {
+      if (node.children && node.type !== "link" && node.type !== "linkReference") linkIds(node, places);
+      return [node];
+    }
+    const out: Node[] = [];
+    let from = 0;
+    for (const match of node.value!.matchAll(ID)) {
+      // A closing `:` or `-` after an id is punctuation.
+      const id = match[0].replace(/[:/@-]+$/, "");
+      const url = places(id, false);
+      if (url === undefined) continue;
+      if (match.index > from) out.push({ type: "text", value: node.value!.slice(from, match.index) });
+      out.push(placeLink(url, [{ type: "text", value: id }]));
+      from = match.index + id.length;
+    }
+    if (from === 0) return [node];
+    if (from < node.value!.length) out.push({ type: "text", value: node.value!.slice(from) });
+    return out;
+  });
+}
+
+const placeLink = (url: string, children: Node[]): Node => ({ type: "link", url, children, data: { hProperties: { dataPlace: "" } } });

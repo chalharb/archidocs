@@ -14,7 +14,7 @@ import { fileName, picture, type ExportFormat } from "./export.ts";
 import { isField } from "./field.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
-import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
+import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, stopPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
 import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type PanelLevel, type Place } from "../../src/place/index.ts";
@@ -30,7 +30,7 @@ import { remember } from "./recent.ts";
 import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
-import { stopPlace, TourCard } from "./Tour.tsx";
+import { TourCard } from "./Tour.tsx";
 import { stopPresenting, toggleFullscreen, usePresent } from "./present.ts";
 import { PresentControls, PresentExit } from "./PresentControls.tsx";
 import { usePresentKeys, usePresentTour } from "./PresentTour.ts";
@@ -457,7 +457,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const tourCard = presenting ? null : <TourCard workspace={workspace} place={place} />;
   const controls = presenting && <PresentControls onFind={onScreen ? () => setFinding(true) : undefined} tour={presentTour} />;
   // After Find in both screens' trees, so a move between a Structural and a Dynamic View keeps it, and its focus. Presenting hides it.
-  const drawer = assistant.open && !presenting && assistant.probe && <Assistant probe={assistant.probe} at={at && pointLabel(at)} />;
+  const drawer = assistant.open && !presenting && assistant.probe && <Assistant probe={assistant.probe} at={at && pointLabel(at)} workspace={workspace} place={place} />;
   // The last child in both trees, next to tourCard, so a move between a Structural and a Dynamic View keeps it, and its live region with it.
   const orientation = (
     <PresentOrientation
