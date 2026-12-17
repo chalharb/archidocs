@@ -157,10 +157,17 @@ describe("the Workspace's viewer settings", () => {
   const files = (viewer: string) => ({ ...validWorkspace, "workspace.yaml": `${validWorkspace["workspace.yaml"]}${viewer}` });
 
   it("default to brokers off, and read `viewer: brokers`", async () => {
-    expect((await loadWorkspace(validWorkspace)).bundle.viewer).toEqual({ brokers: false });
+    expect((await loadWorkspace(validWorkspace)).bundle.viewer).toEqual({ brokers: false, chat: true });
     const on = await loadWorkspace(files("viewer:\n  brokers: true\n"));
     expect(on.issues).toEqual([]);
-    expect(on.bundle.viewer).toEqual({ brokers: true });
+    expect(on.bundle.viewer).toEqual({ brokers: true, chat: true });
+  });
+
+  it("read `viewer: chat: false`, and reject a non-boolean", async () => {
+    const off = await loadWorkspace(files("viewer:\n  chat: false\n"));
+    expect(off.issues).toEqual([]);
+    expect(off.bundle.viewer).toEqual({ brokers: false, chat: false });
+    expect((await loadWorkspace(files("viewer:\n  chat: nope\n"))).issues).not.toEqual([]);
   });
 
   it("reject an unknown setting", async () => {

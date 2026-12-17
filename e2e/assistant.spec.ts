@@ -54,6 +54,22 @@ test.describe("the Assistant drawer", () => {
     expect(chunks).toEqual([]);
   });
 
+  test("with `chat: false` the viewer never probes and has no Assistant, even on a past Revision", async ({ page }) => {
+    await endpoint(page);
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const bundle = await (await route.fetch()).json();
+      await route.fulfill({ json: { ...bundle, viewer: { ...bundle.viewer, chat: false } } });
+    });
+    const probes: string[] = [];
+    page.on("request", (r) => /\/chat$/.test(r.url()) && probes.push(r.url()));
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.history}#/view/c2?at=v1`);
+    await settled(page);
+    await expect(toggle(page)).toHaveCount(0);
+    await page.keyboard.press("a");
+    await expect(drawer(page)).toHaveCount(0);
+    expect(probes).toEqual([]);
+  });
+
   test("a static host's fallback page is not an endpoint", async ({ page }) => {
     await page.route("**/chat", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Not found</title>" }));
     await open(page, "#/view/c2");

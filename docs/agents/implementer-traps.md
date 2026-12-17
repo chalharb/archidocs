@@ -55,6 +55,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - A module a `test/viewer/` unit test imports must not reach `viewer/src/Rail.tsx` (it touches `document` at load): shared navigation helpers live in `viewer/src/navigate.ts`, not in a component file such as `Tour.tsx`.
 - An Assistant answer's text is the model's: `Markdown` takes `places` for it, which turns known ids into Place links and shows every other link and image as text (ADR 0017). Never pass `places` for an ADR body or any text a Team wrote.
 - A new single-key shortcut goes in `SINGLE_KEYS`, `SHORTCUTS` and the switch's hint text (`viewer/src/Rail.tsx`). List it only when the thing it opens exists.
+- A viewer feature that a `viewer:` setting turns off starts from the latest Bundle, in an effect in `App`, as `setAssistantAllowed` does. Not at module load, and not from the Revision on screen.
 
 ## Rules
 

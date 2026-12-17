@@ -18,7 +18,7 @@ import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
 import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type PanelLevel, type Place } from "../../src/place/index.ts";
 import { Assistant } from "./Assistant.tsx";
-import { toggleAssistant, useAssistant } from "./assistant.ts";
+import { setAssistantAllowed, toggleAssistant, useAssistant } from "./assistant.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, changesContent, Unavailable, useTimes } from "./History.tsx";
@@ -70,6 +70,10 @@ function openPreview(timeline: Timeline) {
 
 export function App() {
   const { latest, timeline, name, mcp, error } = useSite();
+  const chat = latest?.viewer.chat;
+  useEffect(() => {
+    if (chat !== undefined) setAssistantAllowed(chat);
+  }, [chat]);
   if (error) return <Message title="Couldn't load the Workspace">{error}</Message>;
   if (!latest || !timeline) return <Message title="Loading the Workspace…" />;
   return <AtTime latest={latest} timeline={timeline} name={name} mcp={mcp} />;
