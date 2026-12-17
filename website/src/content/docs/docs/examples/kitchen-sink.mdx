@@ -19,7 +19,7 @@ The Kitchen sink is one small Project that uses every feature of the Model: ever
 | --- | --- |
 | `workspace.yaml` | Three Teams and one Environment. |
 | `sink/project.yaml` | A Project owned by the Core Team. |
-| `sink/model.yaml` | A Person; an internal System with an app, a datastore and a broker Service, Components, and an async Relationship through the broker; an External System; Services outside any System, one External; `owner`, `tags` and `links`. |
+| `sink/model.yaml` | A Person; an internal System with an app Service and one of every other Service type (`web`, `mobile`, `datastore`, `cache`, `storage`, `broker`), Components, and an async Relationship through the broker; an External System; Services outside any System, a `search` one and an External one; `owner`, `tags` and `links`. |
 | `sink/reporting.yaml` | A Service in its own file, placed in a System with `in`. |
 | `sink/deployments.yaml` | A region with a cluster inside it, Deployments with URLs, and `endpoints`. |
 | `sink/views.yaml` | A structural View, one with `exclude` and an Impact Lens, and two Dynamic Views: one with a call, a derived edge, an event and a reply, and one that adds an `alt`/`else`, a `par` and a nested `loop`. |
