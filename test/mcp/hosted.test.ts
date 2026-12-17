@@ -1,11 +1,10 @@
-import { setFlagsFromString } from "node:v8";
-import { runInNewContext } from "node:vm";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, onTestFinished } from "vitest";
 import worker from "../../examples/mcp-worker.ts";
 import { createMcpEndpoint } from "../../src/mcp/hosted.ts";
 import { bundleText, serveBundleSite, SHA_A, SHA_B, twoRevisions } from "../support/bundle-site.ts";
 import { validWorkspace } from "../support/fixtures.ts";
+import { collectGarbage } from "../support/gc.ts";
 import { tools } from "../support/mcp.ts";
 
 const PUBLIC = "https://arch.example.com/";
@@ -106,16 +105,27 @@ describe("the Hosted MCP Endpoint", () => {
   });
 
   it("tears down each request's server once the response is done, though the Request never aborts", async () => {
-    setFlagsFromString("--expose-gc");
-    const gc = runInNewContext("gc") as () => void;
-    const heapMb = () => (gc(), process.memoryUsage().heapUsed / 2 ** 20);
+    const heapMb = async () => (await collectGarbage(), process.memoryUsage().heapUsed / 2 ** 20);
     const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A));
     const { client } = await connectHandler(createMcpEndpoint({ url: site.url }));
     await client.listTools();
-    const before = heapMb();
+    const before = await heapMb();
     for (let i = 0; i < 300; i++) await client.listTools();
     // A retained server is about 0.4 MB, so 300 of them would add over 100 MB.
-    expect(heapMb() - before).toBeLessThan(30);
+    expect((await heapMb()) - before).toBeLessThan(30);
+  });
+
+  it("still ends an unfinished answer when the Request aborts after a garbage collection", async () => {
+    // A site that never answers, so the tool call is still running when the client leaves.
+    const endpoint = createMcpEndpoint({ url: PUBLIC, fetch: () => new Promise(() => {}) });
+    const client = new AbortController();
+    const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_element", arguments: { id: "shop:web" } } });
+    const answered = endpoint(new Request(`${PUBLIC}mcp`, { method: "POST", headers, body, signal: client.signal })).then((response) => response.text());
+    const ended = Promise.race([answered.then(() => true, () => true), new Promise((done) => setTimeout(() => done(false), 1500))]);
+    await collectGarbage();
+    client.abort();
+    expect(await ended).toBe(true);
   });
 });
 

@@ -26,7 +26,7 @@ export function createMcpEndpoint({ url, fetch }: McpEndpointOptions): (request:
     const done = new AbortController();
     const finish = () => done.abort();
     try {
-      return whenDone(await handler.fetch(new Request(request, { signal: AbortSignal.any([request.signal, done.signal]) })), finish);
+      return whenDone(request, await handler.fetch(new Request(request, { signal: AbortSignal.any([request.signal, done.signal]) })), finish);
     } catch (error) {
       finish();
       throw error;

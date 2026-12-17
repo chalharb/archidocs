@@ -1,3 +1,4 @@
+import { collectGarbage } from "../support/gc.ts";
 import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -60,5 +61,17 @@ describe("the Hosted Chat Endpoint's teardown", () => {
     client.abort();
     expect(signal().aborted).toBe(true);
     await vi.waitFor(() => expect(closed[0]).toHaveBeenCalledOnce());
+  });
+
+  it("still stops the model when the Request aborts after a garbage collection", async () => {
+    const { endpoint, signal } = unfinished();
+    const client = new AbortController();
+    const reader = (await endpoint(request({ signal: client.signal }))).body!.getReader();
+    await reader.read();
+    await vi.waitFor(() => expect(signal().aborted).toBe(false));
+    await collectGarbage();
+    client.abort();
+    expect(signal().aborted).toBe(true);
+    await reader.cancel();
   });
 });

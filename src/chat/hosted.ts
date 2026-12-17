@@ -24,7 +24,7 @@ import { At } from "../mcp/schemas.ts";
 import type { BundleSource } from "../mcp/source.ts";
 import { whenDone } from "../mcp/when-done.ts";
 import { fetchReader } from "../revisions/index.ts";
-import type { ChatProbe } from "./probe.ts";
+import type { ChatMetadata, ChatProbe } from "./probe.ts";
 
 export interface ChatEndpointOptions {
   /** The Published Site's public URL: the only location answers name. */
@@ -49,15 +49,24 @@ export interface ChatEndpointOptions {
   maxHistoryTurns?: number;
   /** The most characters of earlier turns the model reads, counting tool and reasoning parts. Default 20,000. */
   maxHistoryChars?: number;
+  /** The most characters of tool results the model reads for one question, over every call it makes. Default 100,000. */
+  maxToolChars?: number;
 }
 
-export type { ChatProbe } from "./probe.ts";
+export type { ChatMetadata, ChatProbe } from "./probe.ts";
 
-const Question = z.object({ messages: z.array(z.unknown()).min(1), at: At.optional() });
+/** `at` goes into the system prompt, so it is one word, as long as a git ref's name can be. */
+const Question = z.object({ messages: z.array(z.unknown()).min(1), at: At.regex(/^[^\s\p{C}]+$/u, "Not a Revision.").max(255).optional() });
+
+/** The largest request body, in bytes. */
+const MAX_BODY = 1_000_000;
 
 const TOO_LONG = "That question is too long. Please shorten it and ask again.";
 const REFUSED = "I can't answer that question.";
 const UNCHECKED = "I couldn't check that question, so I didn't answer it.";
+const MODEL_FAILED = "The model provider failed to answer. Try again in a moment.";
+/** What the model reads in place of the tool results over the cap. */
+const TOOLS_USED_UP = "[The rest is left out: the tool results for this question are used up. Answer from what you have, and say that it may be incomplete.]";
 
 /** A fixed answer in the same UI message stream as a model's, with no model call. */
 const answer = (text: string) =>
@@ -95,11 +104,12 @@ function turnsOf(messages: UIMessage[]): UIMessage[][] {
 
 /** The newest turns that fit both caps, whole or not at all, so a tool result keeps its call. */
 function recentTurns(messages: UIMessage[], maxTurns: number, maxChars: number): UIMessage[] {
+  if (maxTurns === 0) return [];
   const kept: UIMessage[][] = [];
   let chars = 0;
-  for (const turn of turnsOf(messages).slice(-maxTurns || messages.length).reverse()) {
+  for (const turn of turnsOf(messages).slice(-maxTurns).reverse()) {
     chars += JSON.stringify(turn.map((message) => message.parts)).length;
-    if (!maxTurns || chars > maxChars) break;
+    if (chars > maxChars) break;
     kept.unshift(turn);
   }
   return kept.flat();
@@ -111,7 +121,31 @@ function positive(name: string, value: number) {
   return value;
 }
 
+/** The fields the SDK turns into `providerOptions`. The browser writes the history, so each would let a client set options of the provider call. */
+const PROVIDER_METADATA = new Set(["providerMetadata", "callProviderMetadata", "resultProviderMetadata"]);
+
+/** The body's JSON without {@link PROVIDER_METADATA}, or undefined when it isn't JSON. */
+function parseBody(text: string): unknown {
+  try {
+    return JSON.parse(text, (key, value: unknown) => (PROVIDER_METADATA.has(key) ? undefined : value));
+  } catch {
+    return undefined;
+  }
+}
+
 const refuse = (status: number, error: string, headers?: HeadersInit) => Response.json({ error }, { status, headers });
+
+/** The body as text, or undefined when it is over {@link MAX_BODY}: counted as it is read, since a length header can be missing or wrong. */
+async function readBody(request: Request): Promise<string | undefined> {
+  const chunks: Uint8Array<ArrayBuffer>[] = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.length;
+    if (size > MAX_BODY) return undefined;
+    chunks.push(chunk);
+  }
+  return new Blob(chunks).text();
+}
 
 /** Keeps the parts a conversation here is made of. A file part is a URL the SDK would fetch from inside the host's network. */
 const textAndTools = (message: UIMessage): UIMessage => ({
@@ -130,9 +164,13 @@ async function connectReadServer(source: BundleSource, signal: AbortSignal) {
   return client;
 }
 
-/** The read server's tools as the model calls them, answering with each result's Markdown text, at `at` unless a call names its own point. */
-async function readTools(client: Client, at: string | undefined): Promise<ToolSet> {
+/**
+ * The read server's tools as the model calls them, answering with each result's Markdown text, at `at` unless a call names its own point.
+ * All calls share `maxChars`: the result that passes it is cut, and each later one is only a note that says so.
+ */
+async function readTools(client: Client, at: string | undefined, maxChars: number): Promise<ToolSet> {
   const { tools } = await client.listTools();
+  let left = maxChars;
   return Object.fromEntries(
     tools.map(({ name, description, inputSchema }) => [
       name,
@@ -141,7 +179,10 @@ async function readTools(client: Client, at: string | undefined): Promise<ToolSe
         inputSchema: jsonSchema(inputSchema as JSONSchema7),
         execute: async (input) => {
           const { content } = await client.callTool({ name, arguments: { at, ...(input as object) } });
-          return content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
+          const text = content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
+          const kept = text.slice(0, left);
+          left -= kept.length;
+          return kept === text ? text : `${kept}\n${TOOLS_USED_UP}`.trimStart();
         },
       }),
     ]),
@@ -154,9 +195,11 @@ async function readTools(client: Client, at: string | undefined): Promise<ToolSe
  * A `GET` answers a {@link ChatProbe}; a `POST` of `{ messages, at? }`, AI SDK
  * UI messages and the Revision the viewer shows, streams a UI message stream.
  * A question over `maxQuestionChars`, or one `guard` refuses or fails on, gets
- * a fixed answer in the same stream and no model call. Build it once and reuse it, so the site's Bundles stay cached. It ignores the
- * request path, keeps no conversation and makes no Host or Origin checks:
- * access is the host's job (ADR 0008, ADR 0017).
+ * a fixed answer in the same stream and no model call. The answer's message
+ * carries its `finishReason` as metadata ({@link ChatMetadata}). Build it once
+ * and reuse it, so the site's Bundles stay cached. It ignores the request path,
+ * keeps no conversation and makes no Host or Origin checks: access is the
+ * host's job (ADR 0008, ADR 0017).
  */
 export function createChatEndpoint({ url, fetch, model, access, names, guard,
   maxQuestionChars = 4000,
@@ -164,9 +207,10 @@ export function createChatEndpoint({ url, fetch, model, access, names, guard,
   maxOutputTokens = 1000,
   maxHistoryTurns = 10,
   maxHistoryChars = 20_000,
+  maxToolChars = 100_000,
 }: ChatEndpointOptions): (request: Request) => Promise<Response> {
   if (access !== "gated" && access !== "public") throw new TypeError('createChatEndpoint needs `access`: "gated" or "public", whichever the site is.');
-  for (const [name, value] of Object.entries({ maxQuestionChars, maxSteps, maxOutputTokens })) positive(name, value);
+  for (const [name, value] of Object.entries({ maxQuestionChars, maxSteps, maxOutputTokens, maxToolChars })) positive(name, value);
   for (const [name, value] of Object.entries({ maxHistoryTurns, maxHistoryChars })) if (value !== 0) positive(name, value);
   const source = readerSource(fetchReader(url, fetch));
   const shown = names ?? (typeof model === "string" ? { provider: "gateway", model } : { provider: model.provider, model: model.modelId });
@@ -175,7 +219,10 @@ export function createChatEndpoint({ url, fetch, model, access, names, guard,
   return async (request) => {
     if (request.method === "GET") return Response.json(probe);
     if (request.method !== "POST") return refuse(405, "Send a question with POST.", { allow: "GET, POST" });
-    const body = Question.safeParse(await request.json().catch(() => undefined));
+    // A body that can't be read to its end is refused as one that isn't JSON.
+    const sent = await readBody(request).catch(() => "");
+    if (sent === undefined) return refuse(413, "That request is over 1 MB. Shorten the question, or reload the page to start a new conversation.");
+    const body = Question.safeParse(parseBody(sent));
     if (!body.success) return refuse(400, z.prettifyError(body.error));
     const checked = await safeValidateUIMessages({ messages: body.data.messages });
     if (!checked.success) return refuse(400, "`messages` are not AI SDK UI messages.");
@@ -189,9 +236,9 @@ export function createChatEndpoint({ url, fetch, model, access, names, guard,
       const verdict = await Promise.resolve()
         .then(() => guard(text))
         .catch((error: unknown) => {
-        console.error("The chat guard failed:", error);
-        return "unchecked" as const;
-      });
+          console.error("The chat guard failed:", error);
+          return "unchecked" as const;
+        });
       if (verdict === "unchecked") return answer(UNCHECKED);
       if (verdict !== "allow") return answer(REFUSED);
     }
@@ -201,7 +248,7 @@ export function createChatEndpoint({ url, fetch, model, access, names, guard,
     const finish = () => done.abort();
     const signal = AbortSignal.any([request.signal, done.signal]);
     try {
-      const tools = await readTools(await connectReadServer(source, signal), body.data.at);
+      const tools = await readTools(await connectReadServer(source, signal), body.data.at, maxToolChars);
       const history = recentTurns(checked.data.slice(0, -1).map(textAndTools), maxHistoryTurns, maxHistoryChars);
       const asked: UIMessage = { ...last, parts: [{ type: "text", text }] };
       const messages = await convertToModelMessages([...history, asked], { tools, ignoreIncompleteToolCalls: true });
@@ -220,7 +267,14 @@ export function createChatEndpoint({ url, fetch, model, access, names, guard,
         }),
         abortSignal: signal,
       });
-      return whenDone(createUIMessageStreamResponse({ stream: toUIMessageStream({ stream }) }), finish);
+      const answered = toUIMessageStream({
+        stream,
+        messageMetadata: ({ part }): ChatMetadata | undefined => (part.type === "finish" ? { finishReason: part.finishReason } : undefined),
+        // `streamText` logs the error itself. A failed tool call keeps the text the model read: it is not the provider's.
+        onError: () => MODEL_FAILED,
+        redactToolErrors: false,
+      });
+      return whenDone(request, createUIMessageStreamResponse({ stream: answered }), finish);
     } catch (error) {
       finish();
       throw error;

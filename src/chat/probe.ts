@@ -4,3 +4,9 @@ export interface ChatProbe {
   provider: string;
   model: string;
 }
+
+/** The metadata on an answer's message, so the viewer can tell one that a cap ended. */
+export interface ChatMetadata {
+  /** The AI SDK's reason the last model call ended. `length` and `tool-calls` mean that a cap cut the answer. */
+  finishReason: string;
+}
