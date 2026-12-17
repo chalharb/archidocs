@@ -50,6 +50,9 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - `website/src/lib/landing.ts` reads a card's geometry from the export SVG. Read the card's clip path, not every path in its group: Lens rings sit outside the card.
 - A change to card size moves the landing page's map: `website/src/pages/index.astro` shows the export at `MAP_SCALE`, and `website/e2e/landing.spec.ts` needs the first upstream ring to fit beside the origin in the pane without scrolling. Run the website e2e (`E2E_PROJECT=website`) after a card size change; it needs a full clone (`git fetch --unshallow`).
 - A touch can end with `pointercancel`, and a hovering pen with only `pointerleave`: never wait for `pointerup` alone.
+- The viewer may import only node-free modules from `src/`, `import type` included: its tsconfig has no Node types. Put a shared type in a small node-free file, such as `src/chat/probe.ts`.
+- The AI SDK's `Chat` instance lives outside React (`viewer/src/AssistantChat.tsx`), or a swap between a Structural and a Dynamic View drops the conversation. React can batch `submitted`, `streaming` and `ready`, so an effect on `status` must not rely on seeing `streaming`.
+- A new single-key shortcut goes in `SINGLE_KEYS`, `SHORTCUTS` and the switch's hint text (`viewer/src/Rail.tsx`). List it only when the thing it opens exists.
 
 ## Rules
 
@@ -69,6 +72,8 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Playwright counts an element at `opacity: 0` as visible. Assert what fades, such as the presenting controls, with `toHaveCSS("opacity", …)`.
 - After Present the camera moves twice: the fit, then a refit 250ms after fullscreen settles. Before a click at measured coordinates, check they hold still for 400ms, not for two reads.
 - The presenting controls hide after 3 seconds and then take no click. Click one with `press(page, button)` (`e2e/support.ts`), which brings them back first.
+- The viewer's probe for `chat` gets a 404 on every site with no chat endpoint. A check that all requests succeed must allow that one URL.
+- An Assistant answer is also in the drawer's hidden `role="status"` region. Scope `getByText` to the `Conversation` list.
 
 ## Viewer plate
 
