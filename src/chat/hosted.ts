@@ -23,6 +23,7 @@ import { At } from "../mcp/schemas.ts";
 import type { BundleSource } from "../mcp/source.ts";
 import { whenDone } from "../mcp/when-done.ts";
 import { fetchReader } from "../revisions/index.ts";
+import type { ChatProbe } from "./probe.ts";
 
 export interface ChatEndpointOptions {
   /** The Published Site's public URL: the only location answers name. */
@@ -37,12 +38,7 @@ export interface ChatEndpointOptions {
   names?: { provider: string; model: string };
 }
 
-/** What a `GET` answers, so the viewer can tell the endpoint from a static host's fallback page. */
-export interface ChatProbe {
-  endpoint: "archidocs/chat";
-  provider: string;
-  model: string;
-}
+export type { ChatProbe } from "./probe.ts";
 
 const Question = z.object({ messages: z.array(z.unknown()).min(1), at: At.optional() });
 
