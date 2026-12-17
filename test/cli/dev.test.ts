@@ -181,4 +181,25 @@ describe("archidocs dev", () => {
       expect(res.body, path).not.toContain('"name"');
     }
   });
+
+  it("serves the chat endpoint over the Workspace as last edited, building it again after each new Bundle", async () => {
+    const { root } = await writeWorkspace(landscapeWorkspace);
+    const sites: { url: string; fetch: typeof fetch }[] = [];
+    dev = await serveDev({ checkout: checkoutAt(root), viewerDir, port: 0, chat: (site) => (sites.push(site), async () => Response.json({ ok: true })) });
+    const names = async () => {
+      const { fetch: read } = sites.at(-1)!;
+      return ((await (await read(new URL("workspace.bundle.json", sites.at(-1)!.url))).json()) as { elements: { id: string; name: string }[] }).elements.find((e) => e.id === "shop:checkout")!.name;
+    };
+    expect(await (await fetch(new URL("chat", dev.url))).json()).toEqual({ ok: true });
+    const before = await names();
+
+    const reload = nextEvent(dev.url, "reload");
+    const systems = join(root, "shop/systems.yaml");
+    await writeFile(systems, (await readFile(systems, "utf8")).replace("name: Checkout\n", "name: Checkout v2\n"));
+    await reload;
+    await fetch(new URL("chat", dev.url));
+
+    expect(sites).toHaveLength(2);
+    expect([before, await names()]).toEqual(["Checkout", "Checkout v2"]);
+  });
 });

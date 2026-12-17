@@ -12,7 +12,9 @@ import { bundleSource, checkoutSource, checkServer, createServer, DEFAULT_PORT, 
 import { guide as skillGuide } from "../guide/index.ts";
 import { EXIT, findCommand, NO_WORKSPACE, parseCommand, usageText, type CommandName, type ParsedCommand } from "./commands.ts";
 import { init } from "./init.ts";
-import { DEFAULT_DEV_PORT, serveDev } from "./dev.ts";
+import type { ChatEndpoint } from "./dev.ts";
+import { loadChat } from "./chat-model.ts";
+import { DEFAULT_DEV_PORT, isLoopback, serveDev } from "./dev.ts";
 import { exitCodeFor, formatIssues, formats, formatText, plural, type Format } from "./format.ts";
 import { DEFAULT_KEEP, pointMessage } from "../history/index.ts";
 import { formatGaps, type Issue } from "../core/index.ts";
@@ -161,7 +163,16 @@ const handlers: Handlers = {
     if (!existsSync(join(VIEWER_DIR, "index.html"))) throw new Error(viewerMissing(VIEWER_DIR));
     const checkout = await checkoutFrom(workspaceFolder(io.cwd, values.workspace));
     const color = useColor(io);
+    const spec = io.env["ARCHIDOCS_CHAT_MODEL"];
+    let chat: ChatEndpoint | undefined;
+    if (spec) {
+      // `dev` calls the endpoint "gated" because only this machine reaches it.
+      const loaded = values.host !== undefined && !isLoopback(values.host) ? { problem: `ARCHIDOCS_CHAT_MODEL is set, but --host ${values.host} lets other machines in, and every answer is paid for by you. Serve on 127.0.0.1 to use the Assistant. No Assistant.` } : await loadChat(spec, io.cwd);
+      if ("problem" in loaded) io.stderr.write(`${loaded.problem}\n`);
+      else chat = loaded.chat;
+    }
     const dev = await serveDev({
+      ...(chat ? { chat } : {}),
       checkout,
       viewerDir: VIEWER_DIR,
       port,

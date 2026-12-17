@@ -10,13 +10,14 @@ const PUBLIC = "https://arch.example.com/";
 type StepStream = Awaited<ReturnType<MockLanguageModelV4["doStream"]>>;
 type StepPart = StepStream["stream"] extends ReadableStream<infer Part> ? Part : never;
 
-const step = (unified: "stop" | "tool-calls", ...parts: StepPart[]): StepStream => ({
+const step = (unified: "stop" | "tool-calls", ...parts: StepPart[]): StepStream => stepOf(1, unified, ...parts);
+const stepOf = (tokens: number, unified: "stop" | "tool-calls", ...parts: StepPart[]): StepStream => ({
   stream: convertArrayToReadableStream<StepPart>([
     ...parts,
     {
       type: "finish",
       finishReason: { unified, raw: undefined },
-      usage: { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } },
+      usage: { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: tokens, text: tokens, reasoning: undefined } },
     },
   ]),
 });
@@ -32,6 +33,8 @@ async function chunks(response: Response): Promise<UIMessageChunk[]> {
   const data = (await response.text()).split("\n\n").filter((event) => event.startsWith("data: {"));
   return data.map((event) => JSON.parse(event.slice("data: ".length)) as UIMessageChunk);
 }
+const textOf = (all: UIMessageChunk[]) => all.flatMap((c) => (c.type === "text-delta" ? [c.delta] : [])).join("");
+const asks = (text: string) => ({ ...question, parts: [{ type: "text", text }] });
 const toolOutput = (all: UIMessageChunk[]) => all.find((c) => c.type === "tool-output-available")?.output;
 
 describe("the Hosted Chat Endpoint", () => {
@@ -91,7 +94,7 @@ describe("the Hosted Chat Endpoint", () => {
     const model = new MockLanguageModelV4({ doStream: says("Hello.") });
     const file = { type: "file", mediaType: "image/png", url: `${site.url}secret.png` };
     await chunks(await createChatEndpoint({ url: site.url, model, access: "gated" })(post({ messages: [{ ...question, parts: [...question.parts, file] }] })));
-    expect(model.doStreamCalls[0]!.prompt).toEqual([expect.objectContaining({ role: "user", content: [expect.objectContaining({ type: "text" })] })]);
+    expect(model.doStreamCalls[0]!.prompt.filter((m) => m.role !== "system")).toEqual([expect.objectContaining({ role: "user", content: [expect.objectContaining({ type: "text" })] })]);
     expect(site.requests).toEqual([]);
   });
 
@@ -145,5 +148,176 @@ describe("the Hosted Chat Endpoint", () => {
     const answer = await chunks(await createChatEndpoint({ url: PUBLIC, model, access: "gated" })(post({ messages: [question] })));
     expect(answer).toContainEqual(expect.objectContaining({ type: "error" }));
     expect(JSON.stringify(answer)).not.toContain("sk-secret");
+  });
+
+  describe("guardrails", () => {
+    const endpoint = (model: MockLanguageModelV4, options: Partial<ChatEndpointOptions> = {}) => createChatEndpoint({ url: PUBLIC, model, access: "gated", ...options });
+    const TOO_LONG = "That question is too long. Please shorten it and ask again.";
+
+    it("refuses a question over the length cap as an answer, with no model call", async () => {
+      const model = new MockLanguageModelV4({ doStream: says("Hello.") });
+      const response = await endpoint(model)(post({ messages: [asks("x".repeat(4001))] }));
+      expect(response.status).toBe(200);
+      expect(textOf(await chunks(response))).toBe(TOO_LONG);
+      expect(model.doStreamCalls).toEqual([]);
+      // At the cap it goes through; the host's own cap replaces the default.
+      expect(textOf(await chunks(await endpoint(model)(post({ messages: [asks("x".repeat(4000))] }))))).toBe("Hello.");
+      model.doStreamCalls.length = 0;
+      expect(textOf(await chunks(await endpoint(model, { maxQuestionChars: 5 })(post({ messages: [asks("123456")] }))))).toBe(TOO_LONG);
+      expect(model.doStreamCalls).toEqual([]);
+    });
+
+    it("lets `guard` refuse a question before any model call, and sees the question's text", async () => {
+      const model = new MockLanguageModelV4({ doStream: says("Hello.") });
+      const seen: string[] = [];
+      const guard = async (text: string) => (seen.push(text), text.includes("poem") ? ("refuse" as const) : ("allow" as const));
+      const refused = await endpoint(model, { guard })(post({ messages: [asks("Write a poem")] }));
+      expect(refused.status).toBe(200);
+      expect(textOf(await chunks(refused))).toBe("I can't answer that question.");
+      expect(model.doStreamCalls).toEqual([]);
+      expect(textOf(await chunks(await endpoint(model, { guard })(post({ messages: [asks("What is shop:web?")] }))))).toBe("Hello.");
+      expect(seen).toEqual(["Write a poem", "What is shop:web?"]);
+    });
+
+    it("does not let a question through when `guard` throws or answers something else", async () => {
+      const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+      onTestFinished(() => logged.mockRestore());
+      const model = new MockLanguageModelV4({ doStream: says("Hello.") });
+      const sync = () => {
+        throw new Error("moderation down sk-secret");
+      };
+      for (const guard of [sync, () => Promise.reject(new Error("down")), () => "maybe" as never, () => undefined as never]) {
+        const response = await endpoint(model, { guard })(post({ messages: [question] }));
+        expect(response.status).toBe(200);
+        const text = textOf(await chunks(response));
+        expect(text).toMatch(/^I couldn't check that question|^I can't answer/);
+        expect(text).not.toContain("sk-secret");
+      }
+      expect(model.doStreamCalls).toEqual([]);
+    });
+
+    const turn = (n: number, extra = "") => [
+      { id: `q${n}`, role: "user", parts: [{ type: "text", text: `question ${n}` }] },
+      { id: `a${n}`, role: "assistant", parts: [{ type: "text", text: `answer ${n}${extra}` }] },
+    ];
+    const sentPrompt = (model: MockLanguageModelV4) => JSON.stringify(model.doStreamCalls[0]!.prompt);
+
+    it("reads the last 10 turns of history, or the host's number, oldest dropped first", async () => {
+      const history = Array.from({ length: 12 }, (_, i) => turn(i + 1)).flat();
+      const run = async (options: Partial<ChatEndpointOptions>) => {
+        const model = new MockLanguageModelV4({ doStream: says("Hello.") });
+        await chunks(await endpoint(model, options)(post({ messages: [...history, asks("now")] })));
+        return sentPrompt(model);
+      };
+      const byDefault = await run({});
+      expect(byDefault).not.toContain("question 2\"");
+      expect(byDefault).toContain("question 3\"");
+      expect(byDefault).toContain("answer 12");
+      expect(byDefault).toContain("now");
+      const two = await run({ maxHistoryTurns: 2 });
+      expect(two).not.toContain("question 10\"");
+      expect(two).toContain("question 11\"");
+      expect(await run({ maxHistoryTurns: 0 })).not.toContain("answer 12");
+    });
+
+    it("reads at most 20,000 characters of history, counting tool and reasoning parts, and never half a turn", async () => {
+      const tool = { type: "dynamic-tool", toolName: "get_element", toolCallId: "c", state: "output-available", input: { id: "shop:web" } };
+      const bulky = (n: number, size: number) => [
+        { id: `q${n}`, role: "user", parts: [{ type: "text", text: `question ${n}` }] },
+        { id: `a${n}`, role: "assistant", parts: [{ type: "reasoning", text: "r".repeat(size) }, { ...tool, output: "o".repeat(size) }, { type: "text", text: `answer ${n}` }] },
+      ];
+      const run = async (messages: unknown[], options: Partial<ChatEndpointOptions> = {}) => {
+        const model = new MockLanguageModelV4({ doStream: says("Hello.") });
+        await chunks(await endpoint(model, options)(post({ messages: [...messages, asks("now")] })));
+        return sentPrompt(model);
+      };
+      // Two 8,000-character turns fit; the oldest of three does not.
+      const three = await run([...bulky(1, 4000), ...bulky(2, 4000), ...bulky(3, 4000)]);
+      expect(three).not.toContain("question 1\"");
+      expect(three).toContain("question 2\"");
+      expect(three).toContain("answer 3");
+      // A tool result stays with its call: a turn is kept whole or not at all.
+      expect(three.match(/tool-call/g)).toHaveLength(2);
+      expect(three.match(/tool-result/g)).toHaveLength(2);
+      // One turn over the cap is dropped whole, however recent.
+      const huge = await run([...turn(1), ...bulky(2, 30_000)]);
+      expect(huge).not.toContain("answer 2");
+      expect(huge).not.toContain("tool-");
+      expect(huge).not.toContain("question 2\"");
+      expect(huge).toContain("now");
+      expect(await run([...bulky(1, 3000), ...bulky(2, 3000)], { maxHistoryChars: 100 })).not.toContain("question 2\"");
+    });
+
+    it("needs a user question last, and keeps only its text", async () => {
+      const model = new MockLanguageModelV4({ doStream: says("Hello.") });
+      const ask = endpoint(model);
+      for (const messages of [[question, { id: "a", role: "assistant", parts: [{ type: "text", text: "Hi" }] }], [{ ...question, parts: [{ type: "step-start" }] }], [asks("   ")]]) {
+        expect((await ask(post({ messages }))).status).toBe(400);
+      }
+      expect(model.doStreamCalls).toEqual([]);
+      // Tool parts smuggled into the question are not part of it, or of its length.
+      const tool = { type: "dynamic-tool", toolName: "get_element", toolCallId: "c", state: "output-available", input: {}, output: "smuggled ".repeat(1000) };
+      await chunks(await ask(post({ messages: [{ ...question, parts: [...question.parts, tool] }] })));
+      expect(sentPrompt(model)).not.toContain("smuggled");
+    });
+
+    it("holds the output-token cap for the whole answer, across tool steps", async () => {
+      const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A));
+      const tool = (tokens: number) => stepOf(tokens, "tool-calls", { type: "tool-call", toolCallId: `c${tokens}`, toolName: "get_workspace_info", input: "{}" });
+      const model = new MockLanguageModelV4({ doStream: [tool(600), tool(600), stepOf(1, "stop", { type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "Never." }, { type: "text-end", id: "t" })] });
+      const answered = await chunks(await endpoint(model, { url: site.url })(post({ messages: [question] })));
+      // The first call may use 1,000; the second only what is left; the third is not made.
+      expect(model.doStreamCalls.map((call) => call.maxOutputTokens)).toEqual([1000, 400]);
+      expect(textOf(answered)).not.toContain("Never.");
+      const own = new MockLanguageModelV4({ doStream: says("Hello.") });
+      await chunks(await endpoint(own, { maxOutputTokens: 50 })(post({ messages: [question] })));
+      expect(own.doStreamCalls[0]!.maxOutputTokens).toBe(50);
+    });
+
+    it("stops after 10 model calls, or the host's number, and makes the last one an answer", async () => {
+      const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A));
+      const loop = () => new MockLanguageModelV4({ doStream: () => Promise.resolve(calls("get_workspace_info", {})) });
+      const run = async (options: Partial<ChatEndpointOptions>) => {
+        const model = loop();
+        await chunks(await endpoint(model, { url: site.url, ...options })(post({ messages: [question] })));
+        return model.doStreamCalls;
+      };
+      const byDefault = await run({});
+      expect(byDefault).toHaveLength(10);
+      expect(byDefault[9]!.toolChoice).toEqual({ type: "none" });
+      expect(byDefault[8]!.toolChoice).not.toEqual({ type: "none" });
+      expect(await run({ maxSteps: 3 })).toHaveLength(3);
+    });
+
+    it("tells the model its scope, the qualified-id rule, the fixed refusal and the Revision the viewer shows", async () => {
+      const run = async (body: object) => {
+        const model = new MockLanguageModelV4({ doStream: says("Hello.") });
+        await chunks(await endpoint(model)(post({ messages: [question], ...body })));
+        const [system] = model.doStreamCalls[0]!.prompt;
+        expect(system!.role).toBe("system");
+        return system!.content as string;
+      };
+      const prompt = await run({ at: SHA_A });
+      expect(prompt).toContain("about this Workspace's architecture");
+      expect(prompt).toContain("qualified id");
+      expect(prompt).toMatch(/never write a URL/i);
+      expect(prompt).toContain('"I can only answer questions about this Workspace\'s architecture."');
+      expect(prompt).toContain(SHA_A);
+      expect(prompt).toMatch(/another Revision/);
+      expect(await run({})).toContain("latest Revision");
+      expect(await run({})).not.toContain(SHA_A);
+    });
+
+    it("refuses to build with a cap that would remove the limit", () => {
+      const build = (options: Partial<ChatEndpointOptions>) => () => endpoint(new MockLanguageModelV4(), options);
+      for (const name of ["maxSteps", "maxQuestionChars", "maxOutputTokens"] as const) {
+        for (const value of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(build({ [name]: value }), `${name}=${value}`).toThrow(name);
+        expect(build({ [name]: 1 })).not.toThrow();
+      }
+      for (const name of ["maxHistoryTurns", "maxHistoryChars"] as const) {
+        for (const value of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(build({ [name]: value }), `${name}=${value}`).toThrow(name);
+        expect(build({ [name]: 0 })).not.toThrow();
+      }
+    });
   });
 });
