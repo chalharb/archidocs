@@ -15,3 +15,7 @@ The `/implement-spec 512` run. Spec: chalharb/archidocs#512; design in ADR 0017 
 - #517 merged at `chalharb/archidocs@a6372d6`. As of that commit, the drawer opens from "Ask" in the Rail or with `A`; `viewer/src/assistant.ts` probes `./chat` on load; the chat code (`AssistantChat.tsx`) is a lazy chunk that loads when the drawer first opens. A site with no endpoint makes one 404 request on load.
 - #518 and #519 then started in parallel on sonnet. #518 was also told to show a URL the model writes as plain text, because ADR 0017 says the model never writes one.
 - #519 merged at `chalharb/archidocs@aeab77b`. As of that commit, `viewer.chat` (default true) is in the Bundle, the latest Bundle decides even when a past Revision is shown, and the probe starts once that Bundle has loaded.
+- `beta` at `chalharb/archidocs@28fc817` (#510, presenting a Tour) was merged in at `7f4e5ed`.
+- #518 merged on 2026-12-16. As of that merge, `viewer/src/place-links.ts` links Elements, Views, ADRs, Tours and Deployments by id, in that order when one id names several kinds; Teams, Environments and Targets stay text, and so does any URL the model writes. `stopPlace` moved to `navigate.ts`.
+- #521's docs merged on 2026-12-16: the guides "Add the Assistant" and "Ask the Assistant". Its check against a real provider stayed open, waiting for the maintainer's credential.
+- `test/chat/hosted-teardown.test.ts` failed once under load in the #518 worktree and passed in 8 parallel reruns.
