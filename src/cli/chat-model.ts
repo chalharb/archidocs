@@ -1,5 +1,6 @@
 import { registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
+import type { LanguageModel } from "ai";
 import type { ChatEndpoint } from "./dev.ts";
 
 /** The packages the Assistant needs besides its provider; optional peers, so a plain install has neither. */
@@ -65,7 +66,7 @@ export async function loadChat(value: string, cwd: string, has: (specifier: stri
   try {
     const exports = (await import(pkg)) as Record<string, unknown>;
     const instance = [exports[camel(provider)], ...Object.values(exports)].find((e) => typeof (e as { languageModel?: unknown } | undefined)?.languageModel === "function") as
-      | { languageModel(id: string): never }
+      | { languageModel(id: string): LanguageModel }
       | undefined;
     if (!instance) return { problem: `${pkg} exports no provider instance with a languageModel function. No Assistant.` };
     const { createChatEndpoint } = await import("../chat/hosted.ts");

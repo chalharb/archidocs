@@ -12,9 +12,8 @@ import { bundleSource, checkoutSource, checkServer, createServer, DEFAULT_PORT, 
 import { guide as skillGuide } from "../guide/index.ts";
 import { EXIT, findCommand, NO_WORKSPACE, parseCommand, usageText, type CommandName, type ParsedCommand } from "./commands.ts";
 import { init } from "./init.ts";
-import type { ChatEndpoint } from "./dev.ts";
 import { loadChat } from "./chat-model.ts";
-import { DEFAULT_DEV_PORT, isLoopback, serveDev } from "./dev.ts";
+import { DEFAULT_DEV_PORT, isLoopback, serveDev, type ChatEndpoint } from "./dev.ts";
 import { exitCodeFor, formatIssues, formats, formatText, plural, type Format } from "./format.ts";
 import { DEFAULT_KEEP, pointMessage } from "../history/index.ts";
 import { formatGaps, type Issue } from "../core/index.ts";

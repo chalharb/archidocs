@@ -202,4 +202,17 @@ describe("archidocs dev", () => {
     expect(sites).toHaveLength(2);
     expect([before, await names()]).toEqual(["Checkout", "Checkout v2"]);
   });
+
+  it("refuses a chat question from another origin, which would spend the user's money", async () => {
+    const { root } = await writeWorkspace(landscapeWorkspace);
+    const asked: string[] = [];
+    dev = await serveDev({ checkout: checkoutAt(root), viewerDir, port: 0, chat: () => async (request) => (asked.push(await request.text()), Response.json({ ok: true })) });
+    const { url } = dev;
+    const post = async (origin?: string) => (await fetch(new URL("chat", url), { method: "POST", headers: { "content-type": "text/plain", ...(origin ? { origin } : {}) }, body: "{}" })).status;
+    expect(await post("https://evil.example")).toBe(403);
+    expect(await post("http://localhost:1")).toBe(403);
+    expect(asked).toEqual([]);
+    expect(await post(new URL(url).origin)).toBe(200);
+    expect(asked).toEqual(["{}"]);
+  });
 });
