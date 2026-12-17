@@ -11,6 +11,7 @@ import { elementContent, targetContent, type Tab } from "./ElementPanel.tsx";
 import { Panel, type PanelContent, type PanelLinks } from "./Panel.tsx";
 import { relationshipContent } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
+import { isField } from "./field.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
@@ -32,6 +33,7 @@ import { structuralView, Workspace } from "./workspace.ts";
 import { stopPlace, TourCard } from "./Tour.tsx";
 import { stopPresenting, toggleFullscreen, usePresent } from "./present.ts";
 import { PresentControls, PresentExit } from "./PresentControls.tsx";
+import { usePresentKeys, usePresentTour } from "./PresentTour.ts";
 import { PresentOrientation } from "./PresentOrientation.tsx";
 
 /**
@@ -174,6 +176,17 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const [saving, setSaving] = useState(false);
   // Presenting, the full Panel is open over the diagram; it ends with what it shows (below), and is never in the Place.
   const [details, setDetails] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  // Another Stop closes Details, so its title and number are on screen and announced; another Stop or View stops playback.
+  const stop = place.tour ? `${place.tour.id}:${place.tour.stop}` : null;
+  const [was, setWas] = useState({ stop, view: place.view });
+  if (was.stop !== stop || was.view !== place.view) {
+    setWas({ stop, view: place.view });
+    setPlaying(false);
+    if (was.stop !== stop) setDetails(false);
+  }
+  // A Revision can lack the Dynamic View at the same Place: coming back must not start it again.
+  if (playing && !dynamic) setPlaying(false);
   // Presenting shows neither Connect to… nor Save as View, so both end there.
   if (presenting && connectFrom !== null) setConnectFrom(null);
   if (presenting && saving) setSaving(false);
@@ -239,12 +252,16 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const pick = useCallback((id: string) => go(togglePick(place, id), { replace: true }), [place]);
 
   const onScreen = view !== undefined || dynamic !== undefined;
+  const tour = usePresentTour(workspace, place, dynamic, presenting, () => setPlaying(false), details ? closeDetails : undefined);
+  // An unknown View's screen has no caption to show a note in.
+  const presentTour = tour && !onScreen ? { ...tour, note: undefined } : tour;
+  usePresentKeys(presentTour, presenting && !finding, shortcuts);
 
   useEffect(() => {
     // An unknown View's screen has no Find, Panel or Lens for a key to act on.
     if (!onScreen) return;
     const onKey = (e: KeyboardEvent) => {
-      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
+      const typing = isField(e.target);
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
@@ -396,17 +413,23 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
   const backTo = below && levels[below].name;
-  const captionModel = presenting && (!dynamic || step) ? captionFor({ workspace, view, selected: place.selected, element: known, edge, step, nodeName }) : undefined;
+  const captionModel = presenting && (!dynamic || step) ? captionFor({ workspace, view, selected: place.selected, element: known, edge, step, nodeName, steps: dynamic?.steps.length }) : undefined;
   // Details opens the Panel over the diagram; it has nothing to show without a caption (or an ADR alone in the Place, which is only shown here).
   const canDetails = presenting && (captionModel !== undefined || place.adr !== null) && content !== undefined;
   const detailsOpen = canDetails && details;
   if (details && !canDetails) setDetails(false);
   // Closing Details leaves focus on the canvas node it came from; with none, on the Details button.
-  const wasOpen = useRef(false);
+  // A move to another Stop leaves that node behind, so focus goes to the new Stop's Details button, or to Next.
+  const openAt = useRef<{ stop: string | null } | null>(null);
   useEffect(() => {
-    if (wasOpen.current && !detailsOpen && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>(".arc-caption-details")?.focus();
-    wasOpen.current = detailsOpen;
-  }, [detailsOpen]);
+    if (openAt.current && !detailsOpen) {
+      const moved = openAt.current.stop !== stop;
+      const active = document.activeElement;
+      if (!active || active === document.body || (moved && active.matches(".react-flow__node")))
+        (document.querySelector<HTMLElement>(".arc-caption-details") ?? (moved ? document.querySelector<HTMLElement>(".arc-present-next") : null))?.focus();
+    }
+    openAt.current = detailsOpen ? { stop } : null;
+  }, [detailsOpen, stop]);
   const panel = (presenting ? detailsOpen : true) && content && level && (
     <Panel
       content={content}
@@ -426,13 +449,13 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // Over the diagram, in both screens: the caption while presenting, and the Panel.
   const overlays = (
     <>
-      {presenting && <Caption model={detailsOpen ? undefined : captionModel} canDetails={canDetails} shortcut={shortcuts} onDetails={() => setDetails(true)} />}
+      {presenting && <Caption model={detailsOpen ? undefined : captionModel} tour={detailsOpen ? undefined : presentTour} canDetails={canDetails} shortcut={shortcuts} onDetails={() => setDetails(true)} />}
       {panel}
     </>
   );
   // At the same place in both screens' trees, so the card and its focus survive a Stop that moves between a Dynamic View and a Structural one.
   const tourCard = presenting ? null : <TourCard workspace={workspace} place={place} />;
-  const controls = presenting && <PresentControls onFind={() => setFinding(true)} />;
+  const controls = presenting && <PresentControls onFind={onScreen ? () => setFinding(true) : undefined} tour={presentTour} />;
   // After Find in both screens' trees, so a move between a Structural and a Dynamic View keeps it, and its focus. Presenting hides it.
   const drawer = assistant.open && !presenting && assistant.probe && <Assistant probe={assistant.probe} at={at && pointLabel(at)} />;
   // The last child in both trees, next to tourCard, so a move between a Structural and a Dynamic View keeps it, and its live region with it.
@@ -471,6 +494,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             workspace={plain}
             view={dynamic}
             place={place}
+            playing={playing}
+            setPlaying={setPlaying}
             keys={!finding}
             panel={overlays}
             onClearStep={clearSelection}
@@ -516,13 +541,19 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   }
 
   if (!view) {
+    const message = (
+      <Message title={`No View ${place.view}`}>
+        <a href={formatPlace({ ...HOME, at: place.at, vs: place.vs })}>Open the C1 Landscape</a>
+      </Message>
+    );
+    if (!presenting) return message;
+    // The controls sit where the other screens have them, so a focused Next survives a Stop that opens this one.
     return (
-      <>
-        <PresentExit />
-        <Message title={`No View ${place.view}`}>
-          <a href={formatPlace({ ...HOME, at: place.at, vs: place.vs })}>Open the C1 Landscape</a>
-        </Message>
-      </>
+      <div className={appClass}>
+        {rail}
+        {controls}
+        <main>{message}</main>
+      </div>
     );
   }
 

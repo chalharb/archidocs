@@ -12,6 +12,7 @@ import "./styles/adr.css";
 import "./styles/tour.css";
 import "./styles/present.css";
 import "./styles/present-orientation.css";
+import "./styles/present-tour.css";
 import "./styles/caption.css";
 import "./styles/assistant.css";
 import "./styles/overrides.css";

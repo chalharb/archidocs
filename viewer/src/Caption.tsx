@@ -2,6 +2,8 @@ import type { CSSProperties } from "react";
 import { drawnEnds, type ResolvedStep, type ResolvedView, type ViewEdge } from "../../src/core/views/index.ts";
 import { Markdown } from "./markdown.tsx";
 import { keepSpace } from "./PresentControls.tsx";
+import { useNoteFocus } from "./PresentNote.tsx";
+import type { PresentTour } from "./PresentTour.ts";
 import type { Workspace } from "./workspace.ts";
 
 /** What the caption says about the selection: the Element, edge or Step the Panel would describe. */
@@ -41,6 +43,8 @@ interface Source {
   edge: ViewEdge | undefined;
   step: ResolvedStep | undefined;
   nodeName: (id: string) => string;
+  /** How many Steps the Dynamic View on screen has, for "Step 2 of 9". */
+  steps?: number;
 }
 
 /** The names at the far end of the edges `self` is one end of, by the ends they are drawn between. */
@@ -55,7 +59,7 @@ function connections(edges: Pick<ViewEdge, "from" | "to" | "drawn">[], self: str
 }
 
 /** The deepest of the Place's Element, edge or Step, as the caption shows it; undefined when there is none. */
-export function captionFor({ workspace, view, selected, element, edge, step, nodeName }: Source): CaptionModel | undefined {
+export function captionFor({ workspace, view, selected, element, edge, step, nodeName, steps }: Source): CaptionModel | undefined {
   if (element !== undefined && selected !== null) {
     const target = workspace.targets.get(element);
     if (target) return { name: target.name, kind: "Deployment Target", description: firstParagraph(target.description) };
@@ -93,7 +97,7 @@ export function captionFor({ workspace, view, selected, element, edge, step, nod
     const team = workspace.byId.get(step.from)?.owner;
     const style = team ? workspace.teams.get(team) : undefined;
     return {
-      name: `Step ${step.n}`,
+      name: steps ? `Step ${step.n} of ${steps}` : `Step ${step.n}`,
       kind: KIND[step.kind],
       owner: team ? { code: style?.code, name: workspace.name(team), color: style?.color } : undefined,
       ends: `${workspace.name(step.from)} → ${workspace.name(step.to)}`,
@@ -108,6 +112,8 @@ const list = (names: string[] | undefined) => (names?.length ? (names.length > N
 
 interface CaptionProps {
   model: CaptionModel | undefined;
+  /** The Stop a Tour is at, with its note; both show beside whatever is selected, or alone when nothing is. */
+  tour?: PresentTour;
   /** Whether Details has something to open; its button shows only then. */
   canDetails: boolean;
   /** Whether the shortcut I is on, for the button to name it. */
@@ -117,54 +123,76 @@ interface CaptionProps {
 
 /**
  * The strip along the foot of the diagram, over it: the diagram never moves for it. The live region is always in the page, so a
- * screen reader hears its text when it changes; the strip folds to nothing when there is none. Others will add lines to it (a Stop's title, its note).
+ * screen reader hears its text when it changes; the strip folds to nothing when there is none.
  */
-export function Caption({ model, canDetails, shortcut, onDetails }: CaptionProps) {
+export function Caption({ model, tour, canDetails, shortcut, onDetails }: CaptionProps) {
   const [calls, usedBy] = [list(model?.calls), list(model?.usedBy)];
+  const noteBox = useNoteFocus();
+  const stop = tour?.stop;
+  const note = tour?.note?.shown ? tour.note.text : undefined;
   return (
-    <section className="arc-caption" aria-label="Caption" data-empty={model ? undefined : ""}>
-      <div role="status" className="arc-caption-text">
-        {model && (
-          <>
-            <h2 className="arc-caption-name">{model.name}</h2>
-            <p className="arc-caption-facts">
-              <span>{model.kind}</span>
-              {model.technology && <span>{model.technology}</span>}
-              {model.ends && <span>{model.ends}</span>}
-              {model.owner && (
-                <span className="arc-caption-owner">
-                  {model.owner.code && (
-                    <span className="arc-owner-code" style={{ "--team": model.owner.color } as CSSProperties}>
-                      {model.owner.code}
-                    </span>
-                  )}{" "}
-                  {model.owner.name}
-                </span>
-              )}
-              {model.change && <span className="arc-caption-change">{model.change}</span>}
+    <section className="arc-caption" aria-label="Caption" data-empty={model || stop ? undefined : ""}>
+      <div className="arc-caption-body">
+        <div role="status" className="arc-caption-text">
+          {stop && (
+            <p className="arc-caption-stop">
+              <span className="arc-visually-hidden">
+                Stop {stop.n} of {stop.total}:{" "}
+              </span>
+              <span className="arc-caption-stopn" aria-hidden="true">
+                Stop {stop.n} / {stop.total}
+              </span>
+              <span className="arc-caption-stoptitle">{stop.title}</span>
             </p>
-            {model.description && (
-              <div className="arc-caption-description arc-markdown">
-                <Markdown source={model.description} shift={2} />
-              </div>
-            )}
-            {model.carries?.slice(0, CARRIES).map((line) => (
-              <p key={line} className="arc-caption-line">
-                {line}
+          )}
+          {model && (
+            <>
+              <h2 className="arc-caption-name">{model.name}</h2>
+              <p className="arc-caption-facts">
+                <span>{model.kind}</span>
+                {model.technology && <span>{model.technology}</span>}
+                {model.ends && <span>{model.ends}</span>}
+                {model.owner && (
+                  <span className="arc-caption-owner">
+                    {model.owner.code && (
+                      <span className="arc-owner-code" style={{ "--team": model.owner.color } as CSSProperties}>
+                        {model.owner.code}
+                      </span>
+                    )}{" "}
+                    {model.owner.name}
+                  </span>
+                )}
+                {model.change && <span className="arc-caption-change">{model.change}</span>}
               </p>
-            ))}
-            {model.carries && model.carries.length > CARRIES && <p className="arc-caption-line">and {model.carries.length - CARRIES} more</p>}
-            {calls && (
-              <p className="arc-caption-line">
-                <b>Calls</b> {calls}
-              </p>
-            )}
-            {usedBy && (
-              <p className="arc-caption-line">
-                <b>Used by</b> {usedBy}
-              </p>
-            )}
-          </>
+              {model.description && (
+                <div className="arc-caption-description arc-markdown">
+                  <Markdown source={model.description} shift={2} />
+                </div>
+              )}
+              {model.carries?.slice(0, CARRIES).map((line) => (
+                <p key={line} className="arc-caption-line">
+                  {line}
+                </p>
+              ))}
+              {model.carries && model.carries.length > CARRIES && <p className="arc-caption-line">and {model.carries.length - CARRIES} more</p>}
+              {calls && (
+                <p className="arc-caption-line">
+                  <b>Calls</b> {calls}
+                </p>
+              )}
+              {usedBy && (
+                <p className="arc-caption-line">
+                  <b>Used by</b> {usedBy}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+        {note !== undefined && (
+          // Focusable so the keyboard scrolls it: ↑ and ↓ do; → ← and the page keys still move the Stop.
+          <div ref={noteBox} className="arc-caption-note arc-markdown" role="region" aria-label="Note" tabIndex={0} data-scrolls>
+            <Markdown source={note} shift={2} />
+          </div>
         )}
       </div>
       {model && canDetails && (
