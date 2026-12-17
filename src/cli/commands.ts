@@ -206,7 +206,8 @@ export const commands = {
   dev: {
     name: "dev",
     synopsis: ["dev [--workspace <dir>] [--port <n>] [--host <host>]"],
-    description: "Serve the viewer locally and reload it when a `.yaml` or `.md` file in the Workspace changes.",
+    description:
+      "Serve the viewer locally and reload it when a `.yaml` or `.md` file in the Workspace changes. With `ARCHIDOCS_CHAT_MODEL=<provider>:<model-id>` (such as `anthropic:claude-sonnet-4-5`) it also serves the Assistant at `/chat`, with the model from `@ai-sdk/<provider>`, which reads its own credential variable. Install `ai`, `@modelcontextprotocol/client` and the provider package next to Archidocs first; `dev` names what is missing and keeps serving without the Assistant. The Assistant is off with `--host` beyond loopback, because every answer is paid for by you.",
     arguments: [],
     flags: {
       workspace: { type: "string", value: "<dir>", defaultText: "the Workspace found from the current folder", description: "Where to look for the Workspace." },
