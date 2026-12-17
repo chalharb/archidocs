@@ -76,3 +76,9 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - In `viewer/src/styles/plate.css`, `@container where` rules stop at 767px and below, where `.arc-where` is `display: contents` and so is no container. Repeat what they set, such as crumb min-widths, in the phone block.
 - A `min-width` on a crumb inside a `min-width: 0` nav overflows the nav and draws over its neighbours. The nav clips its overflow; keep it that way.
 - Put a non-menu row, such as an Options sub-menu's Back row, outside the `role="menu"` element. Inside it, e2e `getByRole("menuitem")` counts include it.
+
+## Chat endpoint
+
+- `ai` loads Node built-ins through `@vercel/oidc` unless the bundler sets the `browser` condition. Keep that condition on the chat entry of `test/mcp/node-free.test.ts`.
+- The AI SDK fetches the URL of a `file` part on the server. Keep an allowlist of part types on every message that comes from the browser (`textAndTools` in `src/chat/hosted.ts`).
+- The MCP `Client` in Node validates with ajv, which compiles with `new Function`. Pass `CfWorkerJsonSchemaValidator`, because some hosts forbid that.
