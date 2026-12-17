@@ -82,3 +82,5 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - `ai` loads Node built-ins through `@vercel/oidc` unless the bundler sets the `browser` condition. Keep that condition on the chat entry of `test/mcp/node-free.test.ts`.
 - The AI SDK fetches the URL of a `file` part on the server. Keep an allowlist of part types on every message that comes from the browser (`textAndTools` in `src/chat/hosted.ts`).
 - The MCP `Client` in Node validates with ajv, which compiles with `new Function`. Pass `CfWorkerJsonSchemaValidator`, because some hosts forbid that.
+- `streamText`'s `maxOutputTokens` caps each model call, not the answer. `createChatEndpoint` sets it per step in `prepareStep` from the tokens the earlier steps used, and adds a stop condition for the total; keep both when touching the loop.
+- History from the browser is trimmed by whole turns (a user message and the replies after it), never by message or part, so a tool result keeps its call. Count the JSON of every part, tool and reasoning included.
