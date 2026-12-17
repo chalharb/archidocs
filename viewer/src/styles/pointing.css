@@ -1,4 +1,4 @@
-/* Pointing while presenting: the Ring and the Ink, in screen pixels above the diagram and below the controls. Yellow, the one "you are here" colour, on the plate's slate: it reads on the ground, on dark boxes and on both themes. */
+/* Pointing while presenting: the Ring and the Ink, in screen pixels above the diagram and below the controls. Yellow, as the One Yellow Rule allows for them, on the plate's slate: it reads on the ground, on dark boxes and on both themes. */
 .arc-pointing {
   pointer-events: none;
 }
@@ -41,11 +41,24 @@
   touch-action: none;
 }
 
-/* Ring and Draw sit in a row of their own under Find, Key and Exit. */
+/* The controls are rows, one on top of another: the usual buttons, then Ring and Draw. */
+.arc-present-controls {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
 .arc-present-row {
   display: flex;
+  align-items: center;
   gap: 4px;
-  /* A row of its own that adds nothing to the group's width: Find, Key, Window and Exit set it. */
-  flex: 0 0 100%;
-  width: 0;
+}
+
+/* Where the controls end, in the controls' own (zoomed) pixels, for what sits below them: the usual row, and a row for the tools. */
+.arc-presenting {
+  --present-row: 36px;
+  --controls-end: calc(56px + var(--present-tools, 0px));
+}
+
+.arc-presenting:has([data-row="tools"]) {
+  --present-tools: var(--present-row);
 }

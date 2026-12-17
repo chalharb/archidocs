@@ -45,6 +45,6 @@
 /* Narrower than this the longest name reaches the controls, so it starts below them. */
 @media (max-width: 1080px) {
   .arc-present-orient {
-    top: 100px;
+    top: calc(var(--controls-end, 56px) + 8px);
   }
 }

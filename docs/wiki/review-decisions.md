@@ -23,3 +23,4 @@ Decided on 2026-12-09 in review of PR #409, as of `chalharb/archidocs@56d8c87`; 
 ## Presentation mode (#478)
 
 - On 2026-12-16, Focus (#485) was left off while a Compare is shown, though the spec names only a Lens: Compare already draws unchanged boxes in the dimmed look, so a connected unchanged box could not be told from a dimmed one.
+- On 2026-12-16, with #487: Escape turns off a Ring or Draw that its button turned on before anything else, and the wheel still moves the canvas while drawing.

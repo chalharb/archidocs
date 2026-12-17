@@ -348,6 +348,52 @@ test.describe("Presentation mode, pointing", () => {
       expect((await renderedGeometry(page)).nodes[0]!.y).not.toBe(before.nodes[0]!.y);
     });
 
+    test("fades as one whole line, however fast each part was drawn", async ({ page }) => {
+      await presenting(page);
+      const empty = await emptySpot(page);
+      await drawButton(page).click();
+      await page.mouse.move(empty.x, empty.y);
+      await page.mouse.down();
+      // A slow part, which lasts longer than the fade, then a fast one.
+      for (let i = 1; i <= 8; i++) {
+        await page.mouse.move(empty.x + i * 10, empty.y);
+        await page.waitForTimeout(150);
+      }
+      await page.mouse.move(empty.x + 160, empty.y);
+      await page.mouse.up();
+      /** The ink's opacity along the line, or undefined while it isn't fading yet. */
+      const alphas = () =>
+        ink(page).evaluate((c: HTMLCanvasElement, p) => {
+          const s = c.width / innerWidth;
+          const row = c.getContext("2d")!.getImageData(Math.round(p.x * s), Math.round(p.y * s), Math.round(160 * s), 1).data;
+          return [...new Set(row.filter((_, i) => i % 4 === 3))];
+        }, empty);
+      await expect(async () => {
+        const seen = await alphas();
+        expect(seen[0]).toBeLessThan(250);
+        expect(seen[0]).toBeGreaterThan(0);
+        expect(seen).toHaveLength(1);
+      }).toPass({ intervals: [50], timeout: 4000 });
+    });
+
+    test("ends the line at the next move when the button's release was lost", async ({ page }) => {
+      await presenting(page);
+      const empty = await emptySpot(page);
+      await drawButton(page).click();
+      await page.mouse.move(empty.x, empty.y);
+      await page.mouse.down();
+      await page.mouse.move(empty.x + 40, empty.y);
+      // As when the button is released outside the window: no pointerup reaches the page.
+      await page.evaluate(([x, y]) => window.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: y, buttons: 0 })), [empty.x + 80, empty.y] as const);
+      const before = (await inked(page)).n;
+      expect(before).toBeGreaterThan(0);
+      await page.mouse.move(empty.x + 40, empty.y - 100);
+      await page.mouse.move(empty.x + 120, empty.y - 100);
+      await page.waitForTimeout(100);
+      expect((await inked(page)).n).toBe(before);
+      await page.mouse.up();
+    });
+
     test("with reduced motion holds, then is gone without fading", async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await presenting(page);
@@ -377,6 +423,13 @@ test.describe("Presentation mode, pointing", () => {
     await expect(page.locator('[aria-hidden="true"] [data-ring]')).toHaveCount(1);
     await expect(ringButton(page)).toHaveAttribute("aria-pressed", "false");
     await expect(drawButton(page)).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("the controls are no wider than their widest row", async ({ page }) => {
+    await presenting(page);
+    const group = (await controls(page).boundingBox())!;
+    const last = (await exit(page).boundingBox())!;
+    expect(group.x + group.width - (last.x + last.width)).toBeLessThan(20);
   });
 
   test("following the pointer and drawing change no part of the page React renders", async ({ page }) => {

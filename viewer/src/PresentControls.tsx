@@ -31,19 +31,21 @@ export function PresentControls({ onFind }: { onFind: () => void }) {
   }, []);
   return (
     <div ref={root} className="arc-present-controls" role="group" aria-label="Presenting" onKeyDown={keepSpace}>
-      <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "/" : undefined} onClick={onFind}>
-        <Icon name="find" />
-        Find
-      </button>
-      <button type="button" className="arc-tool" aria-pressed={key} onClick={() => setPresentKey(!key)}>
-        Key
-      </button>
-      {canFullscreen() && (
-        <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "F" : undefined} onClick={toggleFullscreen}>
-          {full ? "Window" : "Fullscreen"}
+      <div className="arc-present-row">
+        <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "/" : undefined} onClick={onFind}>
+          <Icon name="find" />
+          Find
         </button>
-      )}
-      <ExitButton onClick={stopPresenting} />
+        <button type="button" className="arc-tool" aria-pressed={key} onClick={() => setPresentKey(!key)}>
+          Key
+        </button>
+        {canFullscreen() && (
+          <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "F" : undefined} onClick={toggleFullscreen}>
+            {full ? "Window" : "Fullscreen"}
+          </button>
+        )}
+        <ExitButton onClick={stopPresenting} />
+      </div>
       <PointingTools />
     </div>
   );

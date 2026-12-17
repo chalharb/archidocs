@@ -50,7 +50,7 @@ export function PointingTools() {
   useHeldKeys(shortcuts);
   useEffect(() => () => void endTools(), []);
   return (
-    <div className="arc-present-row">
+    <div className="arc-present-row" data-row="tools">
       <button type="button" className="arc-tool" aria-pressed={tools.ring} aria-keyshortcuts={shortcuts ? "R" : undefined} onClick={() => toggleTool("ring")}>
         Ring
       </button>

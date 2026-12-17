@@ -324,7 +324,7 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 - **Edge** / **Edge Faint**: Relationship lines (and, in Edge, the broker band); a stepped-back edge (faded by a lens, unchanged in Compare, a later Step) is drawn as a solid Edge Faint stroke at full opacity, never faded and never dashed.
 
 ### Named Rules
-**The One Yellow Rule.** The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields. It is never a brand accent, a hover, a warning or a highlight for emphasis.
+**The One Yellow Rule.** The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, focus on reversed or ink fields, and the presenter's pointer ring and ink. It is never a brand accent, a hover, a warning or a highlight for emphasis.
 
 **The Stripe-And-Code Rule.** A Team's generated colour never appears alone. It is the 6px swatch at the left of a code tile, always beside the Team code; no card has a coloured edge. On a filled panel the tile is white with ink text; on a light one it is ink.
 
@@ -493,7 +493,7 @@ A full-width table at Landing Small: Label Strong muted heads over an ink rule, 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** reserve yellow (#ffc629) for you-are-here: the current scope tile, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields.
+- **Do** reserve yellow (#ffc629) for you-are-here: the current scope tile, crumb arrows, current Deployment, selection, lens origin, focus on reversed or ink fields, and the presenter's pointer ring and ink.
 - **Do** pair every Team colour with its reversed code tile, and draw it as the tile's swatch, never as a node's edge.
 - **Do** set chrome in 13px and 11px only, and rank by weight, uppercase and reversal.
 - **Do** frame surfaces with 1.5px ink and keep every chrome corner square.
