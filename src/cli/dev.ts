@@ -159,10 +159,11 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
     clearTimeout(timer);
     watcher.close();
   };
-  let index: string, site: string;
+  // Read for each page: the viewer can be rebuilt while dev runs, and an old page names assets that are gone.
+  const index = async () => (await readFile(join(viewerDir, "index.html"), "utf8")).replace("</body>", `${CLIENT}</body>`);
+  let site: string;
   try {
     await (running = rebuild());
-    index = (await readFile(join(viewerDir, "index.html"), "utf8")).replace("</body>", `${CLIENT}</body>`);
     site = serializeSiteFile({ workspace: await checkout.name() });
   } catch (e) {
     stopWatching();
@@ -212,7 +213,7 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
         req.on("close", () => clients.delete(res));
         return;
       }
-      if (path === "/" || path === "/index.html") return send(index, HTML_TYPE);
+      if (path === "/" || path === "/index.html") return send(await index(), HTML_TYPE);
       if (path === `/${LATEST_BUNDLE_PATH}`) return send(bundleJson!, JSON_TYPE);
       if (path === `/${SITE_FILE_PATH}`) return send(site, JSON_TYPE);
       // Dev mode shows the working tree only; the viewer reads an empty index as no history.
