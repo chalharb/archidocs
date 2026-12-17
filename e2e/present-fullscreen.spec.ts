@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SITES } from "./sites.ts";
-import { controls, emptySpot, exit, expectNormalViewer, hash, open, present, rail, settled, startPresenting } from "./support.ts";
+import { controls, emptySpot, exit, expectNormalViewer, hash, open, present, rail, settled, startPresenting, press } from "./support.ts";
 
 const STRUCTURAL = "#/view/c2";
 const PAY = `${SITES.checkout}#/view/shop:pay`;
@@ -46,7 +46,7 @@ test.describe("Presentation mode, in fullscreen", () => {
     await expectFullscreen(page, true);
     await expect(toWindow(page)).toBeVisible();
 
-    await exit(page).click();
+    await press(page, exit(page));
     await expectNormalViewer(page);
     await expectFullscreen(page, false);
     expect(hash(page)).toBe(before);
@@ -66,10 +66,10 @@ test.describe("Presentation mode, in fullscreen", () => {
     await expectFullscreen(page, true);
     await expect(toWindow(page)).toBeVisible();
 
-    await toWindow(page).click();
+    await press(page, toWindow(page));
     await expectFullscreen(page, false);
     await expect(exit(page)).toBeVisible();
-    await toFullscreen(page).click();
+    await press(page, toFullscreen(page));
     await expectFullscreen(page, true);
     await expect(exit(page)).toBeVisible();
   });
@@ -97,7 +97,7 @@ test.describe("Presentation mode, in fullscreen", () => {
     await expect(rail(page)).toBeHidden();
     // No error is shown, and the mode carries on.
     await expect(page.getByRole("alert")).toHaveCount(0);
-    await exit(page).click();
+    await press(page, exit(page));
     await expectNormalViewer(page);
   });
 
@@ -111,7 +111,7 @@ test.describe("Presentation mode, in fullscreen", () => {
     await expect(controls(page).getByRole("button", { name: /^(Fullscreen|Window)$/ })).toHaveCount(0);
     await page.keyboard.press("f");
     await expect(exit(page)).toBeVisible();
-    await exit(page).click();
+    await press(page, exit(page));
     await expectNormalViewer(page);
   });
 
@@ -125,7 +125,7 @@ test.describe("Presentation mode, in fullscreen", () => {
     await expectFullscreen(page, false);
     await expect(toFullscreen(page)).toBeVisible();
     // Leaving fullscreen is not what ended it, so the mode stays until Exit.
-    await toFullscreen(page).click();
+    await press(page, toFullscreen(page));
     await expectFullscreen(page, true);
     await leaveLikeEsc(page);
     await expectNormalViewer(page);
@@ -140,7 +140,7 @@ test.describe("Presentation mode, in fullscreen", () => {
     await page.keyboard.press("f");
     await page.waitForTimeout(500);
     await expectFullscreen(page, true);
-    await toWindow(page).click();
+    await press(page, toWindow(page));
     await expectFullscreen(page, false);
   });
 
@@ -181,7 +181,7 @@ test.describe("Presentation mode, in fullscreen", () => {
     await slowFullscreen(page);
     await open(page, STRUCTURAL);
     await present(page).click();
-    await exit(page).click();
+    await press(page, exit(page));
     await expectNormalViewer(page);
     await page.waitForTimeout(800);
     await expectFullscreen(page, false);
@@ -205,7 +205,7 @@ test.describe("Presentation mode, in fullscreen", () => {
     await open(page, STRUCTURAL);
     await startPresenting(page);
     await expectFullscreen(page, true);
-    await exit(page).click();
+    await press(page, exit(page));
     await present(page).click();
     await expect(page.locator("html")).toHaveAttribute("data-left", "1");
     await expectFullscreen(page, true);
@@ -265,7 +265,7 @@ test.describe("Presentation mode, in fullscreen", () => {
     await expectFullscreen(page, true);
     await startPresenting(page);
     await expect(toWindow(page)).toBeVisible();
-    await exit(page).click();
+    await press(page, exit(page));
     await expectNormalViewer(page);
     await expectFullscreen(page, false);
   });
@@ -276,9 +276,9 @@ test.describe("Presentation mode, in fullscreen", () => {
     await expectFullscreen(page, true);
     // The whole page is fullscreen, so nothing rendered outside the app root drops out.
     expect(await page.evaluate(() => document.fullscreenElement === document.documentElement)).toBe(true);
-    await controls(page).getByRole("button", { name: "Key" }).click();
+    await press(page, controls(page).getByRole("button", { name: "Key" }));
     await expect(page.locator("details.arc-key")).toBeVisible();
-    await controls(page).getByRole("button", { name: "Find" }).click();
+    await press(page, controls(page).getByRole("button", { name: "Find" }));
     await expect(page.getByRole("dialog", { name: "Find" })).toBeVisible();
     await expect(controls(page)).toBeVisible();
     await page.keyboard.press("Escape");

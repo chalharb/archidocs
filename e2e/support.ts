@@ -105,3 +105,15 @@ export const emptySpot = (page: Page) =>
       for (let x = 10; x < window.innerWidth; x += 20) if (document.elementFromPoint(x, y)?.matches(".react-flow__pane")) return { x, y };
     throw new Error("no empty canvas on screen");
   });
+
+/** Brings the hidden controls back the way a presenter does: the pointer to the screen's left edge, where it can rest over them. */
+export async function showControls(page: Page) {
+  await page.mouse.move(0, 120);
+  await expect(controls(page)).toHaveCSS("opacity", "1");
+}
+
+/** Clicks a control; the controls are hidden after 3 seconds, so the pointer goes to the edge first. */
+export async function press(page: Page, button: Locator) {
+  await showControls(page);
+  await button.click();
+}

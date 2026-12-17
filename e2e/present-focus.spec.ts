@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { hash, node, nodeIds, open, settled } from "./support.ts";
+import { hash, node, nodeIds, open, press, settled } from "./support.ts";
 
 /** The ids of the boxes stepped back, as a Lens steps them back: `data-hit="false"`. */
 const dimmed = (page: Page) => page.locator('[data-node][data-hit="false"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-node")!).sort());
@@ -105,7 +105,7 @@ test.describe("Focus while presenting", () => {
 
     await node(page, "shop:cart").click();
     expect((await dimmed(page)).length).toBeGreaterThan(0);
-    await exit(page).click();
+    await press(page, exit(page));
     await expect(page.locator("[data-node][data-hit]")).toHaveCount(0);
     expect(hash(page)).toContain("sel=shop:cart");
   });

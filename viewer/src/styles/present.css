@@ -32,6 +32,18 @@
   border: 1.5px solid var(--ink);
 }
 
+/* Hidden, they stay in the tab order and the accessibility tree, and let clicks through to the diagram. */
+.arc-present-controls[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .arc-present-controls {
+    transition: opacity 150ms ease-out;
+  }
+}
+
 /* The Key opens below the controls; its own summary is not needed, as the controls' Key button folds it. */
 .arc-presenting .react-flow__panel.arc-key-panel {
   top: 0;
