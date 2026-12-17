@@ -1,0 +1,50 @@
+/* The controls are rows, one on top of another: the Stop or Step count, then the usual buttons, then Note. */
+.arc-present-controls {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.arc-present-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.arc-present-count {
+  min-width: 6.5em;
+  padding: 0 8px;
+  color: var(--on-plate);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+/* At the first or last Stop a button stays focusable, and only looks idle. */
+.arc-present-controls .arc-tool[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Where the controls end, in the controls' own (zoomed) pixels, for what sits below them: the usual row, and a row each for the count and the note. */
+.arc-presenting {
+  --present-row: 36px;
+  --controls-end: calc(56px + var(--present-count, 0px) + var(--present-note, 0px));
+}
+
+.arc-presenting:has([data-row="count"]) {
+  --present-count: var(--present-row);
+}
+
+.arc-presenting:has([data-row="note"]) {
+  --present-note: var(--present-row);
+}
+
+/* Present is also on the Tour board, which hides with the plate. */
+@media (max-width: 640px) {
+  .arc-tour-foot > .arc-present {
+    display: none;
+  }
+}

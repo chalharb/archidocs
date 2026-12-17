@@ -30,6 +30,7 @@ import { structuralView, Workspace } from "./workspace.ts";
 import { stopPlace, TourCard } from "./Tour.tsx";
 import { stopPresenting, toggleFullscreen, usePresent } from "./present.ts";
 import { PresentControls, PresentExit } from "./PresentControls.tsx";
+import { usePresentKeys, usePresentTour } from "./PresentTour.ts";
 import { PresentOrientation } from "./PresentOrientation.tsx";
 
 /**
@@ -232,6 +233,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const pick = useCallback((id: string) => go(togglePick(place, id), { replace: true }), [place]);
 
   const onScreen = view !== undefined || dynamic !== undefined;
+  const presentTour = usePresentTour(workspace, place, dynamic, presenting);
+  usePresentKeys(presentTour, presenting && !finding, shortcuts);
 
   useEffect(() => {
     // An unknown View's screen has no Find, Panel or Lens for a key to act on.
@@ -386,7 +389,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // The canvas node or edge the Panel describes, by React Flow's test id, for focus to return to on Close.
   const selection = place.selected !== null ? `rf__node-${place.selected}` : edge && `rf__edge-${edgeId(edge)}`;
   const backTo = below && levels[below].name;
-  const captionModel = presenting && (!dynamic || step) ? captionFor({ workspace, view, selected: place.selected, element: known, edge, step, nodeName }) : undefined;
+  const captionModel = presenting && (!dynamic || step) ? captionFor({ workspace, view, selected: place.selected, element: known, edge, step, nodeName, steps: dynamic?.steps.length }) : undefined;
   // Details opens the Panel over the diagram; it has nothing to show without a caption (or an ADR alone in the Place, which is only shown here).
   const canDetails = presenting && (captionModel !== undefined || place.adr !== null) && content !== undefined;
   const detailsOpen = canDetails && details;
@@ -416,13 +419,13 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // Over the diagram, in both screens: the caption while presenting, and the Panel.
   const overlays = (
     <>
-      {presenting && <Caption model={detailsOpen ? undefined : captionModel} canDetails={canDetails} shortcut={shortcuts} onDetails={() => setDetails(true)} />}
+      {presenting && <Caption model={detailsOpen ? undefined : captionModel} tour={detailsOpen ? undefined : presentTour} canDetails={canDetails} shortcut={shortcuts} onDetails={() => setDetails(true)} />}
       {panel}
     </>
   );
   // At the same place in both screens' trees, so the card and its focus survive a Stop that moves between a Dynamic View and a Structural one.
   const tourCard = presenting ? null : <TourCard workspace={workspace} place={place} />;
-  const controls = presenting && <PresentControls onFind={() => setFinding(true)} />;
+  const controls = presenting && <PresentControls onFind={() => setFinding(true)} tour={presentTour} />;
   // The last child in both trees, next to tourCard, so a move between a Structural and a Dynamic View keeps it, and its live region with it.
   const orientation = (
     <PresentOrientation

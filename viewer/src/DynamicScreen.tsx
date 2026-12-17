@@ -93,6 +93,8 @@ export function DynamicScreen({ workspace, view, place, keys, panel, onClearStep
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      // A scrolling box with focus, such as the Stop's note, keeps ↑ and ↓ for scrolling.
+      if ((e.key === "ArrowUp" || e.key === "ArrowDown") && e.target instanceof Element && e.target.closest("[data-scrolls]")) return;
       if (e.key === " ") play();
       else if ((e.key === "j" && shortcuts) || e.key === "ArrowDown") next();
       else if ((e.key === "k" && shortcuts) || e.key === "ArrowUp") previous();

@@ -2,6 +2,9 @@ import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "rea
 import { Icon } from "./Icon.tsx";
 import { canFullscreen, setPresentKey, startPresenting, stopPresenting, takeFocusTarget, toggleFullscreen, usePresent } from "./present.ts";
 import { usePreferences } from "./preferences.ts";
+import { PresentNote } from "./PresentNote.tsx";
+import { PresentRow } from "./PresentRow.tsx";
+import type { PresentTour } from "./PresentTour.ts";
 
 /** Space presses the focused button; it must not reach a Dynamic View's window handler, which plays on it. */
 export const keepSpace = (e: ReactKeyboardEvent) => e.key === " " && e.stopPropagation();
@@ -21,7 +24,7 @@ export function PresentButton() {
 }
 
 /** The top-left corner while presenting: Find, Key and Exit. */
-export function PresentControls({ onFind }: { onFind: () => void }) {
+export function PresentControls({ onFind, tour }: { onFind: () => void; tour: PresentTour | undefined }) {
   const { key, full } = usePresent();
   const { shortcuts } = usePreferences();
   const root = useRef<HTMLDivElement>(null);
@@ -30,19 +33,23 @@ export function PresentControls({ onFind }: { onFind: () => void }) {
   }, []);
   return (
     <div ref={root} className="arc-present-controls" role="group" aria-label="Presenting" onKeyDown={keepSpace}>
-      <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "/" : undefined} onClick={onFind}>
-        <Icon name="find" />
-        Find
-      </button>
-      <button type="button" className="arc-tool" aria-pressed={key} onClick={() => setPresentKey(!key)}>
-        Key
-      </button>
-      {canFullscreen() && (
-        <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "F" : undefined} onClick={toggleFullscreen}>
-          {full ? "Window" : "Fullscreen"}
+      <PresentRow tour={tour} />
+      <div className="arc-present-row">
+        <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "/" : undefined} onClick={onFind}>
+          <Icon name="find" />
+          Find
         </button>
-      )}
-      <ExitButton onClick={stopPresenting} />
+        <button type="button" className="arc-tool" aria-pressed={key} onClick={() => setPresentKey(!key)}>
+          Key
+        </button>
+        {canFullscreen() && (
+          <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "F" : undefined} onClick={toggleFullscreen}>
+            {full ? "Window" : "Fullscreen"}
+          </button>
+        )}
+        <ExitButton onClick={stopPresenting} />
+      </div>
+      <PresentNote tour={tour} shortcut={shortcuts} />
     </div>
   );
 }

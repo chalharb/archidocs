@@ -71,8 +71,8 @@ export async function expectDirection(page: Page, name: string) {
   await page.keyboard.press("Escape");
 }
 
-/** Presentation mode's Present button, on the plate. */
-export const present = (page: Page) => page.getByRole("button", { name: "Present", exact: true });
+/** Presentation mode's Present button, on the plate; a playing Tour's board has one too. */
+export const present = (page: Page) => page.getByRole("main").getByRole("button", { name: "Present", exact: true });
 /** The controls in the top-left corner while presenting. */
 export const controls = (page: Page) => page.getByRole("group", { name: "Presenting" });
 export const exit = (page: Page) => controls(page).getByRole("button", { name: "Exit" });
