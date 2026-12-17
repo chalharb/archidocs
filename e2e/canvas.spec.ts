@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { layoutProblems } from "../test/render/geometry.ts";
 import { PORT, SITES } from "./sites.ts";
-import { expectDirection, hash, node, nodeIds, open, openOption, renderedGeometry, settled } from "./support.ts";
+import { entered, expectDirection, hash, node, nodeIds, open, openOption, renderedGeometry, settled } from "./support.ts";
 
 test.describe("expand and collapse", () => {
   test("the C2 Landscape opens every System; − closes one into closed=, which a reload keeps, and + opens it again", async ({ page }) => {
@@ -153,8 +153,15 @@ test.describe("edge hover", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "#/view/c2?open=shop:checkout");
     await node(page, "shop:cart").click();
+    // The Panel opens a moment later and can cover the edge the test is about to hover.
+    const panel = page.getByRole("complementary", { name: "Panel" });
+    await expect(panel).toBeVisible();
+    await entered(panel);
     const edges = page.locator("path[data-edge-from]");
     const before = await edges.evaluateAll((paths) => paths.map((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")} ${p.parentElement!.getAttribute("class")}`).sort());
+
+    const order = () => edges.evaluateAll((paths) => paths.map((p) => p.closest("svg")!.querySelector("[data-edge-hit]")!.getAttribute("data-edge-hit")));
+    const drawnOrder = await order();
 
     // An edge that doesn't touch the selected Cart, hovered at a point along its line that nothing covers.
     const spot = await page.locator(".arc-edge-hit:not([data-edge-hit*='shop:cart'])").evaluateAll((paths) => {
@@ -179,8 +186,13 @@ test.describe("edge hover", () => {
     const others = await edges.evaluateAll((paths, id) => paths.filter((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")}` !== id).map((p) => getComputedStyle(p).stroke), `${from}>${to}`);
     expect(others.length).toBeGreaterThan(0);
     for (const stroke of others) expect(stroke).toBe(faint.edge);
-    // The lit edge draws over the others.
-    expect(await edges.evaluateAll((paths) => paths.at(-1)?.getAttribute("data-edge-from") + ">" + paths.at(-1)?.getAttribute("data-edge-to"))).toBe(`${from}>${to}`);
+    // The lit edge draws over the others, and under the cards. React Flow raises the selected Cart's own edges above both.
+    const z = (selector: string) => page.locator(selector).evaluateAll((els) => els.map((el) => Number(getComputedStyle(el.closest("svg, .react-flow__node")!).zIndex)));
+    const [lit] = await z(`.arc-edge-hit[data-edge-hit="${spot!.id}"]`);
+    expect(lit).toBeGreaterThan(Math.max(...(await z(`.arc-edge-hit:not([data-edge-hit="${spot!.id}"], [data-edge-hit*="shop:cart"])`))));
+    expect(lit).toBeLessThan((await z('[data-node="shop:cart"]'))[0]!);
+    // It keeps its place in the page: moving it between a press and its release loses the click.
+    expect(await order()).toEqual(drawnOrder);
 
     await page.mouse.move(2, 2);
     await expect(node(page, from)).not.toHaveAttribute("data-hover", /.*/);

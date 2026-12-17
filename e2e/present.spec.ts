@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SITES } from "./sites.ts";
-import { clickEmptyCanvas, controls, exit, expectNormalViewer, hash, node, open, options, present, rail, settled, startPresenting } from "./support.ts";
+import { clickEmptyCanvas, controls, exit, expectNormalViewer, hash, node, open, options, present, rail, settled, startPresenting, press } from "./support.ts";
 
 const STRUCTURAL = "#/view/c2";
 const DYNAMIC = `${SITES.checkout}#/view/shop:full-checkout`;
@@ -32,7 +32,7 @@ test.describe("Presentation mode, in the window", () => {
       const box = await canvasBox(page);
       expect(box).toMatchObject({ x: 0, y: 0, width: size.width, height: size.height });
 
-      await exit(page).click();
+      await press(page, exit(page));
       await expectNormalViewer(page);
       await expect(present(page)).toBeFocused();
       expect(hash(page)).toBe(before);
@@ -48,7 +48,7 @@ test.describe("Presentation mode, in the window", () => {
     await startPresenting(page);
     await expect.poll(width).toBeGreaterThan(normal);
     expect(await width()).toBeLessThanOrEqual(normal * 1.6 + 1);
-    await exit(page).click();
+    await press(page, exit(page));
     await settled(page);
     await expect.poll(width).toBeCloseTo(normal, 0);
   });
@@ -64,7 +64,7 @@ test.describe("Presentation mode, in the window", () => {
       const normal = await box();
       await startPresenting(page);
       await expect.poll(async () => (await box()).width).toBeGreaterThan(normal.width * 1.05);
-      await exit(page).click();
+      await press(page, exit(page));
       await settled(page);
       await expect.poll(async () => (await box()).width).toBeCloseTo(normal.width, 0);
       expect((await box()).x).toBeCloseTo(normal.x, 0);
@@ -131,7 +131,7 @@ test.describe("Presentation mode, in the window", () => {
       await startPresenting(page);
       await page.evaluate((to) => (window.location.hash = to), place);
       await expect(heading).toBeVisible();
-      await exit(page).click();
+      await press(page, exit(page));
       await expect(heading).toBeVisible();
       await expect(controls(page)).toHaveCount(0);
     });
@@ -153,7 +153,7 @@ test.describe("Presentation mode, in the window", () => {
       for (const extra of extras(page)) await expect(extra).toBeVisible();
       await startPresenting(page);
       for (const extra of extras(page)) await expect(extra).toBeHidden();
-      await exit(page).click();
+      await press(page, exit(page));
       for (const extra of extras(page)) await expect(extra).toBeVisible();
     });
   }
@@ -184,7 +184,7 @@ test.describe("Presentation mode, in the window", () => {
     await page.setViewportSize({ width: 1000, height: 800 });
     await startPresenting(page);
     // Presenting goes fullscreen, and a fullscreen window cannot be resized: back to the window first.
-    await controls(page).getByRole("button", { name: "Window" }).click();
+    await press(page, controls(page).getByRole("button", { name: "Window" }));
     await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
     await page.setViewportSize({ width: 600, height: 800 });
     await expectNormalViewer(page);
@@ -229,7 +229,7 @@ test.describe("Presentation mode, in the window", () => {
   test("the controls reach Find by button, with a Close button, and show nothing of the Panel", async ({ page }) => {
     await open(page, STRUCTURAL);
     await startPresenting(page);
-    await controls(page).getByRole("button", { name: "Find" }).click();
+    await press(page, controls(page).getByRole("button", { name: "Find" }));
     const find = page.getByRole("dialog", { name: "Find" });
     await expect(find).toBeVisible();
     await find.getByRole("button", { name: "Close" }).click();
@@ -314,7 +314,7 @@ test.describe("Presentation mode, in the window", () => {
     await page.setViewportSize({ width: 1280, height: 480 });
     await open(page, STRUCTURAL);
     await startPresenting(page);
-    await controls(page).getByRole("button", { name: "Key" }).click();
+    await press(page, controls(page).getByRole("button", { name: "Key" }));
     const last = page.getByText("Shift-click picks");
     await expect(last).not.toBeInViewport({ ratio: 1 });
     await page.getByText("Swatch and code: owning Team").hover();
@@ -353,7 +353,7 @@ test.describe("Presentation mode, in the window", () => {
     await key.click();
     await expect(frame).toBeHidden();
     await key.click();
-    await exit(page).click();
+    await press(page, exit(page));
     // The Key is as the normal viewer had it: folded.
     await expect(page.getByText("Shift-click picks for export")).toBeHidden();
     expect(await page.evaluate(() => window.localStorage.getItem("archidocs.key"))).toBeNull();
@@ -369,7 +369,7 @@ test.describe("Presentation mode, in the window", () => {
     await open(page, STRUCTURAL);
     await startPresenting(page);
     await expect(options(page)).toBeHidden();
-    await exit(page).click();
+    await press(page, exit(page));
     await expectNormalViewer(page);
   });
 
@@ -378,7 +378,9 @@ test.describe("Presentation mode, in the window", () => {
     await present(page).focus();
     await page.keyboard.press("Enter");
     await expect(exit(page)).toBeVisible();
-    // Focus lands in the controls, which Tab walks through: Find, Key, Window, Exit.
+    // Focus lands on the controls, which Tab walks through: Find, Key, Window, Exit.
+    await expect(controls(page)).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(controls(page).getByRole("button", { name: "Find" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(controls(page).getByRole("button", { name: "Key" })).toBeFocused();
@@ -394,8 +396,8 @@ test.describe("Presentation mode, in the window", () => {
   test("controls, Key and Find read at 1.5 times the normal text size", async ({ page }) => {
     await open(page, STRUCTURAL);
     await startPresenting(page);
-    await controls(page).getByRole("button", { name: "Key" }).click();
-    await controls(page).getByRole("button", { name: "Find" }).click();
+    await press(page, controls(page).getByRole("button", { name: "Key" }));
+    await press(page, controls(page).getByRole("button", { name: "Find" }));
     for (const el of [controls(page), page.getByText("Shift-click picks for export"), page.getByRole("dialog", { name: "Find" })]) {
       await expect(el).toBeVisible();
       // zoom doesn't inherit: the product up the tree is what the reader sees.
