@@ -43,7 +43,7 @@ export interface ChatEndpointOptions {
   maxQuestionChars?: number;
   /** The most model calls one question can make. Default 10. */
   maxSteps?: number;
-  /** The most tokens a whole answer can write, over every model call it makes. Default 1,000. */
+  /** The most tokens a whole answer can write, over every model call it makes, reasoning included. Default 8,000. */
   maxOutputTokens?: number;
   /** The most earlier turns, a user message and the replies after it, the model reads. Default 10. */
   maxHistoryTurns?: number;
@@ -204,7 +204,7 @@ async function readTools(client: Client, at: string | undefined, maxChars: numbe
 export function createChatEndpoint({ url, fetch, model, access, names, guard,
   maxQuestionChars = 4000,
   maxSteps = 10,
-  maxOutputTokens = 1000,
+  maxOutputTokens = 8000,
   maxHistoryTurns = 10,
   maxHistoryChars = 20_000,
   maxToolChars = 100_000,

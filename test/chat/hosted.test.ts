@@ -308,10 +308,10 @@ describe("the Hosted Chat Endpoint", () => {
     it("holds the output-token cap for the whole answer, across tool steps", async () => {
       const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A));
       const tool = (tokens: number) => stepOf(tokens, "tool-calls", { type: "tool-call", toolCallId: `c${tokens}`, toolName: "get_workspace_info", input: "{}" });
-      const model = new MockLanguageModelV4({ doStream: [tool(600), tool(600), stepOf(1, "stop", { type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "Never." }, { type: "text-end", id: "t" })] });
+      const model = new MockLanguageModelV4({ doStream: [tool(5000), tool(5000), stepOf(1, "stop", { type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta: "Never." }, { type: "text-end", id: "t" })] });
       const answered = await chunks(await endpoint(model, { url: site.url })(post({ messages: [question] })));
-      // The first call may use 1,000; the second only what is left; the third is not made.
-      expect(model.doStreamCalls.map((call) => call.maxOutputTokens)).toEqual([1000, 400]);
+      // The first call may use 8,000; the second only what is left; the third is not made.
+      expect(model.doStreamCalls.map((call) => call.maxOutputTokens)).toEqual([8000, 3000]);
       expect(textOf(answered)).not.toContain("Never.");
       const own = new MockLanguageModelV4({ doStream: says("Hello.") });
       await chunks(await endpoint(own, { maxOutputTokens: 50 })(post({ messages: [question] })));

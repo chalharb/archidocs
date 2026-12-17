@@ -144,12 +144,12 @@ The limits bound cost, not topic. Each has a default, and each takes a positive 
 | --- | --- | --- |
 | `maxQuestionChars` | `4000` | The characters in one question. A longer one gets a fixed reply and no model call. |
 | `maxSteps` | `10` | The model calls one question can make. The last one can't start a tool call. |
-| `maxOutputTokens` | `1000` | The tokens a whole answer can write, across every model call it makes. A model's reasoning counts too. |
+| `maxOutputTokens` | `8000` | The tokens a whole answer can write, across every model call it makes. A model's reasoning counts too. |
 | `maxToolChars` | `100000` | The characters of tool results the model reads for one question. The result that passes it is cut, and the model is told to answer from what it has. |
 | `maxHistoryTurns` | `10` | The earlier turns the model reads. A turn is a user message and the replies after it. |
 | `maxHistoryChars` | `20000` | The characters of earlier turns the model reads, counting tool and reasoning parts. |
 
-A reasoning model can spend 1,000 tokens before it writes a word. The reader then sees that the answer stopped, with a **Retry** button, so raise `maxOutputTokens` for such a model.
+A reasoning model can spend thousands of tokens before it writes a word. If it reaches the limit, the reader sees that the answer stopped, with a **Retry** button. Raise `maxOutputTokens` for such a model, or turn its reasoning down. Lower it for a model whose own output limit is smaller, because some providers refuse a request that asks for more.
 
 A request body over 1 MB is refused with a 413. This limit has no option.
 
@@ -189,7 +189,7 @@ export const endpoint = createChatEndpoint({
 Read this list before you deploy:
 
 - **What goes to the provider.** Each question, the earlier turns of that browser tab's conversation, and the results of the tool calls the model makes, which hold parts of the Workspace: Element names, descriptions, Owners, Relationships, ADR text and URLs. The viewer says this above the chat and names the provider. Read your provider's data terms before you add the Assistant to a private Workspace.
-- **The cost of a public chat.** On a `"public"` site anyone who can load the viewer can run up your bill. The caps bound one answer. They don't bound how many questions arrive. Rate limits are the host's job: use your host's rate-limiting rule or a counter in the wrapper, and set a spending limit with your provider.
+- **The cost of a public chat.** On a `"public"` site anyone who can load the viewer can run up your bill. The caps bound one answer. They don't bound how many questions arrive. Rate limits are the host's job: use your host's rate-limiting rule or a counter in the wrapper, and set a spending limit with your provider or AI gateway. A gateway budget, such as [Cloudflare AI Gateway's spend limits](https://developers.cloudflare.com/ai-gateway/features/spend-limits/), bounds the total over a day or a month. It doesn't bound one answer, so keep the caps too.
 - **Invented history.** The browser holds the conversation and sends it with each question, so a client can send a history that never happened, such as an earlier answer that claims the model agreed to something. The history caps bound how much it can send. Signing each answer is the next step if misuse appears.
 - **Same reach as the Bundles.** The endpoint reads the same Model as the Bundles beside it, so it adds no new data to a site, only a new way to read it.
 - **No chat at all.** [`chat: false`](/docs/reference/model/workspace-yaml/#viewer) in the `viewer:` block of `workspace.yaml` hides the Assistant, but the viewer only stops asking for it. The endpoint still answers, and still costs money. A host that wants no chat unmounts the route.
