@@ -55,14 +55,15 @@ describe("listGaps: what counts as a gap", () => {
     expect(missingOf(gaps, "element", "shop:checkout")).toEqual([]);
   });
 
-  it("Service you run: an empty repository; an External Service, a datastore or a broker has no repository gap", async () => {
+  it("Service you run: an empty repository, a `web` one too; an External Service, a datastore or a broker has no repository gap", async () => {
     const bare = (id: string, extra = "") => `  ${id}:\n    name: ${id}\n    description: d\n    technology: t\n${extra}`;
     const gaps = await gapsOf(
       shop(
-        `services:\n${bare("web")}${bare("stripe", "    external: true\n")}${bare("db", "    type: datastore\n")}${bare("bus", "    type: broker\n")}deployments:\n${deployed("web")}  - { service: db, environment: prod, target: k8s, url: https://db }\n  - { service: bus, environment: prod, target: k8s, url: https://bus }\n`,
+        `services:\n${bare("web")}${bare("site", "    type: web\n")}${bare("stripe", "    external: true\n")}${bare("db", "    type: datastore\n")}${bare("bus", "    type: broker\n")}deployments:\n${deployed("web")}${deployed("site")}  - { service: db, environment: prod, target: k8s, url: https://db }\n  - { service: bus, environment: prod, target: k8s, url: https://bus }\n`,
       ),
     );
     expect(missingOf(gaps, "element", "shop:web")).toEqual(["repository"]);
+    expect(missingOf(gaps, "element", "shop:site")).toEqual(["repository"]);
     expect(missingOf(gaps, "element", "shop:stripe")).toEqual([]);
     expect(missingOf(gaps, "element", "shop:db")).toEqual([]);
     expect(missingOf(gaps, "element", "shop:bus")).toEqual([]);
