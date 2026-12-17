@@ -35,7 +35,7 @@ colors:
   k-person: "#1c2633"
   k-system: "#14674b"
   k-service: "#1f5aa6"
-  k-component: "#e4edf8"
+  k-component: "#a9c6ec"
   k-external: "#5d6670"
 typography:
   headline:
@@ -318,7 +318,7 @@ A stone-and-slate signage palette with one wayfinding yellow and a small set of 
 - **Stone Line** (line): quiet frames such as tool buttons on paper and Deployment Target containers.
 - **Stone Rule** (rule): hairlines between sections.
 - **Stone Tint** (tint): hover fills.
-- **Guide Signs** (k-person, k-system, k-service, k-component, k-external): the panel of a collapsed Element by kind. Light: Person navy `#1c2633`, System guide green `#14674b`, Service and Deployment sign blue `#1f5aa6`, Component pale blue `#e4edf8` (ink text), External grey `#5d6670`. Night shift: `#2a3a52`, `#1b7a59`, `#2c67b5`, `#1d2b3d` (light text), `#4a5360`. White on every filled panel holds 5.2:1 or better over its hatch in light (External is the lowest) and 5.2:1 in Night shift; ink on Component holds 12:1. An open box's frame and head label take the kind's colour (kl-system, kl-service, kl-external; a brighter step in Night shift so it holds 3:1 on the ground) over a light wash of it (8% in light, 14% in Night shift).
+- **Guide Signs** (k-person, k-system, k-service, k-component, k-external): the panel of a collapsed Element by kind. Light: Person navy `#1c2633`, System guide green `#14674b`, Service and Deployment sign blue `#1f5aa6`, Component mid blue `#a9c6ec` (ink text), External grey `#5d6670`. Night shift: `#2a3a52`, `#1b7a59`, `#2c67b5`, `#385374` (light text), `#4a5360`. White on every filled panel holds 5.2:1 or better over its hatch in light (External is the lowest) and 5.2:1 in Night shift; ink on Component holds 7:1 in light and, in Night shift, light text on Component holds 5.5:1. An open box's frame and head label take the kind's colour (kl-system, kl-service, kl-external; a brighter step in Night shift so it holds 3:1 on the ground) over a light wash of it (8% in light, 14% in Night shift).
 - **Target Depth** (target-1, target-2, target-3): the ground of a Deployment Target group, one step off its parent's per nesting level, so it reads which box is inside which. An outermost Target sits on target-1, a Target inside it on target-2, and every deeper one on target-3. Each step is darker than the last in both modes: light `#ebede8` / `#e2e5df` / `#d9ddd6` on the stone ground, Night shift `#0d1117` / `#0a0d12` / `#06080c` below its `#10151c` ground, so paper nodes stand further out the deeper they sit. There are no per-kind Target styles; the header shows the Target's name and its kind alone, uppercased.
 - **Plate Muted** / **Plate Line**: secondary text and button frames on the plate.
 - **Edge** / **Edge Faint**: Relationship lines (and, in Edge, the broker band); a stepped-back edge (faded by a lens, unchanged in Compare, a later Step) is drawn as a solid Edge Faint stroke at full opacity, never faded and never dashed.

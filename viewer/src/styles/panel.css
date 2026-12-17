@@ -367,7 +367,8 @@
   border-bottom: 1px solid var(--rule);
 }
 
-.arc-target {
+/* Scoped: a Target's card on the canvas has the class too. */
+.arc-env .arc-target {
   font-size: 11px;
   color: var(--muted);
 }

@@ -62,3 +62,11 @@ test.describe("Network Engineer: the Networking View", () => {
     await expect(panel.getByRole("tablist", { name: "Element" })).toHaveCount(0);
   });
 });
+
+test("a collapsed Target's card writes in the theme's ink, as a Component's does", async ({ page }) => {
+  await open(page, "#/view/infrastructure/prod");
+  const card = page.locator(".arc-card.arc-target:not(.arc-container)").first();
+  await expect(card).toBeVisible();
+  const ink = await page.evaluate(() => getComputedStyle(document.documentElement).color);
+  await expect(card.getByTestId("name")).toHaveCSS("color", ink);
+});
