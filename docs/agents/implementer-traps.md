@@ -49,6 +49,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Lens rings and the selection ring are all box-shadows on the card. Keep Lens selectors at low specificity (`:where()` inside `:not()`) and the selected rule higher, or a Lens hides the selection.
 - `website/src/lib/landing.ts` reads a card's geometry from the export SVG. Read the card's clip path, not every path in its group: Lens rings sit outside the card.
 - A change to card size moves the landing page's map: `website/src/pages/index.astro` shows the export at `MAP_SCALE`, and `website/e2e/landing.spec.ts` needs the first upstream ring to fit beside the origin in the pane without scrolling. Run the website e2e (`E2E_PROJECT=website`) after a card size change; it needs a full clone (`git fetch --unshallow`).
+- A touch can end with `pointercancel`, and a hovering pen with only `pointerleave`: never wait for `pointerup` alone.
 
 ## Rules
 

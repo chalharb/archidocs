@@ -186,6 +186,15 @@ test.describe("The presenting controls hide until they are needed", () => {
       await expectShown(page, true);
       await hidden(page);
     });
+
+    test("they go after a touch that the browser takes over, which never lifts", async ({ page, context }) => {
+      await presentAndWait(page);
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 4, y: 300 }] });
+      await expectShown(page, true);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+      await hidden(page);
+    });
   });
 
   test.describe("with reduced motion", () => {

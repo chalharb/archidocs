@@ -40,8 +40,8 @@ export function useControlsShown(root: RefObject<HTMLElement | null>) {
         setNear(true);
       } else leave(touch);
     };
-    // A finger lifting also fires pointerleave; its own linger stands.
-    const onOut = (e: PointerEvent) => e.pointerType === "mouse" && leave(false);
+    // Also the only end of a touch the browser takes over, or of a pen that hovered: neither sends pointerup.
+    const onOut = (e: PointerEvent) => leave(e.pointerType !== "mouse");
     const types = ["pointermove", "pointerdown", "pointerup"] as const;
     for (const type of types) document.addEventListener(type, onPointer, true);
     document.documentElement.addEventListener("pointerleave", onOut);
