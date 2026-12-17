@@ -69,6 +69,16 @@ describe("listGaps: what counts as a gap", () => {
     expect(missingOf(gaps, "element", "shop:bus")).toEqual([]);
   });
 
+  it("`mobile` has only the repository gap; `cache`, `storage` and `search` act like a datastore", async () => {
+    const bare = (id: string, type: string) => `  ${id}:\n    name: ${id}\n    description: d\n    technology: t\n    type: ${type}\n`;
+    const gaps = await gapsOf(
+      shop(`services:\n${bare("app", "mobile")}${bare("kv", "cache")}${bare("blobs", "storage")}${bare("index", "search")}deployments:\n${["kv", "blobs", "index"].map((s) => `  - { service: ${s}, environment: prod, target: k8s }\n`).join("")}`),
+    );
+    expect(missingOf(gaps, "element", "shop:app")).toEqual(["repository"]);
+    for (const id of ["kv", "blobs", "index"]) expect(missingOf(gaps, "element", `shop:${id}`)).toEqual([]);
+    expect(gaps.filter((g) => g.item.kind === "deployment")).toEqual([]);
+  });
+
   it("Service you run: no Deployments; also a datastore, but not an External Service", async () => {
     const gaps = await gapsOf(
       shop(`services:\n${complete("web")}  db:\n    name: DB\n    description: d\n    technology: PostgreSQL 16\n    type: datastore\n  stripe:\n    name: Stripe\n    description: d\n    technology: t\n    external: true\n`),

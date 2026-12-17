@@ -25,7 +25,7 @@ Elements are declared in any file of a Project, keyed by id, with children under
 ```yaml file="examples/kitchen-sink/archidocs/sink/model.yaml" region="systems"
 ```
 
-Every Element has a name and an [Owner](/docs/reference/glossary/#term-owner), the one Team accountable for it. A Service also has a `type` that says what kind of software it is, such as a web app, a datastore or a message broker. A `web` Service gets a browser icon and a "Web app" label, a datastore and a broker their own shapes, and `app`, the default, is a plain Service. The [Elements and Relationships reference](/docs/reference/model/model-yaml/) lists every field.
+Every Element has a name and an [Owner](/docs/reference/glossary/#term-owner), the one Team accountable for it. A Service also has a `type` that says what kind of software it is, such as a web app, a datastore or a message broker. Each type has its own label and icon: `web`, `mobile`, `datastore`, `cache`, `storage`, `search` and `broker`. A datastore keeps a rounded base and a broker a striped band. `app`, the default, is a plain Service. The [Elements and Relationships reference](/docs/reference/model/model-yaml/) lists every field.
 
 ## Describing an Element
 

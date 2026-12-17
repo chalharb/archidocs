@@ -28,10 +28,14 @@ const element = <K extends string, F extends z.ZodRawShape>(kind: K, fields: F) 
   return z.object({ id, kind: z.literal(kind), ...rest, ...fields, source: Source });
 };
 
+/** Every Service `type`, `app` first: the plain default. */
+export const SERVICE_TYPES = ["app", "web", "mobile", "datastore", "cache", "storage", "search", "broker"] as const;
+export type ServiceType = (typeof SERVICE_TYPES)[number];
+
 export const BundleElement = z.discriminatedUnion("kind", [
   element("person", {}),
   element("system", { external: z.boolean(), repository: z.string().nullable() }),
-  element("service", { type: z.enum(["app", "web", "datastore", "broker"]), technology: z.string().nullable(), external: z.boolean(), repository: z.string().nullable() }),
+  element("service", { type: z.enum(SERVICE_TYPES), technology: z.string().nullable(), external: z.boolean(), repository: z.string().nullable() }),
   element("component", { technology: z.string().nullable(), repository: z.string().nullable() }),
 ]);
 

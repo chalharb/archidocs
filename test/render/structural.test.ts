@@ -41,6 +41,17 @@ describe("structuralDrawing's boxes", () => {
     expect((await draw(workspace, "c1")).boxes.get("shop:web")).toMatchObject({ kind: "Service", type: undefined });
   });
 
+  it.each([
+    ["web", "Web app"],
+    ["mobile", "Mobile app"],
+    ["cache", "Cache"],
+    ["storage", "Storage"],
+    ["search", "Search"],
+  ])("labels a `%s` Service %s", async (type, kind) => {
+    const typed = { ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("    name: Web\n", `    name: Web\n    type: ${type}\n`) };
+    expect((await draw(typed, "c1")).boxes.get("shop:web")).toMatchObject({ kind, type });
+  });
+
   it("marks an External System once, with no EXT prefix", async () => {
     const drawing = await draw(workspace, "c1");
 

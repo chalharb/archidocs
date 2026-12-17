@@ -34,8 +34,17 @@ const API_DOCS = /api|openapi|swagger/i;
 
 const projectOf = (id: string) => id.split(":")[0]!;
 
-/** A Service the organization runs: not External, and an application (`app` or `web`) rather than a datastore or broker. */
-const isApp = (e: BundleElement | undefined) => e?.kind === "service" && !e.external && (e.type === "app" || e.type === "web");
+/** The `type` of a Service the organization runs (not External); undefined for anything else. */
+const ownType = (e: BundleElement | undefined) => (e?.kind === "service" && !e.external ? e.type : undefined);
+
+/** A server application (`app` or `web`) the organization runs: it has a URL and API docs. */
+const isApp = (e: BundleElement | undefined) => ownType(e) === "app" || ownType(e) === "web";
+
+/** Has a repository to fill in: an application, or a `mobile` app. */
+const hasRepository = (e: BundleElement) => isApp(e) || ownType(e) === "mobile";
+
+/** Is deployed to a Target: any Service you run but `mobile`, which ships through app stores. */
+const isDeployed = (e: BundleElement) => ownType(e) !== undefined && ownType(e) !== "mobile";
 
 /** Empty: unset, or set to nothing. */
 const empty = (value: string | null | undefined) => value === null || value === undefined || value === "";
@@ -74,14 +83,13 @@ export function listGaps(bundle: Bundle, filter: GapFilter = {}): Gap[] {
 
   for (const e of bundle.elements) {
     const runs = deploymentsOf.get(e.id) ?? [];
-    const app = isApp(e);
     const documented = () => [...e.links.map((l) => l.label), ...runs.flatMap((d) => d.endpoints.map((p) => p.name))].some((name) => API_DOCS.test(name));
     add(projectOf(e.id), e.owner, "element", e.id, [
       empty(e.description) && "description",
       (e.kind === "service" || e.kind === "component") && empty(e.technology) && "technology",
-      app && e.kind === "service" && empty(e.repository) && "repository",
-      e.kind === "service" && !e.external && runs.length === 0 && "deployments",
-      app && called.has(e.id) && !documented() && "api-docs",
+      e.kind === "service" && hasRepository(e) && empty(e.repository) && "repository",
+      isDeployed(e) && runs.length === 0 && "deployments",
+      isApp(e) && called.has(e.id) && !documented() && "api-docs",
     ]);
   }
   for (const r of bundle.relationships) {

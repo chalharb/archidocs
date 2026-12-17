@@ -15,8 +15,8 @@ import {
 } from "@xyflow/react";
 import { Fragment, memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
 import { edgeId, type DrawnEnds, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
-import type { BundleRelationship } from "../../src/schema/bundle.ts";
-import { KIND_NAMES, structuralDrawing, type DrawnBox, type KeyRow } from "../../src/render/structural.ts";
+import { SERVICE_TYPES, type BundleRelationship } from "../../src/schema/bundle.ts";
+import { KIND_NAMES, structuralDrawing, typeLabel, type DrawnBox, type KeyRow } from "../../src/render/structural.ts";
 import type { TeamStyle } from "../../src/render/teams.ts";
 import type { LaidOut } from "./layout.ts";
 import { LABEL_DETAIL, LABEL_PAD, LABEL_TITLE, labelHolders, markPoint, namesTwoLines, type LabelBox } from "../../src/render/layout.ts";
@@ -34,7 +34,7 @@ import { focusDim } from "./focus.ts";
 import { CtrlWheelZoom } from "./wheel.tsx";
 
 /** Each kind's pictogram, and a Service's type when it isn't a plain app. */
-const KIND_ICON: Record<string, IconName> = { person: "person", system: "system", service: "service", component: "component", deployment: "deployment", target: "target", web: "web", datastore: "datastore", broker: "broker" };
+const KIND_ICON: Record<string, IconName> = { person: "person", system: "system", service: "service", component: "component", deployment: "deployment", target: "target", web: "web", mobile: "mobile", datastore: "datastore", cache: "cache", storage: "storage", search: "search", broker: "broker" };
 
 /** Above this many boxes the overview map earns its corner; below it the whole View already fits on screen. */
 const MINIMAP_MIN_NODES = 40;
@@ -87,7 +87,7 @@ export interface CanvasProps {
 interface BoxData extends Record<string, unknown> {
   node: ViewNode;
   /** A Service's (or its Deployment's) type, when not a plain app: drawn as its own shape and glyph. */
-  type: "web" | "datastore" | "broker" | undefined;
+  type: DrawnBox["type"];
   /** The kind word: "System", "External System", "Datastore". */
   kind: string;
   sublabel: string;
@@ -351,9 +351,7 @@ const KEY_ICONS: { kind: string; label: string }[] = [
   { kind: "person", label: KIND_NAMES.person },
   { kind: "system", label: KIND_NAMES.system },
   { kind: "service", label: KIND_NAMES.service },
-  { kind: "web", label: "Web app" },
-  { kind: "datastore", label: "Datastore" },
-  { kind: "broker", label: "Broker" },
+  ...SERVICE_TYPES.filter((t) => t !== "app").map((t) => ({ kind: t, label: typeLabel(t) })),
   { kind: "component", label: KIND_NAMES.component },
   { kind: "deployment", label: KIND_NAMES.deployment },
   { kind: "target", label: KIND_NAMES.target },

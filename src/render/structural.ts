@@ -1,6 +1,9 @@
 import { describeLens, drawnEnds, EDGE_STYLE, edgeId, instancesChip, targetDetail, type DrawnEnds, type EdgeKind, type ResolvedView, type ViewEdge, type ViewNode } from "../core/views/index.ts";
-import type { Bundle, BundleLens } from "../schema/bundle.ts";
+import type { Bundle, BundleLens, ServiceType } from "../schema/bundle.ts";
 import { teamStyles, type TeamStyle } from "./teams.ts";
+
+/** A Service type's label: the capitalised type, bar `web` and `mobile`, which say "app". */
+export const typeLabel = (type: ServiceType): string => ({ web: "Web app", mobile: "Mobile app" })[type as "web"] ?? type[0]!.toUpperCase() + type.slice(1);
 
 /** Each node kind's display name. */
 export const KIND_NAMES: Record<ViewNode["kind"], string> = { person: "Person", system: "System", service: "Service", component: "Component", target: "Deployment Target", deployment: "Deployment" };
@@ -18,7 +21,7 @@ export interface DrawnBox {
   /** What the card says under the name: the Element's description (a Deployment's is the deployed Element's), or the Target's, its whitespace folded to single spaces; empty when there is none. */
   description: string;
   /** A Service's (or its Deployment's) type when it isn't a plain app: drawn as its own shape. */
-  type: "web" | "datastore" | "broker" | undefined;
+  type: Exclude<ServiceType, "app"> | undefined;
   team: TeamStyle | undefined;
   /** A scaled Deployment's count chip, `×3` or `2–10`; set, the box also draws its stack. */
   chip: string | undefined;
@@ -98,7 +101,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
     const target = n.kind === "target" ? targets.get(n.id) : undefined;
     if (target) return target.kind;
     if (n.kind === "system") return n.external ? "External System" : "System";
-    if (n.kind === "service" || n.kind === "deployment") return `${n.external ? "External " : ""}${type === "web" ? "Web app" : type ? type[0]!.toUpperCase() + type.slice(1) : KIND_NAMES[n.kind]}`;
+    if (n.kind === "service" || n.kind === "deployment") return `${n.external ? "External " : ""}${type ? typeLabel(type) : KIND_NAMES[n.kind]}`;
     return KIND_NAMES[n.kind];
   };
 
