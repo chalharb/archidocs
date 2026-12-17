@@ -146,6 +146,10 @@ interface RouteData extends Record<string, unknown> {
   tail: boolean;
 }
 
+/** How long the pointer rests on an edge before it lights, and is off it before it goes out, in ms: a pointer crossing the diagram flashes nothing. */
+const HOVER_IN = 100;
+const HOVER_OUT = 150;
+
 /** Focus's mark: stepped back like a box a Lens leaves out, with no ring or badge. */
 const FOCUS_DIM: NodeMark = { hit: false };
 
@@ -175,11 +179,20 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   const hovered = useMemo(() => layout.edges.find((e) => edgeId(e) === hoveredId), [layout, hoveredId]);
   // Read from what the pointer is over, not each edge's enter and leave, so a missed mouseleave can't keep an edge lit.
   useEffect(() => {
-    const over = (event: Event) => setHoveredId((event.target as Element).closest?.(".arc-edge-hit")?.getAttribute("data-edge-hit") ?? null);
-    const out = () => setHoveredId(null);
+    let aimed: string | null = null;
+    let timer: number | undefined;
+    const aim = (id: string | null) => {
+      if (id === aimed) return;
+      aimed = id;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setHoveredId(id), id === null ? HOVER_OUT : HOVER_IN);
+    };
+    const over = (event: Event) => aim((event.target as Element).closest?.(".react-flow__edge")?.getAttribute("data-id") ?? null);
+    const out = () => aim(null);
     document.addEventListener("mouseover", over);
     document.documentElement.addEventListener("mouseleave", out);
     return () => {
+      window.clearTimeout(timer);
       document.removeEventListener("mouseover", over);
       document.documentElement.removeEventListener("mouseleave", out);
     };
@@ -725,6 +738,7 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
   // Drawn as `drawLabel` in src/render/svg.ts draws it.
   const label = box && (
     <g className={["arc-edge-label", dim ? "arc-label-faded" : "", hovered || picked ? "arc-label-held" : ""].filter(Boolean).join(" ")} aria-hidden="true">
+      <title>{tooltip}</title>
       <rect x={box.x} y={box.y} width={box.width} height={box.height} />
       {data!.patch.map((c, i) => (
         <rect key={i} className={c} x={box.x} y={box.y} width={box.width} height={box.height} />
@@ -745,15 +759,15 @@ function Route({ data }: EdgeProps<Edge<RouteData>>) {
     return (
       <>
         {path}
-        {hit}
         {label}
+        {hit}
       </>
     );
   return (
     <>
       {path}
-      {hit}
       {label}
+      {hit}
       {change === "added" ? (
         <text className="arc-edge-added" x={mid.x} y={mid.y} dy="0.35em" textAnchor="middle" aria-hidden="true">
           +

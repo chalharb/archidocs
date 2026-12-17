@@ -32,7 +32,7 @@
 }
 
 /* Drawing: the diagram takes no pointer, so nothing under the line is hovered, and a touch drags nothing. */
-.arc-drawing .react-flow__viewport {
+.arc-drawing :is(.react-flow__viewport, .arc-edge-hit, .arc-edge-label) {
   pointer-events: none;
 }
 

@@ -203,6 +203,65 @@ test.describe("edge hover", () => {
     await expect(node(page, "shop:cart")).toHaveAttribute("aria-selected", "true");
   });
 
+  test("an edge's whole label is part of the edge: it lights it, names it and opens its Relationships", async ({ page }) => {
+    await open(page, "#/view/c2?open=shop:checkout");
+    // The corner of a two-line label, clear of the hit stroke on the line.
+    const spot = await page.locator(".arc-edge-label:has(.arc-edge-detail)").evaluateAll((labels) => {
+      for (const label of labels) {
+        const { left, top } = label.querySelector("rect")!.getBoundingClientRect();
+        const [x, y] = [left + 2, top + 2];
+        if (document.elementFromPoint(x, y)?.closest(".arc-edge-label") === label) return { id: label.closest(".react-flow__edge")!.getAttribute("data-id")!, x, y, title: label.querySelector("title")!.textContent };
+      }
+      return null;
+    });
+    expect(spot).not.toBeNull();
+    const [from, to] = spot!.id.split(">") as [string, string];
+    expect(spot!.title).toMatch(/.+ → .+/);
+
+    await page.mouse.move(spot!.x, spot!.y);
+    await expect(node(page, from)).toHaveAttribute("data-hover", "end");
+    await expect(node(page, to)).toHaveAttribute("data-hover", "end");
+    await page.mouse.click(spot!.x, spot!.y);
+    await expect(page.locator(".arc-edge-picked path[data-edge-from]")).toHaveAttribute("data-edge-from", from);
+    await expect(page.locator(".arc-edge-picked path[data-edge-from]")).toHaveAttribute("data-edge-to", to);
+  });
+
+  test("an edge lights and goes out after a moment, so a pointer that passes over changes nothing", async ({ page }) => {
+    await open(page, "#/view/c2?open=shop:checkout");
+    const flow = page.locator(".arc-flow");
+    const spot = await page.locator('.arc-edge-hit[data-edge-hit="shop:shopper>shop:web>call"]').evaluate((p: SVGPathElement) => {
+      const at = p.getPointAtLength(p.getTotalLength() / 2);
+      return new DOMPoint(at.x, at.y).matrixTransform(p.getScreenCTM()!);
+    });
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    const on = () => page.mouse.move(spot.x, spot.y);
+    const off = () => page.mouse.move(2, 2);
+
+    await on();
+    await page.clock.runFor(60);
+    await off();
+    await page.clock.runFor(1000);
+    await expect(flow).not.toHaveClass(/arc-hovering/);
+
+    await on();
+    await page.clock.runFor(60);
+    await expect(flow).not.toHaveClass(/arc-hovering/);
+    await page.clock.runFor(60);
+    await expect(flow).toHaveClass(/arc-hovering/);
+
+    await off();
+    await page.clock.runFor(60);
+    await on();
+    await page.clock.runFor(1000);
+    await expect(flow).toHaveClass(/arc-hovering/);
+    await off();
+    await page.clock.runFor(60);
+    await expect(flow).toHaveClass(/arc-hovering/);
+    await page.clock.runFor(120);
+    await expect(flow).not.toHaveClass(/arc-hovering/);
+  });
+
   test("a hovered edge lights over a Lens: its marks fade with the rest and return on leave", async ({ page }) => {
     await open(page, "#/view/c2?open=shop:checkout&sel=shop:cart&impact=shop:cart&way=both");
     const cartDb = node(page, "shop:cart-db");

@@ -316,7 +316,10 @@ test.describe("Presentation mode, pointing", () => {
       const before = await renderedGeometry(page);
       const place = hash(page);
       const edge = await edgeMiddle(page);
+      const edgeUnder = () => page.evaluate(({ x, y }) => document.elementsFromPoint(x, y).some((el) => el.closest(".react-flow__edge")), edge);
+      expect(await edgeUnder()).toBe(true);
       await press(page, drawButton(page));
+      expect(await edgeUnder()).toBe(false);
       await drag(page, edge, { x: edge.x + 80, y: edge.y + 30 });
       await page.mouse.click(edge.x, edge.y);
       const box = await center(aBox(page));
