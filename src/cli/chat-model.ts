@@ -54,7 +54,7 @@ export async function loadChat(value: string, cwd: string, has: (specifier: stri
   const provider = value.slice(0, colon);
   const id = value.slice(colon + 1);
   if (colon < 1 || id === "" || !PROVIDER.test(provider)) {
-    return { problem: `ARCHIDOCS_CHAT_MODEL is "${value}", which is not provider:model-id, such as anthropic:claude-sonnet-4-5 (the provider is the name after @ai-sdk/). No Assistant.` };
+    return { problem: `ARCHIDOCS_CHAT_MODEL is "${value}", which is not provider:model-id, such as anthropic:claude-sonnet-5-5 (the provider is the name after @ai-sdk/). No Assistant.` };
   }
   const pkg = `@ai-sdk/${provider}`;
   resolveFrom(cwd, [...PEERS, pkg]);
