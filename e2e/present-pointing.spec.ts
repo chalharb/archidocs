@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { controls, emptySpot, exit, expectNormalViewer, hash, node, open, renderedGeometry, startPresenting } from "./support.ts";
+import { controls, emptySpot, exit, expectNormalViewer, hash, node, open, press, renderedGeometry, startPresenting } from "./support.ts";
 
 const PLACE = "#/view/c2";
 
@@ -156,7 +156,7 @@ test.describe("Presentation mode, pointing", () => {
       await presenting(page);
       await page.keyboard.down("r");
       await expect(ring(page)).toBeVisible();
-      await controls(page).getByRole("button", { name: "Find" }).click();
+      await press(page, controls(page).getByRole("button", { name: "Find" }));
       await expect(page.getByRole("searchbox", { name: "Find" })).toBeFocused();
       await expect(ring(page)).toBeHidden();
       await page.keyboard.up("r");
@@ -203,7 +203,7 @@ test.describe("Presentation mode, pointing", () => {
       await presenting(page);
       await page.keyboard.down("r");
       await expect(ring(page)).toBeVisible();
-      await exit(page).click();
+      await press(page, exit(page));
       await expect(ring(page)).toHaveCount(0);
       await expect(page.locator("body.arc-drawing")).toHaveCount(0);
       await page.keyboard.up("r");
@@ -214,20 +214,20 @@ test.describe("Presentation mode, pointing", () => {
     test("stays on until the button is pressed again", async ({ page }) => {
       await presenting(page);
       await expect(ringButton(page)).toHaveAttribute("aria-pressed", "false");
-      await ringButton(page).click();
+      await press(page, ringButton(page));
       await expect(ringButton(page)).toHaveAttribute("aria-pressed", "true");
       await page.mouse.move(500, 400);
       await expect(ring(page)).toBeVisible();
       await page.evaluate(() => window.dispatchEvent(new Event("blur")));
       await expect(ring(page)).toBeVisible();
-      await ringButton(page).click();
+      await press(page, ringButton(page));
       await expect(ringButton(page)).toHaveAttribute("aria-pressed", "false");
       await expect(ring(page)).toBeHidden();
     });
 
     test("holding and releasing the key leaves it on", async ({ page }) => {
       await presenting(page);
-      await ringButton(page).click();
+      await press(page, ringButton(page));
       await page.keyboard.down("r");
       await page.keyboard.up("r");
       await expect(ringButton(page)).toHaveAttribute("aria-pressed", "true");
@@ -238,7 +238,7 @@ test.describe("Presentation mode, pointing", () => {
       await presenting(page);
       await page.keyboard.down("r");
       await expect(ringButton(page)).toHaveAttribute("aria-pressed", "true");
-      await ringButton(page).click();
+      await press(page, ringButton(page));
       await expect(ringButton(page)).toHaveAttribute("aria-pressed", "false");
       await page.keyboard.up("r");
       await expect(ring(page)).toBeHidden();
@@ -249,7 +249,7 @@ test.describe("Presentation mode, pointing", () => {
       await aBox(page).click();
       const selected = hash(page);
       await expect(page.getByRole("region", { name: "Caption" })).toBeVisible();
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       await page.keyboard.press("Escape");
       await expect(drawButton(page)).toHaveAttribute("aria-pressed", "false");
       expect(hash(page)).toBe(selected);
@@ -260,9 +260,9 @@ test.describe("Presentation mode, pointing", () => {
 
     test("Exit ends it, and presenting again starts with both off", async ({ page }) => {
       await presenting(page);
-      await ringButton(page).click();
-      await drawButton(page).click();
-      await exit(page).click();
+      await press(page, ringButton(page));
+      await press(page, drawButton(page));
+      await press(page, exit(page));
       await expect(controls(page)).toHaveCount(0);
       await page.getByRole("button", { name: "Present", exact: true }).click();
       await expect(ringButton(page)).toHaveAttribute("aria-pressed", "false");
@@ -282,9 +282,9 @@ test.describe("Presentation mode, pointing", () => {
       await expect(page.locator("body.arc-drawing")).toHaveCount(0);
       await page.keyboard.up("r");
       await page.keyboard.up("d");
-      await ringButton(page).click();
+      await press(page, ringButton(page));
       await expect(ring(page)).toBeVisible();
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       await expect(drawButton(page)).toHaveAttribute("aria-pressed", "true");
     });
   });
@@ -316,7 +316,7 @@ test.describe("Presentation mode, pointing", () => {
       const before = await renderedGeometry(page);
       const place = hash(page);
       const edge = await edgeMiddle(page);
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       await drag(page, edge, { x: edge.x + 80, y: edge.y + 30 });
       await page.mouse.click(edge.x, edge.y);
       const box = await center(aBox(page));
@@ -334,12 +334,12 @@ test.describe("Presentation mode, pointing", () => {
       await aBox(page).click();
       const caption = page.getByRole("region", { name: "Caption" });
       await expect(caption).toBeVisible();
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       // A drag that starts on the caption draws nothing.
       const c = await center(caption);
       await drag(page, c, { x: c.x + 60, y: c.y });
       expect((await inked(page)).n).toBe(0);
-      await controls(page).getByRole("button", { name: "Key" }).click();
+      await press(page, controls(page).getByRole("button", { name: "Key" }));
       await expect(controls(page).getByRole("button", { name: "Key" })).toHaveAttribute("aria-pressed", "true");
       await caption.getByRole("button", { name: /^Details/ }).click();
       await expect(page.getByRole("complementary", { name: "Panel" })).toBeVisible();
@@ -358,7 +358,7 @@ test.describe("Presentation mode, pointing", () => {
     test("stays where it was drawn on the screen when the canvas pans under it", async ({ page }) => {
       await presenting(page);
       const empty = await emptySpot(page);
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       await drag(page, empty, { x: empty.x + 100, y: empty.y - 50 });
       const before = await renderedGeometry(page);
       await page.mouse.move(empty.x, empty.y);
@@ -376,7 +376,7 @@ test.describe("Presentation mode, pointing", () => {
     test("fades as one whole line, however fast each part was drawn", async ({ page }) => {
       await presenting(page);
       const empty = await emptySpot(page);
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       await page.mouse.move(empty.x, empty.y);
       await page.mouse.down();
       // A slow part, which lasts longer than the fade, then a fast one.
@@ -404,7 +404,7 @@ test.describe("Presentation mode, pointing", () => {
     test("ends the line at the next move when the button's release was lost", async ({ page }) => {
       await presenting(page);
       const empty = await emptySpot(page);
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       await page.mouse.move(empty.x, empty.y);
       await page.mouse.down();
       await page.mouse.move(empty.x + 40, empty.y);
@@ -439,7 +439,7 @@ test.describe("Presentation mode, pointing", () => {
 
     test("leaves the keyboard to the diagram's buttons, also after a line", async ({ page }) => {
       await presenting(page);
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       const empty = await emptySpot(page);
       await drag(page, empty, { x: empty.x + 60, y: empty.y });
       const place = hash(page);
@@ -449,7 +449,7 @@ test.describe("Presentation mode, pointing", () => {
 
     test("a second finger adds nothing to the line, and lifting it does not end the line", async ({ page }) => {
       await presenting(page);
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       const empty = await emptySpot(page);
       await page.mouse.move(empty.x, empty.y);
       await page.mouse.down();
@@ -473,7 +473,7 @@ test.describe("Presentation mode, pointing", () => {
       await presenting(page);
       const place = hash(page);
       const box = await center(aBox(page));
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       await exit(page).focus();
       await page.mouse.move(box.x, box.y);
       await page.mouse.down();
@@ -492,7 +492,7 @@ test.describe("Presentation mode, pointing", () => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await presenting(page);
       const empty = await emptySpot(page);
-      await drawButton(page).click();
+      await press(page, drawButton(page));
       await drag(page, empty, { x: empty.x + 100, y: empty.y - 50 });
       await expectInk(page);
       await page.waitForTimeout(2300);
@@ -530,8 +530,8 @@ test.describe("Presentation mode, pointing", () => {
     await presenting(page);
     const empty = await emptySpot(page);
     await page.mouse.move(empty.x, empty.y);
-    await ringButton(page).click();
-    await drawButton(page).click();
+    await press(page, ringButton(page));
+    await press(page, drawButton(page));
     await page.mouse.move(empty.x, empty.y);
     await page.evaluate(() => {
       const w = window as unknown as { mutations: number };

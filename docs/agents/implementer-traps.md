@@ -40,6 +40,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Clearing the Step during playback restarts it from Step 1, unless playback stops too.
 - A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` or `100vw` by the zoom.
   A percentage is already in the element's own units, so don't divide `100%`. Dragging inside a zoomed box does the pointer maths wrong.
+- Never change a hovered or pressed element's place in a keyed list, such as to draw it on top: React moves its DOM node, and a node moved between a press and its release gets no click. Use `zIndex`.
 - Presentation mode lives in session storage, so a second `page.goto` in one test is still presenting and has no Present button. Split the test.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
 - The dynamic step graph's `.arc-graph-node` reuses `.arc-box` and `.arc-name`. Style Structural cards under `.arc-card`, or the step graph changes too.
@@ -49,6 +50,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Lens rings and the selection ring are all box-shadows on the card. Keep Lens selectors at low specificity (`:where()` inside `:not()`) and the selected rule higher, or a Lens hides the selection.
 - `website/src/lib/landing.ts` reads a card's geometry from the export SVG. Read the card's clip path, not every path in its group: Lens rings sit outside the card.
 - A change to card size moves the landing page's map: `website/src/pages/index.astro` shows the export at `MAP_SCALE`, and `website/e2e/landing.spec.ts` needs the first upstream ring to fit beside the origin in the pane without scrolling. Run the website e2e (`E2E_PROJECT=website`) after a card size change; it needs a full clone (`git fetch --unshallow`).
+- A touch can end with `pointercancel`, and a hovering pen with only `pointerleave`: never wait for `pointerup` alone.
 
 ## Rules
 
@@ -66,6 +68,9 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - `browser.newPage()` makes a new context with its own storage, so it can't show state leaking between tabs. Use `context.newPage()`.
 - `startPresenting` returns while the refit is still moving the diagram. Wait until the viewport's `transform` holds still before you compare geometry (`still` in `e2e/present-pointing.spec.ts`).
 - After `page.clock.pauseAt()`, `settled()` never returns, and timers started before `page.clock.install()` still run on the real clock. Present and settle first, then freeze the clock and start what you time.
+- Playwright counts an element at `opacity: 0` as visible. Assert what fades, such as the presenting controls, with `toHaveCSS("opacity", …)`.
+- After Present the camera moves twice: the fit, then a refit 250ms after fullscreen settles. Before a click at measured coordinates, check they hold still for 400ms, not for two reads.
+- The presenting controls hide after 3 seconds and then take no click. Click one with `press(page, button)` (`e2e/support.ts`), which brings them back first.
 
 ## Viewer plate
 
