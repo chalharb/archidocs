@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SITES } from "./sites.ts";
-import { clickEmptyCanvas, controls, exit, hash, node, settled, startPresenting } from "./support.ts";
+import { clickEmptyCanvas, controls, exit, hash, node, press, settled, startPresenting } from "./support.ts";
 
 const PAY = `${SITES.checkout}#/view/shop:pay`;
 const DECISIONS = `${SITES.decisions}#/view/c2`;
@@ -314,7 +314,7 @@ test.describe("Presentation mode: the caption and Details", () => {
     await page.keyboard.press("i");
     await expect(panel(page)).toBeVisible();
     expect(hash(page)).toBe(before);
-    await exit(page).click();
+    await press(page, exit(page));
     await startPresenting(page);
     await expect(caption(page).getByRole("heading", { name: "Cart" })).toBeVisible();
     await expect(panel(page)).toHaveCount(0);

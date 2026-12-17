@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { clickEmptyCanvas, controls, exit, expectNormalViewer, hash, node, open, settled } from "./support.ts";
+import { clickEmptyCanvas, controls, exit, expectNormalViewer, hash, node, open, press, settled } from "./support.ts";
 
 /** How long playback stays on a Step, as PLAY_MS in the viewer. */
 const PLAY_MS = 1400;
@@ -130,7 +130,7 @@ test.describe("Presentation mode: a Tour", () => {
     await expect(noteButton(page)).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("ArrowRight");
     await expect(noteBox(page)).toHaveCount(0);
-    await noteButton(page).click();
+    await press(page, noteButton(page));
     await expect(noteBox(page)).toContainText("The browser app and the mobile app");
     // Back to a Stop already seen: hidden again.
     await page.keyboard.press("ArrowLeft");
@@ -154,7 +154,7 @@ test.describe("Presentation mode: a Tour", () => {
     await page.keyboard.press("n");
     await expect(noteBox(page)).toHaveCount(0);
     await expect(noteButton(page)).not.toHaveAttribute("aria-keyshortcuts", /./);
-    await noteButton(page).click();
+    await press(page, noteButton(page));
     await expect(noteBox(page)).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await expect(count(page)).toHaveText("Stop 2 / 6");
@@ -181,7 +181,7 @@ test.describe("Presentation mode: a Tour", () => {
   test("leaving returns to the Tour board at the same Stop", async ({ page }) => {
     await presentTour(page, 3);
     const before = hash(page);
-    await exit(page).click();
+    await press(page, exit(page));
     await expect(controls(page)).toHaveCount(0);
     await expect(board(page)).toContainText("Stop 3 of 6");
     expect(hash(page)).toBe(before);
@@ -239,7 +239,7 @@ test.describe("Presentation mode: a Tour", () => {
       await page.keyboard.press("n");
       const key = controls(page).getByRole("button", { name: "Key" });
       const before = (await caption(page).boundingBox())!;
-      await key.click();
+      await press(page, key);
       const card = page.locator("details").filter({ hasText: "Shift-click picks" });
       await expect(card).toBeVisible();
       const [k, c] = [(await card.boundingBox())!, (await caption(page).boundingBox())!];
@@ -247,7 +247,7 @@ test.describe("Presentation mode: a Tour", () => {
       expect(k.height).toBeGreaterThan(200);
       await expect(caption(page)).toContainText("Stop 2 / 6");
       await expect(caption(page).getByRole("button", { name: "Details" })).toBeInViewport({ ratio: 1 });
-      await key.click();
+      await press(page, key);
       expect((await caption(page).boundingBox())!.x).toBe(before.x);
     });
 
@@ -267,7 +267,7 @@ test.describe("Presentation mode: a Tour", () => {
       const name = page.getByRole("status", { name: "View" }).locator("span");
       // It shows for 3 seconds and does not move in them, so read it first.
       const n = (await name.boundingBox())!;
-      await controls(page).getByRole("button", { name: over }).click();
+      await press(page, controls(page).getByRole("button", { name: over }));
       const [bar, strip] = [(await controls(page).boundingBox())!, (await caption(page).boundingBox())!];
       expect(n.x >= bar.x + bar.width || n.y >= bar.y + bar.height).toBe(true);
       expect(n.y + n.height).toBeLessThanOrEqual(strip.y);
@@ -297,10 +297,10 @@ test.describe("Presentation mode: a Tour", () => {
     expect(message.y).toBeGreaterThan(bar.y + bar.height);
     // N toggles nothing that shows up later.
     await page.keyboard.press("n");
-    await back(page).click();
+    await press(page, back(page));
     await expect(count(page)).toHaveText("Stop 1 / 6");
     await page.keyboard.press("ArrowRight");
-    await next(page).click();
+    await press(page, next(page));
     await expect(count(page)).toHaveText("Stop 3 / 6");
     await expect(caption(page)).toContainText(TITLES[2]!);
   });
@@ -310,7 +310,8 @@ test.describe("Presentation mode: a Tour", () => {
     await page.evaluate(() => (location.hash = "#/view/nope?tour=digital:first-day&stop=2"));
     await page.reload();
     await expect(count(page)).toHaveText("Stop 2 / 6");
-    await controls(page).getByRole("button", { name: "Back to this Stop" }).click();
+    await controls(page).getByRole("button", { name: "Back to this Stop" }).focus();
+    await page.keyboard.press("Enter");
     await expect(caption(page)).toContainText("API Application");
     await expect(next(page)).toBeFocused();
   });
@@ -372,7 +373,7 @@ test.describe("Presentation mode: a Tour", () => {
 
   test("with Details open, N and the Note button close it and show the note", async ({ page }) => {
     await presentTour(page, 2);
-    for (const ask of [() => page.keyboard.press("n"), () => noteButton(page).click()]) {
+    for (const ask of [() => page.keyboard.press("n"), () => press(page, noteButton(page))]) {
       await page.keyboard.press("i");
       await expect(panel(page)).toBeVisible();
       await expect(noteButton(page)).toHaveAttribute("aria-pressed", "false");
@@ -414,7 +415,7 @@ test.describe("Presentation mode: a Dynamic View", () => {
     await page.keyboard.press("ArrowUp");
     await expect(count(page)).toHaveText(/^Step 2 \/ \d+$/);
     await expect(caption(page)).toContainText(/Step 2 of \d+/);
-    await next(page).click();
+    await press(page, next(page));
     await expect(count(page)).toHaveText(/^Step 3 \/ \d+$/);
   });
 
@@ -469,7 +470,9 @@ test.describe("Presentation mode: a Tour on a Dynamic View", () => {
     };
     await play();
     await expect(caption(page)).toContainText("Step 5 of");
-    await controls(page).getByRole("button", { name: "Back to this Stop" }).click();
+    await press(page, controls(page).getByRole("button", { name: "Back to this Stop" }));
+    // A mouse leaves no focus on a control that is about to hide.
+    await expect(next(page)).not.toBeFocused();
     await page.waitForTimeout(PLAY_MS * 1.5);
     await expect(caption(page)).toContainText("Step 4 of");
 

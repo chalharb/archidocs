@@ -5,6 +5,7 @@ import { usePreferences } from "./preferences.ts";
 import { PresentNote } from "./PresentNote.tsx";
 import { PresentRow } from "./PresentRow.tsx";
 import type { PresentTour } from "./PresentTour.ts";
+import { useControlsShown } from "./present-controls-shown.ts";
 
 /** Space presses the focused button; it must not reach a Dynamic View's window handler, which plays on it. */
 export const keepSpace = (e: ReactKeyboardEvent) => e.key === " " && e.stopPropagation();
@@ -34,8 +35,9 @@ export function PresentControls({ onFind, tour }: PresentControlsProps) {
   const { key, full } = usePresent();
   const { shortcuts } = usePreferences();
   const root = useRef<HTMLDivElement>(null);
+  const { shown, onFocus, onBlur } = useControlsShown(root);
   useEffect(() => {
-    if (takeFocusTarget() === "controls") root.current?.querySelector("button")?.focus();
+    if (takeFocusTarget() === "controls") root.current?.focus();
   }, []);
   const standIn = !onFind;
   useEffect(() => {
@@ -48,8 +50,21 @@ export function PresentControls({ onFind, tour }: PresentControlsProps) {
       takeFocusTarget();
     };
   }, [standIn]);
+  // Space or Enter must never press a control the presenter can't see, so entering focuses the group, not its first button,
+  // and the mouse never leaves focus on a control. With no diagram to cover they stay shown: they are the only way on.
   return (
-    <div ref={root} className="arc-present-controls" role="group" aria-label="Presenting" onKeyDown={keepSpace}>
+    <div
+      ref={root}
+      className="arc-present-controls"
+      data-hidden={shown || standIn ? undefined : ""}
+      role="group"
+      aria-label="Presenting"
+      tabIndex={-1}
+      onMouseDown={(e) => e.preventDefault()}
+      onKeyDown={(e) => e.target !== e.currentTarget && keepSpace(e)}
+      onFocus={onFocus}
+      onBlur={onBlur}
+    >
       <PresentRow tour={tour} />
       <div className="arc-present-row">
         {onFind && (

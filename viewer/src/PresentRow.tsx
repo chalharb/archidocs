@@ -23,10 +23,11 @@ export function PresentRow({ tour }: { tour: PresentTour | undefined }) {
         <button
           type="button"
           className="arc-tool"
-          onClick={() => {
+          onClick={(e) => {
+            // This button goes with the move: a keyboard's focus stays in the controls, and a mouse never had it there.
+            const focused = e.currentTarget === document.activeElement;
             returnToStop();
-            // This button goes with the move, and focus stays in the controls.
-            next.current?.focus();
+            if (focused) next.current?.focus();
           }}
         >
           Back to this Stop

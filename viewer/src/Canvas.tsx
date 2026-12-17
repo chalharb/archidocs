@@ -173,8 +173,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   // The hovered edge, while it is still on screen: it lights over any Lens or selection, which return when it is left.
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const hovered = useMemo(() => layout.edges.find((e) => edgeId(e) === hoveredId), [layout, hoveredId]);
-  // Read from what the pointer is over, not each edge's enter and leave: the hovered edge moves to draw last, and a pointer
-  // that leaves before the browser re-hits it gets no mouseleave, so the edge would stay lit.
+  // Read from what the pointer is over, not each edge's enter and leave, so a missed mouseleave can't keep an edge lit.
   useEffect(() => {
     const over = (event: Event) => setHoveredId((event.target as Element).closest?.(".arc-edge-hit")?.getAttribute("data-edge-hit") ?? null);
     const out = () => setHoveredId(null);
@@ -186,7 +185,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
     };
   }, []);
 
-  // Stacking, bottom to top: open boxes by depth, then every edge, then the boxes with nothing open inside them.
+  // Stacking, bottom to top: open boxes by depth, then every edge, the hovered one last, then the boxes with nothing open inside them.
   // Edges sit over the open boxes they cross, so those never take the pointer from an edge's hover target.
   const { depth, edgeZ } = useMemo(() => {
     const byId = new Map(view.nodes.map((n) => [n.id, n]));
@@ -221,7 +220,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
         style: { width: box.width, height: box.height },
         // A rebuilt node without `measured` loses its handle bounds, and React Flow hides its edges until it measures it again.
         measured: { width: box.width, height: box.height },
-        zIndex: container ? depth.get(box.id)! : edgeZ + 1,
+        zIndex: container ? depth.get(box.id)! : edgeZ + 2,
         draggable: false,
         connectable: false,
         data: {
@@ -302,11 +301,9 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       }),
     [layout, drawing, selected, pickedEdge, litEdges, marks, tooltips, edgeZ],
   );
-  // The hovered edge draws last, over the others.
-  const edges = useMemo(() => {
-    const at = drawn.findIndex((e) => e.id === hoveredId);
-    return at < 0 ? drawn : [...drawn.slice(0, at), ...drawn.slice(at + 1), { ...drawn[at]!, data: { ...drawn[at]!.data!, hovered: true as const } }];
-  }, [drawn, hoveredId]);
+  // The hovered edge draws over the others by z-index, never by its place in the list: that would move its DOM node, and a
+  // node moved between a press and its release gets no click.
+  const edges = useMemo(() => drawn.map((e) => (e.id === hoveredId ? { ...e, zIndex: edgeZ + 1, data: { ...e.data!, hovered: true as const } } : e)), [drawn, hoveredId, edgeZ]);
 
   return (
     <ReactFlow

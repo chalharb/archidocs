@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { controls, exit, open, settled, startPresenting } from "./support.ts";
+import { controls, exit, open, settled, startPresenting, press } from "./support.ts";
 
 test.use({ baseURL: `http://127.0.0.1:${PORT}${SITES.history}` });
 
@@ -90,7 +90,7 @@ test.describe("The View's name while presenting", () => {
     await expect(viewName(page)).toHaveCount(0);
     await startPresenting(page);
     await expect(viewName(page)).toBeVisible();
-    await exit(page).click();
+    await press(page, exit(page));
     await expect(viewName(page)).toHaveCount(0);
     await expect(timeTag(page)).toHaveCount(0);
   });
@@ -181,7 +181,7 @@ test.describe("Where they sit", () => {
       await page.setViewportSize({ width, height: 800 });
       await open(page, `#/view/c2?at=${long}&vs=${long}`);
       await startPresenting(page);
-      await page.getByRole("button", { name: "Key" }).click();
+      await press(page, page.getByRole("button", { name: "Key" }));
 
       const name = viewName(page).locator("span");
       const tag = timeTag(page);
