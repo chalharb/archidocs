@@ -2,6 +2,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import { fetchReader } from "../revisions/index.ts";
 import { readerSource } from "./bundle-source.ts";
 import { createReadServer } from "./read-server.ts";
+import { whenDone } from "./when-done.ts";
 
 export interface McpEndpointOptions {
   /** The Published Site's public URL: the only location responses name. */
@@ -25,31 +26,7 @@ export function createMcpEndpoint({ url, fetch }: McpEndpointOptions): (request:
     const done = new AbortController();
     const finish = () => done.abort();
     try {
-      const response = await handler.fetch(new Request(request, { signal: AbortSignal.any([request.signal, done.signal]) }));
-      if (!response.body) {
-        finish();
-        return response;
-      }
-      const reader = response.body.getReader();
-      const body = new ReadableStream<Uint8Array>({
-        async pull(controller) {
-          try {
-            const { done: end, value } = await reader.read();
-            if (end) {
-              finish();
-              controller.close();
-            } else controller.enqueue(value);
-          } catch (error) {
-            finish();
-            controller.error(error);
-          }
-        },
-        cancel(reason) {
-          finish();
-          return reader.cancel(reason);
-        },
-      });
-      return new Response(body, response);
+      return whenDone(await handler.fetch(new Request(request, { signal: AbortSignal.any([request.signal, done.signal]) })), finish);
     } catch (error) {
       finish();
       throw error;

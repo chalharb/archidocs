@@ -4,37 +4,14 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { describe, expect, it, onTestFinished } from "vitest";
 import worker from "../../examples/mcp-worker.ts";
 import { createMcpEndpoint } from "../../src/mcp/hosted.ts";
-import { INDEX_PATH, pastBundlePath, serializeIndex } from "../../src/revisions/index.ts";
-import { bundleText, serveBundleSite } from "../support/bundle-site.ts";
+import { bundleText, serveBundleSite, SHA_A, SHA_B, twoRevisions } from "../support/bundle-site.ts";
 import { validWorkspace } from "../support/fixtures.ts";
 import { tools } from "../support/mcp.ts";
 
-const [SHA_A, SHA_B] = ["a".repeat(40), "b".repeat(40)];
 const PUBLIC = "https://arch.example.com/";
 
 /** A `fetch` that reads `from`'s files from `to`, as an assets binding or an internal origin would. */
 const readingFrom = (from: string, to: string) => (input: RequestInfo | URL, init?: RequestInit) => fetch(String(input).replace(from, to), init);
-
-/** A site with two Revisions: SHA_A, tagged v1, where shop:web is "Web", and SHA_B, the latest, where it is "Web shop". */
-async function twoRevisions() {
-  const revision = (sha: string, date: string, tags: string[]) => ({
-    sha,
-    date,
-    subject: `Revision ${sha[0]}`,
-    author: "Ana Author",
-    tags,
-    counts: { added: 0, removed: 0, changed: 1 },
-    changedIds: ["shop:web"],
-    bundle: true,
-  });
-  const latest = await bundleText({ ...validWorkspace, "shop/services.yaml": validWorkspace["shop/services.yaml"]!.replace("name: Web", "name: Web shop") }, SHA_B);
-  return serveBundleSite(latest, {
-    files: {
-      [pastBundlePath(SHA_A)]: await bundleText(validWorkspace, SHA_A),
-      [INDEX_PATH]: serializeIndex({ schemaVersion: 1, revisions: [revision(SHA_B, "2026-02-10T12:00:00Z", []), revision(SHA_A, "2026-01-10T12:00:00Z", ["v1"])] }),
-    },
-  });
-}
 
 /** An MCP client whose transport calls `handler` directly with a plain `Request`, as a platform hands one over: its signal never aborts. */
 async function connectHandler(handler: (request: Request) => Promise<Response>, url = "https://arch.example.com/mcp") {
