@@ -7,7 +7,7 @@ sidebar:
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-Add the [Assistant](/docs/reference/glossary/#term-assistant), a read-only chat in the viewer, by serving a Hosted Chat Endpoint at `/chat` beside a Published Site, with a model you choose and pay for.
+Add the [Assistant](/docs/reference/glossary/#term-assistant), a read-only chat in the viewer, by serving a [Hosted Chat Endpoint](/docs/reference/glossary/#term-hosted-chat-endpoint), the handler that answers it, at `/chat` beside a Published Site. You choose the model and pay for it.
 
 The endpoint calls a model provider, so it needs a host that runs code and holds your credential. A static site can't keep a secret, which is why the viewer never talks to a provider itself. GitHub Pages and GitLab Pages can't serve it. Cloudflare Workers and Vercel are the examples here, and any host that runs web-standard `Request` and `Response` handlers works the same way.
 
@@ -39,6 +39,8 @@ npm install ai @modelcontextprotocol/client @ai-sdk/anthropic
 ## 3. Mount the endpoint
 
 Archidocs ships the endpoint as `archidocs/chat`, a web-standard handler, `(request: Request) => Promise<Response>`. Build it once from the site's public URL and your model, and reuse it, so the site's Bundles stay cached. It answers a `GET` with the provider and model names, so the viewer can tell it from a host's fallback page, and a `POST` with a streamed answer. It ignores the request path, so your wrapper mounts it, conventionally at `/chat`. The viewer asks for `./chat`, beside the site's `index.html`.
+
+On a machine you run, serve the handler yourself, as in the Deno or Bun snippet: no `archidocs` command serves the chat for a Published Site, as one does for MCP.
 
 Every snippet reads the key from the host's secret or environment. Never write a key in code, and never send it to the browser: the viewer must only ever talk to `/chat`.
 
@@ -142,9 +144,14 @@ The limits bound cost, not topic. Each has a default, and each takes a positive 
 | --- | --- | --- |
 | `maxQuestionChars` | `4000` | The characters in one question. A longer one gets a fixed reply and no model call. |
 | `maxSteps` | `10` | The model calls one question can make. The last one can't start a tool call. |
-| `maxOutputTokens` | `1000` | The tokens a whole answer can write, across every model call it makes. |
+| `maxOutputTokens` | `1000` | The tokens a whole answer can write, across every model call it makes. A model's reasoning counts too. |
+| `maxToolChars` | `100000` | The characters of tool results the model reads for one question. The result that passes it is cut, and the model is told to answer from what it has. |
 | `maxHistoryTurns` | `10` | The earlier turns the model reads. A turn is a user message and the replies after it. |
 | `maxHistoryChars` | `20000` | The characters of earlier turns the model reads, counting tool and reasoning parts. |
+
+A reasoning model can spend 1,000 tokens before it writes a word. The reader then sees that the answer stopped, with a **Retry** button, so raise `maxOutputTokens` for such a model.
+
+A request body over 1 MB is refused with a 413. This limit has no option.
 
 A provider that reports no output tokens counts as writing none, so only `maxSteps` bounds its answers. Check that your provider reports usage before you rely on `maxOutputTokens`.
 
@@ -169,14 +176,17 @@ export const endpoint = createChatEndpoint({
   access: "gated",
   guard: (question) => (/\bpassword\b/i.test(question) ? "refuse" : "allow"),
   maxSteps: 6,
-  maxOutputTokens: 800,
+  maxOutputTokens: 4000,
   maxQuestionChars: 2000,
   maxHistoryTurns: 6,
   maxHistoryChars: 10_000,
+  maxToolChars: 50_000,
 });
 ```
 
-## What it exposes
+## 6. Check what it exposes
+
+Read this list before you deploy:
 
 - **What goes to the provider.** Each question, the earlier turns of that browser tab's conversation, and the results of the tool calls the model makes, which hold parts of the Workspace: Element names, descriptions, Owners, Relationships, ADR text and URLs. The viewer says this above the chat and names the provider. Read your provider's data terms before you add the Assistant to a private Workspace.
 - **The cost of a public chat.** On a `"public"` site anyone who can load the viewer can run up your bill. The caps bound one answer. They don't bound how many questions arrive. Rate limits are the host's job: use your host's rate-limiting rule or a counter in the wrapper, and set a spending limit with your provider.
@@ -213,7 +223,9 @@ If `createChatEndpoint` throws about `access`, pass `"gated"` or `"public"`.
 
 If a limit throws at start-up, it must be a positive whole number, such as `maxSteps: 10`.
 
-If answers fail with a provider error, the viewer shows its message. Check the key, and check the model id against your provider's model list.
+If answers fail with "The model provider failed to answer", read your host's log. The endpoint writes the provider's own error there, and never sends it to the reader. Check the key, and check the model id against your provider's model list.
+
+If answers stop early or come back empty, the model reached a limit. Raise `maxOutputTokens` first, then `maxSteps`.
 
 If a gated site's endpoint fails to load Bundles, pass a `fetch` that reads from inside the gate, as in [A gated site](#a-gated-site).
 
