@@ -90,7 +90,7 @@ test.describe("The presenting controls hide until they are needed", () => {
     await page.waitForTimeout(3600);
     await expectShown(page, true);
     // Tab past the last control to the diagram: they go.
-    await exit(page).focus();
+    await controls(page).getByRole("button").last().focus();
     await expectShown(page, true);
     await page.keyboard.press("Tab");
     await expect(page.locator("[data-canvas] :focus")).toHaveCount(1);
@@ -113,9 +113,9 @@ test.describe("The presenting controls hide until they are needed", () => {
         await expect(page.getByRole("dialog", { name: "Find" })).toHaveCount(0);
         await expect(key(page)).toHaveAttribute("aria-pressed", pressed!);
         await expect(controls(page).getByRole("button", { name: name === "Window" ? "Fullscreen" : "Window" })).toHaveCount(1);
-        // Tab still reaches Find first, and shows them.
+        // Tab still reaches the first of them, and shows them.
         await page.keyboard.press("Tab");
-        await expect(find(page)).toBeFocused();
+        await expect(controls(page).getByRole("button").first()).toBeFocused();
         await expectShown(page, true);
       });
     }
