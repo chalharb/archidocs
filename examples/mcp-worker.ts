@@ -12,8 +12,8 @@ interface Env {
   CHAT_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
 
-/** Workers AI model that answers: it calls tools over several steps, and costs $0.06 and $0.40 per million input and output tokens. */
-const MODEL = "@cf/zai-org/glm-4.7-flash";
+/** The Workers AI model that answers. GLM-4.7-Flash and gpt-oss-120b also call the tools, but leave out or garble the ids that Place links need. */
+const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 /** The AI Gateway that logs the calls and holds the daily spend limit. */
 const GATEWAY = "archidocs-demo";
 
@@ -36,7 +36,7 @@ export default {
           fetch: (input, init) => env.ASSETS.fetch(new Request(input, init)),
           model: createWorkersAI({ binding: env.AI, gateway: { id: GATEWAY } })(MODEL),
           access: "public",
-          names: { provider: "Cloudflare", model: "GLM-4.7-Flash" },
+          names: { provider: "Cloudflare", model: "Gemma 4 26B" },
         });
         chats.set(origin, chat);
       }

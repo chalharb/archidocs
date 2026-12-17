@@ -40,7 +40,7 @@ describe("the demo Worker's /chat", () => {
     const ai = binding(reply({ content: null, tool_calls: [toolCall] }, "tool_calls"), reply({ content: "shop:web is Web." }, "stop"));
     const env = { ASSETS: await assets(), AI: ai, CHAT_LIMIT: limit() };
     const probe = await worker.fetch(new Request(`${SITE}/chat`), env);
-    expect(await probe.json()).toEqual({ endpoint: "archidocs/chat", provider: "Cloudflare", model: "GLM-4.7-Flash" });
+    expect(await probe.json()).toEqual({ endpoint: "archidocs/chat", provider: "Cloudflare", model: "Gemma 4 26B" });
     expect(ai.calls).toEqual([]);
 
     const text = await (await worker.fetch(post(), env)).text();
@@ -48,7 +48,7 @@ describe("the demo Worker's /chat", () => {
     // The tool's result came from the site's own Bundle, and both calls went through the gateway.
     expect(JSON.stringify(ai.calls[1]!.inputs.messages)).toContain("Web");
     expect(ai.calls.map((call) => call.options)).toEqual(Array(2).fill(expect.objectContaining({ gateway: { id: "archidocs-demo" } })));
-    expect(ai.calls[0]!.model).toBe("@cf/zai-org/glm-4.7-flash");
+    expect(ai.calls[0]!.model).toBe("@cf/google/gemma-4-26b-a4b-it");
   });
 
   it("limits a visitor's questions by their address, with a 429 and no model call", async () => {
