@@ -63,7 +63,7 @@ Everything on screen is held in the URL: the View, what is open, the selection, 
 - **No single Team knows the whole architecture.** Each Team writes down only its own slice, in its own folder. One Workspace combines the slices, so nobody has to ask around for the full picture.
 - **Git is already where changes are reviewed.** The Model lives in the repo, so a change to the architecture gets the same pull request, review and history as a change to code.
 - **Most people arrive from a link.** Someone shares a URL in a pull request, a chat thread or an incident channel. So the viewer opens on the answer the link points at, and every screen can be shared the same way.
-- **A static site, with nothing to sign in to.** It needs no server or database, so CI can publish it to any static host. The host's own access control decides who can open it.
+- **A static site, with nothing to sign in to.** It needs no server or database, so CI can publish it to any static host. The host's own access control decides who can open it. A [Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/) or an [Assistant](/docs/guides/publish/add-the-assistant/) is optional code beside the site, and only the Assistant calls a model provider.
 - **Read-only, so review stays in git.** A change made in the viewer would skip review and could disagree with the files. That is also why Save as View writes YAML instead of saving on a server.
 - **People and agents ask the same questions.** Both read the same Model, so the viewer and an agent can't give different answers.
 

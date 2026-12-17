@@ -1,0 +1,38 @@
+---
+title: Ask the Assistant
+description: Ask a question about the Model in the viewer and follow the links in the answer.
+sidebar:
+  order: 6
+---
+
+Ask a question about the Model in plain words, and open the Elements, Views and ADRs in the answer.
+
+## Before you start
+
+- The site has an Assistant. Its host adds one, as in [Add the Assistant](/docs/guides/publish/add-the-assistant/). The **Ask** button is missing when the site has none.
+
+## 1. Open the Assistant
+
+Select **Ask** in the rail on the left, or press `A`. (If `A` does nothing, Single-key shortcuts are off in **Prefs** at the foot of the rail.) The drawer opens beside the diagram. A line at its top names the provider that answers and says that your questions, and the parts of the Workspace an answer needs, are sent to it.
+
+## 2. Ask a question
+
+Ask about the Model: who owns something, what depends on it, which ADRs touch it, what changed. It reads the Revision the viewer shows, and it can look at others when you ask about history. It answers only about this Workspace. The conversation lives in this browser tab: a reload starts a new one, and a link never carries it.
+
+## 3. Follow the links
+
+An answer names each Element, View or ADR by its qualified id. The viewer turns each id it finds in the loaded Workspace into a link to its [Place](/docs/reference/glossary/#term-place). Select one and the viewer moves there, with the drawer still open. An id the Workspace doesn't hold stays plain text, and so does a URL the model writes.
+
+## Check it worked
+
+Ask "Who owns the Payments Service?" The answer names a Team and links the Service.
+
+## If it didn't
+
+An answer can be wrong. Check it against the Element's panel before you act on it. An id that isn't a link isn't in the Workspace. If the drawer shows an error, the host's limits or the provider refused the question: shorten it, or ask again later.
+
+## Related
+
+- [Add the Assistant](/docs/guides/publish/add-the-assistant/)
+- [Find an Element](/docs/guides/viewer/find-an-element/)
+- [Share or save what's on screen](/docs/guides/viewer/share-or-save/)
