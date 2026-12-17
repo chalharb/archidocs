@@ -590,10 +590,10 @@
   transition: color 150ms var(--ease);
 }
 
-/* What an edge says, on a square patch of ground over its line: the title in ink, the detail muted. */
+/* What an edge says, on a square patch of ground over its line: the title in ink, the detail muted. All of it is the edge's hover target too. */
 .arc-edge-label {
   fill: var(--ink);
-  pointer-events: none;
+  pointer-events: all;
 }
 
 .arc-edge-label rect {
@@ -652,7 +652,7 @@
 }
 
 /* Clicking an edge opens its Relationships. */
-.arc-flow .arc-edge-hit {
+.arc-flow :is(.arc-edge-hit, .arc-edge-label) {
   cursor: pointer;
 }
 
