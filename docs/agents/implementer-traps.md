@@ -106,3 +106,6 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Vitest loads modules itself, so a `registerHooks` resolve hook never runs in-process. Only a spawned CLI tests it (`test/cli/dev-chat.test.ts`).
 - react-markdown blanks a link whose target looks like an unknown protocol (`core:atm`). Handle ids in the Markdown tree (`linkIds`), before the `a` component.
 - Build an e2e chat stream with `streamed(…)` in `e2e/assistant.spec.ts`, which runs the real endpoint over a mock model. A hand-written stream hid a wrong error text.
+- `examples/*/wrangler.jsonc`: named environments and Previews inherit no bindings. Put a new binding in `env.staging` too, and keep `ai` out of `previews`.
+- `examples/mcp-worker.ts` keeps an endpoint per origin in module state, and calls the model only as the answer is read. In a test, use a new origin each time and read the body before asserting on model calls.
+- Before changing the demo's model, ask it real questions with `wrangler dev` (it bills Workers AI) and check that answers name qualified ids: a model that calls tools well can still leave them out, and then nothing links.
