@@ -8,6 +8,7 @@ import { useExport, type LocationBarProps } from "./LocationBar.tsx";
 import type { Place } from "../../src/place/index.ts";
 import { SequenceChart } from "./SequenceChart.tsx";
 import { StepGraph } from "./StepGraph.tsx";
+import { useAssistant } from "./assistant.ts";
 import { useReducedMotion } from "./motion.ts";
 import { usePreferences } from "./preferences.ts";
 import { usePresent } from "./present.ts";
@@ -52,12 +53,14 @@ export function DynamicScreen({ workspace, view, place, playing, setPlaying, key
   const { shortcuts } = usePreferences();
   const reducedMotion = useReducedMotion();
   const { presenting, fitted } = usePresent();
+  const { narrows } = useAssistant();
   const name = useCallback((id: string) => workspace.name(id), [workspace]);
   const layout = useMemo(() => layoutSequence(view, { name, brokers }), [view, name, brokers]);
   // As in App: a Tour's board takes the canvas's foot, so starting or closing one refits (the charts remount on this key).
   const chartKey = `${view.id}|${brokers ? "brokers" : "direct"}|${place.graph ? "graph" : "sequence"}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}`;
   // A fullscreen change refits without a remount, which would drop the focus from a Step.
-  const fitKey = `${chartKey}|${fitted}`;
+  // The Assistant's drawer narrows the canvas in place, so opening or closing it refits like fullscreen does.
+  const fitKey = `${chartKey}|${fitted}|${narrows && !presenting ? "assistant" : ""}`;
   const [settled, setSettled] = useState<string>();
   const [exportFailure, runExport] = useExport(view.id);
 

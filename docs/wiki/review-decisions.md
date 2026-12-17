@@ -24,3 +24,9 @@ Decided on 2026-12-09 in review of PR #409, as of `chalharb/archidocs@56d8c87`; 
 
 - On 2026-12-16, Focus (#485) was left off while a Compare is shown, though the spec names only a Lens: Compare already draws unchanged boxes in the dimmed look, so a connected unchanged box could not be told from a dimmed one.
 - On 2026-12-16, with #487: Escape turns off a Ring or Draw that its button turned on before anything else, and the wheel still moves the canvas while drawing.
+
+## The Assistant (#512)
+
+- On 2026-12-16, the guide "Add the Assistant" kept its table of options, though a guide holds no field lists: reference pages are generated, so the table had no other home.
+- On 2026-12-16, `archidocs dev` refusing a foreign `Origin`, and turning the Assistant off with `--host` beyond loopback, were accepted though the spec does not name them: each answer costs the user money.
+- On 2026-12-17, `maxOutputTokens` went from the spec's 1,000 to 8,000: reasoning counts toward it, so a reasoning model could use it all before it answered. An AI gateway's budget bounds spend over time, not one answer, so the cap stays.

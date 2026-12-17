@@ -3,6 +3,8 @@ import { parseViewId } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
 import { FlyoutResizer } from "./panel-width.tsx";
+import { keepSpace } from "./PresentControls.tsx";
+import { toggleAssistant, useAssistant } from "./assistant.ts";
 import { setPreferences, usePreferences } from "./preferences.ts";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
 import { Steady } from "./steady.tsx";
@@ -41,6 +43,7 @@ export interface RailProps {
 export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPickView, onPickTeam, onPickTour, finding, onFind, onOpenPanel }: RailProps) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const { shortcuts } = usePreferences();
+  const assistant = useAssistant();
   const [grouping, setGrouping] = useState<Record<"Model" | "Views", Grouping>>({ Model: "kind", Views: "kind" });
 
   // Find opened (from its button or the / key) closes any flyout.
@@ -177,7 +180,7 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
 
   return (
     <>
-      <nav className="arc-rail" aria-label="Rail">
+      <nav className="arc-rail" aria-label="Rail" onKeyDown={keepSpace}>
         {/* The Archidocs mark, "Doorway tile": the tile takes the rail's ink, so it follows light and dark mode. */}
         {/* It goes home: the C1 Landscape with nothing selected, opened or filtered, as an ordinary link. */}
         <a className="arc-logo-link" href={home} aria-label="Archidocs home" title="Archidocs home">
@@ -192,6 +195,23 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
             Find
           </span>
         </button>
+        {assistant.probe && (
+          <button
+            type="button"
+            className="arc-rail-button"
+            data-assistant-toggle
+            title={shortcuts ? "Assistant ( A )" : "Assistant"}
+            aria-label="Assistant"
+            aria-keyshortcuts={shortcuts ? "A" : undefined}
+            aria-pressed={assistant.open}
+            onClick={toggleAssistant}
+          >
+            <Icon name="assistant" />
+            <span className="arc-rail-label" aria-hidden="true">
+              Ask
+            </span>
+          </button>
+        )}
         {(["Model", "Teams", "Views", "Agent", "Prefs"] as const).map((name) => (
           <button
             key={name}
@@ -277,10 +297,11 @@ function Copyable({ label, text }: { label: string; text: string }) {
   );
 }
 
-const SINGLE_KEY_HINT = "Lets /, J and K work anywhere on the page, and F, I, N, R and D while presenting. Turn off if they fire by accident, for example with speech input.";
+const singleKeyHint = (assistant: boolean) =>
+  `Lets /, J and K work anywhere on the page, and F, I, N, R and D while presenting.${assistant ? " A opens and closes the Assistant." : ""} Turn off if they fire by accident, for example with speech input.`;
 
 /** The keys the Single-key shortcuts switch turns off (WCAG 2.2 SC 2.1.4); the others always work. */
-const SINGLE_KEYS = new Set(["/", "J", "K", "F", "I", "N", "R", "D"]);
+const SINGLE_KEYS = new Set(["/", "J", "K", "F", "I", "N", "R", "D", "A"]);
 
 /** Every key the viewer answers to, for the Preferences list; keep in step with the handlers in App, DynamicScreen, PresentTour, PointingTools, Find and panel-width. */
 const SHORTCUTS = [
@@ -288,6 +309,7 @@ const SHORTCUTS = [
     where: "Anywhere",
     rows: [
       { keys: ["/"], what: "Open Find" },
+      { keys: ["A"], what: "Open or close the Assistant", assistant: true },
       { keys: ["Esc"], what: "Close a flyout, menu or Find; cancel Connect to…; else go back one level in the Panel; else clear the Lens" },
     ],
   },
@@ -337,6 +359,8 @@ const SHORTCUTS = [
 /** The reader's Preferences: they change only how the viewer looks and responds, never what a Place shows (ADR 0013). */
 function PreferencesFlyout({ onClose }: { onClose: () => void }) {
   const { theme, shortcuts } = usePreferences();
+  const assistant = useAssistant().probe !== undefined;
+  const hint = singleKeyHint(assistant);
   return (
     <section className="arc-flyout" role="dialog" aria-label="Preferences">
       <header className="arc-flyout-head">
@@ -352,8 +376,8 @@ function PreferencesFlyout({ onClose }: { onClose: () => void }) {
             </label>
           ))}
         </div>
-        <label className="arc-check" title={SINGLE_KEY_HINT}>
-          <input type="checkbox" role="switch" title={SINGLE_KEY_HINT} checked={shortcuts} onChange={(e) => setPreferences({ shortcuts: e.target.checked })} />
+        <label className="arc-check" title={hint}>
+          <input type="checkbox" role="switch" title={hint} checked={shortcuts} onChange={(e) => setPreferences({ shortcuts: e.target.checked })} />
           Single-key shortcuts
         </label>
         <section className="arc-shortcuts" aria-labelledby="arc-shortcuts">
@@ -362,7 +386,7 @@ function PreferencesFlyout({ onClose }: { onClose: () => void }) {
             <Fragment key={where}>
               <h4 className="arc-shortcuts-where">{where}</h4>
               <dl aria-label={where}>
-              {rows.map(({ keys, what }) => {
+              {rows.filter((row) => assistant || !("assistant" in row)).map(({ keys, what }) => {
                 const shown = keys.filter((k) => shortcuts || !SINGLE_KEYS.has(k));
                 return (
                   <div key={what}>

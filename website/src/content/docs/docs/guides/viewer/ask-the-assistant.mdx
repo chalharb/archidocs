@@ -1,0 +1,59 @@
+---
+title: Ask the Assistant
+description: Ask a question about the Model in the viewer and follow the links in the answer.
+sidebar:
+  order: 6
+---
+
+Ask the [Assistant](/docs/reference/glossary/#term-assistant), the viewer's read-only chat, a question in plain words, and open what the answer names.
+
+## Before you start
+
+- The site has an Assistant. Whoever publishes the site adds one, as in [Add the Assistant](/docs/guides/publish/add-the-assistant/). The **Ask** button is missing when the site has none.
+
+## 1. Open the Assistant
+
+Select **Ask** in the rail on the left, or press `A`. (If `A` does nothing, Single-key shortcuts are off in **Prefs** at the foot of the rail.) The drawer opens beside the diagram. A line at its top names the provider that answers and says that your questions, and the parts of the Workspace an answer needs, are sent to it.
+
+## 2. Ask a question
+
+Ask about the [Model](/docs/reference/glossary/#term-model), everything the Workspace declares: who owns something, what depends on it, which [ADRs](/docs/reference/glossary/#term-adr) touch it, what changed. The Assistant reads the [Revision](/docs/reference/glossary/#term-revision) the viewer shows, the Model as of one commit. It can look at others when you ask about history. It answers only about this Workspace. The conversation lives in this browser tab: a reload starts a new one, and a link never carries it.
+
+## 3. Follow the links
+
+An answer names each item by its id, such as the [Qualified id](/docs/reference/glossary/#term-qualified-id) `payments:payments-service`. The viewer links each id it finds in the loaded Workspace to its [Place](/docs/reference/glossary/#term-place), the screen that shows it:
+
+- An [Element](/docs/reference/glossary/#term-element), selected.
+- A [View](/docs/reference/glossary/#term-view), an ADR, or a [Tour](/docs/reference/glossary/#term-tour) at its first Stop.
+- A [Deployment](/docs/reference/glossary/#term-deployment) or a [Deployment Target](/docs/reference/glossary/#term-deployment-target), selected on its Environment's View.
+- A [Team](/docs/reference/glossary/#term-team), as the Team Lens.
+- An [Environment](/docs/reference/glossary/#term-environment), on its Infrastructure View.
+
+Select a link and the viewer moves there, with the drawer still open. An id the Workspace doesn't hold stays plain text, and so does a URL the model writes. A Team or an Environment links only where the answer writes its id as code.
+
+## Check it worked
+
+Ask "Who owns the Payments Service?" The answer names a Team and links the Service.
+
+## If it didn't
+
+An answer can be wrong. Check it against the Element in the Panel before you act on it.
+
+The site sets limits on each question. This is what you see when you reach one:
+
+| What you see | What happened | What to do |
+| --- | --- | --- |
+| "That question is too long." | The question is over the site's length limit. | Shorten it. |
+| "This answer was cut short" | The answer reached a limit part way. | Select **Retry**, or ask a narrower question. |
+| "The Assistant stopped before it wrote an answer." | The limit was spent on looking things up or reasoning. | Select **Retry**, or ask a narrower question. |
+| "I can't answer that question." | The site's own check refused it. | Ask about the Model. |
+| "The model provider failed to answer." | The provider had an error. | Select **Retry** in a moment. If it goes on, tell whoever publishes the site. |
+| "That request is over 1 MB." | The conversation has grown too long to send. | Reload the page to start a new one. |
+
+A long conversation also drops its oldest turns, so the Assistant can forget what you asked first.
+
+## Related
+
+- [Add the Assistant](/docs/guides/publish/add-the-assistant/)
+- [Find an Element](/docs/guides/viewer/find-an-element/)
+- [Share or save what's on screen](/docs/guides/viewer/share-or-save/)

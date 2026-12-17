@@ -15,6 +15,7 @@ import "./styles/present-orientation.css";
 import "./styles/pointing.css";
 import "./styles/present-tour.css";
 import "./styles/caption.css";
+import "./styles/assistant.css";
 import "./styles/overrides.css";
 import { Component, StrictMode, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";

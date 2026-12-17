@@ -41,7 +41,6 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` or `100vw` by the zoom.
   A percentage is already in the element's own units, so don't divide `100%`. Dragging inside a zoomed box does the pointer maths wrong.
 - While presenting, what sits below the controls starts at `--controls-end` (`viewer/src/styles/present-tour.css`), never at a fixed offset. A new row of controls adds its height there.
-- A control at the end of its range (Next at the last Stop) takes `aria-disabled` and does nothing, not `disabled`: disabling a focused button drops the focus to `<body>`.
 - Never change a hovered or pressed element's place in a keyed list, such as to draw it on top: React moves its DOM node, and a node moved between a press and its release gets no click. Use `zIndex`.
 - Presentation mode lives in session storage, so a second `page.goto` in one test is still presenting and has no Present button. Split the test.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
@@ -53,6 +52,12 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - `website/src/lib/landing.ts` reads a card's geometry from the export SVG. Read the card's clip path, not every path in its group: Lens rings sit outside the card.
 - A change to card size moves the landing page's map: `website/src/pages/index.astro` shows the export at `MAP_SCALE`, and `website/e2e/landing.spec.ts` needs the first upstream ring to fit beside the origin in the pane without scrolling. Run the website e2e (`E2E_PROJECT=website`) after a card size change; it needs a full clone (`git fetch --unshallow`).
 - A touch can end with `pointercancel`, and a hovering pen with only `pointerleave`: never wait for `pointerup` alone.
+- The viewer may import only node-free modules from `src/`, `import type` included: its tsconfig has no Node types. Put a shared type in a small node-free file, such as `src/chat/probe.ts`.
+- The AI SDK's `Chat` instance lives outside React (`viewer/src/AssistantChat.tsx`), or a swap between a Structural and a Dynamic View drops the conversation. React can batch `submitted`, `streaming` and `ready`, so an effect on `status` must not rely on seeing `streaming`.
+- A module a `test/viewer/` unit test imports must not reach `viewer/src/Rail.tsx` (it touches `document` at load): shared navigation helpers live in `viewer/src/navigate.ts`, not in a component file such as `Tour.tsx`.
+- An Assistant answer's text is the model's: `Markdown` takes `places` for it, which turns known ids into Place links and shows every other link and image as text (ADR 0017). Never pass `places` for an ADR body or any text a Team wrote.
+- A new single-key shortcut goes in `SINGLE_KEYS`, `SHORTCUTS` and the switch's hint text (`viewer/src/Rail.tsx`). List it only when the thing it opens exists.
+- A viewer feature that a `viewer:` setting turns off starts from the latest Bundle, in an effect in `App`, as `setAssistantAllowed` does. Not at module load, and not from the Revision on screen.
 
 ## Rules
 
@@ -74,6 +79,8 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Playwright counts an element at `opacity: 0` as visible. Assert what fades, such as the presenting controls, with `toHaveCSS("opacity", …)`.
 - After Present the camera moves twice: the fit, then a refit 250ms after fullscreen settles. Before a click at measured coordinates, check they hold still for 400ms, not for two reads.
 - The presenting controls hide after 3 seconds and then take no click. Click one with `press(page, button)` (`e2e/support.ts`), which brings them back first.
+- The viewer's probe for `chat` gets a 404 on every site with no chat endpoint. A check that all requests succeed must allow that one URL.
+- An Assistant answer is also in the drawer's hidden `role="status"` region. Scope `getByText` to the `Conversation` list.
 
 ## Viewer plate
 
@@ -81,3 +88,19 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - In `viewer/src/styles/plate.css`, `@container where` rules stop at 767px and below, where `.arc-where` is `display: contents` and so is no container. Repeat what they set, such as crumb min-widths, in the phone block.
 - A `min-width` on a crumb inside a `min-width: 0` nav overflows the nav and draws over its neighbours. The nav clips its overflow; keep it that way.
 - Put a non-menu row, such as an Options sub-menu's Back row, outside the `role="menu"` element. Inside it, e2e `getByRole("menuitem")` counts include it.
+
+## Chat endpoint
+
+- `ai` loads Node built-ins through `@vercel/oidc` unless the bundler sets the `browser` condition. Keep that condition on the chat entry of `test/mcp/node-free.test.ts`.
+- The AI SDK fetches the URL of a `file` part on the server. Keep an allowlist of part types on every message that comes from the browser (`textAndTools` in `src/chat/hosted.ts`).
+- The MCP `Client` in Node validates with ajv, which compiles with `new Function`. Pass `CfWorkerJsonSchemaValidator`, because some hosts forbid that.
+- `streamText`'s `maxOutputTokens` caps each model call, not the answer. `createChatEndpoint` sets it per step in `prepareStep` from the tokens the earlier steps used, and adds a stop condition for the total; keep both when touching the loop.
+- History from the browser is trimmed by whole turns (a user message and the replies after it), never by message or part, so a tool result keeps its call. Count the JSON of every part, tool and reasoning included.
+- Load `src/chat/hosted.ts` in the CLI only through the dynamic import in `src/cli/chat-model.ts`. `ai` is an optional peer, so a static import breaks every plain install.
+- A page in another origin can POST to `archidocs dev` without a preflight. A new POST route there needs the Origin check that `/chat` has, not only the Host check.
+- `readerSource` trusts the latest Bundle for 60 seconds. A live source such as `dev` builds the endpoint again when the Bundle changes.
+- In Node, a `Request` that is garbage collected, or an SDK's clone of one, stops passing on its client's abort. Send each streamed response through `whenDone(request, …)` (`src/mcp/when-done.ts`).
+- `onError` on `toUIMessageStream` also replaces the texts of tool errors, unless `redactToolErrors: false` is set.
+- Vitest loads modules itself, so a `registerHooks` resolve hook never runs in-process. Only a spawned CLI tests it (`test/cli/dev-chat.test.ts`).
+- react-markdown blanks a link whose target looks like an unknown protocol (`core:atm`). Handle ids in the Markdown tree (`linkIds`), before the `a` component.
+- Build an e2e chat stream with `streamed(…)` in `e2e/assistant.spec.ts`, which runs the real endpoint over a mock model. A hand-written stream hid a wrong error text.

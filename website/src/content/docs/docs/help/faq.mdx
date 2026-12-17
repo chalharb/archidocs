@@ -7,7 +7,7 @@ sidebar:
 
 ## Does Archidocs host anything?
 
-No. Archidocs is a CLI. `archidocs build` writes the viewer as a static site, and you publish it to a host you choose, from your own CI. The MCP server runs on your machine, or wherever you start it. See [the viewer](/docs/concepts/viewer/) and [Publish to another host](/docs/guides/publish/other-hosts/).
+No. Archidocs is a CLI. `archidocs build` writes the viewer as a static site, and you publish it to a host you choose, from your own CI. The MCP server runs on your machine, or wherever you start it. The one exception is the optional [Assistant](/docs/guides/publish/add-the-assistant/): a host that adds it runs a chat endpoint that calls a model provider. A site without that endpoint never calls a provider. See [the viewer](/docs/concepts/viewer/) and [Publish to another host](/docs/guides/publish/other-hosts/).
 
 ## Can I edit the Model in the viewer?
 

@@ -13,7 +13,8 @@ test.describe("the built site", () => {
     expect(requests.map((r) => r.url)).toContain(`${base}workspace.bundle.json`);
     for (const r of requests) {
       expect(r.url.startsWith(base) || r.url.startsWith("blob:") || r.url.startsWith("data:")).toBe(true);
-      expect(r.status).toBeLessThan(400);
+      // The Assistant's probe: a site with no Hosted Chat Endpoint answers `chat` with a 404, and the viewer carries on.
+      if (r.url !== `${base}chat`) expect(r.status).toBeLessThan(400);
     }
   });
 

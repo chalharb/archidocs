@@ -14,10 +14,12 @@ import { fileName, picture, type ExportFormat } from "./export.ts";
 import { isField } from "./field.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
-import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
+import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, stopPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
 import { useLayout, type LaidOut } from "./layout.ts";
 import { LocationBar, useExport } from "./LocationBar.tsx";
 import { HOME, findEdge, formatPlace, isPlaceHash, viewPlace, type Direction, type EdgeRef, type Lens, type PanelLevel, type Place } from "../../src/place/index.ts";
+import { Assistant } from "./Assistant.tsx";
+import { setAssistantAllowed, toggleAssistant, useAssistant } from "./assistant.ts";
 import { Rail } from "./Rail.tsx";
 import { acceptLiveBundles } from "./live.ts";
 import { AtBanner, changesContent, Unavailable, useTimes } from "./History.tsx";
@@ -28,7 +30,7 @@ import { remember } from "./recent.ts";
 import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
-import { stopPlace, TourCard } from "./Tour.tsx";
+import { TourCard } from "./Tour.tsx";
 import { endTools } from "./pointing.ts";
 import { stopPresenting, toggleFullscreen, usePresent } from "./present.ts";
 import { PresentControls, PresentExit } from "./PresentControls.tsx";
@@ -71,6 +73,10 @@ function openPreview(timeline: Timeline) {
 
 export function App() {
   const { latest, timeline, name, mcp, error } = useSite();
+  const chat = latest?.viewer.chat;
+  useEffect(() => {
+    if (chat !== undefined) setAssistantAllowed(chat);
+  }, [chat]);
   if (error) return <Message title="Couldn't load the Workspace">{error}</Message>;
   if (!latest || !timeline) return <Message title="Loading the Workspace…" />;
   return <AtTime latest={latest} timeline={timeline} name={name} mcp={mcp} />;
@@ -144,6 +150,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   }, [plain, place.view]);
   const { shortcuts } = usePreferences();
   const { presenting, fitted } = usePresent();
+  const assistant = useAssistant();
   const { base, baseHidden, level, below, back, close } = usePanelStack(place, dynamic !== undefined);
   const direction = place.direction ?? view?.direction;
   const { laidOut, error } = useLayout(view, direction);
@@ -157,7 +164,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   if (view) resolvedFor.set(view, `${place.view}|${openKey}|${place.at ?? ""}|${place.vs ?? ""}`);
   // Keyed by what its Layout was made for, not the place now, so a Layout still in flight never takes the new place's key.
   // A Tour's board takes the canvas's foot, so starting or closing one refits the drawing to what is left.
-  const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}|${fitted}`;
+  const fitKey = laidOut && `${resolvedFor.get(laidOut.view) ?? ""}|${laidOut.layout.direction}|${place.tour ? "tour" : ""}|${presenting ? "present" : ""}|${fitted}|${assistant.narrows && !presenting ? "assistant" : ""}`;
   const [settled, setSettled] = useState<LaidOut>();
   const ready = !loading && laidOut !== undefined && settled === laidOut && laidOut.view === view && laidOut.layout.direction === direction;
   const title = workspace.title(place.view);
@@ -259,6 +266,9 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
+      } else if (e.key.toLowerCase() === "a" && !e.repeat && assistant.probe && !presenting && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        toggleAssistant();
       } else if (e.key.toLowerCase() === "f" && !e.repeat && presenting && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         toggleFullscreen();
@@ -286,7 +296,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onScreen, finding, saving, connectFrom, place, shortcuts, setLens, base, level, back, presenting, selectionShown, clearSelection, dynamic, details, shownBack, closeDetails]);
+  }, [onScreen, finding, saving, connectFrom, place, shortcuts, setLens, base, level, back, presenting, selectionShown, clearSelection, dynamic, details, shownBack, closeDetails, assistant.probe]);
 
   const [elementTab, setElementTab] = useState<Tab>("Overview");
   // The ADR link that opened the Panel's ADR from its Element: Back returns focus to it.
@@ -449,6 +459,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   // At the same place in both screens' trees, so the card and its focus survive a Stop that moves between a Dynamic View and a Structural one.
   const tourCard = presenting ? null : <TourCard workspace={workspace} place={place} />;
   const controls = presenting && <PresentControls onFind={onScreen ? () => setFinding(true) : undefined} tour={presentTour} />;
+  // After Find in both screens' trees, so a move between a Structural and a Dynamic View keeps it, and its focus. Presenting hides it.
+  const drawer = assistant.open && !presenting && assistant.probe && <Assistant probe={assistant.probe} at={at && pointLabel(at)} workspace={workspace} place={place} />;
   // The last child in both trees, next to tourCard, so a move between a Structural and a Dynamic View keeps it, and its live region with it.
   const orientation = (
     <PresentOrientation
@@ -479,6 +491,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             }}
           />
         )}
+        {drawer}
         <main className="arc-main arc-main-dynamic">
           <DynamicScreen
             workspace={plain}
@@ -563,6 +576,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
           }}
         />
       )}
+      {drawer}
       <main className={at ? "arc-main arc-has-time" : "arc-main"}>
         {!presenting && (
           <LocationBar

@@ -1,7 +1,8 @@
 import { createServer, type IncomingHttpHeaders } from "node:http";
 import type { AddressInfo } from "node:net";
 import { onTestFinished } from "vitest";
-import { LATEST_BUNDLE_PATH, serializeBundle } from "../../src/revisions/index.ts";
+import { INDEX_PATH, LATEST_BUNDLE_PATH, pastBundlePath, serializeBundle, serializeIndex } from "../../src/revisions/index.ts";
+import { validWorkspace } from "./fixtures.ts";
 import { loadWorkspace, type Files } from "./workspace.ts";
 
 /** Builds the Bundle for a fixture Workspace, as `archidocs build --bundle-only` writes it. */
@@ -83,4 +84,27 @@ export async function serveBundleSite(initial: string, { validators = "etag", fi
       up = value;
     },
   };
+}
+
+export const [SHA_A, SHA_B] = ["a".repeat(40), "b".repeat(40)] as const;
+
+/** A site with two Revisions: SHA_A, tagged v1, where shop:web is "Web", and SHA_B, the latest, where it is "Web shop". */
+export async function twoRevisions() {
+  const revision = (sha: string, date: string, tags: string[]) => ({
+    sha,
+    date,
+    subject: `Revision ${sha[0]}`,
+    author: "Ana Author",
+    tags,
+    counts: { added: 0, removed: 0, changed: 1 },
+    changedIds: ["shop:web"],
+    bundle: true,
+  });
+  const latest = await bundleText({ ...validWorkspace, "shop/services.yaml": validWorkspace["shop/services.yaml"]!.replace("name: Web", "name: Web shop") }, SHA_B);
+  return serveBundleSite(latest, {
+    files: {
+      [pastBundlePath(SHA_A)]: await bundleText(validWorkspace, SHA_A),
+      [INDEX_PATH]: serializeIndex({ schemaVersion: 1, revisions: [revision(SHA_B, "2026-02-10T12:00:00Z", []), revision(SHA_A, "2026-01-10T12:00:00Z", ["v1"])] }),
+    },
+  });
 }

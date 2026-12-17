@@ -1,40 +1,16 @@
-import { setFlagsFromString } from "node:v8";
-import { runInNewContext } from "node:vm";
 import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, onTestFinished } from "vitest";
 import worker from "../../examples/mcp-worker.ts";
 import { createMcpEndpoint } from "../../src/mcp/hosted.ts";
-import { INDEX_PATH, pastBundlePath, serializeIndex } from "../../src/revisions/index.ts";
-import { bundleText, serveBundleSite } from "../support/bundle-site.ts";
+import { bundleText, serveBundleSite, SHA_A, SHA_B, twoRevisions } from "../support/bundle-site.ts";
 import { validWorkspace } from "../support/fixtures.ts";
+import { collectGarbage } from "../support/gc.ts";
 import { tools } from "../support/mcp.ts";
 
-const [SHA_A, SHA_B] = ["a".repeat(40), "b".repeat(40)];
 const PUBLIC = "https://arch.example.com/";
 
 /** A `fetch` that reads `from`'s files from `to`, as an assets binding or an internal origin would. */
 const readingFrom = (from: string, to: string) => (input: RequestInfo | URL, init?: RequestInit) => fetch(String(input).replace(from, to), init);
-
-/** A site with two Revisions: SHA_A, tagged v1, where shop:web is "Web", and SHA_B, the latest, where it is "Web shop". */
-async function twoRevisions() {
-  const revision = (sha: string, date: string, tags: string[]) => ({
-    sha,
-    date,
-    subject: `Revision ${sha[0]}`,
-    author: "Ana Author",
-    tags,
-    counts: { added: 0, removed: 0, changed: 1 },
-    changedIds: ["shop:web"],
-    bundle: true,
-  });
-  const latest = await bundleText({ ...validWorkspace, "shop/services.yaml": validWorkspace["shop/services.yaml"]!.replace("name: Web", "name: Web shop") }, SHA_B);
-  return serveBundleSite(latest, {
-    files: {
-      [pastBundlePath(SHA_A)]: await bundleText(validWorkspace, SHA_A),
-      [INDEX_PATH]: serializeIndex({ schemaVersion: 1, revisions: [revision(SHA_B, "2026-02-10T12:00:00Z", []), revision(SHA_A, "2026-01-10T12:00:00Z", ["v1"])] }),
-    },
-  });
-}
 
 /** An MCP client whose transport calls `handler` directly with a plain `Request`, as a platform hands one over: its signal never aborts. */
 async function connectHandler(handler: (request: Request) => Promise<Response>, url = "https://arch.example.com/mcp") {
@@ -129,16 +105,27 @@ describe("the Hosted MCP Endpoint", () => {
   });
 
   it("tears down each request's server once the response is done, though the Request never aborts", async () => {
-    setFlagsFromString("--expose-gc");
-    const gc = runInNewContext("gc") as () => void;
-    const heapMb = () => (gc(), process.memoryUsage().heapUsed / 2 ** 20);
+    const heapMb = async () => (await collectGarbage(), process.memoryUsage().heapUsed / 2 ** 20);
     const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A));
     const { client } = await connectHandler(createMcpEndpoint({ url: site.url }));
     await client.listTools();
-    const before = heapMb();
+    const before = await heapMb();
     for (let i = 0; i < 300; i++) await client.listTools();
     // A retained server is about 0.4 MB, so 300 of them would add over 100 MB.
-    expect(heapMb() - before).toBeLessThan(30);
+    expect((await heapMb()) - before).toBeLessThan(30);
+  });
+
+  it("still ends an unfinished answer when the Request aborts after a garbage collection", async () => {
+    // A site that never answers, so the tool call is still running when the client leaves.
+    const endpoint = createMcpEndpoint({ url: PUBLIC, fetch: () => new Promise(() => {}) });
+    const client = new AbortController();
+    const headers = { "content-type": "application/json", accept: "application/json, text/event-stream" };
+    const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_element", arguments: { id: "shop:web" } } });
+    const answered = endpoint(new Request(`${PUBLIC}mcp`, { method: "POST", headers, body, signal: client.signal })).then((response) => response.text());
+    const ended = Promise.race([answered.then(() => true, () => true), new Promise((done) => setTimeout(() => done(false), 1500))]);
+    await collectGarbage();
+    client.abort();
+    expect(await ended).toBe(true);
   });
 });
 

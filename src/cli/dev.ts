@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { localhostAllowedHostnames, validateHostHeader } from "@modelcontextprotocol/server";
+import { toRequest, send as sendResponse } from "../mcp/http.ts";
 import { extname, join, normalize, sep } from "node:path";
 import type { Issue } from "../core/index.ts";
 import { formatText } from "./format.ts";
@@ -13,6 +14,13 @@ export const DEFAULT_DEV_PORT = 4321;
 
 /** Binds where only this machine can connect; the Host check applies there, and nowhere else. */
 const LOOPBACK = new Set(["127.0.0.1", "localhost", "::1"]);
+export const isLoopback = (host: string) => LOOPBACK.has(host);
+
+/** The path of the Hosted Chat Endpoint, where the viewer probes for it. */
+const CHAT = "/chat";
+
+/** Builds the Hosted Chat Endpoint over the site at `url`, reading its files with `fetch`. */
+export type ChatEndpoint = (site: { url: string; fetch: typeof globalThis.fetch }) => (request: Request) => Promise<Response>;
 
 /** The path the page listens on for reloads; under `__archidocs/` so it can't clash with a site file. */
 const EVENTS = "/__archidocs/events";
@@ -33,6 +41,8 @@ export interface DevOptions {
   host?: string;
   /** 0 picks a free port. */
   port?: number;
+  /** Serves the Assistant at `/chat`, over the Bundle as last loaded. Only on a loopback `host`: its answers are paid for by the user. */
+  chat?: ChatEndpoint;
   /** Called after each load with the Workspace's issues; `kept` when errors kept the last good Bundle. */
   onLoad?: (result: { issues: Issue[]; kept: boolean; first: boolean }) => void;
 }
@@ -88,7 +98,7 @@ const CLIENT = `<script>
  * the Workspace on every file change. A Workspace with errors keeps serving
  * its last good Bundle and shows the errors in the page instead.
  */
-export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port = DEFAULT_DEV_PORT, onLoad }: DevOptions): Promise<DevServer> {
+export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port = DEFAULT_DEV_PORT, chat, onLoad }: DevOptions): Promise<DevServer> {
   let bundleJson: string | undefined;
   let errors: string | undefined;
   const clients = new Set<ServerResponse>();
@@ -96,6 +106,8 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
     for (const res of clients) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   };
 
+  // Built again after each new Bundle: the endpoint caches the Bundle it reads.
+  let endpoint: ((request: Request) => Promise<Response>) | undefined;
   let first = true;
   const rebuild = async () => {
     const { bundle, issues } = await checkout.load();
@@ -114,6 +126,7 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
     errors = undefined;
     if (next !== bundleJson) {
       bundleJson = next;
+      endpoint = undefined;
       broadcast("reload");
     } else if (hadErrors) broadcast("ok");
   };
@@ -157,7 +170,15 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
   }
   const noHistory = serializeIndex({ schemaVersion: INDEX_VERSION, revisions: [] });
 
+  /** Gives the endpoint the Bundle as last loaded, in this process. */
+  const readSite: typeof globalThis.fetch = async (input) => {
+    const path = new URL(input instanceof Request ? input.url : String(input)).pathname.slice(1);
+    const text = path === LATEST_BUNDLE_PATH ? bundleJson : path === INDEX_PATH ? noHistory : undefined;
+    return text === undefined ? new Response("Not found", { status: 404 }) : new Response(text, { headers: { "content-type": JSON_TYPE } });
+  };
+
   const allowedHosts = LOOPBACK.has(host) ? localhostAllowedHostnames() : undefined;
+  let baseUrl = "";
   const server = createServer((req, res) => {
     void (async () => {
       // DNS rebinding: a page on another domain pointed at 127.0.0.1 sends its own Host.
@@ -170,6 +191,19 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
         res.writeHead(200, { "content-type": type, "cache-control": "no-store" });
         res.end(body);
       };
+      if (chat && path === CHAT) {
+        // A web page in another origin can POST here without a preflight, and an answer costs money: only this page's own origin may ask.
+        const origin = req.headers.origin;
+        if (origin !== undefined && origin !== `http://${req.headers.host}`) {
+          res.writeHead(403).end("Forbidden");
+          return;
+        }
+        const abort = new AbortController();
+        res.on("close", () => abort.abort());
+        endpoint ??= chat({ url: baseUrl, fetch: readSite });
+        await sendResponse(await endpoint(toRequest(req, baseUrl.slice(0, -1), abort.signal)), res);
+        return;
+      }
       if (path === EVENTS) {
         res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });
         res.write(": connected\n\n");
@@ -201,8 +235,9 @@ export async function serveDev({ checkout, viewerDir, host = "127.0.0.1", port =
   });
 
   const { port: bound } = server.address() as AddressInfo;
+  baseUrl = `http://${host.includes(":") ? `[${host}]` : host}:${bound}/`;
   return {
-    url: `http://${host.includes(":") ? `[${host}]` : host}:${bound}/`,
+    url: baseUrl,
     reload: async () => {
       await running;
       await rebuild();

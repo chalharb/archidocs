@@ -1,6 +1,7 @@
 import { deploymentNodeId, formatViewId, ownViewId, type ResolvedStep, type ResolvedView, type ViewNode } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
-import { elementPlace, viewPlace, type Lens, type Place } from "../../src/place/index.ts";
+import { elementPlace, parsePlace, viewPlace, type Lens, type Place } from "../../src/place/index.ts";
+import type { BundleTour } from "../../src/schema/bundle.ts";
 import { structuralView, type Workspace } from "./workspace.ts";
 
 /**
@@ -76,6 +77,12 @@ export function stepViewPlace(workspace: Workspace, place: Place, target: string
   const shown = new Set(structuralView(workspace.bundle, target, { expand: boxes.open, collapse: boxes.closed, lens: "none" })?.nodes.map((n) => n.id) ?? []);
   const selected = [ends[0]!, ...workspace.ancestors(ends[0]!).reverse()].find((id) => shown.has(id)) ?? null;
   return { ...viewPlace(target, null, null, place), ...boxes, selected };
+}
+
+/** The place Stop `n` (from 1) of a Tour opens, the Tour playing on it; `at` and `vs` carry over unless the Stop sets its own. */
+export function stopPlace(tour: BundleTour, n: number, from: Pick<Place, "at" | "vs">): Place {
+  const place = parsePlace(tour.stops[n - 1]!.place);
+  return { ...place, at: place.at ?? from.at, vs: place.vs ?? from.vs, tour: { id: tour.id, stop: n } };
 }
 
 /** Picks a node for export, or unpicks it. */

@@ -3,7 +3,8 @@ import type { ResolvedDynamicView } from "../../src/core/views/index.ts";
 import { formatPlace, type Place } from "../../src/place/index.ts";
 import { isField } from "./field.ts";
 import { go } from "./history.ts";
-import { playingTour, stopName, stopPlace } from "./Tour.tsx";
+import { stopPlace } from "./navigate.ts";
+import { playingTour, stopName } from "./Tour.tsx";
 import type { Workspace } from "./workspace.ts";
 
 /** What presenting moves through: the Stops of the Tour playing, else the Steps of a Dynamic View. */

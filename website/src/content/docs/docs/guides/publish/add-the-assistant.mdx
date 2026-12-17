@@ -1,0 +1,244 @@
+---
+title: Add the Assistant
+description: Let readers ask questions about the Model in the viewer, answered by a model you choose, from a Hosted Chat Endpoint beside a Published Site.
+sidebar:
+  order: 8
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+
+Add the [Assistant](/docs/reference/glossary/#term-assistant), a read-only chat in the viewer, by serving a [Hosted Chat Endpoint](/docs/reference/glossary/#term-hosted-chat-endpoint), the handler that answers it, at `/chat` beside a Published Site. You choose the model and pay for it.
+
+The endpoint calls a model provider, so it needs a host that runs code and holds your credential. A static site can't keep a secret, which is why the viewer never talks to a provider itself. GitHub Pages and GitLab Pages can't serve it. Cloudflare Workers and Vercel are the examples here, and any host that runs web-standard `Request` and `Response` handlers works the same way.
+
+## Before you start
+
+- A [Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/) host, or any host that can run a request handler. The chat endpoint has the same shape and the same reach.
+- A [Published Site](/docs/reference/glossary/#term-published-site) built with `archidocs build`. See [Publish to another host](/docs/guides/publish/other-hosts/).
+- An API key for a model provider that has an [AI SDK](https://ai-sdk.dev/providers/ai-sdk-providers) package, and a model that can call tools.
+- Node.js 22.18 or later.
+
+## 1. Decide who can reach it and who pays
+
+Like the Hosted MCP Endpoint, the chat endpoint has no sign-in of its own. Anyone who can reach the site can reach `/chat`, and each answer is billed to your provider account. To keep the Model private, gate the whole site at its host (Cloudflare Access, Vercel deployment protection, a proxy). One gate then covers the viewer, the Bundles, `/mcp` and `/chat`.
+
+You must state which case you are in. `createChatEndpoint` requires `access: "gated"` or `access: "public"`, and throws without it. The value changes nothing at run time, because the handler can't see your gate. It makes you say that a `"public"` site's chat is open to everyone, on your bill.
+
+## 2. Install the packages
+
+The endpoint needs three packages that Archidocs doesn't ship, so a new provider never needs an Archidocs release:
+
+```bash
+npm install ai @modelcontextprotocol/client @ai-sdk/anthropic
+```
+
+- `ai` is the [AI SDK](https://ai-sdk.dev), which runs the model.
+- `@modelcontextprotocol/client` lets the endpoint call the same read tools the [Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/) serves, in the same process.
+- `@ai-sdk/anthropic` is the provider package. Swap it for the one you use, such as `@ai-sdk/openai` or `@ai-sdk/google`.
+
+## 3. Mount the endpoint
+
+Archidocs ships the endpoint as `archidocs/chat`, a web-standard handler, `(request: Request) => Promise<Response>`. Build it once from the site's public URL and your model, and reuse it, so the site's Bundles stay cached. It answers a `GET` with the provider and model names, so the viewer can tell it from a host's fallback page, and a `POST` with a streamed answer. It ignores the request path, so your wrapper mounts it, conventionally at `/chat`. The viewer asks for `./chat`, beside the site's `index.html`.
+
+On a machine you run, serve the handler yourself, as in the Deno or Bun snippet: no `archidocs` command serves the chat for a Published Site, as one does for MCP.
+
+Every snippet reads the key from the host's secret or environment. Never write a key in code, and never send it to the browser: the viewer must only ever talk to `/chat`.
+
+<Tabs syncKey="mcp-host">
+<TabItem label="Cloudflare Workers">
+
+The Worker serves the site's static assets and answers `/chat` itself, as in the [Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/) demo. Its assets binding reads from inside a gate. Add the key as a secret with `wrangler secret put ANTHROPIC_API_KEY`.
+
+```ts title="worker.ts"
+import { createAnthropic } from "@ai-sdk/anthropic";
+import { createChatEndpoint } from "archidocs/chat";
+
+interface Env {
+  ASSETS: { fetch: typeof fetch };
+  ANTHROPIC_API_KEY: string;
+}
+
+let endpoint: ReturnType<typeof createChatEndpoint> | undefined;
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname !== "/chat") return env.ASSETS.fetch(request);
+    endpoint ??= createChatEndpoint({
+      url: new URL("/", request.url).href,
+      fetch: (input, init) => env.ASSETS.fetch(new Request(input, init)),
+      model: createAnthropic({ apiKey: env.ANTHROPIC_API_KEY })("claude-sonnet-5-5"),
+      access: "public",
+    });
+    return endpoint(request);
+  },
+};
+```
+
+Send `/chat` to the Worker with `"run_worker_first": ["/chat"]`, or `["/mcp", "/chat"]` beside a Hosted MCP Endpoint. Wrangler sets the `browser` bundler condition by default, which the endpoint needs (see [A host with no Node built-ins](#a-host-with-no-node-built-ins)).
+
+</TabItem>
+<TabItem label="Vercel">
+
+This is a Vercel function at `api/chat.ts`, rewritten from `/chat`. Set `ANTHROPIC_API_KEY` in the project's environment variables. The provider package reads it from there.
+
+```ts title="api/chat.ts"
+import { anthropic } from "@ai-sdk/anthropic";
+import { createChatEndpoint } from "archidocs/chat";
+
+// `anthropic` reads ANTHROPIC_API_KEY from the function's environment.
+const endpoint = createChatEndpoint({
+  url: "https://architecture.example.com/",
+  model: anthropic("claude-sonnet-5-5"),
+  access: "public",
+});
+
+export default { fetch: (request: Request) => endpoint(request) };
+```
+
+```json title="vercel.json"
+{
+  "rewrites": [{ "source": "/chat", "destination": "/api/chat" }]
+}
+```
+
+Build the endpoint at module scope, so a warm function reuses it. On a gated site, pass a `fetch` that sends the gate's bypass credentials, as for the [Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/#a-gated-site).
+
+</TabItem>
+<TabItem label="Deno or Bun">
+
+Both serve a web-standard handler directly. Route `/chat` to it yourself, and put the key in the process's environment:
+
+```ts title="server.ts"
+import { anthropic } from "@ai-sdk/anthropic";
+import { createChatEndpoint } from "archidocs/chat";
+
+const endpoint = createChatEndpoint({
+  url: "https://architecture.example.com/",
+  model: anthropic("claude-sonnet-5-5"),
+  access: "public",
+});
+
+Bun.serve({
+  fetch: (request) => (new URL(request.url).pathname === "/chat" ? endpoint(request) : new Response("Not found", { status: 404 })),
+});
+```
+
+On Deno, pass the same function to `Deno.serve`. Run it on a machine you control, behind a proxy that adds auth and rate limits.
+
+</TabItem>
+</Tabs>
+
+### A gated site
+
+The endpoint reads the site's Bundles itself and can't forward a caller's credentials, so on a gated site the wrapper passes a `fetch` that reads from inside the gate, exactly as for the [Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/#a-gated-site). Use `access: "gated"` there.
+
+### A host with no Node built-ins
+
+`ai` reaches Node built-ins through one of its dependencies unless the bundler sets the `browser` resolve condition. Wrangler sets it. On another bundler for a host with no Node built-ins, set the `browser` condition (esbuild: `--conditions=browser`) or the bundle fails at build time.
+
+## 4. Set the limits
+
+The limits bound cost, not topic. Each has a default, and each takes a positive whole number. The two history limits also accept `0`, which turns the earlier turns off.
+
+| Option | Default | What it caps |
+| --- | --- | --- |
+| `maxQuestionChars` | `4000` | The characters in one question. A longer one gets a fixed reply and no model call. |
+| `maxSteps` | `10` | The model calls one question can make. The last one can't start a tool call. |
+| `maxOutputTokens` | `8000` | The tokens a whole answer can write, across every model call it makes. A model's reasoning counts too. |
+| `maxToolChars` | `100000` | The characters of tool results the model reads for one question. The result that passes it is cut, and the model is told to answer from what it has. |
+| `maxHistoryTurns` | `10` | The earlier turns the model reads. A turn is a user message and the replies after it. |
+| `maxHistoryChars` | `20000` | The characters of earlier turns the model reads, counting tool and reasoning parts. |
+
+A reasoning model can spend thousands of tokens before it writes a word. If it reaches the limit, the reader sees that the answer stopped, with a **Retry** button. Raise `maxOutputTokens` for such a model, or turn its reasoning down. Lower it for a model whose own output limit is smaller, because some providers refuse a request that asks for more.
+
+A request body over 1 MB is refused with a 413. This limit has no option.
+
+A provider that reports no output tokens counts as writing none, so only `maxSteps` bounds its answers. Check that your provider reports usage before you rely on `maxOutputTokens`.
+
+The model is told to answer only about this Workspace and to refuse anything else with one fixed sentence. A prompt is not a barrier, though: a determined reader can talk a model out of it, so the caps are what bound the cost.
+
+## 5. Add a guard
+
+`guard` runs on each question after the length check and before any model call. Return `"allow"` to go on. Anything else refuses the question with a fixed reply. Use it for your own moderation or an on-topic check. There is no default guard.
+
+A `guard` that throws or rejects does not let the question through. The endpoint logs the error and answers that it couldn't check the question. A `guard` can be async, so it can call a moderation service.
+
+The privacy line in the viewer names the provider and model. Without `names`, it shows the provider package's name and the model id, such as `anthropic` and `claude-sonnet-5-5`. Pass `names` for something a reader can read, and always when a gateway or another host runs the model: the package's name would then tell readers the wrong company. This example sets every option together:
+
+```ts title="worker.ts"
+import { openai } from "@ai-sdk/openai";
+import { createChatEndpoint } from "archidocs/chat";
+
+export const endpoint = createChatEndpoint({
+  url: "https://architecture.example.com/",
+  model: openai("gpt-5-mini"),
+  names: { provider: "OpenAI", model: "GPT-5 mini" },
+  access: "gated",
+  guard: (question) => (/\bpassword\b/i.test(question) ? "refuse" : "allow"),
+  maxSteps: 6,
+  maxOutputTokens: 4000,
+  maxQuestionChars: 2000,
+  maxHistoryTurns: 6,
+  maxHistoryChars: 10_000,
+  maxToolChars: 50_000,
+});
+```
+
+## 6. Check what it exposes
+
+Read this list before you deploy:
+
+- **What goes to the provider.** Each question, the earlier turns of that browser tab's conversation, and the results of the tool calls the model makes, which hold parts of the Workspace: Element names, descriptions, Owners, Relationships, ADR text and URLs. The viewer says this above the chat and names the provider. Read your provider's data terms before you add the Assistant to a private Workspace.
+- **The cost of a public chat.** On a `"public"` site anyone who can load the viewer can run up your bill. The caps bound one answer. They don't bound how many questions arrive. Rate limits are the host's job: use your host's rate-limiting rule or a counter in the wrapper, and set a spending limit with your provider or AI gateway. A gateway budget, such as [Cloudflare AI Gateway's spend limits](https://developers.cloudflare.com/ai-gateway/features/spend-limits/), bounds the total over a day or a month. It doesn't bound one answer, so keep the caps too.
+- **Invented history.** The browser holds the conversation and sends it with each question, so a client can send a history that never happened, such as an earlier answer that claims the model agreed to something. The history caps bound how much it can send. Signing each answer is the next step if misuse appears.
+- **Same reach as the Bundles.** The endpoint reads the same Model as the Bundles beside it, so it adds no new data to a site, only a new way to read it.
+- **No chat at all.** [`chat: false`](/docs/reference/model/workspace-yaml/#viewer) in the `viewer:` block of `workspace.yaml` hides the Assistant, but the viewer only stops asking for it. The endpoint still answers, and still costs money. A host that wants no chat unmounts the route.
+
+## Check it worked
+
+Run it locally first, with `archidocs dev`. Install the three packages next to Archidocs, export your key under the name your provider's package reads, and name the model:
+
+```bash
+export ANTHROPIC_API_KEY=…
+ARCHIDOCS_CHAT_MODEL=anthropic:claude-sonnet-5-5 archidocs dev
+```
+
+`ARCHIDOCS_CHAT_MODEL` is `provider:model-id`, where the provider is the name after `@ai-sdk/`. `dev` serves the Assistant at `/chat` with `access: "gated"`, because only your machine reaches it. It refuses a request from another origin. With `--host` beyond loopback it turns the Assistant off, and says so, because other machines could then spend your credit. If a package is missing, `dev` names it and keeps serving the viewer without the Assistant.
+
+On the deployed site, open the viewer. An **Ask** button appears in the rail, and the `A` key opens the same drawer. Ask who owns a Service. To probe the endpoint itself:
+
+```bash
+curl https://architecture.example.com/chat
+```
+
+```text
+{"endpoint":"archidocs/chat","provider":"anthropic","model":"claude-sonnet-5-5"}
+```
+
+## If it didn't
+
+If there is no **Ask** button, the viewer got no probe answer. Check that `/chat` returns the JSON above and not the viewer's page or a 404. On Workers, check `run_worker_first`; on Vercel, the rewrite. The viewer also hides the Assistant when `viewer: { chat: false }` is set in `workspace.yaml`. A reload picks up a new Bundle.
+
+If `createChatEndpoint` throws about `access`, pass `"gated"` or `"public"`.
+
+If a limit throws at start-up, it must be a positive whole number, such as `maxSteps: 10`.
+
+If answers fail with "The model provider failed to answer", read your host's log. The endpoint writes the provider's own error there, and never sends it to the reader. Check the key, and check the model id against your provider's model list.
+
+If answers stop early or come back empty, the model reached a limit. Raise `maxOutputTokens` first, then `maxSteps`.
+
+If a gated site's endpoint fails to load Bundles, pass a `fetch` that reads from inside the gate, as in [A gated site](#a-gated-site).
+
+If the build fails on `node:` imports, set the `browser` condition (see [A host with no Node built-ins](#a-host-with-no-node-built-ins)).
+
+## With an agent
+
+The Assistant answers readers in the viewer, with the same read tools your agents get over MCP, so a coding agent needs no part of it. To give an agent the same tools, see [Serve a Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/).
+
+## Related
+
+- [Ask the Assistant](/docs/guides/viewer/ask-the-assistant/)
+- [Serve a Hosted MCP Endpoint](/docs/guides/publish/hosted-mcp-endpoint/)
+- [`archidocs dev` reference](/docs/reference/cli/dev/)
+- [Workspace YAML reference](/docs/reference/model/workspace-yaml/)
+- [Agents and MCP](/docs/concepts/agents-and-mcp/)

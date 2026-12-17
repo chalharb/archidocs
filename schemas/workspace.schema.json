@@ -73,6 +73,10 @@
         "brokers": {
           "description": "Whether a Dynamic View opens with its event Steps drawn as publish and deliver legs through their broker. A reader can still switch it per visit. Default: `false`.",
           "type": "boolean"
+        },
+        "chat": {
+          "description": "Set `false` to keep the Assistant out of the viewer, even when the host serves a chat endpoint. The viewer then never asks for it; the endpoint and `archidocs dev` are not affected. Default: `true`.",
+          "type": "boolean"
         }
       },
       "additionalProperties": false,

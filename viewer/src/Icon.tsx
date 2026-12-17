@@ -25,6 +25,8 @@ const PATHS = {
       <path d="M8 5V2.5M5.5 8.5v1M10.5 8.5v1" />
     </>
   ),
+  // A speech bubble: the Assistant.
+  assistant: <path d="M2 2.5h12v8.5H7.5L4 14v-3H2z" />,
   views: <path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" />,
   back: <path d="M10 2.5 4.5 8l5.5 5.5" />,
   forward: <path d="M6 2.5 11.5 8 6 13.5" />,
