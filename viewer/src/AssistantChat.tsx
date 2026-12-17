@@ -1,5 +1,5 @@
 import { Chat, useChat } from "@ai-sdk/react";
-import { DefaultChatTransport, type UIMessage } from "ai";
+import { DefaultChatTransport, type DynamicToolUIPart, type UIMessage } from "ai";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ChatMetadata } from "../../src/chat/probe.ts";
 import type { Place } from "../../src/place/index.ts";
@@ -25,6 +25,48 @@ const chat = new Chat<Message>({
 });
 
 const textOf = (message: Message) => message.parts.flatMap((part) => (part.type === "text" ? [part.text] : [])).join("\n\n");
+
+const callsOf = (message: Message) => message.parts.filter((part): part is DynamicToolUIPart => part.type === "dynamic-tool");
+
+/** `get_element` as "Get element": the browser gets only the tool's name. */
+const label = (name: string) => {
+  const words = name.replace(/[_-]+/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
+/** The arguments in short: `key: value` pairs, the model's own text. */
+const argsOf = (input: unknown) =>
+  input && typeof input === "object"
+    ? Object.entries(input).map(([key, value]) => `${key}: ${typeof value === "string" ? value : JSON.stringify(value)}`).join(", ")
+    : "";
+
+/** A call that is not finished while nothing streams was cut off (Stop, or a failed stream): it must not look as if it still runs. */
+function callState(call: DynamicToolUIPart, live: boolean) {
+  if (call.state === "output-available") return { name: "done", glyph: "✓", text: "Done" };
+  if (call.state === "output-error" || call.state === "output-denied") return { name: "failed", glyph: "✕", text: "Failed" };
+  return live ? { name: "running", glyph: "…", text: "Running" } : { name: "stopped", glyph: "–", text: "Stopped" };
+}
+
+/** The Assistant's tool calls, in the order it made them. Plain text only: the arguments are the model's. */
+function Calls({ calls, live }: { calls: DynamicToolUIPart[]; live: boolean }) {
+  return (
+    <ul className="arc-assistant-calls" aria-label="Tool calls">
+      {calls.map((call) => {
+        const state = callState(call, live);
+        const args = argsOf(call.input);
+        return (
+          <li key={call.toolCallId} className={`arc-assistant-call arc-call-${state.name}`}>
+            <span className="arc-call-state">
+              <span aria-hidden="true">{state.glyph}</span> {state.text}
+            </span>
+            <span className="arc-call-name">{label(call.toolName)}</span>
+            {args && <span className="arc-call-args">{args}</span>}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
 /** The endpoint's own message when it refused the question (`{ error }` in the body), else the error's. */
 function reason(error: Error): string {
@@ -104,15 +146,21 @@ export default function AssistantChat({ at, workspace, place }: { at: string | u
         {messages.length === 0 && <li className="arc-assistant-hint">Ask about the Model: who owns something, what depends on it, which ADRs touch it, what changed.</li>}
         {messages.map((message, i) => {
           const text = textOf(message);
+          const calls = callsOf(message);
           const streaming = busy && i === messages.length - 1 && message.role === "assistant";
           return (
             <li key={message.id} className={`arc-assistant-${message.role}`} aria-busy={streaming}>
               <span className="arc-assistant-who">{message.role === "user" ? "You" : "Assistant"}</span>
-              {message.role === "user" ? <p>{text}</p> : text && <Answer text={text} places={places} />}
+              {message.role === "user" ? <p>{text}</p> : (
+                <>
+                  {calls.length > 0 && <Calls calls={calls} live={streaming} />}
+                  {text && <Answer text={text} places={places} />}
+                </>
+              )}
             </li>
           );
         })}
-        {busy && !(last?.role === "assistant" && textOf(last)) && <li className="arc-assistant-working">Reading the Model…</li>}
+        {busy && !(last?.role === "assistant" && (textOf(last) || callsOf(last).some((call) => callState(call, true).name === "running"))) && <li className="arc-assistant-working">Reading the Model…</li>}
       </ol>
       <div ref={heard} role="status" className="arc-visually-hidden" />
       {problem && (

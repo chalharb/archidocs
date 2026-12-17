@@ -48,6 +48,15 @@ describe("the Hosted Chat Endpoint", () => {
     expect(JSON.stringify(model.doStreamCalls[1]!.prompt)).toContain(JSON.stringify(toolOutput(answer)));
   });
 
+  it("streams a call the read server refuses as failed, with the text the model reads", async () => {
+    const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A));
+    const model = new MockLanguageModelV4({ doStream: [calls("get_element", { id: "shop:wbe" }), says("There is no shop:wbe.")] });
+    const answer = await chunks(await createChatEndpoint({ url: site.url, model, access: "gated" })(post({ messages: [question] })));
+    const failed = answer.find((c) => c.type === "tool-output-error");
+    expect(failed?.errorText).toContain("shop:wbe");
+    expect(JSON.stringify(model.doStreamCalls[1]!.prompt)).toContain(JSON.stringify(failed!.errorText));
+  });
+
   it("reads the Revision the request names, unless the tool call names another point", async () => {
     const site = await twoRevisions();
     const model = () => new MockLanguageModelV4({ doStream: [calls("get_element", { id: "shop:web" }), says("Done.")] });

@@ -103,6 +103,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - `readerSource` trusts the latest Bundle for 60 seconds. A live source such as `dev` builds the endpoint again when the Bundle changes.
 - In Node, a `Request` that is garbage collected, or an SDK's clone of one, stops passing on its client's abort. Send each streamed response through `whenDone(request, …)` (`src/mcp/when-done.ts`).
 - `onError` on `toUIMessageStream` also replaces the texts of tool errors, unless `redactToolErrors: false` is set.
+- An MCP tool refuses with an `isError` result, which the AI SDK streams as a success. `readTools` throws on it, so the stream carries `tool-output-error`; a new way to call the read tools must do the same.
 - Vitest loads modules itself, so a `registerHooks` resolve hook never runs in-process. Only a spawned CLI tests it (`test/cli/dev-chat.test.ts`).
 - react-markdown blanks a link whose target looks like an unknown protocol (`core:atm`). Handle ids in the Markdown tree (`linkIds`), before the `a` component.
 - Build an e2e chat stream with `streamed(…)` in `e2e/assistant.spec.ts`, which runs the real endpoint over a mock model. A hand-written stream hid a wrong error text.

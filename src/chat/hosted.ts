@@ -178,11 +178,14 @@ async function readTools(client: Client, at: string | undefined, maxChars: numbe
         description,
         inputSchema: jsonSchema(inputSchema as JSONSchema7),
         execute: async (input) => {
-          const { content } = await client.callTool({ name, arguments: { at, ...(input as object) } });
+          const { content, isError } = await client.callTool({ name, arguments: { at, ...(input as object) } });
           const text = content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
           const kept = text.slice(0, left);
           left -= kept.length;
-          return kept === text ? text : `${kept}\n${TOOLS_USED_UP}`.trimStart();
+          const read = kept === text ? text : `${kept}\n${TOOLS_USED_UP}`.trimStart();
+          // Thrown, so the stream marks the call as failed; the model reads the same text either way.
+          if (isError) throw new Error(read);
+          return read;
         },
       }),
     ]),

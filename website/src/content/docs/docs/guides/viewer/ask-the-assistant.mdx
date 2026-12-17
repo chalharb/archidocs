@@ -19,6 +19,8 @@ Select **Ask** in the rail on the left, or press `A`. (If `A` does nothing, Sing
 
 Ask about the [Model](/docs/reference/glossary/#term-model), everything the Workspace declares: who owns something, what depends on it, which [ADRs](/docs/reference/glossary/#term-adr) touch it, what changed. The Assistant reads the [Revision](/docs/reference/glossary/#term-revision) the viewer shows, the Model as of one commit. It can look at others when you ask about history. It answers only about this Workspace. The conversation lives in this browser tab: a reload starts a new one, and a link never carries it.
 
+Above each answer the Assistant lists the lookups it made, in order, with what it asked each for. A lookup reads **Running**, **Done** or **Failed**, or **Stopped** if you stopped the answer or it broke off. The list shows live while the Assistant works and stays with the answer; the results themselves are not shown.
+
 ## 3. Follow the links
 
 An answer names each item by its id, such as the [Qualified id](/docs/reference/glossary/#term-qualified-id) `payments:payments-service`. The viewer links each id it finds in the loaded Workspace to its [Place](/docs/reference/glossary/#term-place), the screen that shows it:
