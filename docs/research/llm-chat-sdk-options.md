@@ -2,6 +2,8 @@
 
 Research note. No code changed. Date: 2026-12-17.
 
+Written before the decision. ADR 0017 chose a model held on the host, not in the browser, and tools called in the same process, not through `/mcp`. It settled open questions 1, 2, 3, 5, 6, 7, 8, 9, 10 and 12; see #512 for the rest. Read the browser-only parts below as background.
+
 ## Summary
 
 1. Archidocs is a Node 22.18+ CLI with a React 19 + Vite viewer. The viewer ships as a static Published Site. Two server paths exist: `archidocs dev` (local) and the Hosted MCP Endpoint, a `(Request) => Promise<Response>` handler that a team mounts on its own host. Archidocs itself has no server that can hold a key. (`package.json`, `README.md`, `docs/adr/0008-hosted-mcp-endpoint-follows-site-access.md`)
@@ -306,6 +308,8 @@ Repo: https://github.com/mastra-ai/mastra (cloned at `e3c04f6`, 2026-12-17).
 - Every chat sends tool results and prompts to the provider the team picked. In a BYOK design the team owns that choice. Mastra telemetry and LangSmith tracing are extra outbound paths to check and turn off.
 
 ## Open questions for the grilling session
+
+Answered in the grilling session of 2026-12-17: see ADR 0017 and #512.
 
 1. Where does the key live? Options: browser tab memory, browser storage encrypted with a passkey (TanStack AI `defineByok`), a server route, or an environment variable on the team's host. This choice decides which libraries fit.
 2. Is there a server at all? A static Published Site with a browser-only chat needs the Vercel AI SDK direct transport, LangChain.js model classes or raw SDKs. A server route fits TanStack AI and the Hosted MCP Endpoint wrapper. Does the team accept a new route beside `/mcp`?
