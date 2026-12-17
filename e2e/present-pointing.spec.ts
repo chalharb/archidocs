@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { controls, emptySpot, exit, hash, node, open, renderedGeometry, startPresenting } from "./support.ts";
+import { controls, emptySpot, exit, expectNormalViewer, hash, node, open, renderedGeometry, startPresenting } from "./support.ts";
 
 const PLACE = "#/view/c2";
 
@@ -101,6 +101,31 @@ test.describe("Presentation mode, pointing", () => {
       await page.keyboard.press("Escape");
       await expect(ring(page)).toBeHidden();
       await expect(exit(page)).toBeVisible();
+      await page.keyboard.up("r");
+    });
+  });
+
+  test.describe("the Ring's place", () => {
+    test("is the pointer's, though it has not moved since Present was clicked", async ({ page }) => {
+      await open(page, PLACE);
+      const button = await center(page.getByRole("button", { name: "Present", exact: true }));
+      await startPresenting(page);
+      await page.keyboard.down("r");
+      await expect(ring(page)).toBeVisible();
+      const at = await center(ring(page));
+      expect(Math.abs(at.x - button.x)).toBeLessThan(2);
+      expect(Math.abs(at.y - button.y)).toBeLessThan(2);
+      await page.keyboard.up("r");
+    });
+
+    test("is nowhere until the pointer's is known", async ({ page }) => {
+      await page.addInitScript(() => sessionStorage.setItem("archidocs.present", "on"));
+      await open(page, PLACE);
+      await page.keyboard.down("r");
+      await expect(ringButton(page)).toHaveAttribute("aria-pressed", "true");
+      await expect(ring(page)).toBeHidden();
+      await page.mouse.move(500, 400);
+      await expect(ring(page)).toBeVisible();
       await page.keyboard.up("r");
     });
   });
@@ -384,7 +409,7 @@ test.describe("Presentation mode, pointing", () => {
       await page.mouse.down();
       await page.mouse.move(empty.x + 40, empty.y);
       // As when the button is released outside the window: no pointerup reaches the page.
-      await page.evaluate(([x, y]) => window.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: y, buttons: 0 })), [empty.x + 80, empty.y] as const);
+      await page.evaluate(([x, y]) => window.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: y, buttons: 0, isPrimary: true })), [empty.x + 80, empty.y] as const);
       const before = (await inked(page)).n;
       expect(before).toBeGreaterThan(0);
       await page.mouse.move(empty.x + 40, empty.y - 100);
@@ -392,6 +417,75 @@ test.describe("Presentation mode, pointing", () => {
       await page.waitForTimeout(100);
       expect((await inked(page)).n).toBe(before);
       await page.mouse.up();
+    });
+
+    test("a line started with D held clicks nothing when D is released before the button", async ({ page }) => {
+      await presenting(page);
+      const place = hash(page);
+      const box = await center(aBox(page));
+      await page.mouse.move(box.x, box.y);
+      await page.keyboard.down("d");
+      await page.mouse.down();
+      await page.mouse.move(box.x + 15, box.y, { steps: 3 });
+      await page.keyboard.up("d");
+      await expect(page.locator("body.arc-drawing")).toHaveCount(0);
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      expect(hash(page)).toBe(place);
+      // The next click is the presenter's own.
+      await page.mouse.click(box.x, box.y);
+      await expect.poll(() => hash(page)).not.toBe(place);
+    });
+
+    test("leaves the keyboard to the diagram's buttons, also after a line", async ({ page }) => {
+      await presenting(page);
+      await drawButton(page).click();
+      const empty = await emptySpot(page);
+      await drag(page, empty, { x: empty.x + 60, y: empty.y });
+      const place = hash(page);
+      await page.getByRole("button", { name: "Collapse Payments" }).press("Enter");
+      await expect.poll(() => hash(page)).not.toBe(place);
+    });
+
+    test("a second finger adds nothing to the line, and lifting it does not end the line", async ({ page }) => {
+      await presenting(page);
+      await drawButton(page).click();
+      const empty = await emptySpot(page);
+      await page.mouse.move(empty.x, empty.y);
+      await page.mouse.down();
+      await page.mouse.move(empty.x + 20, empty.y);
+      const second = (type: string, x: number, y: number) =>
+        page.evaluate(([t, cx, cy]) => window.dispatchEvent(new PointerEvent(t, { pointerId: 99, pointerType: "touch", isPrimary: false, buttons: 1, clientX: cx, clientY: cy })), [type, x, y] as const);
+      const inkAt = (x: number, y: number) =>
+        ink(page).evaluate((c: HTMLCanvasElement, p) => {
+          const s = c.width / innerWidth;
+          return c.getContext("2d")!.getImageData(Math.round(p.x * s), Math.round(p.y * s), 1, 1).data[3];
+        }, { x, y });
+      await second("pointermove", empty.x + 20, empty.y - 80);
+      await second("pointerup", empty.x + 20, empty.y - 80);
+      await page.mouse.move(empty.x + 60, empty.y);
+      await expect.poll(() => inkAt(empty.x + 50, empty.y)).toBeGreaterThan(0);
+      expect(await inkAt(empty.x + 20, empty.y - 60)).toBe(0);
+      await page.mouse.up();
+    });
+
+    test("leaving the mode in the middle of a line does not click the normal viewer", async ({ page }) => {
+      await presenting(page);
+      const place = hash(page);
+      const box = await center(aBox(page));
+      await drawButton(page).click();
+      await exit(page).focus();
+      await page.mouse.move(box.x, box.y);
+      await page.mouse.down();
+      await page.mouse.move(box.x + 10, box.y);
+      await page.keyboard.press("Enter");
+      await expectNormalViewer(page);
+      await still(page);
+      const now = await center(aBox(page));
+      await page.mouse.move(now.x, now.y);
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      expect(hash(page)).toBe(place);
     });
 
     test("with reduced motion holds, then is gone without fading", async ({ page }) => {
