@@ -1,6 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Icon } from "./Icon.tsx";
 import { canFullscreen, setPresentKey, startPresenting, stopPresenting, takeFocusTarget, toggleFullscreen, usePresent } from "./present.ts";
+import { PointingTools } from "./PointingTools.tsx";
 import { usePreferences } from "./preferences.ts";
 import { PresentNote } from "./PresentNote.tsx";
 import { PresentRow } from "./PresentRow.tsx";
@@ -25,7 +26,7 @@ export function PresentButton() {
 }
 
 interface PresentControlsProps {
-  /** Opens Find; absent on a screen that stands in for the diagram, which has no Find, Key or note, and where Escape exits. */
+  /** Opens Find; absent on a screen that stands in for the diagram, which has no Find, Key, pointing tools or note, and where Escape exits. */
   onFind?: (() => void) | undefined;
   tour?: PresentTour | undefined;
 }
@@ -88,7 +89,12 @@ export function PresentControls({ onFind, tour }: PresentControlsProps) {
           Exit
         </button>
       </div>
-      <PresentNote tour={tour} shortcut={shortcuts} />
+      {onFind && (
+        <div className="arc-present-row" data-row="tools">
+          <PointingTools />
+          <PresentNote tour={tour} shortcut={shortcuts} />
+        </div>
+      )}
     </div>
   );
 }

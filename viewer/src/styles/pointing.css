@@ -1,0 +1,42 @@
+/* Pointing while presenting: the Ring and the Ink, in screen pixels above the diagram and below the controls. Yellow, as the One Yellow Rule allows for them, on the plate's slate: it reads on the ground, on dark boxes and on both themes. */
+.arc-pointing {
+  pointer-events: none;
+}
+
+.arc-ink {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 35;
+}
+
+.arc-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 45;
+  width: 72px;
+  height: 72px;
+  box-sizing: border-box;
+  border: 6px solid var(--here);
+  border-radius: 50%;
+  /* A slate rim inside and out keeps the yellow apart from a yellow box or the light ground. */
+  box-shadow:
+    0 0 0 3px var(--plate),
+    inset 0 0 0 3px var(--plate);
+}
+
+.arc-ring[data-out] {
+  visibility: hidden;
+}
+
+/* Drawing: the diagram takes no pointer, so nothing under the line is hovered, and a touch drags nothing. */
+.arc-drawing .react-flow__viewport {
+  pointer-events: none;
+}
+
+.arc-drawing .react-flow {
+  cursor: crosshair;
+  touch-action: none;
+}
