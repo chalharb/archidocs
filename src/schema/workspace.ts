@@ -146,10 +146,10 @@ export const Service = z
   .strictObject({
     ...elementFields,
     type: z
-      .enum(["app", "datastore", "broker"])
+      .enum(["app", "web", "datastore", "broker"])
       .optional()
       .describe(
-        "What the Service is; each type is drawn differently. `app`: an application, the usual case. `datastore`: a database or other store. `broker`: a message broker that async Relationships run through, named by their `via`. Default: `app`.",
+        "What the Service is. `app`: an application, drawn as a plain Service; the usual case. `web`: a browser-facing application, such as a Next.js site or a single-page app, labeled and given a browser icon. `datastore`: a database or other store. `broker`: a message broker that async Relationships run through, named by their `via`. Default: `app`.",
       ),
     technology: z.string().optional().describe("What the Service is built with, such as `Go` or `PostgreSQL`. Shown under its name."),
     repository: Repository.optional(),

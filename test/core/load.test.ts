@@ -75,7 +75,7 @@ describe("Load of a Workspace with problems", () => {
 
     expect(issues).toEqual([
       expect.objectContaining({ file: "archidocs/payments/more.yaml", line: 4, column: 12, rule: "unknown-team", message: 'Unknown Team "payment-team"; did you mean "payments-team"?' }),
-      expect.objectContaining({ file: "archidocs/payments/more.yaml", line: 5, column: 11, rule: "invalid-value", message: 'Invalid value for "type": expected one of "app"|"datastore"|"broker"' }),
+      expect.objectContaining({ file: "archidocs/payments/more.yaml", line: 5, column: 11, rule: "invalid-value", message: 'Invalid value for "type": expected one of "app"|"web"|"datastore"|"broker"' }),
       expect.objectContaining({ file: "archidocs/shop/broken.yaml", rule: "yaml-syntax", severity: "error" }),
     ]);
     expect(bundle.elements.map((e) => e.id)).toContain("shop:web");

@@ -661,10 +661,11 @@
           }
         },
         "type": {
-          "description": "What the Service is; each type is drawn differently. `app`: an application, the usual case. `datastore`: a database or other store. `broker`: a message broker that async Relationships run through, named by their `via`. Default: `app`.",
+          "description": "What the Service is. `app`: an application, drawn as a plain Service; the usual case. `web`: a browser-facing application, such as a Next.js site or a single-page app, labeled and given a browser icon. `datastore`: a database or other store. `broker`: a message broker that async Relationships run through, named by their `via`. Default: `app`.",
           "type": "string",
           "enum": [
             "app",
+            "web",
             "datastore",
             "broker"
           ]

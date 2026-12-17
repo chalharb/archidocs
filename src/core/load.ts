@@ -395,7 +395,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         case "system":
           return { ...common, kind: e.kind, external, repository };
         case "service":
-          return { ...common, kind: e.kind, type: (["app", "datastore", "broker"] as const).find((t) => t === d.type) ?? "app", technology, external, repository };
+          return { ...common, kind: e.kind, type: (["app", "web", "datastore", "broker"] as const).find((t) => t === d.type) ?? "app", technology, external, repository };
         case "component":
           return { ...common, kind: e.kind, technology, repository };
       }

@@ -18,7 +18,7 @@ export interface DrawnBox {
   /** What the card says under the name: the Element's description (a Deployment's is the deployed Element's), or the Target's, its whitespace folded to single spaces; empty when there is none. */
   description: string;
   /** A Service's (or its Deployment's) type when it isn't a plain app: drawn as its own shape. */
-  type: "datastore" | "broker" | undefined;
+  type: "web" | "datastore" | "broker" | undefined;
   team: TeamStyle | undefined;
   /** A scaled Deployment's count chip, `×3` or `2–10`; set, the box also draws its stack. */
   chip: string | undefined;
@@ -98,7 +98,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
     const target = n.kind === "target" ? targets.get(n.id) : undefined;
     if (target) return target.kind;
     if (n.kind === "system") return n.external ? "External System" : "System";
-    if (n.kind === "service" || n.kind === "deployment") return `${n.external ? "External " : ""}${type ? type[0]!.toUpperCase() + type.slice(1) : KIND_NAMES[n.kind]}`;
+    if (n.kind === "service" || n.kind === "deployment") return `${n.external ? "External " : ""}${type === "web" ? "Web app" : type ? type[0]!.toUpperCase() + type.slice(1) : KIND_NAMES[n.kind]}`;
     return KIND_NAMES[n.kind];
   };
 

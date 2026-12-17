@@ -34,8 +34,8 @@ const API_DOCS = /api|openapi|swagger/i;
 
 const projectOf = (id: string) => id.split(":")[0]!;
 
-/** A Service the organization runs: not External, and an application rather than a datastore or broker. */
-const isApp = (e: BundleElement | undefined) => e?.kind === "service" && !e.external && e.type === "app";
+/** A Service the organization runs: not External, and an application (`app` or `web`) rather than a datastore or broker. */
+const isApp = (e: BundleElement | undefined) => e?.kind === "service" && !e.external && (e.type === "app" || e.type === "web");
 
 /** Empty: unset, or set to nothing. */
 const empty = (value: string | null | undefined) => value === null || value === undefined || value === "";
