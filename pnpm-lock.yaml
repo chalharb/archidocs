@@ -123,6 +123,9 @@ importers:
       vitest:
         specifier: ^5.1.1
         version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.2(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1))
+      workers-ai-provider:
+        specifier: ^4.0.1
+        version: 4.0.1(@ai-sdk/provider@4.0.42)(ai@7.1.9(zod@4.6.7))
       wrangler:
         specifier: ^4.167.0
         version: 4.173.1(@types/node@26.6.12)(vitest@5.1.2)
@@ -4800,6 +4803,25 @@ packages:
     resolution: {integrity: sha512-HnSftyCrYnvM7NpTs9Fp/NHLIG4PFw4CFDn5uX+2pncH/EmtB0VFyC9JCnJG/ay1TX3HiyTLzMGhCCUN9/oMUA==}
     engines: {node: '>=16'}
     hasBin: true
+
+  workers-ai-provider@4.0.1:
+    resolution: {integrity: sha512-PDznmd1A6g058FGWDjQ6Io1LlV51gGQ7pze7y/rnsdxLnNgjqQf8zRHoKjJv3RPoU5cU4QT4TX7lZ2kxX2x73g==}
+    deprecated: |-
+      Deprecated. Use createAI from agents/models/ai-sdk, or
+       ai-search-provider for AI Search: https://developers.cloudflare.com/agents/models/ai-sdk/
+    peerDependencies:
+      '@ai-sdk/anthropic': ^4.0.0
+      '@ai-sdk/google': ^4.0.0
+      '@ai-sdk/openai': ^4.0.0
+      '@ai-sdk/provider': ^4.0.0
+      ai: ^7.0.0
+    peerDependenciesMeta:
+      '@ai-sdk/anthropic':
+        optional: true
+      '@ai-sdk/google':
+        optional: true
+      '@ai-sdk/openai':
+        optional: true
 
   wrangler@4.173.1:
     resolution: {integrity: sha512-WwpS4hocm3HRYjjDPGlJ7ZXy5yot+jbcZ+9KFMpCORPEdWo/0ptqdcDaHffHn3kxewMA80NAq1tqCBbhN2w1/A==}
@@ -9815,6 +9837,11 @@ snapshots:
       '@cloudflare/workerd-linux-64': 1.20261208.1
       '@cloudflare/workerd-linux-arm64': 1.20261208.1
       '@cloudflare/workerd-windows-64': 1.20261208.1
+
+  workers-ai-provider@4.0.1(@ai-sdk/provider@4.0.42)(ai@7.1.9(zod@4.6.7)):
+    dependencies:
+      '@ai-sdk/provider': 4.0.42
+      ai: 7.1.9(zod@4.6.7)
 
   wrangler@4.173.1(@types/node@26.6.12)(vitest@5.1.2):
     dependencies:

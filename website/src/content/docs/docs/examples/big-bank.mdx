@@ -52,6 +52,10 @@ Internet banking in production, on its Deployment Targets:
 
 The demo is built from four dated commits that replay how the bank's Model grew: internet banking and the mainframe, then the move of sign-in to the Identity Platform, then Payments and the Event Bus, then the Saved Views. In the viewer, pick a Revision to see the bank as it was, or Compare two. Five ADRs record the decisions along the way, one of them superseded and one still proposed.
 
+## Ask the Assistant
+
+The live demo has the [Assistant](/docs/guides/publish/add-the-assistant/): select **Ask** and put a question about the bank, such as "What breaks if the mainframe is down?". Its answers link to the Elements they name. A model on Cloudflare Workers AI answers, and the viewer says so above the chat. Each visitor is limited to a few questions a minute, so a burst gets a message and a **Retry**. The Assistant is on `big-bank.archidocs.dev` and `beta.big-bank.archidocs.dev`, not on a pull request's Preview.
+
 ## Things to try
 
 - [Everything upstream of the mainframe](https://big-bank.archidocs.dev/#/view/c2?impact=core:mainframe&way=upstream), on the Service Landscape.
