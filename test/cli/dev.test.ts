@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { request } from "node:http";
 import { fileURLToPath } from "node:url";
@@ -84,6 +85,21 @@ describe("archidocs dev", () => {
     expect(await (await fetch(new URL("site.json", url))).json()).toEqual({ workspace: basename(repoRoot) });
     expect((await (await fetch(new URL("bundles/index.json", url))).json()).revisions).toEqual([]);
     expect((await fetch(new URL("../../package.json", url))).status).toBe(404);
+  });
+
+  it("serves the viewer as last built, after a rebuild too", async () => {
+    const { root } = await writeWorkspace(landscapeWorkspace);
+    const built = await mkdtemp(join(tmpdir(), "archidocs-viewer-"));
+    try {
+      await writeFile(join(built, "index.html"), "<body>first build</body>");
+      dev = await serveDev({ checkout: checkoutAt(root), viewerDir: built, port: 0 });
+      await writeFile(join(built, "index.html"), "<body>second build</body>");
+      const html = await (await fetch(dev.url)).text();
+      expect(html).toContain("second build");
+      expect(html).toContain("__archidocs/events");
+    } finally {
+      await rm(built, { recursive: true });
+    }
   });
 
   it("rebuilds the Bundle and tells the page to reload when a Workspace file changes", async () => {
