@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { layoutProblems } from "../test/render/geometry.ts";
 import { PORT, SITES } from "./sites.ts";
-import { expectDirection, hash, node, nodeIds, open, openOption, renderedGeometry, settled } from "./support.ts";
+import { entered, expectDirection, hash, node, nodeIds, open, openOption, renderedGeometry, settled } from "./support.ts";
 
 test.describe("expand and collapse", () => {
   test("the C2 Landscape opens every System; − closes one into closed=, which a reload keeps, and + opens it again", async ({ page }) => {
@@ -153,6 +153,10 @@ test.describe("edge hover", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await open(page, "#/view/c2?open=shop:checkout");
     await node(page, "shop:cart").click();
+    // The Panel opens a moment later and can cover the edge the test is about to hover.
+    const panel = page.getByRole("complementary", { name: "Panel" });
+    await expect(panel).toBeVisible();
+    await entered(panel);
     const edges = page.locator("path[data-edge-from]");
     const before = await edges.evaluateAll((paths) => paths.map((p) => `${p.getAttribute("data-edge-from")}>${p.getAttribute("data-edge-to")} ${p.parentElement!.getAttribute("class")}`).sort());
 
