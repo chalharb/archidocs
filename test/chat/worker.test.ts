@@ -26,7 +26,7 @@ function limit(allowed = Infinity) {
   return { keys, limit: async ({ key }: { key: string }) => (keys.push(key), { success: keys.length <= allowed }) };
 }
 
-/** The Worker's assets: the demo site's files, and a 404 page for what is not one. */
+/** The Worker's assets: a built site's files, and a 404 for anything else. */
 async function assets() {
   const site = await serveBundleSite(await bundleText(validWorkspace, SHA_A));
   return { fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(String(new Request(input, init).url).replace(SITE, site.url.replace(/\/$/, "")), init) };
@@ -71,6 +71,22 @@ describe("the demo Worker's /chat", () => {
     const env = { ASSETS: await assets(), AI: binding(), CHAT_LIMIT: gate };
     expect((await worker.fetch(new Request(`${SITE}/chat`), env)).status).toBe(200);
     expect(gate.keys).toEqual([]);
+  });
+
+  it("counts an IPv6 visitor by the /64 their addresses come from", async () => {
+    const gate = limit(0);
+    const env = { ASSETS: await assets(), AI: binding(), CHAT_LIMIT: gate };
+    const from = (address: string) => worker.fetch(post({ "cf-connecting-ip": address }), env);
+    for (const address of ["2001:db8:0:7::1", "2001:db8:0:7:a:b:c:d", "2001:db8::7:a:b:c:d", "2001:db8::1", "2001:db8:0:8::1"]) await from(address);
+    expect(gate.keys).toEqual([...Array(3).fill("2001:db8:0:7"), "2001:db8:0:0", "2001:db8:0:8"]);
+  });
+
+  it("refuses a question another site's page sends, with no model call, and answers the viewer's own", async () => {
+    const ai = binding(reply({ content: "Hello." }, "stop"));
+    const env = { ASSETS: await assets(), AI: ai, CHAT_LIMIT: limit() };
+    expect((await worker.fetch(post({ origin: "https://evil.example.com" }), env)).status).toBe(403);
+    expect(ai.calls).toEqual([]);
+    expect(await (await worker.fetch(post({ origin: SITE }), env)).text()).toContain("Hello.");
   });
 
   // Kitchen-sink has neither binding, and a Preview is given neither: the Assistant must not start on one alone.
