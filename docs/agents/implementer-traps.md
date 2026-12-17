@@ -34,6 +34,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - App's `Screen` returns a different tree for a Dynamic View than for a Structural one. Anything that must survive a move between them, with its focus, sits at the same child index in both (as `tourCard` does), or it remounts.
 - Something that changes the canvas's height in place (the Tour board) needs a refit: add its flag to both `fitKey`s, the Structural one in `App.tsx` and the Dynamic one in `DynamicScreen.tsx`. React Flow's stored height lags a frame behind such a change, so `Fitter` measures `[data-canvas]` when it fits.
 - While presenting, the Place can hold what isn't drawn: an ADR, or on a Dynamic View an Element or a Lens. A key handler acts on what is on screen, not on what the Place holds.
+- A pointer handler reads whether a tool is on from its store (`isOn` in `viewer/src/pointing.ts`), not from a ref an effect sets: the ref lags a render behind the key press.
 - Fullscreen (`viewer/src/present.ts`): `requestFullscreen` must run inside the click or key press. A `fullscreenchange` to windowed ends the mode unless the viewer asked for it (`quiet`), so any new code that leaves fullscreen goes through `leaveFullscreen`. Playwright can't send the browser's Esc: call `document.exitFullscreen()` in the page instead, and use the Window button before `setViewportSize`, which fails in fullscreen. A refit that must not follow every resize hangs on `fitted`, which counts settled fullscreen changes.
 - Playwright's WebKit can send a mouse click to the wrong point on a recent macOS. Click a button on an empty page first; if that misses, drive the viewer by keyboard (`focus()`, then Enter), which also counts as the user's gesture.
 - Clearing the Step during playback restarts it from Step 1, unless playback stops too.
@@ -73,6 +74,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - An edge's state classes (`arc-faded`, `arc-edge-picked`) sit on its wrapper `<g>`, not on `path[data-edge-from]`. Select `.arc-faded:has(path[…])`.
 - `open(page, hash)` resolves against the project's `baseURL`, the landscape site. For another site call `test.use({ baseURL })` in a describe block.
 - `browser.newPage()` makes a new context with its own storage, so it can't show state leaking between tabs. Use `context.newPage()`.
+- `startPresenting` returns while the refit is still moving the diagram. Wait until the viewport's `transform` holds still before you compare geometry (`still` in `e2e/present-pointing.spec.ts`).
 - After `page.clock.pauseAt()`, `settled()` never returns, and timers started before `page.clock.install()` still run on the real clock. Present and settle first, then freeze the clock and start what you time.
 - Playwright counts an element at `opacity: 0` as visible. Assert what fades, such as the presenting controls, with `toHaveCSS("opacity", …)`.
 - After Present the camera moves twice: the fit, then a refit 250ms after fullscreen settles. Before a click at measured coordinates, check they hold still for 400ms, not for two reads.

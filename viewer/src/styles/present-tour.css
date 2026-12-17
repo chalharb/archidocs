@@ -1,4 +1,4 @@
-/* The controls are rows, one on top of another: the Stop or Step count, then the usual buttons, then Note. */
+/* The controls are rows, one on top of another: the Stop or Step count, then the usual buttons, then Ring, Draw and Note. */
 .arc-present-controls {
   flex-direction: column;
   align-items: flex-start;
@@ -28,18 +28,18 @@
   cursor: default;
 }
 
-/* Where the controls end, in the controls' own (zoomed) pixels, for what sits below them: the usual row, and a row each for the count and the note. */
+/* Where the controls end, in the controls' own (zoomed) pixels, for what sits below them: the usual row, and a row each for the count and the tools. */
 .arc-presenting {
   --present-row: 36px;
-  --controls-end: calc(56px + var(--present-count, 0px) + var(--present-note, 0px));
+  --controls-end: calc(56px + var(--present-count, 0px) + var(--present-tools, 0px));
 }
 
 .arc-presenting:has([data-row="count"]) {
   --present-count: var(--present-row);
 }
 
-.arc-presenting:has([data-row="note"]) {
-  --present-note: var(--present-row);
+.arc-presenting:has([data-row="tools"]) {
+  --present-tools: var(--present-row);
 }
 
 /* The message that stands in for an unknown View starts below the controls; it is not zoomed, so their height is. */

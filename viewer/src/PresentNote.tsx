@@ -6,11 +6,9 @@ export function PresentNote({ tour, shortcut }: { tour: PresentTour | undefined;
   const note = tour?.note;
   if (!note) return null;
   return (
-    <div className="arc-present-row" data-row="note">
-      <button type="button" className="arc-tool arc-note-button" aria-pressed={note.shown} aria-keyshortcuts={shortcut ? "N" : undefined} onClick={note.toggle}>
-        Note
-      </button>
-    </div>
+    <button type="button" className="arc-tool arc-note-button" aria-pressed={note.shown} aria-keyshortcuts={shortcut ? "N" : undefined} onClick={note.toggle}>
+      Note
+    </button>
   );
 }
 

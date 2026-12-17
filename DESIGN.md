@@ -284,7 +284,7 @@ Spacing: 1 4px, 2 8px, 3 12px, 4 16px, 5 20px, 6 24px
 Radius: none 0px, datastore-base 16px, person-pill 20px
 North Star: "The Wayfinding Plate"
 Rules:
-- The One Yellow Rule. The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, and focus on reversed or ink fields.
+- The One Yellow Rule. The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, focus on reversed or ink fields, and the presenter's pointer ring and ink.
 - The Stripe-And-Code Rule. A Team's generated colour never appears alone: it is the swatch of a code tile, never a card's edge.
 - The Guide Sign Rule. A collapsed Element is a flat panel in its kind's colour (Person navy, System green, Service and Deployment blue, Component pale blue, External grey), white text, no border or rule; External carries a faint hatch. Every card has the same rows, left-aligned from the top: the kind word and Team tile, the name (16px 800), up to two lines of description (12px), and a foot band across the base tinted darker than the panel, holding the technology in mono. Readability beats compactness. Box type sizes are 16px (name), 12px (description), 10.5px (technology) and 10px (kind word, Team code), and the Two Sizes Rule governs chrome only.
 - The No Decorative Greys Rule. Every neutral has a job named above.

@@ -31,6 +31,7 @@ import { usePanelStack } from "./panel-stack.ts";
 import { SaveAsView } from "./SaveAsView.tsx";
 import { structuralView, Workspace } from "./workspace.ts";
 import { TourCard } from "./Tour.tsx";
+import { endTools } from "./pointing.ts";
 import { stopPresenting, toggleFullscreen, usePresent } from "./present.ts";
 import { PresentControls, PresentExit } from "./PresentControls.tsx";
 import { usePresentKeys, usePresentTour } from "./PresentTour.ts";
@@ -280,6 +281,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
         if (connectFrom !== null) setConnectFrom(null);
         else if (presenting) {
           // Each press clears something on screen: never the hidden Panel's content, nor a Lens a Dynamic View doesn't draw.
+          // A tool the Ring or Draw button has on is the innermost, and swallows clicks, so it goes first.
+          if (endTools()) return;
           if (details) {
             if (shownBack) go(shownBack, { replace: true });
             else closeDetails();
