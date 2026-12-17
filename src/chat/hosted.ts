@@ -213,7 +213,8 @@ export function createChatEndpoint({ url, fetch, model, access, names, guard,
   for (const [name, value] of Object.entries({ maxQuestionChars, maxSteps, maxOutputTokens, maxToolChars })) positive(name, value);
   for (const [name, value] of Object.entries({ maxHistoryTurns, maxHistoryChars })) if (value !== 0) positive(name, value);
   const source = readerSource(fetchReader(url, fetch));
-  const shown = names ?? (typeof model === "string" ? { provider: "gateway", model } : { provider: model.provider, model: model.modelId });
+  // The SDK names a provider with its API, such as `deepseek.chat`, which a reader takes for a website.
+  const shown = names ?? (typeof model === "string" ? { provider: "gateway", model } : { provider: model.provider.split(".")[0]!, model: model.modelId });
   const probe: ChatProbe = { endpoint: "archidocs/chat", ...shown };
 
   return async (request) => {

@@ -163,7 +163,7 @@ The model is told to answer only about this Workspace and to refuse anything els
 
 A `guard` that throws or rejects does not let the question through. The endpoint logs the error and answers that it couldn't check the question. A `guard` can be async, so it can call a moderation service.
 
-The privacy line in the viewer names the provider and model. Without `names`, it shows the model object's own ids, such as `anthropic.messages`. Pass `names` for something a reader can read. This example sets every option together:
+The privacy line in the viewer names the provider and model. Without `names`, it shows the provider package's name and the model id, such as `anthropic` and `claude-sonnet-5-5`. Pass `names` for something a reader can read, and always when a gateway or another host runs the model: the package's name would then tell readers the wrong company. This example sets every option together:
 
 ```ts title="worker.ts"
 import { openai } from "@ai-sdk/openai";
@@ -212,7 +212,7 @@ curl https://architecture.example.com/chat
 ```
 
 ```text
-{"endpoint":"archidocs/chat","provider":"anthropic.messages","model":"claude-sonnet-5-5"}
+{"endpoint":"archidocs/chat","provider":"anthropic","model":"claude-sonnet-5-5"}
 ```
 
 ## If it didn't

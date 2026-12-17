@@ -73,7 +73,7 @@ describe("archidocs dev with ARCHIDOCS_CHAT_MODEL", () => {
   it("answers the probe with the provider package found in the project, whatever the model id holds", async () => {
     const root = await project("test", testProvider);
     const { url } = await devBinary(root, "test:org/model:v1");
-    expect(await (await fetch(new URL("chat", url))).json()).toEqual({ endpoint: "archidocs/chat", provider: "test.chat", model: "org/model:v1" });
+    expect(await (await fetch(new URL("chat", url))).json()).toEqual({ endpoint: "archidocs/chat", provider: "test", model: "org/model:v1" });
   });
 
   it("names the install command for a missing provider package and keeps serving", async () => {

@@ -65,7 +65,7 @@ describe("the Hosted Chat Endpoint", () => {
       expect(response.headers.get("content-type")).toContain("application/json");
       return response.json();
     };
-    expect(await probe({})).toEqual({ endpoint: "archidocs/chat", provider: "anthropic.messages", model: "claude" });
+    expect(await probe({})).toEqual({ endpoint: "archidocs/chat", provider: "anthropic", model: "claude" });
     expect(await probe({ model: "openai/gpt-5" })).toEqual({ endpoint: "archidocs/chat", provider: "gateway", model: "openai/gpt-5" });
     expect(await probe({ names: { provider: "Anthropic", model: "Claude" } })).toEqual({ endpoint: "archidocs/chat", provider: "Anthropic", model: "Claude" });
   });
