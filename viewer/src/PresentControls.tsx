@@ -28,10 +28,23 @@ export function PresentControls({ onFind }: { onFind: () => void }) {
   const root = useRef<HTMLDivElement>(null);
   const { shown, onFocus, onBlur } = useControlsShown(root);
   useEffect(() => {
-    if (takeFocusTarget() === "controls") root.current?.querySelector("button")?.focus();
+    if (takeFocusTarget() === "controls") root.current?.focus();
   }, []);
+  // Space or Enter must never press a control the presenter can't see, so entering focuses the group, not Find,
+  // and the mouse never leaves focus on a control. Tab from the group reaches Find.
   return (
-    <div ref={root} className="arc-present-controls" data-hidden={shown ? undefined : ""} role="group" aria-label="Presenting" onKeyDown={keepSpace} onFocus={onFocus} onBlur={onBlur}>
+    <div
+      ref={root}
+      className="arc-present-controls"
+      data-hidden={shown ? undefined : ""}
+      role="group"
+      aria-label="Presenting"
+      tabIndex={-1}
+      onMouseDown={(e) => e.preventDefault()}
+      onKeyDown={(e) => e.target !== e.currentTarget && keepSpace(e)}
+      onFocus={onFocus}
+      onBlur={onBlur}
+    >
       <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "/" : undefined} onClick={onFind}>
         <Icon name="find" />
         Find

@@ -39,6 +39,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Clearing the Step during playback restarts it from Step 1, unless playback stops too.
 - A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` or `100vw` by the zoom.
   A percentage is already in the element's own units, so don't divide `100%`. Dragging inside a zoomed box does the pointer maths wrong.
+- Never change a hovered or pressed element's place in a keyed list, such as to draw it on top: React moves its DOM node, and a node moved between a press and its release gets no click. Use `zIndex`.
 - Presentation mode lives in session storage, so a second `page.goto` in one test is still presenting and has no Present button. Split the test.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
 - The dynamic step graph's `.arc-graph-node` reuses `.arc-box` and `.arc-name`. Style Structural cards under `.arc-card`, or the step graph changes too.
@@ -64,6 +65,9 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - `open(page, hash)` resolves against the project's `baseURL`, the landscape site. For another site call `test.use({ baseURL })` in a describe block.
 - `browser.newPage()` makes a new context with its own storage, so it can't show state leaking between tabs. Use `context.newPage()`.
 - After `page.clock.pauseAt()`, `settled()` never returns, and timers started before `page.clock.install()` still run on the real clock. Present and settle first, then freeze the clock and start what you time.
+- Playwright counts an element at `opacity: 0` as visible. Assert what fades, such as the presenting controls, with `toHaveCSS("opacity", …)`.
+- After Present the camera moves twice: the fit, then a refit 250ms after fullscreen settles. Before a click at measured coordinates, check they hold still for 400ms, not for two reads.
+- The presenting controls hide after 3 seconds and then take no click. Click one with `press(page, button)` (`e2e/support.ts`), which brings them back first.
 
 ## Viewer plate
 

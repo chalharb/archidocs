@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { SITES } from "./sites.ts";
-import { clickEmptyCanvas, controls, exit, hash, node, settled, startPresenting, press } from "./support.ts";
+import { clickEmptyCanvas, controls, exit, hash, node, press, settled, startPresenting } from "./support.ts";
 
 const PAY = `${SITES.checkout}#/view/shop:pay`;
 const DECISIONS = `${SITES.decisions}#/view/c2`;

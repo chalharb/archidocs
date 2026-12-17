@@ -40,7 +40,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .arc-present-controls {
-    transition: opacity 150ms ease-out;
+    transition: opacity 150ms var(--ease);
   }
 }
 

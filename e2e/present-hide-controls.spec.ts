@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { SITES } from "./sites.ts";
 import { controls, exit, hash, open, present, settled, startPresenting } from "./support.ts";
 
 const STRUCTURAL = "#/view/c2";
-const SHOTS = "/private/tmp/claude-501/s/320260508363/scratchpad/483";
 
 // Playwright counts a faded element as visible, so "shown" is its opacity; the fade is 150ms.
 const expectShown = (page: Page, shown: boolean, timeout = 1500) => expect(controls(page)).toHaveCSS("opacity", shown ? "1" : "0", { timeout });
@@ -33,17 +33,19 @@ test.describe("The presenting controls hide until they are needed", () => {
     await expect(exit(page)).toHaveCount(1);
     await expect(exit(page)).toBeVisible();
     await expect(controls(page)).not.toHaveAttribute("aria-hidden", /.*/);
-    // A mouse click on Present leaves focus in the controls, but not in a way anyone sees: they go, and focus is not dropped on body.
-    await expect(controls(page).locator(":focus")).toHaveCount(1);
+    // A mouse click on Present leaves focus on the controls, but not in a way anyone sees: they go, and focus is not dropped on body.
+    await expect(controls(page)).toBeFocused();
   });
 
   test("never take a click meant for the diagram", async ({ page }) => {
     await presentAndWait(page);
     expect(await underControls(page)).toContain("react-flow__pane");
     const box = (await exit(page).boundingBox())!;
+    await page.evaluate(() => window.addEventListener("click", (e) => (document.title = (e.target as Element).matches(".react-flow__pane") ? "diagram" : "other"), true));
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expectShown(page, false);
-    await expect(page.locator("[data-canvas]")).toBeVisible();
+    await expect(page).toHaveTitle("diagram");
+    // Exit was under the pointer, and did not take the click.
+    await expect(controls(page)).toHaveCount(1);
   });
 
   test("ordinary pointer movement leaves them hidden; the left edge brings them back, and they go 1 second after the pointer leaves", async ({ page }) => {
@@ -78,17 +80,45 @@ test.describe("The presenting controls hide until they are needed", () => {
     await expect(key(page)).toBeFocused();
   });
 
-  test("a keyboard presenter keeps them while focus is inside; a mouse click on Present does not", async ({ page }) => {
+  test("a keyboard presenter keeps them while focus is inside, and they go once it leaves", async ({ page }) => {
     await open(page, STRUCTURAL);
     await present(page).focus();
     await page.keyboard.press("Enter");
+    await expect(controls(page)).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(find(page)).toBeFocused();
     await page.waitForTimeout(3600);
     await expectShown(page, true);
-    // Tab out of them (the last control to the diagram): they go, and focus is somewhere, never body.
-    await page.keyboard.press("Shift+Tab");
+    // Tab past the last control to the diagram: they go.
+    await exit(page).focus();
+    await expectShown(page, true);
     await page.keyboard.press("Tab");
-    await expect(page.locator(":focus")).not.toHaveCount(0);
+    await expect(page.locator("[data-canvas] :focus")).toHaveCount(1);
+    await expectShown(page, false);
+  });
+
+  test.describe("after the mouse, a key never presses a hidden control", () => {
+    for (const name of [undefined, "Key", "Window"]) {
+      test(`Space plays a Dynamic View after a click on ${name ?? "Present"}`, async ({ page }) => {
+        await page.goto(`${SITES.checkout}#/view/shop:pay`);
+        await settled(page);
+        await startPresenting(page);
+        if (name) await controls(page).getByRole("button", { name }).click();
+        await page.mouse.move(700, 450);
+        await hidden(page);
+        const pressed = await key(page).getAttribute("aria-pressed");
+        await page.keyboard.press("Enter");
+        await page.keyboard.press("Space");
+        await expect.poll(() => hash(page)).toContain("step=1");
+        await expect(page.getByRole("dialog", { name: "Find" })).toHaveCount(0);
+        await expect(key(page)).toHaveAttribute("aria-pressed", pressed!);
+        await expect(controls(page).getByRole("button", { name: name === "Window" ? "Fullscreen" : "Window" })).toHaveCount(1);
+        // Tab still reaches Find first, and shows them.
+        await page.keyboard.press("Tab");
+        await expect(find(page)).toBeFocused();
+        await expectShown(page, true);
+      });
+    }
   });
 
   test("an open Find stays open and usable when they hide, and so does the Key", async ({ page }) => {
@@ -99,11 +129,9 @@ test.describe("The presenting controls hide until they are needed", () => {
     await page.mouse.move(700, 450);
     const dialog = page.getByRole("dialog", { name: "Find" });
     await expect(dialog).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/shown-find-key.png` });
     await hidden(page);
     await expect(dialog).toBeVisible();
     await expect(page.locator("details.arc-key")).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/hidden-find-key.png` });
     await dialog.getByRole("searchbox", { name: "Find" }).fill("Payments");
     await page.keyboard.press("Enter");
     await expect(dialog).toBeHidden();
@@ -113,7 +141,7 @@ test.describe("The presenting controls hide until they are needed", () => {
   for (const scheme of ["light", "dark"] as const) {
     test.describe(`${scheme}`, () => {
       test.use({ colorScheme: scheme, viewport: { width: 1440, height: 900 } });
-      // The Key keeps its place when they go, so that it never jumps under the audience's eyes; the shots show the gap this leaves.
+      // The Key keeps its place when they go, so that it never jumps under the audience's eyes.
       test(`a Key left open stays put under the empty corner (${scheme})`, async ({ page }) => {
         await open(page, STRUCTURAL);
         await startPresenting(page);
@@ -121,12 +149,10 @@ test.describe("The presenting controls hide until they are needed", () => {
         const keyBox = page.locator("details.arc-key");
         await expect(keyBox).toBeVisible();
         const before = await keyBox.boundingBox();
-        await page.screenshot({ path: `${SHOTS}/shown-key-${scheme}.png` });
         await page.mouse.move(700, 450);
         await hidden(page);
         await expect(keyBox).toBeVisible();
         expect(await keyBox.boundingBox()).toEqual(before);
-        await page.screenshot({ path: `${SHOTS}/hidden-key-${scheme}.png` });
       });
     });
   }
@@ -167,6 +193,10 @@ test.describe("The presenting controls hide until they are needed", () => {
     test("they appear and disappear without animation", async ({ page }) => {
       await presentAndWait(page);
       await expect(controls(page)).toHaveCSS("transition-duration", "0s");
+      // The fade is there without the setting.
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      await expect(controls(page)).toHaveCSS("transition-duration", "0.15s");
+      await page.emulateMedia({ reducedMotion: "reduce" });
       await page.mouse.move(0, 200);
       await expectShown(page, true, 100);
     });

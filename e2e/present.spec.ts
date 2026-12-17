@@ -378,7 +378,9 @@ test.describe("Presentation mode, in the window", () => {
     await present(page).focus();
     await page.keyboard.press("Enter");
     await expect(exit(page)).toBeVisible();
-    // Focus lands in the controls, which Tab walks through: Find, Key, Window, Exit.
+    // Focus lands on the controls, which Tab walks through: Find, Key, Window, Exit.
+    await expect(controls(page)).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(controls(page).getByRole("button", { name: "Find" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(controls(page).getByRole("button", { name: "Key" })).toBeFocused();

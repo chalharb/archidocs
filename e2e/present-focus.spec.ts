@@ -30,6 +30,8 @@ async function clickEdge(page: Page, id: string) {
   let spot = await middle();
   await expect(async () => {
     const last = spot;
+    // Longer than the pause (250ms) between the fit on entering and the refit once fullscreen settles.
+    await page.waitForTimeout(400);
     spot = await middle();
     expect(spot).toEqual(last);
   }).toPass();
