@@ -71,15 +71,19 @@ interface Node {
 /** What an id is made of: a lowercase slug with `:`, `/` and `@` joining Projects, Views and Deployments. */
 const ID = /(?<![\w@:/.-])[a-z0-9][a-z0-9:/@-]*/g;
 
-/** Turns each id `places` knows into a link: in text, and for an inline code span that is only an id. Never inside a link, an image or a code block. */
+/** Turns each id `places` knows into a link: in text, an inline code span that is only an id, or a link's target. Never inside a link, an image or a code block. */
 function linkIds(parent: Node, places: PlaceLinks): void {
   parent.children = parent.children?.flatMap((node): Node[] => {
     if (node.type === "inlineCode") {
       const url = places(node.value!, true);
       return url === undefined ? [node] : [placeLink(url, [node])];
     }
+    if (node.type === "link") {
+      const url = places(node.url!, true);
+      return url === undefined ? [node] : [placeLink(url, node.children!)];
+    }
     if (node.type !== "text") {
-      if (node.children && node.type !== "link" && node.type !== "linkReference") linkIds(node, places);
+      if (node.children && node.type !== "linkReference") linkIds(node, places);
       return [node];
     }
     const out: Node[] = [];

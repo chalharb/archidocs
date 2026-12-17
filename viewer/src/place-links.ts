@@ -1,63 +1,51 @@
 import { deploymentNodeId, formatViewId } from "../../src/core/views/index.ts";
 import { formatPlace, viewPlace, type Place } from "../../src/place/index.ts";
-import { focusOn, stopPlace, viewFromRail } from "./navigate.ts";
-import type { Workspace } from "./workspace.ts";
+import { focusOn, lensTo, stopPlace, viewFromRail } from "./navigate.ts";
+import { structuralView, type Workspace } from "./workspace.ts";
 
-/** The hash of the Place an id names, or undefined when the loaded Bundle has no such item. `whole`: the id is all of an inline code span. */
+/** The hash of the Place an id names, or undefined when the loaded Bundle has no such item. `whole`: the id is all of a code span or of a link's target. */
 export type PlaceLinks = (id: string, whole: boolean) => string | undefined;
-
-type Kind = "element" | "view" | "adr" | "tour" | "deployment";
-
-/** Every item with a Place by its id, built once per Bundle. An id two kinds share is the first kind written here. */
-const kinds = new WeakMap<Workspace, Map<string, Kind>>();
-
-function indexOf(workspace: Workspace): Map<string, Kind> {
-  let index = kinds.get(workspace);
-  if (index) return index;
-  const { bundle } = workspace;
-  index = new Map();
-  const add = (kind: Kind, ids: Iterable<string>) => {
-    for (const id of ids) if (!index!.has(id)) index!.set(id, kind);
-  };
-  add("element", workspace.byId.keys());
-  add("view", workspace.views.map((v) => v.id));
-  add("adr", bundle.adrs.map((a) => a.id));
-  add("tour", bundle.tours.filter((t) => t.stops.length > 0).map((t) => t.id));
-  add("deployment", bundle.deployments.map((d) => deploymentNodeId(d.service, d.target)));
-  kinds.set(workspace, index);
-  return index;
-}
 
 /**
  * Where each item an Assistant answer names goes, from the Place on screen: an Element as the viewer's own links focus it, a View as the
- * Rail opens it, an ADR over the Place, a Tour at its first Stop, a Deployment on its Environment's Infrastructure View. The bare `c1` and
- * `c2` link only as a whole code span, or every "c1" in prose would. Each id is resolved once per call to this function.
+ * Rail opens it, an ADR over the Place, a Tour at its first Stop, a Deployment on its Environment's Infrastructure View, a Target on the
+ * first Environment's View that draws it, a Team as the Rail's Teams list opens it, an Environment on its Infrastructure View. An id two
+ * kinds share is the first kind added here. A bare slug, such as `c1` or a Team, links only when it is `whole`, or every "c1" in prose would.
  */
 export function placeLinks(workspace: Workspace, place: Place): PlaceLinks {
-  const index = indexOf(workspace);
-  const resolved = new Map<string, string | undefined>();
-  const resolve = (id: string): Place | undefined => {
-    switch (index.get(id)) {
-      case "element":
-        return focusOn(workspace, place, id).place;
-      case "view":
-        return viewFromRail(workspace, place, id);
-      case "adr":
-        return { ...place, adr: id };
-      case "tour":
-        return stopPlace(workspace.bundle.tours.find((t) => t.id === id)!, 1, place);
-      case "deployment": {
-        const d = workspace.bundle.deployments.find((x) => deploymentNodeId(x.service, x.target) === id)!;
-        return viewPlace(formatViewId({ form: "infrastructure", environment: d.environment }), id, place.lens, place);
-      }
-    }
+  const { bundle } = workspace;
+  const items = new Map<string, () => Place | undefined>();
+  const add = (id: string, to: () => Place | undefined) => {
+    if (!items.has(id)) items.set(id, to);
   };
+  const on = (form: "infrastructure" | "networking", environment: string, selected: string | null) => viewPlace(formatViewId({ form, environment }), selected, place.lens, place);
+
+  for (const id of workspace.byId.keys()) add(id, () => focusOn(workspace, place, id).place);
+  for (const { id } of workspace.views) add(id, () => viewFromRail(workspace, place, id));
+  for (const { id } of bundle.adrs) add(id, () => ({ ...place, adr: id }));
+  for (const tour of bundle.tours) if (tour.stops.length > 0) add(tour.id, () => stopPlace(tour, 1, place));
+  for (const d of bundle.deployments) {
+    const id = deploymentNodeId(d.service, d.target);
+    add(id, () => on("infrastructure", d.environment, id));
+  }
+  for (const { id } of bundle.targets) {
+    add(id, () =>
+      (["infrastructure", "networking"] as const)
+        .flatMap((form) => bundle.environments.map((env) => on(form, env.id, id)))
+        .find((p) => structuralView(bundle, p.view, { lens: "none" })?.nodes.some((n) => n.id === id)),
+    );
+  }
+  for (const { id } of bundle.teams) add(id, () => lensTo(workspace, place, { team: id }));
+  for (const { id } of bundle.environments) add(id, () => on("infrastructure", id, null));
+
+  // An answer is rendered again on each token, and finding a Place can resolve a View.
+  const hashes = new Map<string, string | undefined>();
   return (id, whole) => {
-    if (!whole && !id.includes(":") && !id.includes("/") && !id.includes("@")) return undefined;
-    if (!resolved.has(id)) {
-      const target = resolve(id);
-      resolved.set(id, target && formatPlace(target));
+    if (!whole && !/[:/@]/.test(id)) return undefined;
+    if (!hashes.has(id)) {
+      const to = items.get(id)?.();
+      hashes.set(id, to && formatPlace(to));
     }
-    return resolved.get(id);
+    return hashes.get(id);
   };
 }
