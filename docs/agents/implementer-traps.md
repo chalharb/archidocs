@@ -53,6 +53,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - The viewer may import only node-free modules from `src/`, `import type` included: its tsconfig has no Node types. Put a shared type in a small node-free file, such as `src/chat/probe.ts`.
 - The AI SDK's `Chat` instance lives outside React (`viewer/src/AssistantChat.tsx`), or a swap between a Structural and a Dynamic View drops the conversation. React can batch `submitted`, `streaming` and `ready`, so an effect on `status` must not rely on seeing `streaming`.
 - A new single-key shortcut goes in `SINGLE_KEYS`, `SHORTCUTS` and the switch's hint text (`viewer/src/Rail.tsx`). List it only when the thing it opens exists.
+- A viewer feature that a `viewer:` setting turns off starts from the latest Bundle, in an effect in `App`, as `setAssistantAllowed` does. Not at module load, and not from the Revision on screen.
 
 ## Rules
 
