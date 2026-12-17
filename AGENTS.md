@@ -45,12 +45,12 @@ git worktree add .claude/worktrees/feat-42-blog-index -b feat/42-blog-index <bas
 pnpm --dir .claude/worktrees/feat-42-blog-index install --frozen-lockfile
 ```
 
-Start the subagent brief with the worktree's absolute path and "call `EnterWorktree` with this `path` first, and work only there."
+Start the subagent brief with the worktree's absolute path and "work only there, with absolute paths in every command." `EnterWorktree` refuses a subagent that starts at the repo root.
 
 **Clean up:**
 
 - When a worktree's branch is merged or abandoned, the orchestrator removes it in the same session: `git worktree remove <path>`, `git branch -d <branch>`, `git worktree prune`.
-- At the start and end of each chief-of-staff session, run `git worktree list`. Remove any worktree that is clean and whose branch is merged.
+- At the start and end of each chief-of-staff session, run `git worktree list`. Remove any worktree that is clean and whose pull request is merged (`gh pr list --state merged --head <branch>`): a squash merge hides the merge from git.
 - Hold everything else back and ask first. Never `--force`, and never `git branch -D`, without the user's OK: either one can delete uncommitted work or unmerged commits.
 
 ### Catching up with beta
@@ -88,6 +88,8 @@ Report exactly once, after every command you started has finished, with the full
 
 ### Review gate
 
+Work that needs an outside service (a model provider, a host) is checked against the real one before this gate, so ask the user for access when the work starts. A change that check leads to goes through the gate too.
+
 Before any PR, review the branch diff and fix accepted findings. Take the first tier that matches:
 
 - **Risky diffs** (touching auth, data or money, or more than ~300 changed lines of code), even small ones: `/code-review`, then `ponytail-review` on `opus`, briefed to also hunt for security holes, data loss and breaking changes.
@@ -98,7 +100,7 @@ Run each as a subagent.
 
 Brief every reviewer with `CODING_STANDARDS.md` and `docs/wiki/review-decisions.md` (decided calls and known open items to skip), plus the sections of `docs/agents/implementer-traps.md` matching the diff; a reviewer flags a repeated trap or rule (see Lessons).
 
-Then `/pr` for the body; visual changes carry screenshots or a GIF where it helps (optional, see `docs/agents/pr-visuals.md`). After a spec lands, run `/retro` on the session.
+Then `/pr` for the body; visual changes carry screenshots or a GIF where it helps (optional, see `docs/agents/pr-visuals.md`). After a spec lands, ask the user to type `/retro`: only they can start it.
 
 ### Lessons
 
