@@ -1,12 +1,11 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import { isField } from "./field.ts";
 import { endHeld, endTools, holdTool, toggleTool, useTools, type Tool } from "./pointing.ts";
 import { PointingLayer } from "./PointingLayer.tsx";
 import { usePreferences } from "./preferences.ts";
 
 const KEYS: Record<string, Tool> = { r: "ring", d: "draw" };
-
-const typingIn = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 
 /**
  * Holding R shows the Ring and holding D draws. A held tool ends on the key's release, a chord, the window losing focus,
@@ -19,13 +18,13 @@ function useHeldKeys(enabled: boolean) {
       // macOS swallows the keyup of a key held with Cmd, so a chord ends the tool at once.
       if (e.metaKey || e.ctrlKey || e.altKey) return endHeld();
       const tool = KEYS[e.key.toLowerCase()];
-      if (tool && enabled && !e.repeat && !typingIn(e.target)) holdTool(tool, true);
+      if (tool && enabled && !e.repeat && !isField(e.target)) holdTool(tool, true);
     };
     const up = (e: KeyboardEvent) => {
       const tool = KEYS[e.key.toLowerCase()];
       if (tool) holdTool(tool, false);
     };
-    const field = (e: FocusEvent) => typingIn(e.target) && endHeld();
+    const field = (e: FocusEvent) => isField(e.target) && endHeld();
     const hidden = () => document.visibilityState === "hidden" && endHeld();
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -50,7 +49,7 @@ export function PointingTools() {
   useHeldKeys(shortcuts);
   useEffect(() => () => void endTools(), []);
   return (
-    <div className="arc-present-row" data-row="tools">
+    <>
       <button type="button" className="arc-tool" aria-pressed={tools.ring} aria-keyshortcuts={shortcuts ? "R" : undefined} onClick={() => toggleTool("ring")}>
         Ring
       </button>
@@ -58,6 +57,6 @@ export function PointingTools() {
         Draw
       </button>
       {createPortal(<PointingLayer ring={tools.ring} draw={tools.draw} />, document.body)}
-    </div>
+    </>
   );
 }

@@ -48,3 +48,11 @@
     top: calc(var(--controls-end, 56px) + 8px);
   }
 }
+
+/* A short window has no room between the controls and the caption, so here it stays beside the controls' longest row (357px wide, 12px in). */
+@media (max-height: 560px) and (min-width: 800px) and (max-width: 1080px) {
+  .arc-present-orient {
+    top: 12px;
+    max-width: calc(100vw / 1.5 - 393px);
+  }
+}

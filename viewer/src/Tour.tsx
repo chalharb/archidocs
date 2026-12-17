@@ -3,6 +3,7 @@ import { formatPlace, parsePlace, type Place } from "../../src/place/index.ts";
 import type { BundleTour } from "../../src/schema/bundle.ts";
 import { go } from "./history.ts";
 import { Markdown } from "./markdown.tsx";
+import { PresentButton } from "./PresentControls.tsx";
 import { Close } from "./Rail.tsx";
 import type { Workspace } from "./workspace.ts";
 
@@ -10,6 +11,18 @@ import type { Workspace } from "./workspace.ts";
 export function stopPlace(tour: BundleTour, n: number, from: Pick<Place, "at" | "vs">): Place {
   const place = parsePlace(tour.stops[n - 1]!.place);
   return { ...place, at: place.at ?? from.at, vs: place.vs ?? from.vs, tour: { id: tour.id, stop: n } };
+}
+
+/** The Tour a Place plays and the Stop it is at (from 1, held within the Tour), or undefined when none plays or the Tour is not in the Workspace. */
+export function playingTour(workspace: Workspace, place: Pick<Place, "tour">) {
+  const tour = place.tour && workspace.bundle.tours.find((t) => t.id === place.tour!.id);
+  return tour && place.tour ? { tour, n: Math.min(place.tour.stop, tour.stops.length) } : undefined;
+}
+
+/** What Stop `n` is called: its own title, else its View's. */
+export function stopName(workspace: Workspace, tour: BundleTour, n: number, from: Pick<Place, "at" | "vs">): string {
+  const view = stopPlace(tour, n, from).view;
+  return tour.stops[n - 1]!.title ?? workspace.title(view) ?? view;
 }
 
 /**
@@ -23,8 +36,9 @@ export function TourCard({ workspace, place }: { workspace: Workspace; place: Pl
   const card = useRef<HTMLElement>(null);
   const line = useRef<HTMLOListElement>(null);
   const playing = place.tour;
-  const tour = playing && workspace.bundle.tours.find((t) => t.id === playing.id);
-  const n = tour ? Math.min(playing.stop, tour.stops.length) : 0;
+  const found = playingTour(workspace, place);
+  const tour = found?.tour;
+  const n = found?.n ?? 0;
 
   // A Tour just started takes focus, so the keys work from the first Stop.
   useEffect(() => {
@@ -65,10 +79,7 @@ export function TourCard({ workspace, place }: { workspace: Workspace; place: Pl
     e.preventDefault();
   };
 
-  const names = tour.stops.map((s, i) => {
-    const view = stopPlace(tour, i + 1, place).view;
-    return s.title ?? workspace.title(view) ?? view;
-  });
+  const names = tour.stops.map((_, i) => stopName(workspace, tour, i + 1, place));
 
   return (
     <section ref={card} className="arc-tour" aria-label={`Tour: ${tour.title}`} tabIndex={-1} onKeyDown={onKeyDown} data-keeps-focus>
@@ -116,6 +127,7 @@ export function TourCard({ workspace, place }: { workspace: Workspace; place: Pl
           <button type="button" className="arc-tool" disabled={n === 1} onClick={() => move(n - 1)}>
             Back
           </button>
+          <PresentButton />
           <button type="button" className="arc-tool arc-tour-next" onClick={() => (last ? close() : move(n + 1))}>
             {last ? "Finish" : "Next"}
           </button>

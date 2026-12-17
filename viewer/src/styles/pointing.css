@@ -40,25 +40,3 @@
   cursor: crosshair;
   touch-action: none;
 }
-
-/* The controls are rows, one on top of another: the usual buttons, then Ring and Draw. */
-.arc-present-controls {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.arc-present-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* Where the controls end, in the controls' own (zoomed) pixels, for what sits below them: the usual row, and a row for the tools. */
-.arc-presenting {
-  --present-row: 36px;
-  --controls-end: calc(56px + var(--present-tools, 0px));
-}
-
-.arc-presenting:has([data-row="tools"]) {
-  --present-tools: var(--present-row);
-}
