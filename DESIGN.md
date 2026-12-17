@@ -35,7 +35,7 @@ colors:
   k-person: "#1c2633"
   k-system: "#14674b"
   k-service: "#1f5aa6"
-  k-component: "#e4edf8"
+  k-component: "#a9c6ec"
   k-external: "#5d6670"
 typography:
   headline:
@@ -286,7 +286,7 @@ North Star: "The Wayfinding Plate"
 Rules:
 - The One Yellow Rule. The yellow means you-are-here and nothing else: current scope, crumb arrows, current Deployment, selection, lens origin, focus on reversed or ink fields, and the presenter's pointer ring and ink.
 - The Stripe-And-Code Rule. A Team's generated colour never appears alone: it is the swatch of a code tile, never a card's edge.
-- The Guide Sign Rule. A collapsed Element is a flat panel in its kind's colour (Person navy, System green, Service and Deployment blue, Component pale blue, External grey), white text, no border or rule; External carries a faint hatch. Every card has the same rows, left-aligned from the top: the kind word and Team tile, the name (16px 800), up to two lines of description (12px), and a foot band across the base tinted darker than the panel, holding the technology in mono. Readability beats compactness. Box type sizes are 16px (name), 12px (description), 10.5px (technology) and 10px (kind word, Team code), and the Two Sizes Rule governs chrome only.
+- The Guide Sign Rule. A collapsed Element is a flat panel in its kind's colour (Person navy, System green, Service and Deployment blue, Component mid blue, External grey), white text, no border or rule; External carries a faint hatch. Every card has the same rows, left-aligned from the top: the kind word and Team tile, the name (16px 800), up to two lines of description (12px), and a foot band across the base tinted darker than the panel, holding the technology in mono. Readability beats compactness. Box type sizes are 16px (name), 12px (description), 10.5px (technology) and 10px (kind word, Team code), and the Two Sizes Rule governs chrome only.
 - The No Decorative Greys Rule. Every neutral has a job named above.
 - The Pictured Yellow Rule. On the landing page the yellow appears only as the you-are-here tile inside the pictured viewer pane.
 - The Two Sizes Rule. Chrome is set in 13px and 11px only.

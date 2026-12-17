@@ -68,6 +68,18 @@ describe("card text", () => {
   });
 });
 
+describe("the Component card", () => {
+  // 1.25:1 is a step the eye catches on a flat panel; at 1.05:1 the card vanished into its Service (#530).
+  it.each(themes)("holds 1.25:1 against every ground it can sit on in %s", (theme) => {
+    const p = PALETTES[theme];
+    const grounds = [p.ground, p["target-1"], p["target-2"], p["target-3"]];
+    const open = [p["wash-system"], p["wash-service"], p["wash-external"]].map((w) => flatten(w, p.ground));
+    const nested = [flatten(p["wash-service"], flatten(p["wash-system"], p.ground))];
+    const failures = [...grounds, ...open, ...nested].filter((g) => contrast(p["k-component"], g) < 1.25);
+    expect(failures).toEqual([]);
+  });
+});
+
 /** Every Saved View of each example Workspace, drawn in both themes. */
 describe.each(["big-bank", "kitchen-sink"])("exports of examples/%s", async (example) => {
   const root = join(import.meta.dirname, "../../examples", example, "archidocs");

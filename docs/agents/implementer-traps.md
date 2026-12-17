@@ -8,6 +8,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - After a merge or rebase that changes `pnpm-lock.yaml`, run `pnpm install --frozen-lockfile` before reading a failure as a regression.
 - Write a full test run to a file and grep it, rather than piping it to `tail`, which loses the names of the failures. When failures are timeouts that change from run to run, check `uptime`: on a busy machine run `pnpm vitest run --maxWorkers=2`, and Playwright with `--workers=1`.
 - `e2e/serve.ts` builds the viewer and the fixture sites once, at start-up. Restart it after a CSS or TSX edit, or screenshots and e2e show the old build. Run it on your own `E2E_PORT`, so Playwright does not reuse another session's server.
+- Stop a server by the pid you started, never with `pkill -f`: every worktree's server has the same command line, so the pattern also ends another session's test run.
 
 ## Changing the schema
 
@@ -47,6 +48,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Presentation mode lives in session storage, so a second `page.goto` in one test is still presenting and has no Present button. Split the test.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
 - The dynamic step graph's `.arc-graph-node` reuses `.arc-box` and `.arc-name`. Style Structural cards under `.arc-card`, or the step graph changes too.
+- A shared class name crosses between the Panel and the canvas: a card carries `arc-<kind>` (`arc-target`, `arc-system`). Scope a Panel rule to its section (`.arc-env .arc-target`), or it restyles the cards too.
 - A card has no border, so a card a Lens steps back to the ground draws a 1.5px inset `box-shadow` in `line`, or it vanishes; an open box under the same rule sets `box-shadow: none`.
 - A card's height is fixed (`NODE_SIZES`), so a two-line name is read from `namesTwoLines`, not from the box height.
 - A state class that sets the `background` shorthand (Compare's `.arc-removed`) wipes a card type's background image, such as the broker stripes. Set `background-color`.
