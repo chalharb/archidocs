@@ -1,4 +1,6 @@
-import { expect, test, type Page, type Request } from "@playwright/test";
+import { expect, test, type Page, type Request as PageRequest } from "@playwright/test";
+import { convertArrayToReadableStream, MockLanguageModelV4 } from "ai/test";
+import { createChatEndpoint, type ChatEndpointOptions } from "../src/chat/hosted.ts";
 import { PORT, SITES } from "./sites.ts";
 import { exit, hash, open, present, rail, settled, startPresenting, press } from "./support.ts";
 
@@ -10,23 +12,47 @@ const answer = (text: string) =>
     .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
     .join("") + "data: [DONE]\n\n";
 
-/** A provider failure: the endpoint answers 200 and puts an `error` chunk in the stream. */
-const failure = [{ type: "start" }, { type: "error", errorText: "The provider is down" }]
-  .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
-  .join("");
+type Step = Awaited<ReturnType<MockLanguageModelV4["doStream"]>>;
+type StepPart = Step["stream"] extends ReadableStream<infer Part> ? Part : never;
+
+/** One model call that streams `parts` and ends for the reason `unified`. */
+const step = (unified: "stop" | "length" | "tool-calls", ...parts: StepPart[]): Step => ({
+  stream: convertArrayToReadableStream<StepPart>([
+    ...parts,
+    {
+      type: "finish",
+      finishReason: { unified, raw: undefined },
+      usage: { inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined }, outputTokens: { total: 1, text: 1, reasoning: undefined } },
+    },
+  ]),
+});
+const text = (delta: string): StepPart[] => [{ type: "text-start", id: "t" }, { type: "text-delta", id: "t", delta }, { type: "text-end", id: "t" }];
+const toolCall: StepPart = { type: "tool-call", toolCallId: "c", toolName: "get_guide", input: "{}" };
+
+/** What the real Hosted Chat Endpoint streams for a model that answers with `doStream`, so these tests read its own shape. */
+async function streamed(doStream: Step[] | (() => Promise<Step>), options: Partial<ChatEndpointOptions> = {}) {
+  const endpoint = createChatEndpoint({ url: "https://arch.example.com/", model: new MockLanguageModelV4({ doStream }), access: "gated", ...options });
+  const messages = [{ id: "q", role: "user", parts: [{ type: "text", text: "Hi" }] }];
+  return { body: await (await endpoint(new Request("https://arch.example.com/chat", { method: "POST", body: JSON.stringify({ messages }) }))).text() };
+}
+const failure = () => streamed(() => Promise.reject(new Error("The provider is down")));
+const FAILED = "The model provider failed to answer. Try again in a moment.";
+const CUT = "This answer was cut short: it reached a limit this site sets. Try again, or ask a narrower question.";
+const EMPTY = "The Assistant stopped before it wrote an answer. Try again, or ask a narrower question.";
 
 const STREAM = { contentType: "text/event-stream", headers: { "x-vercel-ai-ui-message-stream": "v1" } };
 
-type Reply = (n: number) => { status?: number; body: string; json?: boolean };
+type Sent = { status?: number; body: string };
+type Reply = (n: number) => Sent | Promise<Sent>;
 
 /** Stubs `chat` as an endpoint: GET answers the probe, each POST the next reply. Returns the POSTed bodies. */
 async function endpoint(page: Page, reply: Reply = () => ({ body: answer("The cart is owned by **Team Shop**.") })) {
   const bodies: { messages: { role: string; parts: { type: string; text?: string }[] }[]; at?: string }[] = [];
-  await page.route("**/chat", (route) => {
+  await page.route("**/chat", async (route) => {
     const request = route.request();
     if (request.method() === "GET") return route.fulfill({ json: PROBE });
     bodies.push(request.postDataJSON());
-    const { status = 200, body } = reply(bodies.length);
+    const { status = 200, body } = await reply(bodies.length);
     return route.fulfill({ status, body, ...STREAM });
   });
   return bodies;
@@ -41,7 +67,7 @@ async function ask(page: Page, text: string) {
   await drawer(page).getByRole("button", { name: "Send" }).click();
 }
 
-const chatChunk = (request: Request) => /AssistantChat/.test(request.url());
+const chatChunk = (request: PageRequest) => /AssistantChat/.test(request.url());
 
 test.describe("the Assistant drawer", () => {
   test("with no endpoint the viewer has no Assistant and loads no chat code", async ({ page }) => {
@@ -145,7 +171,7 @@ test.describe("the Assistant drawer", () => {
   });
 
   test("the privacy line names the provider and is always in view", async ({ page }) => {
-    await endpoint(page, () => ({ body: failure }));
+    await endpoint(page, failure);
     await open(page, "#/view/c2");
     await toggle(page).click();
     const line = drawer(page).getByText(/sent to anthropic/);
@@ -156,18 +182,129 @@ test.describe("the Assistant drawer", () => {
   });
 
   test("a provider failure in the stream shows a message with a retry that asks again", async ({ page }) => {
-    const bodies = await endpoint(page, (n) => (n === 1 ? { body: failure } : { body: answer("Back again.") }));
+    const bodies = await endpoint(page, (n) => (n === 1 ? failure() : { body: answer("Back again.") }));
     await open(page, "#/view/c2");
     await toggle(page).click();
     await ask(page, "Hello?");
     const alert = drawer(page).getByRole("alert");
-    await expect(alert).toContainText("The provider is down");
+    await expect(alert).toContainText(FAILED);
+    await expect(alert).not.toContainText("The provider is down");
     await alert.getByRole("button", { name: "Retry" }).click();
     await expect(drawer(page).getByRole("list", { name: "Conversation" }).getByText("Back again.")).toBeVisible();
     await expect(drawer(page).getByRole("alert")).toHaveCount(0);
     expect(bodies).toHaveLength(2);
     // The retry sends the same question once, not twice.
     expect(bodies[1]!.messages.map((m) => m.role)).toEqual(["user"]);
+  });
+
+  for (const [what, steps, options, says] of [
+    ["cut part way", [step("length", ...text("The cart is owned by"))], {}, CUT],
+    ["ended by the token limit between tool calls", [step("tool-calls", ...text("Let me look."), toolCall)], { maxOutputTokens: 1 }, CUT],
+    ["with no text, its tokens spent on tool calls", [step("tool-calls", toolCall)], { maxOutputTokens: 1 }, EMPTY],
+    ["with no text, its tokens spent on reasoning", [step("length", { type: "reasoning-start", id: "r" }, { type: "reasoning-delta", id: "r", delta: "Hm" }, { type: "reasoning-end", id: "r" })], {}, EMPTY],
+  ] as const) {
+    test(`an answer ${what} shows a message with a retry that asks again`, async ({ page }) => {
+      const bodies = await endpoint(page, (n) => (n === 1 ? { body: answer("The first answer.") } : n === 2 ? streamed([...steps], options) : streamed([step("stop", ...text("All of it."))])));
+      await open(page, "#/view/c2");
+      await toggle(page).click();
+      await ask(page, "First?");
+      await expect(drawer(page).getByRole("status")).toHaveText("The first answer.");
+      await ask(page, "Who owns the cart?");
+      const alert = drawer(page).getByRole("alert");
+      await expect(alert).toContainText(says);
+      // An answer with no text is not announced as the one before it.
+      await expect(drawer(page).getByRole("status")).not.toHaveText("The first answer.");
+      await alert.getByRole("button", { name: "Retry" }).click();
+      await expect(drawer(page).getByRole("list", { name: "Conversation" }).getByText("All of it.")).toBeVisible();
+      await expect(alert).toHaveCount(0);
+      // The retry asks the same question, without the answer it replaces.
+      expect(bodies[2]!.messages.map((m) => m.role)).toEqual(["user", "assistant", "user"]);
+    });
+  }
+
+  test("a follow-up sends the text of the conversation only, and no message without any", async ({ page }) => {
+    const bodies = await endpoint(page, (n) => (n === 1 ? streamed([step("tool-calls", toolCall), step("stop", ...text("It is Web."))]) : n === 2 ? streamed([step("tool-calls", toolCall)], { maxOutputTokens: 1 }) : { body: answer("Fine.") }));
+    await open(page, "#/view/c2");
+    await toggle(page).click();
+    await ask(page, "One?");
+    await expect(drawer(page).getByRole("status")).toHaveText("It is Web.");
+    await ask(page, "Two?");
+    await expect(drawer(page).getByRole("alert")).toBeVisible();
+    await ask(page, "Three?");
+    await expect.poll(() => bodies.length).toBe(3);
+    expect(bodies[2]!.messages.map(({ role, parts }) => [role, parts])).toEqual([
+      ["user", [{ type: "text", text: "One?" }]],
+      ["assistant", [{ type: "text", text: "It is Web." }]],
+      ["user", [{ type: "text", text: "Two?" }]],
+      ["user", [{ type: "text", text: "Three?" }]],
+    ]);
+  });
+
+  test("Send keeps the focus when the answer ends, and does nothing while there is no question", async ({ page }) => {
+    let reply = () => {};
+    const bodies = await endpoint(page, () => new Promise((done) => (reply = () => done({ body: answer("Done.") }))));
+    await open(page, "#/view/c2");
+    await toggle(page).click();
+    const send = drawer(page).getByRole("button", { name: "Send" });
+    await expect(send).toHaveAttribute("aria-disabled", "true");
+    await send.focus();
+    await page.keyboard.press("Enter");
+    expect(bodies).toEqual([]);
+    await question(page).fill("Hello?");
+    await expect(send).toHaveAttribute("aria-disabled", "false");
+    await send.focus();
+    await page.keyboard.press("Enter");
+    await expect(drawer(page).getByRole("button", { name: "Stop" })).toBeFocused();
+    await expect.poll(() => bodies.length).toBe(1);
+    reply();
+    await expect(drawer(page).getByRole("status")).toHaveText("Done.");
+    await expect(send).toBeFocused();
+  });
+
+  test("a streaming answer is followed only while the reader is at its end", async ({ page }) => {
+    // `route.fulfill` sends a body whole, so this one answers in the page, a piece at a time.
+    await page.addInitScript(() => {
+      const real = window.fetch;
+      window.fetch = async (input, init) => {
+        if (init?.method !== "POST" || !String(input).endsWith("chat")) return real(input, init);
+        const encoder = new TextEncoder();
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            const send = (chunk: object) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
+            send({ type: "start" });
+            send({ type: "text-start", id: "t" });
+            Object.assign(window, { say: (delta: string) => send({ type: "text-delta", id: "t", delta }) });
+          },
+        });
+        return new Response(body, { headers: { "content-type": "text/event-stream" } });
+      };
+    });
+    await endpoint(page);
+    await open(page, "#/view/c2");
+    await toggle(page).click();
+    await ask(page, "Tell me everything");
+    const log = drawer(page).getByRole("list", { name: "Conversation" });
+    const say = async (word: string) => {
+      await page.evaluate((delta) => (window as unknown as { say(delta: string): void }).say(delta), `${word}\n\n`.repeat(40));
+      await expect(log.getByText(word)).toHaveCount(40);
+    };
+    const fromEnd = () => log.evaluate((el) => Math.round(el.scrollHeight - el.scrollTop - el.clientHeight));
+    await page.waitForFunction(() => "say" in window);
+    await say("alpha");
+    await expect.poll(fromEnd).toBeLessThanOrEqual(1);
+    await say("bravo");
+    await expect.poll(fromEnd).toBeLessThanOrEqual(1);
+    await log.hover();
+    await page.mouse.wheel(0, -600);
+    await expect.poll(fromEnd).toBeGreaterThan(300);
+    const top = await log.evaluate((el) => el.scrollTop);
+    await say("charlie");
+    expect(await log.evaluate((el) => el.scrollTop)).toBe(top);
+    // Back at the end, it follows again.
+    await page.mouse.wheel(0, 100_000);
+    await expect.poll(fromEnd).toBeLessThanOrEqual(1);
+    await say("delta");
+    await expect.poll(fromEnd).toBeLessThanOrEqual(1);
   });
 
   test("an HTTP error shows the endpoint's message, and a network error a retry too", async ({ page }) => {
@@ -336,6 +473,20 @@ test.describe("the Assistant drawer", () => {
     await page.keyboard.press("Space");
     await expect(drawer(page)).toHaveCount(0);
     // Space pressed the button; it did not also start playback.
+    await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+  });
+
+  test("Space presses a Rail button on a Dynamic View, and does not play it", async ({ page }) => {
+    await endpoint(page);
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/shop:pay`);
+    await settled(page);
+    await toggle(page).focus();
+    await page.keyboard.press("Space");
+    await expect(drawer(page)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+    await rail(page).getByRole("button", { name: "Teams" }).focus();
+    await page.keyboard.press("Space");
+    await expect(page.getByRole("dialog", { name: "Teams" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
   });
 

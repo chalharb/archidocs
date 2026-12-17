@@ -147,6 +147,8 @@ p.arc-assistant-hint {
   border-color: var(--ink);
 }
 
-.arc-assistant-form .arc-tool:disabled {
+/* With no question to send the button stays focusable, and only looks idle. */
+.arc-assistant-form .arc-tool[aria-disabled="true"] {
   opacity: 0.5;
+  cursor: default;
 }

@@ -3,6 +3,7 @@ import { parseViewId } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
 import { FlyoutResizer } from "./panel-width.tsx";
+import { keepSpace } from "./PresentControls.tsx";
 import { toggleAssistant, useAssistant } from "./assistant.ts";
 import { setPreferences, usePreferences } from "./preferences.ts";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
@@ -179,7 +180,7 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
 
   return (
     <>
-      <nav className="arc-rail" aria-label="Rail">
+      <nav className="arc-rail" aria-label="Rail" onKeyDown={keepSpace}>
         {/* The Archidocs mark, "Doorway tile": the tile takes the rail's ink, so it follows light and dark mode. */}
         {/* It goes home: the C1 Landscape with nothing selected, opened or filtered, as an ordinary link. */}
         <a className="arc-logo-link" href={home} aria-label="Archidocs home" title="Archidocs home">

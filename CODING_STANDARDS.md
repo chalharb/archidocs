@@ -19,3 +19,4 @@ Rules land here through the Lessons section of `AGENTS.md`.
 
 - A button that can be on screen over a Dynamic View, outside its Step controls, takes `onKeyDown={keepSpace}` (`viewer/src/PresentControls.tsx`). `DynamicScreen` takes Space on the whole window to play, so without it Space plays instead of pressing the button.
 - Text from the model is a React `key` only once repeats are removed: two equal keys leave the old line on screen after it should go.
+- A button that can become idle while it has the focus (Next at the last Stop, Send once the answer ends) takes `aria-disabled` and does nothing, never `disabled`: disabling a focused button drops the focus to `<body>`.
