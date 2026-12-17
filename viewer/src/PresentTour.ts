@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ResolvedDynamicView } from "../../src/core/views/index.ts";
 import { formatPlace, type Place } from "../../src/place/index.ts";
+import { isField } from "./field.ts";
 import { go } from "./history.ts";
 import { playingTour, stopName, stopPlace } from "./Tour.tsx";
 import type { Workspace } from "./workspace.ts";
@@ -24,12 +25,14 @@ export interface PresentTour {
 /**
  * Stops and Steps for the presenter, from the same Place and `go` the Tour board and the Dynamic plate use.
  * The note is hidden again whenever the Stop changes, a Stop already seen included, and when presenting ends.
+ * Details covers the note: while it is open (`closeDetails` is given) the note is not shown, and asking for it closes Details.
  */
-export function usePresentTour(workspace: Workspace, place: Place, dynamic: ResolvedDynamicView | undefined, presenting: boolean): PresentTour | undefined {
+export function usePresentTour(workspace: Workspace, place: Place, dynamic: ResolvedDynamicView | undefined, presenting: boolean, stopPlaying: () => void, closeDetails: (() => void) | undefined): PresentTour | undefined {
   const playing = playingTour(workspace, place);
   const stopKey = presenting && playing ? `${playing.tour.id}:${playing.n}` : null;
   const [noted, setNoted] = useState<{ key: string | null; shown: boolean }>({ key: stopKey, shown: false });
   if (noted.key !== stopKey) setNoted({ key: stopKey, shown: false });
+  const noteShown = noted.shown && !closeDetails;
 
   if (playing) {
     const { tour, n } = playing;
@@ -43,8 +46,15 @@ export function usePresentTour(workspace: Workspace, place: Place, dynamic: Reso
       back: () => move(n - 1),
       next: () => move(n + 1),
       stop: { n, total, title: stopName(workspace, tour, n, place) },
-      returnToStop: formatPlace({ ...place, tour: null }) === formatPlace({ ...here, tour: null }) ? undefined : () => go(here),
-      note: { text: tour.stops[n - 1]!.say, shown: noted.shown, toggle: () => setNoted({ key: stopKey, shown: !noted.shown }) },
+      returnToStop: formatPlace({ ...place, tour: null }) === formatPlace({ ...here, tour: null }) ? undefined : () => (stopPlaying(), go(here)),
+      note: {
+        text: tour.stops[n - 1]!.say,
+        shown: noteShown,
+        toggle: () => {
+          setNoted({ key: stopKey, shown: !noteShown });
+          closeDetails?.();
+        },
+      },
     };
   }
   if (!dynamic) return undefined;
@@ -60,7 +70,6 @@ export function usePresentTour(workspace: Workspace, place: Place, dynamic: Reso
   };
 }
 
-const isField = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
 /** Widgets that answer to the arrow keys themselves: a tab, menu item, option or slider keeps them. */
 const usesArrows = (t: EventTarget | null) => t instanceof Element && t.closest('[role="tab"],[role="menuitem"],[role="option"],[role="slider"],[role="radio"]') !== null;
 

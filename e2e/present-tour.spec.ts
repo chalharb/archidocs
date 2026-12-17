@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PORT, SITES } from "./sites.ts";
-import { controls, exit, expectNormalViewer, hash, open, settled } from "./support.ts";
+import { clickEmptyCanvas, controls, exit, expectNormalViewer, hash, node, open, settled } from "./support.ts";
 
+/** How long playback stays on a Step, as PLAY_MS in the viewer. */
+const PLAY_MS = 1400;
 const TOUR = "tour=digital:first-day";
 const BANK = `http://127.0.0.1:${PORT}${SITES.bigBank}`;
 const PAY = `http://127.0.0.1:${PORT}${SITES.checkout}#/view/shop:pay`;
@@ -11,9 +13,18 @@ const board = (page: Page) => page.getByRole("region", { name: /^Tour:/ });
 const caption = (page: Page) => page.getByRole("region", { name: "Caption" });
 const noteBox = (page: Page) => caption(page).getByRole("region", { name: "Note" });
 const noteButton = (page: Page) => controls(page).getByRole("button", { name: "Note" });
+const panel = (page: Page) => page.getByRole("complementary", { name: "Panel" });
 const back = (page: Page) => controls(page).getByRole("button", { name: "Back", exact: true });
 const next = (page: Page) => controls(page).getByRole("button", { name: "Next", exact: true });
 const count = (page: Page) => controls(page).getByText(/^(Stop|Step) \d+ \/ \d+$|^\d+ Steps$/);
+
+/** Changes the Big Bank Tour's Stops as the site serves them. */
+const withStops = (page: Page, change: (stops: { place: string }[]) => void) =>
+  page.route("**/workspace.bundle.json", async (route) => {
+    const bundle = await (await route.fetch()).json();
+    change(bundle.tours[0].stops);
+    await route.fulfill({ json: bundle });
+  });
 
 /** Plays the Big Bank Tour from its board, at a Stop. */
 async function presentTour(page: Page, stop = 1) {
@@ -93,9 +104,12 @@ test.describe("Presentation mode: a Tour", () => {
     await expect(caption(page)).toContainText("Stop 5 / 6");
   });
 
-  test("an edge the Stop selects shows with the Stop", async ({ page }) => {
-    await open(page, `#/view/c2/digital:internet-banking?${TOUR}&stop=2`);
-    await page.getByRole("link", { name: "Back to this Stop" }).waitFor();
+  test("an edge selected at a Stop shows with the Stop's title and number", async ({ page }) => {
+    await withStops(page, (stops) => (stops[1]!.place = "#/view/c2/digital:internet-banking?rel=digital:spa,digital:api"));
+    await presentTour(page, 2);
+    await expect(caption(page).getByRole("heading", { name: /^Single-Page App.* → API Application$/ })).toBeVisible();
+    await expect(caption(page)).toContainText("Stop 2 / 6");
+    await expect(caption(page)).toContainText(TITLES[1]!);
   });
 
   test("a move is announced once: the count is plain text and the caption alone is live", async ({ page }) => {
@@ -190,6 +204,155 @@ test.describe("Presentation mode: a Tour", () => {
   });
 
   for (const [width, height] of [
+    [900, 500],
+    [700, 700],
+    [800, 400],
+  ] as const)
+    test(`with a selection, every line of a note can be read at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await presentTour(page, 2);
+      await page.keyboard.press("n");
+      const box = noteBox(page);
+      await expect(caption(page)).toContainText("API Application");
+      // The wheel over the note alone: N leaves focus where it was, so nothing else brings it into view.
+      await box.hover({ position: { x: 20, y: 6 } });
+      await page.mouse.wheel(0, 2000);
+      await page.waitForTimeout(300);
+      await page.mouse.wheel(0, 2000);
+      const last = box.getByText("Double-click a box to open it");
+      await expect
+        .poll(async () => {
+          const [text, note, strip] = [(await last.boundingBox())!, (await box.boundingBox())!, (await caption(page).boundingBox())!];
+          return text.y + text.height <= Math.min(note.y + note.height, strip.y + strip.height) + 1 && note.y >= strip.y;
+        })
+        .toBe(true);
+    });
+
+  for (const [width, height] of [
+    [1080, 700],
+    [900, 500],
+    [700, 700],
+  ] as const)
+    test(`the caption leaves an open Key readable at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await presentTour(page, 2);
+      await page.keyboard.press("n");
+      const key = controls(page).getByRole("button", { name: "Key" });
+      const before = (await caption(page).boundingBox())!;
+      await key.click();
+      const card = page.locator("details").filter({ hasText: "Shift-click picks" });
+      await expect(card).toBeVisible();
+      const [k, c] = [(await card.boundingBox())!, (await caption(page).boundingBox())!];
+      expect(c.x).toBeGreaterThanOrEqual(k.x + k.width);
+      expect(k.height).toBeGreaterThan(200);
+      await expect(caption(page)).toContainText("Stop 2 / 6");
+      await expect(caption(page).getByRole("button", { name: "Details" })).toBeInViewport({ ratio: 1 });
+      await key.click();
+      expect((await caption(page).boundingBox())!.x).toBe(before.x);
+    });
+
+  test("in a short window the View's name covers neither the controls nor the caption", async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 500 });
+    await presentTour(page, 2);
+    await page.keyboard.press("n");
+    const name = page.getByRole("status", { name: "View" }).locator("span");
+    const [n, bar, strip] = [(await name.boundingBox())!, (await controls(page).boundingBox())!, (await caption(page).boundingBox())!];
+    expect(n.x).toBeGreaterThanOrEqual(bar.x + bar.width);
+    expect(n.y + n.height).toBeLessThanOrEqual(strip.y);
+  });
+
+  test("a Stop that opens an unknown View keeps the count, Back and Next, with focus on them", async ({ page }) => {
+    await withStops(page, (stops) => (stops[1]!.place = "#/view/nope"));
+    await presentTour(page);
+    await next(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "No View nope" })).toBeVisible();
+    await expect(count(page)).toHaveText("Stop 2 / 6");
+    await expect(next(page)).toBeFocused();
+    // Only what works here: no diagram, so no Find, Key or Note.
+    await expect(controls(page).getByRole("button")).toHaveText(["Back", "Next", "Exit"]);
+    const [bar, message] = [(await controls(page).boundingBox())!, (await page.getByRole("heading", { name: "No View nope" }).boundingBox())!];
+    expect(message.y).toBeGreaterThan(bar.y + bar.height);
+    // N toggles nothing that shows up later.
+    await page.keyboard.press("n");
+    await back(page).click();
+    await expect(count(page)).toHaveText("Stop 1 / 6");
+    await page.keyboard.press("ArrowRight");
+    await next(page).click();
+    await expect(count(page)).toHaveText("Stop 3 / 6");
+    await expect(caption(page)).toContainText(TITLES[2]!);
+  });
+
+  test("a reload on an unknown View with a Tour can go on", async ({ page }) => {
+    await presentTour(page);
+    await page.evaluate(() => (location.hash = "#/view/nope?tour=digital:first-day&stop=2"));
+    await page.reload();
+    await expect(count(page)).toHaveText("Stop 2 / 6");
+    await controls(page).getByRole("button", { name: "Back to this Stop" }).click();
+    await expect(caption(page)).toContainText("API Application");
+    await expect(next(page)).toBeFocused();
+  });
+
+  test("a Revision that can't load offers only Exit, and its way back keeps the Tour", async ({ page }) => {
+    await presentTour(page, 2);
+    await page.evaluate(() => (location.hash += "&at=nope"));
+    await expect(page.getByRole("alert")).toContainText("No Revision");
+    await expect(controls(page).getByRole("button")).toHaveText(["Exit"]);
+    await page.getByRole("link", { name: "Back to latest" }).click();
+    await expect(count(page)).toHaveText("Stop 2 / 6");
+  });
+
+  test("a move to another Stop closes Details, announces the Stop and keeps focus", async ({ page }) => {
+    await presentTour(page, 2);
+    await page.keyboard.press("i");
+    await expect(panel(page).getByRole("heading", { name: "API Application" })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: "Stop 3 of 6" })).toContainText(TITLES[2]!);
+    await expect(caption(page).getByRole("button", { name: "Details" })).toBeFocused();
+    // To a Stop with nothing selected, so no Details button.
+    await page.keyboard.press("i");
+    await expect(panel(page)).toBeVisible();
+    await page.keyboard.press("PageDown");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(caption(page)).toContainText("Stop 4 / 6");
+    await expect(next(page)).toBeFocused();
+  });
+
+  test("with Details open, Next keeps its own focus as it closes Details", async ({ page }) => {
+    await presentTour(page, 2);
+    await page.keyboard.press("i");
+    await next(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(count(page)).toHaveText("Stop 3 / 6");
+    await expect(panel(page)).toHaveCount(0);
+    await expect(next(page)).toBeFocused();
+  });
+
+  test("at a Stop, a click on empty canvas with Details open leaves the focus off the controls", async ({ page }) => {
+    await presentTour(page, 2);
+    await page.keyboard.press("i");
+    await expect(panel(page)).toBeVisible();
+    await clickEmptyCanvas(page);
+    await expect(panel(page)).toHaveCount(0);
+    await expect(controls(page).locator(":focus")).toHaveCount(0);
+  });
+
+  test("with Details open, N and the Note button close it and show the note", async ({ page }) => {
+    await presentTour(page, 2);
+    for (const ask of [() => page.keyboard.press("n"), () => noteButton(page).click()]) {
+      await page.keyboard.press("i");
+      await expect(panel(page)).toBeVisible();
+      await expect(noteButton(page)).toHaveAttribute("aria-pressed", "false");
+      await ask();
+      await expect(panel(page)).toHaveCount(0);
+      await expect(noteBox(page)).toBeVisible();
+      await expect(noteButton(page)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("body")).not.toBeFocused();
+    }
+  });
+
+  for (const [width, height] of [
     [1440, 900],
     [1280, 720],
   ] as const) {
@@ -202,8 +365,6 @@ test.describe("Presentation mode: a Tour", () => {
     });
   }
 });
-
-const node = (page: Page, id: string) => page.locator(`[data-node="${id}"]`);
 
 test.describe("Presentation mode: a Dynamic View", () => {
   test.use({ baseURL: PAY.split("#")[0]! });
@@ -223,6 +384,21 @@ test.describe("Presentation mode: a Dynamic View", () => {
     await expect(caption(page)).toContainText(/Step 2 of \d+/);
     await next(page).click();
     await expect(count(page)).toHaveText(/^Step 3 \/ \d+$/);
+  });
+
+  test("while it plays, Next and ↓ both move one Step and playback goes on from there", async ({ page }) => {
+    await open(page, "#/view/shop:pay?step=1");
+    await page.getByRole("button", { name: "Present" }).click();
+    await expect(exit(page)).toBeVisible();
+    await clickEmptyCanvas(page);
+    for (const key of ["ArrowRight", "ArrowDown"]) {
+      await page.keyboard.press("Space");
+      await expect(count(page)).toHaveText(/^Step 1 \//);
+      await page.keyboard.press(key);
+      await expect(count(page)).toHaveText(/^Step 2 \//, { timeout: PLAY_MS / 2 });
+      await expect(count(page)).toHaveText(/^Step 3 \//);
+      await clickEmptyCanvas(page);
+    }
   });
 
   test("with no Step selected the row counts the Steps and Back does nothing", async ({ page }) => {
@@ -249,5 +425,27 @@ test.describe("Presentation mode: a Tour on a Dynamic View", () => {
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await expect(count(page)).toHaveText("Stop 6 / 6");
+  });
+
+  test("a move to another Stop, or back to this one, stops playback", async ({ page }) => {
+    await withStops(page, (stops) => (stops[5]!.place = "#/view/digital:sign-in?step=1"));
+    await presentTour(page, 5);
+    // Focus is in the controls, where Space presses a button.
+    const play = async () => {
+      await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+      await page.keyboard.press("Space");
+    };
+    await play();
+    await expect(caption(page)).toContainText("Step 5 of");
+    await controls(page).getByRole("button", { name: "Back to this Stop" }).click();
+    await page.waitForTimeout(PLAY_MS * 1.5);
+    await expect(caption(page)).toContainText("Step 4 of");
+
+    await play();
+    await expect(caption(page)).toContainText("Step 5 of");
+    await page.keyboard.press("ArrowRight");
+    await expect(count(page)).toHaveText("Stop 6 / 6");
+    await page.waitForTimeout(PLAY_MS * 1.5);
+    await expect(caption(page)).toContainText("Step 1 of");
   });
 });

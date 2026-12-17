@@ -16,7 +16,7 @@ export function PresentRow({ tour }: { tour: PresentTour | undefined }) {
         Back
       </button>
       <span className="arc-present-count">{label}</span>
-      <button ref={next} type="button" className="arc-tool" aria-disabled={!canNext} onClick={() => canNext && forward()}>
+      <button ref={next} type="button" className="arc-tool arc-present-next" aria-disabled={!canNext} onClick={() => canNext && forward()}>
         Next
       </button>
       {returnToStop && (

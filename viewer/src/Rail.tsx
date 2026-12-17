@@ -282,7 +282,7 @@ const SINGLE_KEY_HINT = "Lets /, J and K work anywhere on the page, and F, I and
 /** The keys the Single-key shortcuts switch turns off (WCAG 2.2 SC 2.1.4); the others always work. */
 const SINGLE_KEYS = new Set(["/", "J", "K", "F", "I", "N"]);
 
-/** Every key the viewer answers to, for the Preferences list; keep in step with the handlers in App, DynamicScreen, Find and panel-width. */
+/** Every key the viewer answers to, for the Preferences list; keep in step with the handlers in App, DynamicScreen, PresentTour, Find and panel-width. */
 const SHORTCUTS = [
   {
     where: "Anywhere",

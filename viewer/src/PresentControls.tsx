@@ -23,42 +23,23 @@ export function PresentButton() {
   );
 }
 
-/** The top-left corner while presenting: Find, Key and Exit. */
-export function PresentControls({ onFind, tour }: { onFind: () => void; tour: PresentTour | undefined }) {
+interface PresentControlsProps {
+  /** Opens Find; absent on a screen that stands in for the diagram, which has no Find, Key or note, and where Escape exits. */
+  onFind?: (() => void) | undefined;
+  tour?: PresentTour | undefined;
+}
+
+/** The top-left corner while presenting: the Stops or Steps, Find, Key and Exit. */
+export function PresentControls({ onFind, tour }: PresentControlsProps) {
   const { key, full } = usePresent();
   const { shortcuts } = usePreferences();
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (takeFocusTarget() === "controls") root.current?.querySelector("button")?.focus();
   }, []);
-  return (
-    <div ref={root} className="arc-present-controls" role="group" aria-label="Presenting" onKeyDown={keepSpace}>
-      <PresentRow tour={tour} />
-      <div className="arc-present-row">
-        <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "/" : undefined} onClick={onFind}>
-          <Icon name="find" />
-          Find
-        </button>
-        <button type="button" className="arc-tool" aria-pressed={key} onClick={() => setPresentKey(!key)}>
-          Key
-        </button>
-        {canFullscreen() && (
-          <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "F" : undefined} onClick={toggleFullscreen}>
-            {full ? "Window" : "Fullscreen"}
-          </button>
-        )}
-        <ExitButton onClick={stopPresenting} />
-      </div>
-      <PresentNote tour={tour} shortcut={shortcuts} />
-    </div>
-  );
-}
-
-/** Exit alone, by button or Escape, for a screen that stands in for the diagram while presenting. */
-export function PresentExit() {
-  const { presenting } = usePresent();
+  const standIn = !onFind;
   useEffect(() => {
-    if (!presenting) return;
+    if (!standIn) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && stopPresenting();
     window.addEventListener("keydown", onKey);
     return () => {
@@ -66,19 +47,38 @@ export function PresentExit() {
       // There is no Present button here to focus, and the next View's must not take focus.
       takeFocusTarget();
     };
-  }, [presenting]);
+  }, [standIn]);
   return (
-    presenting && (
-      <div className="arc-present-controls" role="group" aria-label="Presenting">
-        <ExitButton onClick={stopPresenting} />
+    <div ref={root} className="arc-present-controls" role="group" aria-label="Presenting" onKeyDown={keepSpace}>
+      <PresentRow tour={tour} />
+      <div className="arc-present-row">
+        {onFind && (
+          <>
+            <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "/" : undefined} onClick={onFind}>
+              <Icon name="find" />
+              Find
+            </button>
+            <button type="button" className="arc-tool" aria-pressed={key} onClick={() => setPresentKey(!key)}>
+              Key
+            </button>
+            {canFullscreen() && (
+              <button type="button" className="arc-tool" aria-keyshortcuts={shortcuts ? "F" : undefined} onClick={toggleFullscreen}>
+                {full ? "Window" : "Fullscreen"}
+              </button>
+            )}
+          </>
+        )}
+        <button type="button" className="arc-tool" onClick={stopPresenting}>
+          <Icon name="close" />
+          Exit
+        </button>
       </div>
-    )
+      <PresentNote tour={tour} shortcut={shortcuts} />
+    </div>
   );
 }
 
-const ExitButton = ({ onClick }: { onClick: () => void }) => (
-  <button type="button" className="arc-tool" onClick={onClick}>
-    <Icon name="close" />
-    Exit
-  </button>
-);
+/** Exit alone, for a Revision that can't load: its Tour can't be read, or would carry the same Revision on. */
+export function PresentExit() {
+  return usePresent().presenting && <PresentControls />;
+}

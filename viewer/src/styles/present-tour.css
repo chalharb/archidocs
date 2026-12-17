@@ -42,6 +42,11 @@
   --present-note: var(--present-row);
 }
 
+/* The message that stands in for an unknown View starts below the controls; it is not zoomed, so their height is. */
+.arc-presenting .arc-message {
+  margin-top: max(15vh, calc((var(--controls-end) + 8px) * 1.5));
+}
+
 /* Present is also on the Tour board, which hides with the plate. */
 @media (max-width: 640px) {
   .arc-tour-foot > .arc-present {

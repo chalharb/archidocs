@@ -11,6 +11,7 @@ import { elementContent, targetContent, type Tab } from "./ElementPanel.tsx";
 import { Panel, type PanelContent, type PanelLinks } from "./Panel.tsx";
 import { relationshipContent } from "./RelationshipPanel.tsx";
 import { fileName, picture, type ExportFormat } from "./export.ts";
+import { isField } from "./field.ts";
 import { Find } from "./Find.tsx";
 import { go, usePlace } from "./history.ts";
 import { closesIntoClosed, collapseBoxes, focusOn, lensTo, openBox, stepViewPlace, switchOf, togglePick, viewFromRail, viewOf } from "./navigate.ts";
@@ -168,6 +169,15 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const [saving, setSaving] = useState(false);
   // Presenting, the full Panel is open over the diagram; it ends with what it shows (below), and is never in the Place.
   const [details, setDetails] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  // Another Stop closes Details, so its title and number are on screen and announced; another Stop or View stops playback.
+  const stop = place.tour ? `${place.tour.id}:${place.tour.stop}` : null;
+  const [was, setWas] = useState({ stop, view: place.view });
+  if (was.stop !== stop || was.view !== place.view) {
+    setWas({ stop, view: place.view });
+    setPlaying(false);
+    if (was.stop !== stop) setDetails(false);
+  }
   // Presenting shows neither Connect to… nor Save as View, so both end there.
   if (presenting && connectFrom !== null) setConnectFrom(null);
   if (presenting && saving) setSaving(false);
@@ -233,14 +243,16 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const pick = useCallback((id: string) => go(togglePick(place, id), { replace: true }), [place]);
 
   const onScreen = view !== undefined || dynamic !== undefined;
-  const presentTour = usePresentTour(workspace, place, dynamic, presenting);
+  const tour = usePresentTour(workspace, place, dynamic, presenting, () => setPlaying(false), details ? closeDetails : undefined);
+  // An unknown View's screen has no caption to show a note in.
+  const presentTour = tour && !onScreen ? { ...tour, note: undefined } : tour;
   usePresentKeys(presentTour, presenting && !finding, shortcuts);
 
   useEffect(() => {
     // An unknown View's screen has no Find, Panel or Lens for a key to act on.
     if (!onScreen) return;
     const onKey = (e: KeyboardEvent) => {
-      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
+      const typing = isField(e.target);
       if (e.key === "/" && shortcuts && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
         e.preventDefault();
         setFinding(true);
@@ -395,11 +407,17 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   const detailsOpen = canDetails && details;
   if (details && !canDetails) setDetails(false);
   // Closing Details leaves focus on the canvas node it came from; with none, on the Details button.
-  const wasOpen = useRef(false);
+  // A move to another Stop leaves that node behind, so focus goes to the new Stop's Details button, or to Next.
+  const openAt = useRef<{ stop: string | null } | null>(null);
   useEffect(() => {
-    if (wasOpen.current && !detailsOpen && (!document.activeElement || document.activeElement === document.body)) document.querySelector<HTMLElement>(".arc-caption-details")?.focus();
-    wasOpen.current = detailsOpen;
-  }, [detailsOpen]);
+    if (openAt.current && !detailsOpen) {
+      const moved = openAt.current.stop !== stop;
+      const active = document.activeElement;
+      if (!active || active === document.body || (moved && active.matches(".react-flow__node")))
+        (document.querySelector<HTMLElement>(".arc-caption-details") ?? (moved ? document.querySelector<HTMLElement>(".arc-present-next") : null))?.focus();
+    }
+    openAt.current = detailsOpen ? { stop } : null;
+  }, [detailsOpen, stop]);
   const panel = (presenting ? detailsOpen : true) && content && level && (
     <Panel
       content={content}
@@ -425,7 +443,7 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   );
   // At the same place in both screens' trees, so the card and its focus survive a Stop that moves between a Dynamic View and a Structural one.
   const tourCard = presenting ? null : <TourCard workspace={workspace} place={place} />;
-  const controls = presenting && <PresentControls onFind={() => setFinding(true)} tour={presentTour} />;
+  const controls = presenting && <PresentControls onFind={onScreen ? () => setFinding(true) : undefined} tour={presentTour} />;
   // The last child in both trees, next to tourCard, so a move between a Structural and a Dynamic View keeps it, and its live region with it.
   const orientation = (
     <PresentOrientation
@@ -461,6 +479,8 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
             workspace={plain}
             view={dynamic}
             place={place}
+            playing={playing}
+            setPlaying={setPlaying}
             keys={!finding}
             panel={overlays}
             onClearStep={clearSelection}
@@ -506,13 +526,19 @@ function Screen({ workspace, plain, comparison, timeline, at, loading, mcp }: Sc
   }
 
   if (!view) {
+    const message = (
+      <Message title={`No View ${place.view}`}>
+        <a href={formatPlace({ ...HOME, at: place.at, vs: place.vs })}>Open the C1 Landscape</a>
+      </Message>
+    );
+    if (!presenting) return message;
+    // The controls sit where the other screens have them, so a focused Next survives a Stop that opens this one.
     return (
-      <>
-        <PresentExit />
-        <Message title={`No View ${place.view}`}>
-          <a href={formatPlace({ ...HOME, at: place.at, vs: place.vs })}>Open the C1 Landscape</a>
-        </Message>
-      </>
+      <div className={appClass}>
+        {rail}
+        {controls}
+        <main>{message}</main>
+      </div>
     );
   }
 

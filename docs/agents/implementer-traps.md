@@ -39,6 +39,8 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Clearing the Step during playback restarts it from Step 1, unless playback stops too.
 - A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` or `100vw` by the zoom.
   A percentage is already in the element's own units, so don't divide `100%`. Dragging inside a zoomed box does the pointer maths wrong.
+- While presenting, what sits below the controls starts at `--controls-end` (`viewer/src/styles/present-tour.css`), never at a fixed offset. A new row of controls adds its height there.
+- A control at the end of its range (Next at the last Stop) takes `aria-disabled` and does nothing, not `disabled`: disabling a focused button drops the focus to `<body>`.
 - Presentation mode lives in session storage, so a second `page.goto` in one test is still presenting and has no Present button. Split the test.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
 - The dynamic step graph's `.arc-graph-node` reuses `.arc-box` and `.arc-name`. Style Structural cards under `.arc-card`, or the step graph changes too.

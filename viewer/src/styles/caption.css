@@ -149,6 +149,33 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  /* In a window too short for the text and the note's few lines, all of it scrolls. */
+  overflow-y: auto;
+}
+
+/* A short window gives its room to the note the presenter asked for. */
+@media (max-height: 720px) {
+  .arc-caption-body:has(> .arc-caption-note) :is(.arc-caption-description, .arc-caption-line) {
+    display: none;
+  }
+}
+
+/* An open Key stays readable: the caption starts beside it (264px wide, 12px in). */
+.arc-presenting:has(.arc-key[open]) .arc-caption {
+  left: 288px;
+}
+
+@media (max-width: 900px) {
+  .arc-presenting:has(.arc-key[open]) .arc-caption {
+    flex-direction: column;
+  }
+}
+
+/* The View's name, up to two lines, fits between the controls and the strip; in a shorter window it is beside the controls. */
+@media (max-width: 900px) and (min-height: 561px) {
+  .arc-presenting:has(.arc-key[open]) .arc-caption {
+    max-height: calc(100% - var(--controls-end, 56px) - 72px);
+  }
 }
 
 .arc-caption-text {
@@ -182,15 +209,8 @@
   font-weight: 800;
 }
 
-/* The note takes what room the strip has left, a third of the window at most (zoomed, so the window's height is divided), and scrolls past it.
-   The scrollbar is drawn always, and the edge that has more past it is shaded, so cut-off text is never a surprise. */
-.arc-caption-note {
-  flex: 0 1 auto;
-  min-height: 3.5em;
-  max-height: calc(34vh / 1.5);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 8px;
+/* The scrollbar is drawn always, and the edge that has more past it is shaded, so cut-off text is never a surprise. */
+:is(.arc-caption-body, .arc-caption-note) {
   background:
     linear-gradient(var(--plate) 30%, transparent) top / 100% 20px no-repeat local,
     linear-gradient(transparent, var(--plate) 70%) bottom / 100% 20px no-repeat local,
@@ -198,9 +218,18 @@
     radial-gradient(farthest-side at 50% 100%, rgba(255, 255, 255, 0.4), transparent) bottom / 100% 8px no-repeat scroll;
 }
 
+/* The note takes what room the strip has left, a third of the window at most (zoomed, so the window's height is divided), and scrolls past it. */
+.arc-caption-note {
+  flex: 0 1 auto;
+  min-height: 3.5em;
+  max-height: calc(34vh / 1.5);
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
 .arc-caption-note:focus-visible {
   outline: 2px solid var(--here);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 /* The caption's reset of paragraph margins would run the note's paragraphs together. */
@@ -216,18 +245,18 @@
   margin-bottom: 0;
 }
 
-.arc-caption-note::-webkit-scrollbar {
+:is(.arc-caption-body, .arc-caption-note)::-webkit-scrollbar {
   width: 10px;
 }
 
-.arc-caption-note::-webkit-scrollbar-thumb {
+:is(.arc-caption-body, .arc-caption-note)::-webkit-scrollbar-thumb {
   background: var(--plate-muted);
   border: 2px solid var(--plate);
   border-radius: 5px;
 }
 
 @supports not selector(::-webkit-scrollbar) {
-  .arc-caption-note {
+  :is(.arc-caption-body, .arc-caption-note) {
     scrollbar-color: var(--plate-muted) transparent;
   }
 }
