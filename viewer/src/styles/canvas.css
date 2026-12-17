@@ -106,6 +106,8 @@
   width: 13px;
   height: 13px;
   opacity: 0.85;
+  /* Centre on the kind word's capitals, not its line box: Overpass's capitals sit 1px above the box's middle at 10px. */
+  translate: 0 -1px;
 }
 
 .arc-kind-word {
