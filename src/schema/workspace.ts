@@ -52,6 +52,7 @@ export const Environment = z
 export const ViewerSettings = z
   .strictObject({
     brokers: z.boolean().optional().describe("Whether a Dynamic View opens with its event Steps drawn as publish and deliver legs through their broker. A reader can still switch it per visit. Default: `false`."),
+    chat: z.boolean().optional().describe("Set `false` to keep the Assistant out of the viewer, even when the host serves a chat endpoint. The viewer then never asks for it; the endpoint and `archidocs dev` are not affected. Default: `true`."),
   })
   .describe("Settings for how the viewer, and `archidocs export`, show the Workspace.");
 
