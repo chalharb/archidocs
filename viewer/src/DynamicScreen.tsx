@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { dynamicViewsUsing, fragmentTrail, stepViews, type ResolvedDynamicView, type ResolvedStep } from "../../src/core/views/index.ts";
 import { layoutSequence, messageStyle } from "../../src/render/sequence.ts";
+import { isField } from "./field.ts";
 import { go } from "./history.ts";
 import { fileName, sequencePicture } from "./export.ts";
 import { useExport, type LocationBarProps } from "./LocationBar.tsx";
@@ -22,6 +23,9 @@ export interface DynamicScreenProps {
   workspace: Workspace;
   view: ResolvedDynamicView;
   place: Place;
+  /** Playback, held by the shell, which stops it when the reader leaves the View or the Stop. */
+  playing: boolean;
+  setPlaying: (playing: boolean) => void;
   /** Keys are off while another dialog, such as Find, has them. */
   keys: boolean;
   /** The Panel, over the chart's right edge: the walkthrough, or the Step, Element or ADR stacked on it. */
@@ -38,14 +42,13 @@ export interface DynamicScreenProps {
  * below it the sequence chart (or the numbered-Step graph), with the Panel
  * over its right edge. The selected Step is shared by all of them, and lives in the URL.
  */
-export function DynamicScreen({ workspace, view, place, keys, panel, onClearStep, plate }: DynamicScreenProps) {
+export function DynamicScreen({ workspace, view, place, playing, setPlaying, keys, panel, onClearStep, plate }: DynamicScreenProps) {
   const steps = view.steps;
   const brokersDefault = workspace.bundle.viewer.brokers;
   const brokers = place.brokers ?? brokersDefault;
   const index = steps.findIndex((s) => s.n === place.step);
   const step = index < 0 ? undefined : steps[index];
   const activeFragments = useMemo(() => new Set(step?.path.map((p) => p.fragment)), [step]);
-  const [playing, setPlaying] = useState(false);
   const { shortcuts } = usePreferences();
   const reducedMotion = useReducedMotion();
   const { presenting, fitted } = usePresent();
@@ -67,7 +70,7 @@ export function DynamicScreen({ workspace, view, place, keys, panel, onClearStep
     if (playing) return setPlaying(false);
     if (index < 0 || index === steps.length - 1) selectAt(0);
     setPlaying(steps.length > 1);
-  }, [playing, index, steps.length, selectAt]);
+  }, [playing, setPlaying, index, steps.length, selectAt]);
 
   // Presenting has no Panel to close, so a click on empty canvas clears the Step, and playback with it.
   const onPaneClick = presenting
@@ -86,13 +89,14 @@ export function DynamicScreen({ workspace, view, place, keys, panel, onClearStep
       if (at >= steps.length - 1) setPlaying(false);
     }, PLAY_MS);
     return () => window.clearTimeout(timer);
-  }, [playing, index, steps.length, selectAt]);
+  }, [playing, setPlaying, index, steps.length, selectAt]);
 
   useEffect(() => {
     if (!keys) return;
     const onKey = (e: KeyboardEvent) => {
-      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
-      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isField(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      // A scrolling box with focus, such as the Stop's note, keeps ↑ and ↓ for scrolling.
+      if ((e.key === "ArrowUp" || e.key === "ArrowDown") && e.target instanceof Element && e.target.closest("[data-scrolls]")) return;
       if (e.key === " ") play();
       else if ((e.key === "j" && shortcuts) || e.key === "ArrowDown") next();
       else if ((e.key === "k" && shortcuts) || e.key === "ArrowUp") previous();
@@ -106,7 +110,7 @@ export function DynamicScreen({ workspace, view, place, keys, panel, onClearStep
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [keys, play, next, previous, shortcuts]);
+  }, [keys, setPlaying, play, next, previous, shortcuts]);
 
   const ready = settled === fitKey;
   return (

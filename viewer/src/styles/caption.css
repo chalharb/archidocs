@@ -10,14 +10,21 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  /* Never reaches the controls at the top left: they end 55px down, zoomed. The clamps below keep the text inside this. */
-  max-height: calc(100% - 72px);
+  /* Never reaches the controls at the top left, with room between them for the View's name, up to two lines. */
+  max-height: calc(100% - var(--controls-end, 56px) - 72px);
   overflow: hidden;
   padding: 10px 12px 10px 14px;
   background: var(--plate);
   color: var(--on-plate);
   border: 1.5px solid var(--ink);
   border-left: 6px solid var(--here);
+}
+
+/* In a short window the View's name is beside the controls (present-orientation.css), so the strip has its room. */
+@media (max-height: 560px) and (min-width: 800px) {
+  .arc-caption {
+    max-height: calc(100% - var(--controls-end, 56px) - 16px);
+  }
 }
 
 /* No caption: nothing shows, but the live region stays in the page so the next text is announced. */
@@ -116,7 +123,7 @@
 /* With too little room beside the controls, it starts below them. */
 @media (max-width: 1080px) {
   .arc-presenting .arc-panel {
-    top: 64px;
+    top: calc(var(--controls-end, 56px) + 8px);
     width: min(var(--arc-panel-w, 340px), calc(100vw / 1.5));
     border-top: 1.5px solid var(--ink);
   }
@@ -138,4 +145,116 @@
 /* Dragging a zoomed edge would resize by the wrong amount; Details has its width. */
 .arc-presenting .arc-resizer {
   display: none;
+}
+
+/* A Tour's Stop: its number and title lead the caption, whatever is selected, or stand alone when nothing is. */
+.arc-caption-body {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* In a window too short for the text and the note's few lines, all of it scrolls. */
+  overflow-y: auto;
+}
+
+/* A short window gives its room to the note the presenter asked for. */
+@media (max-height: 720px) {
+  .arc-caption-body:has(> .arc-caption-note) :is(.arc-caption-description, .arc-caption-line) {
+    display: none;
+  }
+}
+
+/* An open Key stays readable: the caption starts beside it (264px wide, 12px in). */
+.arc-presenting:has(.arc-key[open]) .arc-caption {
+  left: 288px;
+}
+
+@media (max-width: 900px) {
+  .arc-presenting:has(.arc-key[open]) .arc-caption {
+    flex-direction: column;
+  }
+}
+
+.arc-caption-text {
+  flex: 0 0 auto;
+}
+
+.arc-caption-stop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.arc-caption-stopn {
+  padding: 0 6px;
+  background: var(--here);
+  color: var(--plate);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.arc-caption-stoptitle {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* The scrollbar is drawn always, and the edge that has more past it is shaded, so cut-off text is never a surprise. */
+:is(.arc-caption-body, .arc-caption-note) {
+  /* The inherited color (tokens.css) would turn off the scrollbar drawn below. */
+  scrollbar-color: auto;
+  background:
+    linear-gradient(var(--plate) 30%, transparent) top / 100% 20px no-repeat local,
+    linear-gradient(transparent, var(--plate) 70%) bottom / 100% 20px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(255, 255, 255, 0.4), transparent) top / 100% 8px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(255, 255, 255, 0.4), transparent) bottom / 100% 8px no-repeat scroll;
+}
+
+/* The note takes what room the strip has left, a third of the window at most (zoomed, so the window's height is divided), and scrolls past it. */
+.arc-caption-note {
+  flex: 0 1 auto;
+  min-height: 3.5em;
+  max-height: calc(34vh / 1.5);
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.arc-caption-note:focus-visible {
+  outline: 2px solid var(--here);
+  outline-offset: -2px;
+}
+
+/* The caption's reset of paragraph margins would run the note's paragraphs together. */
+.arc-caption-note p {
+  margin: 0.6em 0 0;
+}
+
+.arc-caption-note > :first-child {
+  margin-top: 0;
+}
+
+.arc-caption-note > :last-child {
+  margin-bottom: 0;
+}
+
+:is(.arc-caption-body, .arc-caption-note)::-webkit-scrollbar {
+  width: 10px;
+}
+
+:is(.arc-caption-body, .arc-caption-note)::-webkit-scrollbar-thumb {
+  background: var(--plate-muted);
+  border: 2px solid var(--plate);
+  border-radius: 5px;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  :is(.arc-caption-body, .arc-caption-note) {
+    scrollbar-color: var(--plate-muted) transparent;
+  }
 }
