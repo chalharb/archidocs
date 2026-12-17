@@ -18,7 +18,7 @@ systems:
       web:
         name: Web
         description: |
-          An app Service.
+          A web Service.
 
           | Route | Auth | Cache |
           |:------|:----:|------:|
@@ -27,12 +27,23 @@ systems:
 
           - [x] ~~Server rendering~~
           - [ ] Edge caching
+        type: web
         technology: React
         owner: edge
         tags: [customer-facing]
         links:
           - label: Runbook
             url: https://wiki.sink.example/runbooks/web
+        relationships:
+          - to: api
+            description: Calls
+            technology: JSON/HTTPS
+      mobile:
+        name: Mobile App
+        description: A mobile Service.
+        type: mobile
+        technology: Swift, Kotlin
+        owner: edge
         relationships:
           - to: api
             description: Calls
@@ -45,6 +56,13 @@ systems:
           - `orders` takes and charges orders
           - `catalogue` searches the catalog
         technology: Node.js
+        relationships:
+          - to: session-cache
+            description: Caches sessions in
+            technology: Redis protocol
+          - to: receipts
+            description: Stores receipts in
+            technology: HTTPS
         repository: https://github.com/sink-example/api
         metadata:
           tier: 1
@@ -74,6 +92,18 @@ systems:
         type: datastore
         technology: PostgreSQL
         owner: data
+      session-cache:
+        name: Session Cache
+        description: A cache Service.
+        type: cache
+        technology: Redis
+        owner: data
+      receipts:
+        name: Receipts
+        description: A storage Service.
+        type: storage
+        technology: Azure Blob Storage
+        owner: data
       events:
         name: Events
         description: A broker Service.
@@ -101,7 +131,8 @@ systems:
 services:
   search:
     name: Search
-    description: A Service outside any System.
+    description: A search Service outside any System.
+    type: search
     technology: OpenSearch
     owner: data
   payment-gateway:

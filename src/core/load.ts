@@ -1,5 +1,5 @@
 import { basename, dirname, join, relative, sep } from "node:path";
-import { Bundle, SCHEMA_VERSION, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
+import { Bundle, SCHEMA_VERSION, SERVICE_TYPES, type BundleStepEntry, type BundleDeployment, type BundleElement, type BundleRelationship, type BundleSelector, type BundleStructuralView, type BundleTarget, type BundleView } from "../schema/bundle.ts";
 import { DynamicView, Tour, Instances, Interaction, Scaling, isEnvironmentLevel, fragmentOperatorOf, stepEntryChecks, type OperandInput, type StepEntryInput, ProjectFile, StructuralView, WorkspaceFile, type LensInput, type SelectorInput, childKindOf, collectionOf, kindOfCollection, lensSchemaFor, parentKindOf, selectorSchemaFor, shallow, TargetCategory, workspaceOnlyKeys, type ElementKind } from "../schema/workspace.ts";
 import type { FileSystem } from "./fs.ts";
 import type { ElementDecl, Finding, Issue, LoadedWorkspace, Project, SourceFile, TargetDecl, ViewDecl } from "./model.ts";
@@ -395,7 +395,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         case "system":
           return { ...common, kind: e.kind, external, repository };
         case "service":
-          return { ...common, kind: e.kind, type: (["app", "datastore", "broker"] as const).find((t) => t === d.type) ?? "app", technology, external, repository };
+          return { ...common, kind: e.kind, type: SERVICE_TYPES.find((t) => t === d.type) ?? "app", technology, external, repository };
         case "component":
           return { ...common, kind: e.kind, technology, repository };
       }

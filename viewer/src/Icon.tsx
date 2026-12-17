@@ -56,6 +56,19 @@ const PATHS = {
   // A Service is a hexagon, the deployable unit; a Deployment is that hexagon placed (a square at its centre).
   service: <path d="M8 1.5 14 5v6l-6 3.5L2 11V5z" />,
   component: <path d="M8 2l6 6-6 6-6-6z" />,
+  // A browser window: the frame, its title bar and one dot in it.
+  web: <path d="M1.5 2.5h13v11h-13zM1.5 6.5h13M4.5 4.5h.01" />,
+  // A phone: a tall outline and its home bar.
+  mobile: <path d="M4.5 1.5h7v13h-7zM7 11.5h2" />,
+  cache: <path d="M9.5 1.5 3 9h4.5l-1 5.5L13 7H8.5z" />,
+  // An archive box: lid over a body with a handle.
+  storage: <path d="M1.5 2.5h13V6h-13zM2.5 6v7.5h11V6M6.5 9h3" />,
+  search: (
+    <>
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="m10.5 10.5 4 4" />
+    </>
+  ),
   datastore: (
     <>
       <ellipse cx="8" cy="4" rx="5" ry="2" />

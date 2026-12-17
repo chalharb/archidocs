@@ -36,9 +36,14 @@ The user answers by number ("1 yes, 2 its own Service, 3 skip"), or keeps explai
 
 | The user says | Map it to |
 | --- | --- |
-| A web app, an API, a worker | A Service, `technology` as named (`Next.js`). |
+| A web app | A Service with `type: web`, `technology` as named (`Next.js`). |
+| A mobile app (iOS, Android) | A Service with `type: mobile`. |
+| An API, a worker | A Service, `technology` as named. |
 | A BFF (backend for frontend) | A Component of the web Service, or a Service of its own when it is deployed apart. Ask, proposing a Component. |
-| A managed datastore (BigQuery, Cloud SQL, DynamoDB, S3) | A Service with `type: datastore` and `technology` as named. Ask whether it is `external`: propose not, when the organization owns the data in its own cloud account. |
+| A managed datastore (BigQuery, Cloud SQL, DynamoDB) | A Service with `type: datastore` and `technology` as named. Ask whether it is `external`: propose not, when the organization owns the data in its own cloud account. |
+| A cache (Redis, Memcached) | A Service with `type: cache`. |
+| Blob or file storage (Azure Blob, S3) | A Service with `type: storage`. |
+| A search index (Solr, Elasticsearch) | A Service with `type: search`. |
 | A broker or queue (Kafka, Pub/Sub, SQS) | A Service with `type: broker`; the Relationships through it follow authoring's `relationships` topic (`via`, `channel`). |
 | A platform it runs on (Anthos, GKE, EKS, Cloud Run, a VM) | A Deployment Target with that `kind` (`kind: anthos`), and a Deployment of the Service on it once an Environment is known. |
 | An ETL, a batch job, a cron job | A Service, with Relationships to what it reads and what it writes. |

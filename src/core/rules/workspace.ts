@@ -63,7 +63,7 @@ export const workspaceRules: RuleDefinition[] = [
     area: "workspace",
     since: "1.0.0",
     summary: "A value has the wrong type, a bad enum value or a malformed URL.",
-    why: "A value a field doesn't accept means nothing to what reads the Model. A Service `type` outside `app`, `datastore` and `broker` can't be drawn, and a malformed `url` can't be opened.",
+    why: "A value a field doesn't accept means nothing to what reads the Model. A Service `type` outside `app`, `web`, `mobile`, `datastore`, `cache`, `storage`, `search` and `broker` can't be drawn, and a malformed `url` can't be opened.",
     fix: "Change the value to one the field accepts.",
     related: ["unknown-field", "missing-field"],
     example: {

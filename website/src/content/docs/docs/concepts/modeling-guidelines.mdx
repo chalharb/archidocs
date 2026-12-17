@@ -16,7 +16,7 @@ Big Bank's Payments Project, above, shows most of them: a System with its Servic
 
 Model what someone outside the Team needs to know. Start with [Services](/docs/reference/glossary/#term-service), the deployable units, and the [Relationships](/docs/reference/glossary/#term-relationship) between them. That is enough for every impact question, every URL and every Owner.
 
-- **A Service** is a deployable unit of software, the thing with a URL. Databases and message brokers are Services too, with `type: datastore` or `type: broker`, because other Services depend on them.
+- **A Service** is a deployable unit of software, the thing with a URL. Databases and message brokers are Services too, with `type: datastore` or `type: broker`, because other Services depend on them. A browser-facing app, such as a Next.js site, is `type: web`, and an iOS or Android app is `type: mobile`. A cache, blob storage and a search index are `type: cache`, `storage` and `search`.
 - **A [Component](/docs/reference/glossary/#term-component)**, a part inside a Service, is worth adding when the Team talks about it by name. Add Components when people outside the Team ask which part of a Service does something. Leave out classes, packages and modules that only the code knows about.
 - **A Relationship** is declared at the level you know. If the code shows which Component calls which, declare it between Components. Otherwise declare it between Services. Relationships between Systems are derived from these, never declared.
 

@@ -18,10 +18,12 @@ systems:
     services:
       web-app:
         name: Web Application
+        type: web
         description: Delivers the static content and the single-page app.
         technology: Java, Spring MVC
       spa:
         name: Single-Page Application
+        type: web
         description: Internet banking in the customer's browser.
         technology: TypeScript, Angular
         relationships:
@@ -36,6 +38,7 @@ systems:
             technology: JSON/HTTPS
       mobile-app:
         name: Mobile App
+        type: mobile
         description: Internet banking on iOS and Android.
         technology: Kotlin, Swift
         relationships:

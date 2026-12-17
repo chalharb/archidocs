@@ -55,17 +55,26 @@ describe("listGaps: what counts as a gap", () => {
     expect(missingOf(gaps, "element", "shop:checkout")).toEqual([]);
   });
 
-  it("Service you run: an empty repository; an External Service, a datastore or a broker has no repository gap", async () => {
+  it("Service you run: an empty repository, a `web` one too; an External Service (`web` and `mobile` too), a datastore or a broker has no repository gap", async () => {
     const bare = (id: string, extra = "") => `  ${id}:\n    name: ${id}\n    description: d\n    technology: t\n${extra}`;
     const gaps = await gapsOf(
       shop(
-        `services:\n${bare("web")}${bare("stripe", "    external: true\n")}${bare("db", "    type: datastore\n")}${bare("bus", "    type: broker\n")}deployments:\n${deployed("web")}  - { service: db, environment: prod, target: k8s, url: https://db }\n  - { service: bus, environment: prod, target: k8s, url: https://bus }\n`,
+        `services:\n${bare("web")}${bare("site", "    type: web\n")}${bare("stripe", "    external: true\n")}${bare("partner", "    type: web\n    external: true\n")}${bare("wallet", "    type: mobile\n    external: true\n")}${bare("db", "    type: datastore\n")}${bare("bus", "    type: broker\n")}deployments:\n${deployed("web")}${deployed("site")}  - { service: db, environment: prod, target: k8s, url: https://db }\n  - { service: bus, environment: prod, target: k8s, url: https://bus }\n`,
       ),
     );
     expect(missingOf(gaps, "element", "shop:web")).toEqual(["repository"]);
-    expect(missingOf(gaps, "element", "shop:stripe")).toEqual([]);
-    expect(missingOf(gaps, "element", "shop:db")).toEqual([]);
-    expect(missingOf(gaps, "element", "shop:bus")).toEqual([]);
+    expect(missingOf(gaps, "element", "shop:site")).toEqual(["repository"]);
+    for (const id of ["stripe", "partner", "wallet", "db", "bus"]) expect(missingOf(gaps, "element", `shop:${id}`)).toEqual([]);
+  });
+
+  it("`mobile` has only the repository gap; `cache`, `storage` and `search` act like a datastore", async () => {
+    const bare = (id: string, type: string) => `  ${id}:\n    name: ${id}\n    description: d\n    technology: t\n    type: ${type}\n`;
+    const gaps = await gapsOf(
+      shop(`services:\n${bare("app", "mobile")}${bare("kv", "cache")}${bare("blobs", "storage")}${bare("index", "search")}deployments:\n${["kv", "blobs", "index"].map((s) => `  - { service: ${s}, environment: prod, target: k8s }\n`).join("")}`),
+    );
+    expect(missingOf(gaps, "element", "shop:app")).toEqual(["repository"]);
+    for (const id of ["kv", "blobs", "index"]) expect(missingOf(gaps, "element", `shop:${id}`)).toEqual([]);
+    expect(gaps.filter((g) => g.item.kind === "deployment")).toEqual([]);
   });
 
   it("Service you run: no Deployments; also a datastore, but not an External Service", async () => {
@@ -89,6 +98,9 @@ describe("listGaps: what counts as a gap", () => {
     expect(missingOf(await gapsOf(model("", deployed("api"))), "element", "shop:api")).toEqual([]);
     // Matching ignores case: "API reference" counts.
     expect(missingOf(await gapsOf(model("    links:\n      - { label: API reference, url: https://x }\n")), "element", "shop:api")).toEqual([]);
+    // A `web` Service serves an API too, as a Next.js BFF does; a `mobile` app never does.
+    expect(missingOf(await gapsOf(model("    type: web\n")), "element", "shop:api")).toEqual(["api-docs"]);
+    expect(missingOf(await gapsOf(model("    type: mobile\n")), "element", "shop:api")).toEqual([]);
     // Nobody calls admin, so it has no api-docs gap.
     expect(missingOf(await gapsOf(model("")), "element", "shop:admin")).toEqual([]);
   });
