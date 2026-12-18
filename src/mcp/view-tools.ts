@@ -25,13 +25,13 @@ export function registerViewTools(host: ToolHost): void {
     {
       title: "List Views",
       description:
-        "The Generated Views: c1 and c2 (the Landscapes), c2/<system> and c3/<service> (Services with Components); then the Saved Views (project:view-id), structural ones listed under their level and Dynamic Views under `dynamic`. With `element`, only the Views that show that Element as a node, and the Dynamic Views it takes part in (as a participant, or as the broker an event Step runs via).",
+        "The Generated Views: c1 and c2 (the Landscapes), c2/<system> and c3/<service> (Services with Components); then the Saved Views (project:view-id), structural ones listed under their level and Dynamic Views under `dynamic`, each with its short text as `summary` (`get_view` returns its summary and description in full). With `element`, only the Views that show that Element as a node, and the Dynamic Views it takes part in (as a participant, or as the broker an event Step runs via).",
       input: z.object({
         kind: ViewKind.optional(),
         element: QualifiedId.optional().describe("Only Views containing this Element (project:id)"),
         limit: Limit,
       }),
-      output: z.object({ total: z.number(), truncated: z.boolean(), views: z.array(ViewSummary) }),
+      output: z.object({ total: z.number(), truncated: z.boolean(), views: z.array(ViewSummary.omit({ description: true }).extend({ summary: z.string().optional().describe("A Saved View's short text: its summary, else its description's first paragraph as plain text; `get_view` returns both in full") })) }),
     },
     ({ kind, element, limit }, { bundle }) => {
       if (element !== undefined && !bundle.elements.some((e) => e.id === element)) return notFound("Element", element, bundle.elements.map((e) => e.id));

@@ -77,4 +77,3 @@ export function scopeFailure(scope: string, found: Extract<ReturnType<typeof res
   if (found.reason === "ambiguous") return fail("ambiguous", `"${scope}" is both a ${found.candidates.map((c) => c.kind).join(" and a ")}; pass scope_kind to pick one.`, found.candidates.map((c) => c.kind));
   return notFound("Element, Team or Project", scope, found.known);
 }
-

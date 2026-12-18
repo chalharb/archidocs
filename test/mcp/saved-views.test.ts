@@ -39,25 +39,25 @@ async function setup(files: Files = workspace) {
 }
 
 describe("list_views", () => {
-  it("lists Saved Views after the Generated ones, under their level", async () => {
-    const { call } = await setup();
+  it("lists Saved Views after the Generated ones, under their level, each with its short text and no description", async () => {
+    const { call } = await setup({ ...workspace, "architecture/views.yaml": workspace["architecture/views.yaml"]!.replace("      title: Runtime\n", "      title: Runtime\n      description: |\n        Where it **runs**.\n\n        Per Environment.\n") });
 
     expect((await call("list_views", { kind: "infrastructure" })).structuredContent).toEqual({
       total: 2,
       truncated: false,
       views: [
         { id: "infrastructure/prod", kind: "infrastructure", title: "Production (Infrastructure)" },
-        { id: "architecture:runtime", kind: "infrastructure", title: "Runtime", folder: null },
+        { id: "architecture:runtime", kind: "infrastructure", title: "Runtime", folder: null, summary: "Where it runs." },
       ],
     });
-    expect((await call("list_views", { element: "shop:web" })).structuredContent).toMatchObject({ views: expect.arrayContaining([{ id: "architecture:purchase", kind: "c2", title: "Purchase", folder: null, summary: "From the shopper to the money", description: "Every hop of a purchase.\n\nWith the Lens on the cart.\n" }]) });
+    expect((await call("list_views", { element: "shop:web" })).structuredContent).toMatchObject({ views: expect.arrayContaining([{ id: "architecture:purchase", kind: "c2", title: "Purchase", folder: null, summary: "From the shopper to the money" }]) });
   });
 
   it("lists only each View's summary fields when filtered by Element, as its output schema declares", async () => {
     const { call } = await setup(workspace);
     const { views } = (await call("list_views", { element: "shop:web" })).structuredContent as { views: object[] };
     expect(views.length).toBeGreaterThan(1);
-    for (const v of views) expect(Object.keys(v).filter((k) => !["id", "kind", "title", "folder", "summary", "description"].includes(k))).toEqual([]);
+    for (const v of views) expect(Object.keys(v).filter((k) => !["id", "kind", "title", "folder", "summary"].includes(k))).toEqual([]);
   });
 
   it("returns a Saved View's folder, and shows it in the text", async () => {
