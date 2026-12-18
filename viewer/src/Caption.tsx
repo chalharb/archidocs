@@ -85,7 +85,7 @@ export function captionFor({ workspace, view, selected, element, edge, step, nod
   if (edge) {
     const { from, to } = drawnEnds(edge);
     // Each line is its own React key, so a repeated one would outlive its edge.
-    const carries = unique(edge.relationships.map((r) => [r.description, r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean));
+    const carries = unique(edge.relationships.map((r) => [shortText(r), r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean));
     return {
       name: `${nodeName(from)} → ${nodeName(to)}`,
       kind: edge.relationships.length > 1 ? `Relationship · ${edge.relationships.length} declared` : "Relationship",

@@ -52,7 +52,7 @@ export const IssueRecord = z.object({
 
 /** A Deployment as tools return it: its Service is implied by the question. */
 export const DeploymentResult = BundleDeployment.omit({ service: true }).extend({
-  targetPath: z.array(BundleTarget.pick({ id: true, name: true, category: true, kind: true, size: true, os: true, scaling: true })),
+  targetPath: z.array(BundleTarget.pick({ id: true, name: true, category: true, kind: true, summary: true, description: true, size: true, os: true, scaling: true })),
 });
 
 export const AdrSummary = BundleAdr.pick({ id: true, title: true, status: true, effectiveStatus: true, date: true, elements: true, views: true, supersedes: true, supersededBy: true, tags: true }).extend({

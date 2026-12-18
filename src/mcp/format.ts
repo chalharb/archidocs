@@ -1,3 +1,4 @@
+import { shortText } from "../core/short-text.ts";
 import type { Change, Issue } from "../core/index.ts";
 import { isScaled, type ResolvedDynamicView, type ResolvedStep, type ViewNode } from "../core/views/index.ts";
 import type { BundleDeployment, BundleRelationship } from "../schema/bundle.ts";
@@ -59,6 +60,6 @@ export function stepLines(view: ResolvedDynamicView): string[] {
   return lines;
 }
 
-export const relationshipLabel = (r: BundleRelationship) => r.description ?? r.id ?? `${r.from} → ${r.to}`;
+export const relationshipLabel = (r: BundleRelationship) => shortText(r) ?? r.id ?? `${r.from} → ${r.to}`;
 
 export const statusLabel = (a: { effectiveStatus: string; supersededBy: string[] }) => (a.supersededBy.length ? `superseded by ${a.supersededBy.join(", ")}` : a.effectiveStatus);

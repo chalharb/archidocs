@@ -318,7 +318,7 @@ describe("the Infrastructure View over MCP", () => {
 
     const where = await call("get_deployments", { service: "shop:cart" });
     expect((where.structuredContent!.deployments as { target: string }[]).filter((d) => d.target === "platform:plan")).toEqual([
-      expect.objectContaining({ targetPath: [expect.objectContaining({ id: "platform:aws-eu" }), { id: "platform:plan", name: "Web plan", category: "hosting", kind: "plan", size: "P1v3", os: "linux", scaling: { min: 2, max: 6, rules: "CPU above 70%" } }] }),
+      expect.objectContaining({ targetPath: [expect.objectContaining({ id: "platform:aws-eu" }), { id: "platform:plan", name: "Web plan", category: "hosting", kind: "plan", summary: null, description: null, size: "P1v3", os: "linux", scaling: { min: 2, max: 6, rules: "CPU above 70%" } }] }),
     ]);
 
     const view = await call("get_view", { id: "infrastructure/prod" });

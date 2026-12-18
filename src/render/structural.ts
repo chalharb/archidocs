@@ -60,7 +60,7 @@ export function edgeWords(edge: ViewEdge): EdgeWords | undefined {
   const said = connection
     ? words(connection.kind, connection.description)
     : rs.length === 1
-      ? words(rs[0]!.description ?? "", edge.label, rs[0]!.technology)
+      ? words(shortText(rs[0]!) ?? "", edge.label, rs[0]!.technology)
       : words(`${rs.length} relationships`, edge.label, [...new Set(rs.map((r) => r.technology).filter(Boolean))].join(", "));
   return said.title || said.detail ? said : undefined;
 }

@@ -1,3 +1,4 @@
+import { shortText } from "../short-text.ts";
 import type { Bundle, BundleDynamicView, BundleElement, BundleRelationship, BundleStep, BundleStepEntry } from "../../schema/bundle.ts";
 import { operandPath, type FragmentOperator } from "../../schema/workspace.ts";
 import { within } from "../query.ts";
@@ -240,7 +241,8 @@ function pickOne(
 }
 
 function toStep(n: number, s: BundleStep, kind: StepKind, r: BundleRelationship, path: FragmentPathEntry[]): ResolvedStep {
-  const label = kind === "event" ? (r.channel ?? r.description) : r.description;
+  const text = shortText(r);
+  const label = kind === "event" ? (r.channel ?? text) : text;
   return {
     n,
     kind,

@@ -94,6 +94,18 @@ describe("the Networking View of an Environment", () => {
     expect(pair?.map((e) => e.connection)).toEqual([{ kind: "peering", description: "Cross-region, Backup" }]);
   });
 
+  it("labels a merged connection with each declaration's short text: its summary, else its description's first paragraph", async () => {
+    const targets = networkingWorkspace["platform/targets.yaml"]!.replace(
+      "          - { to: global, kind: hub }\n",
+      "          - { to: global, kind: hub }\n          - { to: vnet-eu, kind: peering, summary: Backup link, description: 'Long write-up.' }\n          - { to: vnet-eu, kind: peering, description: \"**Cross-region**\\n\\nMore.\" }\n",
+    );
+    const { bundle, issues } = await loadWorkspace({ ...networkingWorkspace, "platform/targets.yaml": targets });
+    expect(issues.filter((i) => i.severity === "error")).toEqual([]);
+    const pair = structuralView(bundle, "networking/prod")?.edges.filter((e) => [e.from, e.to].includes("platform:vnet-eu"));
+    expect(pair?.map((e) => e.connection)).toEqual([{ kind: "peering", description: "Cross-region, Backup link" }]);
+    expect(bundle.targets.find((t) => t.id === "platform:vnet-us")?.connections[1]).toEqual({ to: "platform:vnet-eu", kind: "peering", summary: "Backup link", description: "Long write-up." });
+  });
+
   it("is a Generated View per Environment, and a Saved View may use `level: networking`", async () => {
     const files: Files = { ...networkingWorkspace, "shop/views.yaml": "views:\n  structural:\n    net:\n      title: Net\n      level: networking\n      environment: prod\n      targets: [platform:snet-data]\n" };
     const { bundle, issues } = await loadWorkspace(files);
@@ -165,5 +177,24 @@ describe("`connections`", () => {
   it("reject connections on a Target that is not a Network Target", async () => {
     const issues = await issuesOf({ "platform/targets.yaml": networkingWorkspace["platform/targets.yaml"]!.replace("      plan-eu:\n        name: Plan EU\n", "      plan-eu:\n        name: Plan EU\n        connections: [{ to: vnet-us, kind: peering }]\n") });
     expect(issues.map((i) => i[2])).toEqual(["connections-on-non-network"]);
+  });
+});
+
+describe("a Deployment Target's and a Network Connection's `summary`", () => {
+  const withSummaries = (targets: string) => loadWorkspace({ ...networkingWorkspace, "platform/targets.yaml": targets });
+  const base = networkingWorkspace["platform/targets.yaml"]!;
+
+  it("is carried in the Bundle on a Target, and null when absent", async () => {
+    const { bundle, issues } = await withSummaries(base.replace("        name: VNet EU\n", "        name: VNet EU\n        summary: The EU network\n"));
+    expect(issues.filter((i) => i.severity === "error")).toEqual([]);
+    expect(bundle.targets.find((t) => t.id === "platform:vnet-eu")?.summary).toBe("The EU network");
+    expect(bundle.targets.find((t) => t.id === "platform:vnet-us")?.summary).toBeNull();
+  });
+
+  it("is an error with a line break, on a Target and on a connection", async () => {
+    const target = await withSummaries(base.replace("        name: VNet EU\n", "        name: VNet EU\n        summary: |\n          Two\n          lines\n"));
+    expect(target.issues.map((i) => [i.rule, i.message])).toEqual([["invalid-value", 'Invalid value for "summary": must be one line, with no line break']]);
+    const connection = await withSummaries(base.replace("kind: peering, description: Cross-region", 'kind: peering, summary: "A\\nB"'));
+    expect(connection.issues.map((i) => i.rule)).toEqual(["invalid-value"]);
   });
 });

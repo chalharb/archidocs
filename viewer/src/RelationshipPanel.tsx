@@ -1,5 +1,6 @@
 import { drawnEnds, type ViewEdge } from "../../src/core/views/index.ts";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
+import { Markdown } from "./markdown.tsx";
 import { Icon } from "./Icon.tsx";
 import type { PanelContent, PanelLinks } from "./Panel.tsx";
 import type { Workspace } from "./workspace.ts";
@@ -72,7 +73,14 @@ function Relationship({ workspace, relationship: r, showEnds, onFocus }: { works
           {link(r.to)}
         </h3>
       )}
-      {r.description ? <p className="arc-description">{r.description}</p> : <p className="arc-empty">No description.</p>}
+      {r.summary && <p className="arc-summary">{r.summary}</p>}
+      {r.description ? (
+        <section className="arc-markdown arc-description" role="region" aria-label="Description">
+          <Markdown source={r.description} shift={3} />
+        </section>
+      ) : (
+        !r.summary && <p className="arc-empty">No description.</p>
+      )}
       <dl className="arc-facts">
         {r.technology && <Fact term="Technology">{r.technology}</Fact>}
         <Fact term="Interaction">{INTERACTION_NAME[r.interaction]}</Fact>

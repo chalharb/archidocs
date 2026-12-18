@@ -95,7 +95,7 @@ export function listGaps(bundle: Bundle, filter: GapFilter = {}): Gap[] {
   }
   for (const r of bundle.relationships) {
     add(projectOf(r.from), byId.get(r.from)?.owner ?? "", "relationship", `${r.from} -> ${r.to}`, [
-      empty(r.description) && "description",
+      empty(r.summary) && empty(r.description) && "description",
       empty(r.technology) && "technology",
       NEEDS_CHANNEL[r.interaction] && empty(r.channel) && "channel",
     ]);

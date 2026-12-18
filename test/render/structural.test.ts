@@ -98,6 +98,14 @@ describe("structuralDrawing's boxes", () => {
     expect((await draw(described, "c1")).boxes.get("shop:web")?.description).toBe(text);
   });
 
+  it("writes a Deployment Target's short text in its box: its summary, else its description", async () => {
+    const targets = infrastructureWorkspace["platform/targets.yaml"]!.replace("name: EKS us\n        kind: cluster\n", "name: EKS us\n        kind: cluster\n        summary: Serves the US\n        description: Long write-up.\n").replace("name: EKS eu\n        kind: cluster\n", "name: EKS eu\n        kind: cluster\n        description: Serves the *EU*.\n");
+    const drawing = await draw({ ...infrastructureWorkspace, "platform/targets.yaml": targets }, "infrastructure/prod");
+
+    expect(drawing.boxes.get("platform:eks-us")?.description).toBe("Serves the US");
+    expect(drawing.boxes.get("platform:eks-eu")?.description).toBe("Serves the EU.");
+  });
+
   it("gives each box its Owner's Team", async () => {
     const drawing = await draw(workspace, "c1");
 
@@ -147,6 +155,17 @@ describe("edgeWords", () => {
     expect(edgeWords(shopper)).toEqual({ title: "Browses and buys", detail: "HTTPS" });
   });
 
+  it.each([
+    ["a summary", "        summary: Browses\n        description: |\n          # Browsing\n\n          Long write-up.\n", "Browses"],
+    ["only a short description", "        description: Browses   and\n          buys\n", "Browses and buys"],
+    ["only a long Markdown description", "        description: |\n          Browses **and** buys, see [docs](https://x.example.com).\n\n          | A | B |\n          | - | - |\n", "Browses and buys, see docs."],
+  ])("says the short text of a Relationship with %s", async (_, fields, title) => {
+    const files = { ...landscapeWorkspace, "shop/people.yaml": landscapeWorkspace["shop/people.yaml"]!.replace(/ {8}description: Browses and buys\n/, fields) };
+    const shopper = (await edges(files, "c2")).find((e) => e.from === "shop:shopper")!;
+
+    expect(edgeWords(shopper)?.title).toBe(title);
+  });
+
   it("says an event's broker and channel before its technology, so a cut detail line keeps them", async () => {
     const event = (await edges(relationshipWorkspace, "c3/payments:payments-api")).find((e) => e.kind === "event")!;
 
@@ -167,7 +186,7 @@ describe("edgeWords", () => {
   });
 
   it("says nothing for a Relationship with neither description nor technology", async () => {
-    const bare = { from: "a", to: "b", kind: "call" as const, relationships: [{ id: null, from: "a", to: "b", description: null, technology: null, interaction: "sync" as const, via: null, channel: null, tags: [], source: { file: "x", line: 1 } }] };
+    const bare = { from: "a", to: "b", kind: "call" as const, relationships: [{ id: null, from: "a", to: "b", summary: null, description: null, technology: null, interaction: "sync" as const, via: null, channel: null, tags: [], source: { file: "x", line: 1 } }] };
 
     expect(edgeWords(bare)).toBeUndefined();
   });

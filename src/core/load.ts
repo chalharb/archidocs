@@ -416,6 +416,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         id: typeof d.id === "string" ? `${r.from.project.id}:${d.id}` : null,
         from: qualified(r.from),
         to: qualified(to.element),
+        summary: str(d.summary),
         description: str(d.description),
         technology: str(d.technology),
         interaction: Interaction.catch("sync").parse(d.interaction),
@@ -439,12 +440,13 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     size: str(t.data.size),
     os: str(t.data.os),
     scaling: scalingOf(t.data.scaling),
+    summary: str(t.data.summary),
     description: str(t.data.description),
     address: str(t.data.address),
     connections: asList(t.data.connections).flatMap((c) => {
-      const { to, kind, description } = asRecord(c);
+      const { to, kind, summary, description } = asRecord(c);
       const ref = qualify(to, t.project);
-      return ref === undefined || typeof kind !== "string" ? [] : [{ to: ref, kind, ...(typeof description === "string" ? { description } : {}) }];
+      return ref === undefined || typeof kind !== "string" ? [] : [{ to: ref, kind, ...(typeof summary === "string" ? { summary } : {}), ...(typeof description === "string" ? { description } : {}) }];
     }),
     owner: ownerOf(t),
     tags: Array.isArray(t.data.tags) ? t.data.tags.map(String) : [],

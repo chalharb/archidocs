@@ -31,6 +31,21 @@ describe("Networking over MCP", () => {
     expect(JSON.stringify(bad.structuredContent)).toContain("invalid-connection");
   });
 
+  it("writes a summary on a Target and a connection, and returns the Target's in its chain", async () => {
+    const { call } = await connect(networkingWorkspace);
+    const written = await call("upsert_target", { project: "platform", id: "vnet-eu", fields: { summary: "The EU network", connections: [{ to: "vnet-us", kind: "vpn", summary: "Backup tunnel", description: "Long write-up." }] } });
+    expect(written.isError).toBeFalsy();
+    const view = await call("get_view", { id: "networking/prod" });
+    expect((view.structuredContent as { edges: { connection?: unknown }[] }).edges.map((e) => e.connection)).toContainEqual({ kind: "vpn", description: "Backup tunnel" });
+
+    await call("upsert_deployment", { project: "shop", service: "worker", environment: "prod", target: "platform:plan-eu", fields: { networks: ["platform:snet-data"] } });
+    const got = await call("get_deployments", { service: "shop:worker" });
+    expect(got.structuredContent).toMatchObject({ deployments: [{ targetPath: [{ id: "platform:eu", summary: null }, { id: "platform:plan-eu", summary: null, description: null }] }] });
+
+    const bad = await call("upsert_target", { project: "platform", id: "vnet-eu", fields: { summary: "A\nB" } });
+    expect(bad.isError).toBe(true);
+  });
+
   it("refuses an address on a location Target and a network that is not a Network Target", async () => {
     const { call } = await connect(networkingWorkspace);
     const address = await call("upsert_target", { project: "platform", id: "eu", fields: { address: "10.0.0.0/8" } });

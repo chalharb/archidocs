@@ -4,6 +4,7 @@ import { listAdrs } from "../core/adrs.ts";
 import { formatGaps, gapNames, listGaps } from "../core/gaps.ts";
 import { listOwned } from "../core/ownership.ts";
 import { deriveEdges, levelOf } from "../core/query.ts";
+import { shortText } from "../core/short-text.ts";
 import { listViews } from "../core/views/index.ts";
 import { search } from "../core/search.ts";
 import { shortText } from "../core/short-text.ts";
@@ -121,8 +122,8 @@ export function registerModelTools(host: ToolHost): void {
         ["metadata", Object.entries(element.metadata).map(([k, v]) => `${k}: ${v}`).join(", ")],
         ["children", children.map(label).join(", ")],
         ["deployments", deployments.map((d) => `${d.environment} on ${d.target}${d.url ? ` (${d.url})` : ""}`).join(", ")],
-        ["uses", relationships.out.map((r) => `${r.to}${r.description ? ` (${r.description})` : ""}`).join(", ")],
-        ["used by", relationships.in.map((r) => `${r.from}${r.description ? ` (${r.description})` : ""}`).join(", ")],
+        ["uses", relationships.out.map((r) => `${r.to}${shortText(r) ? ` (${shortText(r)})` : ""}`).join(", ")],
+        ["used by", relationships.in.map((r) => `${r.from}${shortText(r) ? ` (${shortText(r)})` : ""}`).join(", ")],
         ["ADRs", data.adrs.map((a) => `${a.id} ${a.title} (${statusLabel(a)})`).join(", ")],
         [
           "derived",
@@ -304,7 +305,7 @@ export function registerOwnershipTools(host: ToolHost): void {
     {
       title: "List gaps",
       description:
-        "What the Model leaves empty, grouped by Project and Owner Team: an Element's `description` when it has no `summary` either; a Service's or Component's `technology`; for a Service you run (not external) its `repository` (types `app`, `web`, `mobile`), its `deployments` when it has none (any type but `mobile`), and `api-docs` (types `app`, `web`) when a non-Person calls it and no `links` label or Deployment `endpoints` name mentions api, openapi or swagger; a Relationship's `description` and `technology`, and an async one's `channel`; a Deployment `url` of an `app` or `web` Service you run. Tags, links, metadata and Owners are never gaps. Use it to find what to fill.",
+        "What the Model leaves empty, grouped by Project and Owner Team: an Element's `description` when it has no `summary` either; a Service's or Component's `technology`; for a Service you run (not external) its `repository` (types `app`, `web`, `mobile`), its `deployments` when it has none (any type but `mobile`), and `api-docs` (types `app`, `web`) when a non-Person calls it and no `links` label or Deployment `endpoints` name mentions api, openapi or swagger; a Relationship's `description` when it has no `summary` either, and `technology`, and an async one's `channel`; a Deployment `url` of an `app` or `web` Service you run. Tags, links, metadata and Owners are never gaps. Use it to find what to fill.",
       input: z.object({
         project: z.string().min(1).optional().describe("Only this Project's gaps"),
         owner: z.string().min(1).optional().describe("Only the gaps of items this Team owns"),
