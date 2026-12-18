@@ -5,7 +5,7 @@ import { fragmentOperators, Interaction, type FragmentOperator } from "../schema
 import { count, nodeLine, relationshipLabel, stepLines, listHead } from "./format.ts";
 import { notFound, ok } from "./result.ts";
 import { ElementKind, Limit, QualifiedId, ViewKind, ViewSummary } from "./schemas.ts";
-import { page } from "./shape.ts";
+import { page, texts } from "./shape.ts";
 import { defineTool, type ToolHost } from "./tools.ts";
 
 const ViewEdgeOut = z.object({ from: z.string(), to: z.string(), kind: z.enum(EDGE_KINDS), drawn: z.object({ from: z.string(), to: z.string() }).optional(), label: z.string().optional(), relationships: z.array(BundleRelationship), connection: z.object({ kind: z.string(), description: z.string().optional() }).optional(), lit: z.boolean().optional() });
@@ -106,9 +106,10 @@ export function registerViewTools(host: ToolHost): void {
     ({ id, expand, collapse }, { bundle }) => {
       const view = resolveView(bundle, id, { expand, collapse });
       if (!view) return notFound("View", id, listViews(bundle).map((v) => v.id));
+      const saved = bundle.views.find((v) => v.id === view.id);
       if (view.kind === "dynamic") {
         return ok(
-          view,
+          { ...view, ...(saved && texts(saved)) },
           [
             `${view.title} (${view.id}): ${count(view.participants.length, "participant")}, ${count(view.steps.length, "Step")}.`,
             `Participants: ${view.participants.join(", ")}`,
@@ -117,7 +118,7 @@ export function registerViewTools(host: ToolHost): void {
         );
       }
       return ok(
-        view,
+        { ...view, ...(saved && texts(saved)) },
         [
           `${view.title} (${view.id}): ${count(view.nodes.length, "node")}, ${count(view.edges.length, "edge")}.`,
           ...(view.lens ? [`Lens: ${describeLens(bundle, view.lens)}.`] : []),

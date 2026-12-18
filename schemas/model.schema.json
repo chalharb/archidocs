@@ -183,8 +183,13 @@
                 "pattern": "^[^/\\s](?:[^/]*[^/\\s])?(?:\\/[^/\\s](?:[^/]*[^/\\s])?)*$",
                 "description": "The folder the viewer lists the View in, such as `Providers`. `/` nests folders: `Providers/Sync`. Each name is non-empty with no space at either end. Default: no folder, so the View is listed at the top level."
               },
+              "summary": {
+                "type": "string",
+                "pattern": "^[^\\r\\n]*$",
+                "description": "One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed."
+              },
               "description": {
-                "description": "What the View shows, or the question it answers.",
+                "description": "The full write-up of what the View shows, or the question it answers, in Markdown.",
                 "type": "string"
               },
               "tags": {
@@ -292,8 +297,13 @@
                 "pattern": "^[^/\\s](?:[^/]*[^/\\s])?(?:\\/[^/\\s](?:[^/]*[^/\\s])?)*$",
                 "description": "The folder the viewer lists the View in, such as `Providers`. `/` nests folders: `Providers/Sync`. Each name is non-empty with no space at either end. Default: no folder, so the View is listed at the top level."
               },
+              "summary": {
+                "type": "string",
+                "pattern": "^[^\\r\\n]*$",
+                "description": "One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed."
+              },
               "description": {
-                "description": "What the scenario is.",
+                "description": "The full write-up of the scenario, in Markdown.",
                 "type": "string"
               },
               "tags": {
@@ -346,8 +356,13 @@
             "type": "string",
             "description": "The Tour's display title."
           },
+          "summary": {
+            "type": "string",
+            "pattern": "^[^\\r\\n]*$",
+            "description": "One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed."
+          },
           "description": {
-            "description": "Who the Tour is for and what it covers.",
+            "description": "The full write-up of who the Tour is for and what it covers, in Markdown.",
             "type": "string"
           },
           "stops": {

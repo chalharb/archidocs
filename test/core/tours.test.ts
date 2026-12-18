@@ -31,6 +31,7 @@ describe("Tours", () => {
         id: "shop:first-day",
         project: "shop",
         title: "Your first day",
+        summary: null,
         description: "Where to start.",
         stops: [
           { place: "#/view/c1", title: null, say: "Everything **at once**." },

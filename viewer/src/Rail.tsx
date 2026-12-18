@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { shortText } from "../../src/core/short-text.ts";
 import { parseViewId } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
@@ -141,7 +142,7 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
                       <button
                         type="button"
                         className="arc-tour-pick"
-                        aria-describedby={tour.description ? `arc-tour-say-${tour.id}` : undefined}
+                        aria-describedby={shortText(tour) ? `arc-tour-say-${tour.id}` : undefined}
                         onClick={() => {
                           setPanel(null);
                           onPickTour(tour.id);
@@ -151,9 +152,9 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
                         <span className="arc-count">
                           {tour.stops.length} {tour.stops.length === 1 ? "stop" : "stops"}
                         </span>
-                        {tour.description && (
+                        {shortText(tour) && (
                           <span id={`arc-tour-say-${tour.id}`} className="arc-tour-pick-say" aria-hidden="true">
-                            {tour.description}
+                            {shortText(tour)}
                           </span>
                         )}
                       </button>

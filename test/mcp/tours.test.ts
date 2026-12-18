@@ -7,7 +7,11 @@ const touring = {
   "shop/tours.yaml": `tours:
   first-day:
     title: Your first day
-    description: Where to start.
+    summary: Start here
+    description: |
+      Where to start.
+
+      More about it.
     stops:
       - place: c1
         title: Everything
@@ -26,7 +30,7 @@ describe("list_tours", () => {
     expect(result.structuredContent).toEqual({
       total: 1,
       truncated: false,
-      tours: [{ id: "shop:first-day", title: "Your first day", description: "Where to start.", stops: 2 }],
+      tours: [{ id: "shop:first-day", title: "Your first day", summary: "Start here", description: "Where to start.\n\nMore about it.\n", stops: 2 }],
     });
     expect(text(result)).toBe(["1 Tour.", "- shop:first-day: Your first day (2 Stops)"].join("\n"));
   });
@@ -42,7 +46,8 @@ describe("get_tour", () => {
       id: "shop:first-day",
       project: "shop",
       title: "Your first day",
-      description: "Where to start.",
+      summary: "Start here",
+      description: "Where to start.\n\nMore about it.\n",
       stops: [
         { n: 1, title: "Everything", place: "#/view/c1", viewerUrl: "https://arch.example.com/#/view/c1?tour=shop:first-day&stop=1", say: "The whole shop at once." },
         { n: 2, title: "Checkout (C2)", place: "#/view/c2/shop:checkout?sel=shop:cart", viewerUrl: "https://arch.example.com/#/view/c2/shop:checkout?sel=shop:cart&tour=shop:first-day&stop=2", say: "The cart keeps what you buy." },
@@ -51,7 +56,7 @@ describe("get_tour", () => {
     });
     expect(text(result)).toBe(
       [
-        "Your first day (shop:first-day): 2 Stops. Where to start.",
+        "Your first day (shop:first-day): 2 Stops. Start here",
         "1. Everything: #/view/c1",
         "   The whole shop at once.",
         "2. Checkout (C2): #/view/c2/shop:checkout?sel=shop:cart",

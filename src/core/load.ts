@@ -495,6 +495,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
           kind: "dynamic",
           title: d.title,
           folder: d.folder ?? null,
+          summary: d.summary ?? null,
           description: d.description ?? null,
           tags: d.tags ?? [],
           participants: d.participants ? d.participants.map(ref) : null,
@@ -517,6 +518,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         kind: "structural",
         title: d.title,
         folder: d.folder ?? null,
+        summary: d.summary ?? null,
         description: d.description ?? null,
         tags: d.tags ?? [],
         level: d.level,
@@ -536,7 +538,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
   const tours = ws.tours.filter((t) => inBundle(t.project)).flatMap((t) => {
     const parsed = Tour.safeParse(t.data);
     if (!parsed.success) return [];
-    const { title, description, stops } = parsed.data;
+    const { title, summary, description, stops } = parsed.data;
     const element = (id: string) => qualify(id, t.project) ?? id;
     const adr = (id: string) => qualifyAdr(id, t.project) ?? id;
     return [
@@ -544,6 +546,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         id: `${t.project.id}:${t.id}`,
         project: t.project.id!,
         title,
+        summary: summary ?? null,
         description: description ?? null,
         // A place `check` can't read is kept as written; the error stops the Bundle being published.
         stops: stops.map((s) => {
@@ -560,10 +563,10 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
     commit: options.commit ?? null,
     builtAt: options.builtAt ?? null,
     teams: ws.teams
-      .map((t) => ({ id: t.id, name: str(t.data.name) ?? t.id, code: str(t.data.code), description: str(t.data.description), links: links(t.data.links), source: source(t) }))
+      .map((t) => ({ id: t.id, name: str(t.data.name) ?? t.id, code: str(t.data.code), summary: str(t.data.summary), description: str(t.data.description), links: links(t.data.links), source: source(t) }))
       .sort(byId),
     environments: ws.environments
-      .map((e) => ({ id: e.id, name: str(e.data.name) ?? e.id, description: str(e.data.description), source: source(e) }))
+      .map((e) => ({ id: e.id, name: str(e.data.name) ?? e.id, summary: str(e.data.summary), description: str(e.data.description), source: source(e) }))
       .sort(byId),
     viewer: ws.viewer,
     projects: projects

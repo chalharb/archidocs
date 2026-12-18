@@ -142,6 +142,7 @@ function nodesOf(bundle: Bundle, model: ModelIndex, def: { level: LogicalViewKin
     kind: "structural",
     title: "",
     folder: null,
+    summary: null,
     description: null,
     tags: [],
     level: def.level,
