@@ -158,6 +158,14 @@ _Avoid_: Delta, diff entry
 
 ### Presentation
 
+**Summary**:
+A one-line, plain-text account of a thing in the **Model**, shown wherever space is short; where a thing has no Summary, its **Description** stands in.
+_Avoid_: Short description, tagline, label
+
+**Description**:
+The full write-up of a thing in the **Model**, in Markdown, shown wherever there is room for it.
+_Avoid_: Long description, details, notes
+
 **View**:
 A diagram defined by a query over the Model; never a source of truth.
 _Avoid_: Diagram (as the stored thing), page, canvas
