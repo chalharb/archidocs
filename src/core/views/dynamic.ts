@@ -1,8 +1,8 @@
-import { shortText } from "../short-text.ts";
 import type { Bundle, BundleDynamicView, BundleElement, BundleRelationship, BundleStep, BundleStepEntry } from "../../schema/bundle.ts";
 import { operandPath, type FragmentOperator } from "../../schema/workspace.ts";
-import { within } from "../query.ts";
 import { ModelIndex } from "../model-index.ts";
+import { within } from "../query.ts";
+import { shortText } from "../short-text.ts";
 import { formatViewId } from "./ids.ts";
 
 /** How a Step reads: a consumer calling its provider, the provider's reply, or an event a publisher sends one subscriber. */

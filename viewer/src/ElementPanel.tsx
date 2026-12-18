@@ -346,19 +346,16 @@ function Links({ workspace, id, onFocus }: { workspace: Workspace; id: string; o
       {workspace.name(target)}
     </button>
   );
-  const rel = (r: BundleRelationship, i: number) => (
-    <li key={i} className="arc-link-row">
-      <span aria-label={r.from === id ? "to" : "from"}>{r.from === id ? "→" : "←"}</span>
-      {link(r.from === id ? r.to : r.from)}
-      {(shortText(r) || r.technology) && (
-        <span className="arc-muted arc-link-what">
-          {shortText(r)}
-          {shortText(r) && r.technology && " · "}
-          {r.technology}
-        </span>
-      )}
-    </li>
-  );
+  const rel = (r: BundleRelationship, i: number) => {
+    const what = [shortText(r), r.technology].filter(Boolean).join(" · ");
+    return (
+      <li key={i} className="arc-link-row">
+        <span aria-label={r.from === id ? "to" : "from"}>{r.from === id ? "→" : "←"}</span>
+        {link(r.from === id ? r.to : r.from)}
+        {what && <span className="arc-muted arc-link-what">{what}</span>}
+      </li>
+    );
+  };
   const rings = (label: string, list: ImpactRing[] | undefined) => (
     <section role="region" aria-label={label}>
       <h3>{label}</h3>

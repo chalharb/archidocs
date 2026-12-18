@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { shortText } from "../core/short-text.ts";
+import { shortText, texts } from "../core/short-text.ts";
 import { listViews } from "../core/views/index.ts";
 import { formatPlace, parsePlace } from "../place/index.ts";
 import { count, listHead } from "./format.ts";
 import { notFound, ok } from "./result.ts";
 import { Limit } from "./schemas.ts";
-import { page, texts } from "./shape.ts";
+import { page } from "./shape.ts";
 import { defineTool, type ToolHost } from "./tools.ts";
 
 /** The Tours: the list and one Tour with its Stops. */
@@ -58,10 +58,11 @@ export function registerTourTools(host: ToolHost): void {
         if (link) link.hash = formatPlace({ ...place, tour: { id, stop: i + 1 } });
         return { n: i + 1, title: s.title ?? titles.get(place.view) ?? place.view, place: s.place, ...(link ? { viewerUrl: link.href } : {}), say: s.say };
       });
+      const short = shortText(tour);
       return ok(
         { id, project: tour.project, title: tour.title, ...texts(tour), stops, source: tour.source },
         [
-          `${tour.title} (${id}): ${count(stops.length, "Stop")}.${shortText(tour) ? ` ${shortText(tour)}` : ""}`,
+          `${tour.title} (${id}): ${count(stops.length, "Stop")}.${short ? ` ${short}` : ""}`,
           ...stops.flatMap((s) => [`${s.n}. ${s.title}: ${s.place}`, ...s.say.trimEnd().split("\n").map((line) => `   ${line}`)]),
         ].join("\n"),
       );

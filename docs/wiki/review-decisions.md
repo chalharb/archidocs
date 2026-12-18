@@ -34,3 +34,9 @@ Decided on 2026-12-09 in review of PR #409, as of `chalharb/archidocs@56d8c87`; 
 ## Component card colour (#530)
 
 - On 2026-12-17, a broker Component's stripes were left below 3:1 on its foot band (2.3:1 in dark): the technology text sits over them, so darker stripes would hide it, and the kind word and icon already name the broker.
+
+## Summary (#535)
+
+- On 2026-12-18, a resolved Step's `description` stayed the arrow's label (the Step's short text, else its Relationship's), not renamed: `get_view` already returns it under that name, so renaming it would break MCP callers. `fullDescription` holds the Step's own Markdown `description`.
+- On 2026-12-18, a Network Connection edge in `get_view` carries only the merged short text in `connection.description`, not each side's `summary` and `description`: one edge can merge several declarations.
+- On 2026-12-18, a Structural View shows no text under its title, so #542's "text under a View's title" applies to Dynamic Views only.

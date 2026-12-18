@@ -1,5 +1,6 @@
 import type { Bundle, BundleDynamicView, BundleStructuralView, BundleView } from "../../schema/bundle.ts";
 import { ancestry, ModelIndex } from "../model-index.ts";
+import { texts } from "../short-text.ts";
 import { resolveDynamic, takesPart, type DynamicResolution, type ResolvedDynamicView } from "./dynamic.ts";
 import { generatedViewIds, resolveGenerated, summarise } from "./generated.ts";
 import { applyLens } from "./lens.ts";
@@ -87,7 +88,7 @@ export function listViews(bundle: Bundle, filter: { kind?: ListedKind; element?:
       if (v.kind === "dynamic") return takesPart(resolveDynamic(bundle, v).view, element);
       return shows(resolveSaved(bundle, model, v).view, element);
     })
-    .map(({ v, kind }) => ({ id: v.id, kind, title: v.title, folder: v.folder, ...(v.summary === null ? {} : { summary: v.summary }), ...(v.description === null ? {} : { description: v.description }) }));
+    .map(({ v, kind }) => ({ id: v.id, kind, title: v.title, folder: v.folder, ...texts(v) }));
   return [...generated, ...saved];
 }
 

@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { texts } from "../core/short-text.ts";
 import { describeLens, drawnEnds, EDGE_KINDS, listViews, resolveView, type ViewEdge } from "../core/views/index.ts";
 import { BundleDeployment, BundleLens, BundleRelationship } from "../schema/bundle.ts";
 import { fragmentOperators, Interaction, type FragmentOperator } from "../schema/workspace.ts";
 import { count, nodeLine, relationshipLabel, stepLines, listHead } from "./format.ts";
 import { notFound, ok } from "./result.ts";
 import { ElementKind, Limit, QualifiedId, ViewKind, ViewSummary } from "./schemas.ts";
-import { page, texts } from "./shape.ts";
+import { page } from "./shape.ts";
 import { defineTool, type ToolHost } from "./tools.ts";
 
 const ViewEdgeOut = z.object({ from: z.string(), to: z.string(), kind: z.enum(EDGE_KINDS), drawn: z.object({ from: z.string(), to: z.string() }).optional(), label: z.string().optional(), relationships: z.array(BundleRelationship), connection: z.object({ kind: z.string(), description: z.string().optional() }).optional(), lit: z.boolean().optional() });

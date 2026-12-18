@@ -78,8 +78,3 @@ export function scopeFailure(scope: string, found: Extract<ReturnType<typeof res
   return notFound("Element, Team or Project", scope, found.known);
 }
 
-/** A thing's `summary` and `description`, each left out when it has none. */
-export const texts = ({ summary, description }: { summary: string | null; description: string | null }) => ({
-  ...(summary === null ? {} : { summary }),
-  ...(description === null ? {} : { description }),
-});

@@ -109,6 +109,10 @@ export function registerModelTools(host: ToolHost): void {
         adrs: listAdrs(bundle, { element: id }).map(adrSummary),
         ...viewerLink(viewerUrl, bundle, id),
       };
+      const aside = (r: BundleRelationship) => {
+        const short = shortText(r);
+        return short ? ` (${short})` : "";
+      };
       const fields: [string, unknown][] = [
         ["summary", element.summary],
         ["description", element.description],
@@ -121,8 +125,8 @@ export function registerModelTools(host: ToolHost): void {
         ["metadata", Object.entries(element.metadata).map(([k, v]) => `${k}: ${v}`).join(", ")],
         ["children", children.map(label).join(", ")],
         ["deployments", deployments.map((d) => `${d.environment} on ${d.target}${d.url ? ` (${d.url})` : ""}`).join(", ")],
-        ["uses", relationships.out.map((r) => `${r.to}${shortText(r) ? ` (${shortText(r)})` : ""}`).join(", ")],
-        ["used by", relationships.in.map((r) => `${r.from}${shortText(r) ? ` (${shortText(r)})` : ""}`).join(", ")],
+        ["uses", relationships.out.map((r) => `${r.to}${aside(r)}`).join(", ")],
+        ["used by", relationships.in.map((r) => `${r.from}${aside(r)}`).join(", ")],
         ["ADRs", data.adrs.map((a) => `${a.id} ${a.title} (${statusLabel(a)})`).join(", ")],
         [
           "derived",
@@ -264,7 +268,10 @@ export function registerModelTools(host: ToolHost): void {
         { total, truncated, teams: items },
         [
           listHead(total, "Team", truncated, limit),
-          ...items.map((t) => `- ${label(t)}, code ${t.code}: owns ${count(t.elements, "Element")}${shortText(t) ? `; ${shortText(t)}` : ""}`),
+          ...items.map((t) => {
+            const short = shortText(t);
+            return `- ${label(t)}, code ${t.code}: owns ${count(t.elements, "Element")}${short ? `; ${short}` : ""}`;
+          }),
         ].join("\n"),
       );
     },
@@ -289,7 +296,10 @@ export function registerModelTools(host: ToolHost): void {
       const { items, total, truncated } = page(environments, limit);
       return ok(
         { total, truncated, environments: items },
-        [listHead(total, "Environment", truncated, limit), ...items.map((e) => `- ${label(e)}${shortText(e) ? `: ${shortText(e)}` : ""}`)].join("\n"),
+        [listHead(total, "Environment", truncated, limit), ...items.map((e) => {
+          const short = shortText(e);
+          return `- ${label(e)}${short ? `: ${short}` : ""}`;
+        })].join("\n"),
       );
     },
   );

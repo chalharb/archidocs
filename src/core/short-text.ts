@@ -26,10 +26,17 @@ function plain(paragraph: string): string {
 /**
  * The short text of a thing, for wherever only one line fits: its `summary`,
  * else the first paragraph of its `description` as plain text, else undefined.
+ * A missing thing has none.
  */
-export function shortText({ summary, description }: Described): string | undefined {
+export function shortText({ summary, description }: Described = {}): string | undefined {
   const s = summary?.trim();
   if (s) return s;
   const first = description?.trim().split(/\n\s*\n/)[0];
   return (first && plain(first)) || undefined;
 }
+
+/** A thing's `summary` and `description`, each left out when it has none. */
+export const texts = ({ summary, description }: { summary: string | null; description: string | null }) => ({
+  ...(summary === null ? {} : { summary }),
+  ...(description === null ? {} : { description }),
+});

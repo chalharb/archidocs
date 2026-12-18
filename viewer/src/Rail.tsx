@@ -137,29 +137,32 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
               <section className="arc-tour-list" aria-labelledby="arc-tours">
                 <h3 id="arc-tours">Tours</h3>
                 <ul>
-                  {workspace.bundle.tours.map((tour) => (
-                    <li key={tour.id}>
-                      <button
-                        type="button"
-                        className="arc-tour-pick"
-                        aria-describedby={shortText(tour) ? `arc-tour-say-${tour.id}` : undefined}
-                        onClick={() => {
-                          setPanel(null);
-                          onPickTour(tour.id);
-                        }}
-                      >
-                        <span className="arc-tour-pick-name">{tour.title}</span>
-                        <span className="arc-count">
-                          {tour.stops.length} {tour.stops.length === 1 ? "stop" : "stops"}
-                        </span>
-                        {shortText(tour) && (
-                          <span id={`arc-tour-say-${tour.id}`} className="arc-tour-pick-say" aria-hidden="true">
-                            {shortText(tour)}
+                  {workspace.bundle.tours.map((tour) => {
+                    const say = shortText(tour);
+                    return (
+                      <li key={tour.id}>
+                        <button
+                          type="button"
+                          className="arc-tour-pick"
+                          aria-describedby={say ? `arc-tour-say-${tour.id}` : undefined}
+                          onClick={() => {
+                            setPanel(null);
+                            onPickTour(tour.id);
+                          }}
+                        >
+                          <span className="arc-tour-pick-name">{tour.title}</span>
+                          <span className="arc-count">
+                            {tour.stops.length} {tour.stops.length === 1 ? "stop" : "stops"}
                           </span>
-                        )}
-                      </button>
-                    </li>
-                  ))}
+                          {say && (
+                            <span id={`arc-tour-say-${tour.id}`} className="arc-tour-pick-say" aria-hidden="true">
+                              {say}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
                 </ul>
               </section>
             )}

@@ -134,7 +134,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
           container,
           kind: kind(n, type),
           sublabel: sublabel(n, container),
-          description: shortText((n.kind === "target" ? targets.get(n.id) : element) ?? {}) ?? "",
+          description: shortText(n.kind === "target" ? targets.get(n.id) : element) ?? "",
           type,
           team: teams.get(owner ?? ""),
           chip: n.instances === undefined ? undefined : instancesChip(n.instances),
