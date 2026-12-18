@@ -58,6 +58,7 @@ export function elementContent(props: ElementPanelProps): PanelContent | undefin
         <span className="arc-owner-name">{workspace.name(element.owner)}</span>
       </button>
     ),
+    summary: element.summary,
     body: <ElementBody {...props} element={element} />,
   };
 }
@@ -91,7 +92,6 @@ function ElementBody({ workspace, id, element, logical, onLens, onConnect, links
         {tab === "Overview" && (
           <>
             {comparison && <Compared comparison={comparison} id={id} />}
-            {element.summary && <p className="arc-summary">{element.summary}</p>}
             {element.description && (
               <section className="arc-markdown arc-description" role="region" aria-label="Description">
                 <Markdown source={element.description} shift={2} />
@@ -195,9 +195,9 @@ export function targetContent(workspace: Workspace, target: BundleTarget): Panel
     name: target.name,
     kind: "Deployment Target",
     id: target.id,
+    summary: target.summary,
     body: (
       <div className="arc-panel-body">
-        {target.summary && <p className="arc-summary">{target.summary}</p>}
         {target.description && (
           <section className="arc-markdown arc-description" role="region" aria-label="Description">
             <Markdown source={target.description} shift={2} />

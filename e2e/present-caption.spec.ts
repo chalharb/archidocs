@@ -100,7 +100,7 @@ test.describe("Presentation mode: the caption and Details", () => {
     await expect(live).not.toHaveAttribute("aria-live", /.*/);
   });
 
-  test("a caption shows an Element's summary, and the Panel shows the summary and the description", async ({ page }) => {
+  test("a caption shows an Element's summary, and the Panel heads with the summary over the description", async ({ page }) => {
     await page.route("**/workspace.bundle.json", async (route) => {
       const bundle = await (await route.fetch()).json();
       const cart = bundle.elements.find((el: { id: string }) => el.id === "shop:cart");
@@ -113,7 +113,9 @@ test.describe("Presentation mode: the caption and Details", () => {
     await expect(caption(page)).toContainText("Holds the *open* baskets in cart_store");
     await expect(caption(page)).not.toContainText("Second paragraph");
     await page.keyboard.press("i");
-    await expect(panel(page)).toContainText("Holds the *open* baskets in cart_store");
+    // The Summary heads the Panel, under the Team; the Overview tab keeps the description alone.
+    await expect(panel(page).locator(".arc-panel-head")).toContainText("Holds the *open* baskets in cart_store");
+    await expect(panel(page).getByRole("tabpanel")).not.toContainText("Holds the *open* baskets");
     await expect(panel(page)).toContainText("Second paragraph about expiry.");
     await expect(panel(page).locator("strong", { hasText: "every" })).toBeVisible();
   });

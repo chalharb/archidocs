@@ -210,6 +210,12 @@
   font-weight: 700;
 }
 
+/* The Summary under the kind and Owner, in the Panel's header. */
+.arc-panel-summary {
+  margin: 12px 0 0;
+  max-width: 65ch;
+}
+
 .arc-panel-body h3 {
   margin: 20px 0 8px;
   font-size: 11px;
