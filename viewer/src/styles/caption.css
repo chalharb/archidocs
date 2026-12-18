@@ -89,11 +89,6 @@
   }
 }
 
-.arc-caption-description > * {
-  margin: 0;
-  display: inline;
-}
-
 .arc-caption-line {
   color: var(--plate-muted);
 }

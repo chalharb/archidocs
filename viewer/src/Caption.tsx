@@ -164,11 +164,7 @@ export function Caption({ model, tour, canDetails, shortcut, onDetails }: Captio
                 )}
                 {model.change && <span className="arc-caption-change">{model.change}</span>}
               </p>
-              {model.description && (
-                <div className="arc-caption-description arc-markdown">
-                  <Markdown source={model.description} shift={2} />
-                </div>
-              )}
+              {model.description && <p className="arc-caption-description">{model.description}</p>}
               {model.carries?.slice(0, CARRIES).map((line) => (
                 <p key={line} className="arc-caption-line">
                   {line}

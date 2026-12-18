@@ -220,13 +220,12 @@ export function stepContent({ workspace, view, step, onSelectElement, onOpenStep
     body: (
       <div className="arc-panel-body">
         {step.summary && <p className="arc-summary">{step.summary}</p>}
-        {step.fullDescription ? (
+        {step.fullDescription && (
           <section className="arc-markdown arc-description" role="region" aria-label="Description">
             <Markdown source={step.fullDescription} shift={3} />
           </section>
-        ) : (
-          !step.summary && <p className="arc-description">{step.description}</p>
         )}
+        {!step.summary && !step.fullDescription && <p className="arc-description">{step.description}</p>}
         <p className="arc-outline-ends">
           {end(step.from)} <Glyph style={messageStyle(step)} /> {end(step.to)}
         </p>
@@ -242,6 +241,12 @@ export function stepContent({ workspace, view, step, onSelectElement, onOpenStep
           <dd>
             <code>{r.id ?? `${r.from} → ${r.to}`}</code>
           </dd>
+          {r.summary && (
+            <>
+              <dt>Summary</dt>
+              <dd>{r.summary}</dd>
+            </>
+          )}
           {r.description && (
             <>
               <dt>Description</dt>
