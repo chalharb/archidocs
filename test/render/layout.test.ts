@@ -125,7 +125,7 @@ function handView(nodes: string[], edges: [string, string, ViewEdge["kind"]?][])
       to,
       kind,
       ...(kind === "event" ? { drawn: { from: to, to: from } } : {}),
-      relationships: [{ id: null, from, to, description: "Reads and writes", technology: "HTTPS", interaction: kind === "event" ? "async" : "sync", via: null, channel: null, tags: [], source: { file: "x.yaml", line: 1 } }],
+      relationships: [{ id: null, from, to, summary: null, description: "Reads and writes", technology: "HTTPS", interaction: kind === "event" ? "async" : "sync", via: null, channel: null, tags: [], source: { file: "x.yaml", line: 1 } }],
     })),
   };
 }

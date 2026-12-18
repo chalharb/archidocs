@@ -15,6 +15,7 @@ import { usePresent } from "./present.ts";
 import { Glyph } from "./DynamicKey.tsx";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
+import { Markdown } from "./markdown.tsx";
 import type { PanelContent, PanelLinks } from "./Panel.tsx";
 
 /** Playback advances one Step this often. */
@@ -218,7 +219,13 @@ export function stepContent({ workspace, view, step, onSelectElement, onOpenStep
     kind: KIND_NAME[step.kind],
     body: (
       <div className="arc-panel-body">
-        <p className="arc-description">{step.description}</p>
+        {step.summary && <p className="arc-summary">{step.summary}</p>}
+        {step.fullDescription && (
+          <section className="arc-markdown arc-description" role="region" aria-label="Description">
+            <Markdown source={step.fullDescription} shift={3} />
+          </section>
+        )}
+        {!step.summary && !step.fullDescription && <p className="arc-description">{step.description}</p>}
         <p className="arc-outline-ends">
           {end(step.from)} <Glyph style={messageStyle(step)} /> {end(step.to)}
         </p>
@@ -234,10 +241,18 @@ export function stepContent({ workspace, view, step, onSelectElement, onOpenStep
           <dd>
             <code>{r.id ?? `${r.from} → ${r.to}`}</code>
           </dd>
+          {r.summary && (
+            <>
+              <dt>Summary</dt>
+              <dd>{r.summary}</dd>
+            </>
+          )}
           {r.description && (
             <>
               <dt>Description</dt>
-              <dd>{r.description}</dd>
+              <dd>
+                <Markdown source={r.description} shift={3} />
+              </dd>
             </>
           )}
           <dt>Interaction</dt>
@@ -304,11 +319,16 @@ export function walkthroughContent({ workspace, view, onSelectStep }: { workspac
 }
 
 function Walkthrough({ workspace, view, onSelectStep }: { workspace: Workspace; view: ResolvedDynamicView; onSelectStep: (n: number) => void }) {
-  const description = workspace.description(view.id);
+  const { summary, description } = workspace.texts(view.id);
   const { shortcuts } = usePreferences();
   return (
     <div className="arc-panel-body">
-      {description && <p className="arc-description">{description}</p>}
+      {summary && <p className="arc-summary">{summary}</p>}
+      {description && (
+        <section className="arc-markdown arc-description" role="region" aria-label="Description">
+          <Markdown source={description} shift={2} />
+        </section>
+      )}
       <p className="arc-muted">
         {view.steps.length} Steps across {view.participants.length} participants. Press Space to play, {shortcuts ? "J and K" : "the up and down arrows"} to step, Esc to clear.
       </p>

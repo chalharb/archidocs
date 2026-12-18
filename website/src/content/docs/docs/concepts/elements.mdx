@@ -31,11 +31,14 @@ Every Element has a name and an [Owner](/docs/reference/glossary/#term-owner), t
 
 Besides its name and Owner, an Element can say more about itself. The viewer's Panel shows each of these on its **Overview** tab:
 
+- `summary`: one line of plain text, for the places that are short on room: the second line of the Element's box, a tooltip and a caption. Leave it out and the first paragraph of the `description` is used instead, with its Markdown removed.
 - `description`: what the Element is or does, in [GitHub-flavored Markdown](https://github.github.com/gfm/): emphasis, code, links, nested and task lists, strikethrough and tables. Raw HTML is ignored and an image shows as a link.
 - `technology` (Services and Components): what it is built with, such as `Go` or `PostgreSQL`.
 - `repository` (Systems, Services and Components): the URL of the repository its code lives in.
 - `links`: other pages about it, such as a runbook or a dashboard, each with a `label`.
 - `metadata`: [free-form facts](/docs/reference/glossary/#term-metadata) the Model has no field for, such as a tier or an on-call rota, as `key: value` pairs. Nothing in the Model reads them; they are there for people and agents to look up.
+
+The Panel shows both the `summary` and the `description`. A box, an edge and a caption have room for one line, so they show the `summary`. Every other kind that has a `description`, such as a Relationship, a Team and a View, takes a `summary` the same way.
 
 The Kitchen sink's API, in the Shop System above, uses all of them.
 

@@ -25,6 +25,8 @@ export interface PanelContent {
   id?: string;
   /** More of the header under the kind, such as the Element's Owner. */
   meta?: ReactNode;
+  /** The thing's one-line Summary, last in the header. */
+  summary?: string | null;
   body: ReactNode;
 }
 
@@ -112,6 +114,7 @@ export function Panel({ content, level, selection, back, onClose }: PanelProps) 
             )}
           </p>
           {content.meta}
+          {content.summary && <p className="arc-panel-summary">{content.summary}</p>}
         </div>
         <button type="button" className="arc-flyout-close" aria-label={`Close ${content.name}`} onClick={onClose}>
           <Icon name="close" />

@@ -14,6 +14,11 @@ views:
   structural:
     purchase:
       title: Purchase # shown in the Views tree
+      summary: From the shopper to the money
+      description: |
+        Every hop of a purchase.
+
+        With the Lens on the cart.
       level: c2
       include:
         # Everything between the shopper and the money.
@@ -34,25 +39,25 @@ async function setup(files: Files = workspace) {
 }
 
 describe("list_views", () => {
-  it("lists Saved Views after the Generated ones, under their level", async () => {
-    const { call } = await setup();
+  it("lists Saved Views after the Generated ones, under their level, each with its short text and no description", async () => {
+    const { call } = await setup({ ...workspace, "architecture/views.yaml": workspace["architecture/views.yaml"]!.replace("      title: Runtime\n", "      title: Runtime\n      description: |\n        Where it **runs**.\n\n        Per Environment.\n") });
 
     expect((await call("list_views", { kind: "infrastructure" })).structuredContent).toEqual({
       total: 2,
       truncated: false,
       views: [
         { id: "infrastructure/prod", kind: "infrastructure", title: "Production (Infrastructure)" },
-        { id: "architecture:runtime", kind: "infrastructure", title: "Runtime", folder: null },
+        { id: "architecture:runtime", kind: "infrastructure", title: "Runtime", folder: null, summary: "Where it runs." },
       ],
     });
-    expect((await call("list_views", { element: "shop:web" })).structuredContent).toMatchObject({ views: expect.arrayContaining([{ id: "architecture:purchase", kind: "c2", title: "Purchase", folder: null }]) });
+    expect((await call("list_views", { element: "shop:web" })).structuredContent).toMatchObject({ views: expect.arrayContaining([{ id: "architecture:purchase", kind: "c2", title: "Purchase", folder: null, summary: "From the shopper to the money" }]) });
   });
 
   it("lists only each View's summary fields when filtered by Element, as its output schema declares", async () => {
     const { call } = await setup(workspace);
     const { views } = (await call("list_views", { element: "shop:web" })).structuredContent as { views: object[] };
     expect(views.length).toBeGreaterThan(1);
-    for (const v of views) expect(Object.keys(v).filter((k) => !["id", "kind", "title", "folder"].includes(k))).toEqual([]);
+    for (const v of views) expect(Object.keys(v).filter((k) => !["id", "kind", "title", "folder", "summary"].includes(k))).toEqual([]);
   });
 
   it("returns a Saved View's folder, and shows it in the text", async () => {
@@ -65,6 +70,12 @@ describe("list_views", () => {
 });
 
 describe("get_view", () => {
+  it("carries a Saved View's summary and description, and leaves them out when it has none", async () => {
+    const { call } = await setup();
+    expect((await call("get_view", { id: "architecture:purchase" })).structuredContent).toMatchObject({ summary: "From the shopper to the money", description: "Every hop of a purchase.\n\nWith the Lens on the cart.\n" });
+    expect(Object.keys((await call("get_view", { id: "architecture:runtime" })).structuredContent!)).not.toContain("summary");
+  });
+
   it("returns a Saved View with its Lens, a mark per node and lit per edge", async () => {
     const { call, text } = await setup();
     const result = await call("get_view", { id: "architecture:purchase" });
@@ -193,7 +204,7 @@ views:
     const result = await call("upsert_view", {
       project: "architecture",
       id: "purchase",
-      definition: { title: "Purchase", level: "c2", include: [{ from: "shop:shopper", to: "payments:payments-api" }], direction: "TB", lens: { impact: "shop:cart", direction: "upstream" } },
+      definition: { title: "Purchase", summary: "From the shopper to the money", description: "Every hop of a purchase.\n\nWith the Lens on the cart.\n", level: "c2", include: [{ from: "shop:shopper", to: "payments:payments-api" }], direction: "TB", lens: { impact: "shop:cart", direction: "upstream" } },
     });
 
     expect(result.structuredContent).toMatchObject({ action: "unchanged", diff: "" });

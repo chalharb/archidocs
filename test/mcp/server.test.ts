@@ -70,6 +70,7 @@ describe("get_element", () => {
         kind: "service",
         parent: "shop:checkout",
         name: "Cart",
+        summary: null,
         description: null,
         owner: "storefront-team",
         tags: [],
@@ -105,6 +106,14 @@ describe("get_element", () => {
     const { call } = await connect(elementTreeWorkspace);
     const { structuredContent } = await call("get_element", { id: "shop:shopper" });
     expect(structuredContent).toMatchObject({ element: { kind: "person", tags: ["customer"] }, parent: null, children: [] });
+  });
+
+  it("carries an Element's summary and description, the summary first in the text", async () => {
+    const files = { ...elementTreeWorkspace, "shop/people.yaml": elementTreeWorkspace["shop/people.yaml"]!.replace("    description:", "    summary: A shopper\n    description:") };
+    const { call, text } = await connect(files);
+    const result = await call("get_element", { id: "shop:shopper" });
+    expect(result.structuredContent).toMatchObject({ element: { summary: "A shopper", description: "Buys things online." } });
+    expect(text(result)).toContain("- summary: A shopper\n- description: Buys things online.\n");
   });
 
   it("links to the viewer when a viewer base URL is configured", async () => {
@@ -191,11 +200,12 @@ describe("list_teams", () => {
       total: 2,
       truncated: false,
       teams: [
-        { id: "payments-team", name: "Payments", code: "PAY", description: null, links: [], elements: 1 },
+        { id: "payments-team", name: "Payments", code: "PAY", summary: null, description: null, links: [], elements: 1 },
         {
           id: "storefront-team",
           name: "Storefront",
           code: "STO",
+          summary: null,
           description: "Owns the online shop.",
           links: [{ label: "Handbook", url: "https://wiki.example.com/storefront" }],
           elements: 3,
@@ -222,8 +232,8 @@ describe("list_environments", () => {
       total: 2,
       truncated: false,
       environments: [
-        { id: "prod", name: "Production", description: null },
-        { id: "staging", name: "Staging", description: null },
+        { id: "prod", name: "Production", summary: null, description: null },
+        { id: "staging", name: "Staging", summary: null, description: null },
       ],
     });
     expect(text(result)).toBe(["2 Environments.", "- prod (Production)", "- staging (Staging)"].join("\n"));
@@ -234,6 +244,30 @@ describe("list_environments", () => {
     const result = await call("list_environments", { limit: 1 });
     expect(result.structuredContent).toMatchObject({ total: 2, truncated: true, environments: [{ id: "prod" }] });
     expect(text(result).split("\n")[0]).toBe("2 Environments; showing the first 1.");
+  });
+});
+
+describe("a Team's and an Environment's summary in the MCP output", () => {
+  const files = {
+    ...validWorkspace,
+    "workspace.yaml": validWorkspace["workspace.yaml"]!
+      .replace("    description: Owns the online shop.\n", "    summary: The shop team\n    description: |\n      Owns the online shop, start to finish.\n\n      A second paragraph.\n")
+      .replace("  prod:\n    name: Production\n", "  prod:\n    name: Production\n    description: |\n      Where customers are.\n\n      More.\n"),
+  };
+
+  it("list_teams carries both fields, and its text line uses the short text", async () => {
+    const { call, text } = await connect(files);
+    const result = await call("list_teams");
+    expect(result.structuredContent).toMatchObject({ teams: [{ id: "payments-team", summary: null, description: null }, { id: "storefront-team", summary: "The shop team", description: expect.stringContaining("A second paragraph.") }] });
+    expect(text(result)).toContain("- storefront-team (Storefront), code STO: owns 3 Elements; The shop team");
+  });
+
+  it("list_environments carries both fields, and its text line falls back to the first paragraph", async () => {
+    const { call, text } = await connect(files);
+    const result = await call("list_environments");
+    expect(result.structuredContent).toMatchObject({ environments: [{ id: "prod", summary: null, description: expect.stringContaining("More.") }, { id: "staging", summary: null }] });
+    expect(text(result)).toContain("- prod (Production): Where customers are.");
+    expect(text(result)).not.toContain("More.");
   });
 });
 

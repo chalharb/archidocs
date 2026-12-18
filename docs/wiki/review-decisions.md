@@ -13,7 +13,7 @@ Calls already made in review, and known open items. Reviewers skip what is liste
 
 Decided on 2026-12-09 in review of PR #409, as of `chalharb/archidocs@56d8c87`; the PR body and its review comments hold the reasoning.
 
-- A Network Connection is undirected. The Networking View draws one per pair of networks, with the kinds and descriptions of every declaration merged.
+- A Network Connection is undirected. The Networking View draws one per pair of networks, with the kinds and descriptions of every declaration merged. Each declaration contributes its short text (its `summary`, else the first paragraph of its `description`, as in ADR 0018), so the label is the merged short texts, not the long write-ups (#541).
 - A Deployment on a Hosting Target inside a Network Target counts as attached to that network.
 - Each Environment's view draws the Targets its Deployments use, plus the Targets no Deployment uses.
 - The view switch replaced the location bar's per-Environment links.
@@ -34,3 +34,9 @@ Decided on 2026-12-09 in review of PR #409, as of `chalharb/archidocs@56d8c87`; 
 ## Component card colour (#530)
 
 - On 2026-12-17, a broker Component's stripes were left below 3:1 on its foot band (2.3:1 in dark): the technology text sits over them, so darker stripes would hide it, and the kind word and icon already name the broker.
+
+## Summary (#535)
+
+- On 2026-12-18, a resolved Step's `description` stayed the arrow's label (the Step's short text, else its Relationship's), not renamed: `get_view` already returns it under that name, so renaming it would break MCP callers. `fullDescription` holds the Step's own Markdown `description`.
+- On 2026-12-18, a Network Connection edge in `get_view` carries only the merged short text in `connection.description`, not each side's `summary` and `description`: one edge can merge several declarations.
+- On 2026-12-18, a Structural View shows no text under its title, so #542's "text under a View's title" applies to Dynamic Views only.

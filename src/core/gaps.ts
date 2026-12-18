@@ -54,14 +54,15 @@ const empty = (value: string | null | undefined) => value === null || value === 
  * empty, as the table under "What counts as a gap" in the fill-gaps guide
  * sets them out.
  *
- * - Every Element: `description`.
+ * - Every Element: `description`, unless it has a `summary`.
  * - A Service or Component: `technology`.
  * - A Service you run (not External) of type `app`, `web` or `mobile`: `repository`.
  * - A Service you run, bar `mobile`: `deployments` when it has none.
  * - An `app` or `web` Service you run that a non-Person calls: `api-docs` when
  *   no `links` label and no Deployment `endpoints` name matches api, openapi
  *   or swagger.
- * - A Relationship: `description`, `technology`; an async one also `channel`.
+ * - A Relationship: `description`, unless it has a `summary`; `technology`; an
+ *   async one also `channel`.
  * - A Deployment of an `app` or `web` Service you run: `url`.
  *
  * Ordered by Project, then Owner Team; within a Team, Elements, then
@@ -86,7 +87,7 @@ export function listGaps(bundle: Bundle, filter: GapFilter = {}): Gap[] {
     const runs = deploymentsOf.get(e.id) ?? [];
     const documented = () => [...e.links.map((l) => l.label), ...runs.flatMap((d) => d.endpoints.map((p) => p.name))].some((name) => API_DOCS.test(name));
     add(projectOf(e.id), e.owner, "element", e.id, [
-      empty(e.description) && "description",
+      empty(e.summary) && empty(e.description) && "description",
       (e.kind === "service" || e.kind === "component") && empty(e.technology) && "technology",
       hasRepository(e) && empty(e.repository) && "repository",
       isDeployed(e) && runs.length === 0 && "deployments",
@@ -95,7 +96,7 @@ export function listGaps(bundle: Bundle, filter: GapFilter = {}): Gap[] {
   }
   for (const r of bundle.relationships) {
     add(projectOf(r.from), byId.get(r.from)?.owner ?? "", "relationship", `${r.from} -> ${r.to}`, [
-      empty(r.description) && "description",
+      empty(r.summary) && empty(r.description) && "description",
       empty(r.technology) && "technology",
       NEEDS_CHANNEL[r.interaction] && empty(r.channel) && "channel",
     ]);

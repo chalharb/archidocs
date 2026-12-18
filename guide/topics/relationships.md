@@ -7,7 +7,7 @@ A Relationship is declared under its **consumer** and points `to` the **provider
 `upsert_relationship(project, from, to, fields?, id?)`:
 
 - `from` is the consumer, in this Project. `to` is a bare id in this Project or `project:id` in another; resolve it with `search_elements`.
-- `fields`: `description` (what the consumer uses the provider for, as a verb phrase: "Reads prices from"), `technology` ("HTTPS/JSON", "gRPC", "SQL"), `interaction` (`sync` by default, `async`, or `bidirectional`), `tags`, `via`, `channel`.
+- `fields`: `summary` (the one-line label an edge shows, as a verb phrase: "Reads prices from"), `description` (the full write-up in Markdown; with no `summary`, its first paragraph is the label), `technology` ("HTTPS/JSON", "gRPC", "SQL"), `interaction` (`sync` by default, `async`, or `bidirectional`), `tags`, `via`, `channel`.
 - `id` is needed only to tell apart several Relationships on the same pair; with no `id` and several on the pair, the tool returns `ambiguous` with each candidate's file:line.
 
 ## Constraints

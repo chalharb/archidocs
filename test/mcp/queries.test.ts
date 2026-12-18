@@ -106,6 +106,16 @@ describe("get_element Relationships", () => {
     expect(text(cart)).toContain("- used by: shop:web (Manages the cart)");
     expect(text(cart)).toContain("- derived: → payments:payments-api (2 Relationships)");
   });
+
+  it("shows a Relationship's short text on the uses and used by lines, and keeps both fields in the JSON", async () => {
+    const files = { ...landscapeWorkspace, "shop/systems.yaml": landscapeWorkspace["shop/systems.yaml"]!.replace("            description: Reads and writes carts\n", "            summary: Stores carts\n            description: |\n              # Carts\\n\n              Long.\n") };
+    const { call, text } = await connect(files);
+
+    const cart = await call("get_element", { id: "shop:cart" });
+    expect(text(cart)).toContain("- uses: shop:cart-db (Stores carts)");
+    expect((cart.structuredContent as { relationships: { out: Rel[] } }).relationships.out[0]).toMatchObject({ summary: "Stores carts" });
+    expect((await call("get_element", { id: "shop:cart-db" })).content[0]).toMatchObject({ text: expect.stringContaining("- used by: shop:cart (Stores carts)") });
+  });
 });
 
 describe("list_gaps", () => {

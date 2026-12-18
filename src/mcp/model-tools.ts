@@ -6,6 +6,7 @@ import { listOwned } from "../core/ownership.ts";
 import { deriveEdges, levelOf } from "../core/query.ts";
 import { listViews } from "../core/views/index.ts";
 import { search } from "../core/search.ts";
+import { shortText } from "../core/short-text.ts";
 import { suggest } from "../core/suggest.ts";
 import { teamCode } from "../core/team-code.ts";
 import { BundleElement, BundleRelationship } from "../schema/bundle.ts";
@@ -108,7 +109,12 @@ export function registerModelTools(host: ToolHost): void {
         adrs: listAdrs(bundle, { element: id }).map(adrSummary),
         ...viewerLink(viewerUrl, bundle, id),
       };
+      const aside = (r: BundleRelationship) => {
+        const short = shortText(r);
+        return short ? ` (${short})` : "";
+      };
       const fields: [string, unknown][] = [
+        ["summary", element.summary],
         ["description", element.description],
         ["type", element.kind === "service" && element.type !== "app" ? element.type : null],
         ["technology", "technology" in element ? element.technology : null],
@@ -119,8 +125,8 @@ export function registerModelTools(host: ToolHost): void {
         ["metadata", Object.entries(element.metadata).map(([k, v]) => `${k}: ${v}`).join(", ")],
         ["children", children.map(label).join(", ")],
         ["deployments", deployments.map((d) => `${d.environment} on ${d.target}${d.url ? ` (${d.url})` : ""}`).join(", ")],
-        ["uses", relationships.out.map((r) => `${r.to}${r.description ? ` (${r.description})` : ""}`).join(", ")],
-        ["used by", relationships.in.map((r) => `${r.from}${r.description ? ` (${r.description})` : ""}`).join(", ")],
+        ["uses", relationships.out.map((r) => `${r.to}${aside(r)}`).join(", ")],
+        ["used by", relationships.in.map((r) => `${r.from}${aside(r)}`).join(", ")],
         ["ADRs", data.adrs.map((a) => `${a.id} ${a.title} (${statusLabel(a)})`).join(", ")],
         [
           "derived",
@@ -252,17 +258,20 @@ export function registerModelTools(host: ToolHost): void {
       output: z.object({
         total: z.number(),
         truncated: z.boolean(),
-        teams: z.array(z.object({ id: z.string(), name: z.string(), code: z.string(), description: z.string().nullable(), links: z.array(z.object({ label: z.string(), url: z.string() })), elements: z.number() })),
+        teams: z.array(z.object({ id: z.string(), name: z.string(), code: z.string(), summary: z.string().nullable(), description: z.string().nullable(), links: z.array(z.object({ label: z.string(), url: z.string() })), elements: z.number() })),
       }),
     },
     ({ limit }, { bundle }) => {
-      const teams = bundle.teams.map((t) => ({ id: t.id, name: t.name, code: teamCode(t), description: t.description, links: t.links, elements: bundle.elements.filter((e) => e.owner === t.id).length }));
+      const teams = bundle.teams.map((t) => ({ id: t.id, name: t.name, code: teamCode(t), summary: t.summary, description: t.description, links: t.links, elements: bundle.elements.filter((e) => e.owner === t.id).length }));
       const { items, total, truncated } = page(teams, limit);
       return ok(
         { total, truncated, teams: items },
         [
           listHead(total, "Team", truncated, limit),
-          ...items.map((t) => `- ${label(t)}, code ${t.code}: owns ${count(t.elements, "Element")}${t.description ? `; ${t.description}` : ""}`),
+          ...items.map((t) => {
+            const short = shortText(t);
+            return `- ${label(t)}, code ${t.code}: owns ${count(t.elements, "Element")}${short ? `; ${short}` : ""}`;
+          }),
         ].join("\n"),
       );
     },
@@ -279,15 +288,18 @@ export function registerModelTools(host: ToolHost): void {
       output: z.object({
         total: z.number(),
         truncated: z.boolean(),
-        environments: z.array(z.object({ id: z.string(), name: z.string(), description: z.string().nullable() })),
+        environments: z.array(z.object({ id: z.string(), name: z.string(), summary: z.string().nullable(), description: z.string().nullable() })),
       }),
     },
     ({ limit }, { bundle }) => {
-      const environments = bundle.environments.map((e) => ({ id: e.id, name: e.name, description: e.description }));
+      const environments = bundle.environments.map((e) => ({ id: e.id, name: e.name, summary: e.summary, description: e.description }));
       const { items, total, truncated } = page(environments, limit);
       return ok(
         { total, truncated, environments: items },
-        [listHead(total, "Environment", truncated, limit), ...items.map((e) => `- ${label(e)}${e.description ? `: ${e.description}` : ""}`)].join("\n"),
+        [listHead(total, "Environment", truncated, limit), ...items.map((e) => {
+          const short = shortText(e);
+          return `- ${label(e)}${short ? `: ${short}` : ""}`;
+        })].join("\n"),
       );
     },
   );
@@ -302,7 +314,7 @@ export function registerOwnershipTools(host: ToolHost): void {
     {
       title: "List gaps",
       description:
-        "What the Model leaves empty, grouped by Project and Owner Team: an Element's `description`; a Service's or Component's `technology`; for a Service you run (not external) its `repository` (types `app`, `web`, `mobile`), its `deployments` when it has none (any type but `mobile`), and `api-docs` (types `app`, `web`) when a non-Person calls it and no `links` label or Deployment `endpoints` name mentions api, openapi or swagger; a Relationship's `description` and `technology`, and an async one's `channel`; a Deployment `url` of an `app` or `web` Service you run. Tags, links, metadata and Owners are never gaps. Use it to find what to fill.",
+        "What the Model leaves empty, grouped by Project and Owner Team: an Element's `description` when it has no `summary` either; a Service's or Component's `technology`; for a Service you run (not external) its `repository` (types `app`, `web`, `mobile`), its `deployments` when it has none (any type but `mobile`), and `api-docs` (types `app`, `web`) when a non-Person calls it and no `links` label or Deployment `endpoints` name mentions api, openapi or swagger; a Relationship's `description` when it has no `summary` either, and `technology`, and an async one's `channel`; a Deployment `url` of an `app` or `web` Service you run. Tags, links, metadata and Owners are never gaps. Use it to find what to fill.",
       input: z.object({
         project: z.string().min(1).optional().describe("Only this Project's gaps"),
         owner: z.string().min(1).optional().describe("Only the gaps of items this Team owns"),

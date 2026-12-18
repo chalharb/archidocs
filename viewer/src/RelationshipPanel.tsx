@@ -1,5 +1,6 @@
 import { drawnEnds, type ViewEdge } from "../../src/core/views/index.ts";
 import type { BundleRelationship } from "../../src/schema/bundle.ts";
+import { Markdown } from "./markdown.tsx";
 import { Icon } from "./Icon.tsx";
 import type { PanelContent, PanelLinks } from "./Panel.tsx";
 import type { Workspace } from "./workspace.ts";
@@ -40,6 +41,8 @@ export function relationshipContent({ workspace, edge, nodeName, onSelectNode, l
       </span>
     ),
     kind: `Relationship${count === 1 ? "" : ` · ${count} declared`}`,
+    // One Relationship's Summary heads the Panel; several keep theirs in the list.
+    summary: count === 1 ? edge.relationships[0]!.summary : null,
     body: (
       <div className="arc-panel-body">
         {edge.change && edge.change !== "unchanged" && <p className={`arc-rel-change arc-${edge.change}`}>{CHANGE_LABEL[edge.change]}</p>}
@@ -48,7 +51,7 @@ export function relationshipContent({ workspace, edge, nodeName, onSelectNode, l
         <ul className="arc-rel-list">
           {edge.relationships.map((r, i) => (
             <li key={r.id ?? `${r.source.file}:${r.source.line}:${i}`}>
-              <Relationship workspace={workspace} relationship={r} showEnds={!direct} onFocus={onFocus} />
+              <Relationship workspace={workspace} relationship={r} showEnds={!direct} showSummary={count > 1} onFocus={onFocus} />
             </li>
           ))}
         </ul>
@@ -57,7 +60,7 @@ export function relationshipContent({ workspace, edge, nodeName, onSelectNode, l
   };
 }
 
-function Relationship({ workspace, relationship: r, showEnds, onFocus }: { workspace: Workspace; relationship: BundleRelationship; showEnds: boolean; onFocus: (id: string) => void }) {
+function Relationship({ workspace, relationship: r, showEnds, showSummary, onFocus }: { workspace: Workspace; relationship: BundleRelationship; showEnds: boolean; showSummary: boolean; onFocus: (id: string) => void }) {
   const link = (id: string) => (
     <button type="button" className="arc-link" onClick={() => onFocus(id)}>
       {workspace.name(id)}
@@ -72,7 +75,14 @@ function Relationship({ workspace, relationship: r, showEnds, onFocus }: { works
           {link(r.to)}
         </h3>
       )}
-      {r.description ? <p className="arc-description">{r.description}</p> : <p className="arc-empty">No description.</p>}
+      {showSummary && r.summary && <p className="arc-summary">{r.summary}</p>}
+      {r.description ? (
+        <section className="arc-markdown arc-description" role="region" aria-label="Description">
+          <Markdown source={r.description} shift={3} />
+        </section>
+      ) : (
+        !r.summary && <p className="arc-empty">No description.</p>
+      )}
       <dl className="arc-facts">
         {r.technology && <Fact term="Technology">{r.technology}</Fact>}
         <Fact term="Interaction">{INTERACTION_NAME[r.interaction]}</Fact>

@@ -185,6 +185,28 @@ describe("upsert_view for a Dynamic View", () => {
     expect(view.structuredContent).toMatchObject({ steps: [{ n: 1, kind: "event", description: "Order confirmed" }] });
   });
 
+  it("writes a Step summary, and get_view and its text label the Step with it", async () => {
+    const { call, read } = await setup();
+    const result = await call("upsert_view", {
+      project: "shop",
+      id: "mail",
+      definition: { title: "Mail", steps: [{ from: "orders", to: "mailer", summary: "Confirms", description: "Order confirmed, in full" }] },
+      file: "views.yaml",
+    });
+    expect(result.isError).toBeFalsy();
+    expect(await read("shop/views.yaml")).toContain("          summary: Confirms\n          description: Order confirmed, in full\n");
+    const view = await call("get_view", { id: "shop:mail" });
+    expect(view.structuredContent).toMatchObject({ steps: [{ n: 1, summary: "Confirms", description: "Confirms" }] });
+    expect(view.content[0]).toMatchObject({ text: expect.stringContaining("Confirms") });
+    expect(JSON.stringify(view.content)).not.toContain("in full");
+  });
+
+  it("refuses a Step summary with a line break", async () => {
+    const { call } = await setup();
+    const result = await call("upsert_view", { project: "shop", id: "mail", definition: { title: "Mail", steps: [{ from: "orders", to: "mailer", summary: "Two\nlines" }] } });
+    expect(result.isError).toBe(true);
+  });
+
   it("refuses a Dynamic View whose Step has no Relationship, with the issue", async () => {
     const { call } = await setup();
     const result = await call("upsert_view", { project: "shop", id: "mail", definition: { title: "Mail", steps: [{ from: "mailer", to: "web" }] } });

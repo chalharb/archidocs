@@ -342,6 +342,19 @@ test.describe("Dynamic View screen", () => {
     await expect(detail(page).getByRole("heading", { level: 2 })).toHaveText("Step 37");
   });
 
+  test("the Step detail shows its Relationship's summary above the description", async ({ page }) => {
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const bundle = await (await route.fetch()).json();
+      const r = bundle.relationships.find((r: { from: string; to: string }) => r.from === "payments:payments-api" && r.to === "payments:fraud-scorer");
+      r.summary = "Rates each payment";
+      await route.fulfill({ json: bundle });
+    });
+    await openDynamic(page, `${PAY}?step=2`);
+    const facts = detail(page).locator(".arc-facts").first();
+    await expect(facts.locator("dt")).toContainText(["Id", "Summary", "Description"]);
+    await expect(facts).toContainText("Rates each payment");
+  });
+
   test("the Step detail opens the Generated Views holding its Relationship, most specific first, and the other Dynamic Views using it", async ({ page }) => {
     await openDynamic(page, `${FULL}?step=27`);
     const views = detail(page).getByRole("list", { name: "Open in" }).getByRole("button");

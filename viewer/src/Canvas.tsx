@@ -14,6 +14,7 @@ import {
   type NodeProps,
 } from "@xyflow/react";
 import { Fragment, memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
+import { shortText } from "../../src/core/short-text.ts";
 import { edgeId, type DrawnEnds, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import { SERVICE_TYPES, type BundleRelationship } from "../../src/schema/bundle.ts";
 import { KIND_NAMES, structuralDrawing, typeLabel, type DrawnBox, type KeyRow } from "../../src/render/structural.ts";
@@ -809,7 +810,7 @@ export function EdgeLine({ className, head = true, tail = false, ...line }: { cl
 /** An edge's tooltip: what each of its Relationships says and runs on, else just which two boxes it joins. */
 function edgeTooltip(from: string, to: string, relationships: readonly BundleRelationship[], connection?: ViewEdge["connection"]): string {
   if (connection) return [`${from} — ${to}`, [connection.kind, connection.description].filter(Boolean).join(": ")].join("\n");
-  const lines = relationships.map((r) => [r.description, r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean);
+  const lines = relationships.map((r) => [shortText(r), r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean);
   return [`${from} → ${to}`, ...lines].join("\n");
 }
 

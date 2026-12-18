@@ -6,11 +6,14 @@ export const SCHEMA_VERSION = 1;
 
 const Source = z.object({ file: z.string(), line: z.number().int() });
 const Link = z.object({ label: z.string(), url: z.string() });
+/** Defaulted, so a Bundle written before Summaries existed still parses. */
+const Summary = z.string().nullable().default(null);
 
 const elementFields = {
   id: z.string(),
   parent: z.string().nullable(),
   name: z.string(),
+  summary: Summary,
   description: z.string().nullable(),
   owner: z.string(),
   tags: z.array(z.string()),
@@ -48,11 +51,12 @@ export const BundleTarget = z.object({
   size: z.string().nullable(),
   os: z.string().nullable(),
   scaling: z.union([z.number(), z.object({ min: z.number(), max: z.number(), rules: z.string().optional() })]).nullable(),
+  summary: Summary,
   description: z.string().nullable(),
   /** A Network Target's CIDR range. */
   address: z.string().nullable(),
   /** A Network Target's Network Connections (`to` a qualified id); each is owned by this Target's `owner`. */
-  connections: z.array(z.object({ to: z.string(), kind: z.string(), description: z.string().optional() })),
+  connections: z.array(z.object({ to: z.string(), kind: z.string(), summary: z.string().optional(), description: z.string().optional() })),
   owner: z.string(),
   tags: z.array(z.string()),
   links: z.array(Link),
@@ -83,6 +87,7 @@ export const BundleRelationship = z.object({
   id: z.string().nullable(),
   from: z.string(),
   to: z.string(),
+  summary: Summary,
   description: z.string().nullable(),
   technology: z.string().nullable(),
   interaction: Interaction,
@@ -122,6 +127,7 @@ export const BundleStructuralView = z.object({
   kind: z.literal("structural"),
   title: z.string(),
   folder: z.string().nullable().default(null),
+  summary: Summary,
   description: z.string().nullable(),
   tags: z.array(z.string()),
   level: z.enum(["c1", "c2", "c3", "infrastructure", "networking"]),
@@ -141,6 +147,7 @@ export const BundleStep = z.object({
   from: z.string(),
   to: z.string(),
   relationship: z.string().nullable(),
+  summary: Summary,
   description: z.string().nullable(),
   note: z.string().nullable(),
   return: z.boolean(),
@@ -167,6 +174,7 @@ export const BundleDynamicView = z.object({
   kind: z.literal("dynamic"),
   title: z.string(),
   folder: z.string().nullable().default(null),
+  summary: Summary,
   description: z.string().nullable(),
   tags: z.array(z.string()),
   participants: z.array(z.string()).nullable(),
@@ -182,6 +190,7 @@ export const BundleTour = z.object({
   id: z.string(),
   project: z.string(),
   title: z.string(),
+  summary: Summary,
   description: z.string().nullable(),
   stops: z.array(z.object({ place: z.string(), title: z.string().nullable(), say: z.string() })),
   source: Source,
@@ -221,10 +230,10 @@ export const Bundle = z.object({
   commit: z.string().nullable(),
   builtAt: z.string().nullable(),
   teams: z.array(
-    z.object({ id: z.string(), name: z.string(), code: z.string().nullable().default(null), description: z.string().nullable(), links: z.array(Link), source: Source }),
+    z.object({ id: z.string(), name: z.string(), code: z.string().nullable().default(null), summary: Summary, description: z.string().nullable(), links: z.array(Link), source: Source }),
   ),
   environments: z.array(
-    z.object({ id: z.string(), name: z.string(), description: z.string().nullable(), source: Source }),
+    z.object({ id: z.string(), name: z.string(), summary: Summary, description: z.string().nullable(), source: Source }),
   ),
   /** `workspace.yaml`'s `viewer:` settings; an older Bundle has none. */
   viewer: z.object({ brokers: z.boolean(), chat: z.boolean().default(true) }).default({ brokers: false, chat: true }),

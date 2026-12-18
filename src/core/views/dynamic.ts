@@ -1,7 +1,8 @@
 import type { Bundle, BundleDynamicView, BundleElement, BundleRelationship, BundleStep, BundleStepEntry } from "../../schema/bundle.ts";
 import { operandPath, type FragmentOperator } from "../../schema/workspace.ts";
-import { within } from "../query.ts";
 import { ModelIndex } from "../model-index.ts";
+import { within } from "../query.ts";
+import { shortText } from "../short-text.ts";
 import { formatViewId } from "./ids.ts";
 
 /** How a Step reads: a consumer calling its provider, the provider's reply, or an event a publisher sends one subscriber. */
@@ -23,8 +24,12 @@ export interface ResolvedStep {
   interaction: BundleRelationship["interaction"];
   via?: string;
   channel?: string;
-  /** The author's description, else the channel for an event, else the Relationship's description. */
+  /** The arrow's label: the Step's summary, else its description's short text, else the channel for an event, else the Relationship's short text. */
   description: string;
+  /** The Step's own `summary`, when it has one. */
+  summary?: string;
+  /** The Step's own `description`, the full write-up, when it has one. */
+  fullDescription?: string;
   note?: string;
   /** The fragments and operands the Step sits in, outermost first; empty at the top level. */
   path: FragmentPathEntry[];
@@ -240,7 +245,8 @@ function pickOne(
 }
 
 function toStep(n: number, s: BundleStep, kind: StepKind, r: BundleRelationship, path: FragmentPathEntry[]): ResolvedStep {
-  const label = kind === "event" ? (r.channel ?? r.description) : r.description;
+  const text = shortText(r);
+  const label = kind === "event" ? (r.channel ?? text) : text;
   return {
     n,
     kind,
@@ -250,7 +256,9 @@ function toStep(n: number, s: BundleStep, kind: StepKind, r: BundleRelationship,
     interaction: r.interaction,
     ...(r.via === null ? {} : { via: r.via }),
     ...(r.channel === null ? {} : { channel: r.channel }),
-    description: s.description ?? label ?? "",
+    description: shortText(s) ?? label ?? "",
+    ...(s.summary === null ? {} : { summary: s.summary }),
+    ...(s.description === null ? {} : { fullDescription: s.description }),
     ...(s.note === null ? {} : { note: s.note }),
     path,
   };

@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { shortText } from "../../src/core/short-text.ts";
 import { drawnEnds, type ResolvedStep, type ResolvedView, type ViewEdge } from "../../src/core/views/index.ts";
 import { Markdown } from "./markdown.tsx";
 import { keepSpace } from "./PresentControls.tsx";
@@ -30,7 +31,6 @@ const NAMES = 4;
 /** The most lines an edge's caption lists of what it carries before it says how many more. */
 const CARRIES = 3;
 
-const firstParagraph = (s: string | null | undefined) => s?.split(/\n\s*\n/)[0]?.trim() || undefined;
 const unique = (xs: string[]) => [...new Set(xs)];
 
 interface Source {
@@ -62,7 +62,7 @@ function connections(edges: Pick<ViewEdge, "from" | "to" | "drawn">[], self: str
 export function captionFor({ workspace, view, selected, element, edge, step, nodeName, steps }: Source): CaptionModel | undefined {
   if (element !== undefined && selected !== null) {
     const target = workspace.targets.get(element);
-    if (target) return { name: target.name, kind: "Deployment Target", description: firstParagraph(target.description) };
+    if (target) return { name: target.name, kind: "Deployment Target", description: shortText(target) };
     const el = workspace.byId.get(element);
     if (el) {
       const node = view?.nodes.find((n) => n.id === selected);
@@ -76,7 +76,7 @@ export function captionFor({ workspace, view, selected, element, edge, step, nod
         technology: "technology" in el ? (el.technology ?? undefined) : undefined,
         owner: el.owner ? { code: team?.code, name: workspace.name(el.owner), color: team?.color } : undefined,
         change: node?.change && node.change !== "unchanged" ? CHANGE[node.change] : undefined,
-        description: firstParagraph(el.description),
+        description: shortText(el),
         calls,
         usedBy,
       };
@@ -85,7 +85,7 @@ export function captionFor({ workspace, view, selected, element, edge, step, nod
   if (edge) {
     const { from, to } = drawnEnds(edge);
     // Each line is its own React key, so a repeated one would outlive its edge.
-    const carries = unique(edge.relationships.map((r) => [r.description, r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean));
+    const carries = unique(edge.relationships.map((r) => [shortText(r), r.technology && `[${r.technology}]`].filter(Boolean).join(" ")).filter(Boolean));
     return {
       name: `${nodeName(from)} → ${nodeName(to)}`,
       kind: edge.relationships.length > 1 ? `Relationship · ${edge.relationships.length} declared` : "Relationship",
@@ -164,11 +164,7 @@ export function Caption({ model, tour, canDetails, shortcut, onDetails }: Captio
                 )}
                 {model.change && <span className="arc-caption-change">{model.change}</span>}
               </p>
-              {model.description && (
-                <div className="arc-caption-description arc-markdown">
-                  <Markdown source={model.description} shift={2} />
-                </div>
-              )}
+              {model.description && <p className="arc-caption-description">{model.description}</p>}
               {model.carries?.slice(0, CARRIES).map((line) => (
                 <p key={line} className="arc-caption-line">
                   {line}

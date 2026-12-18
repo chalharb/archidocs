@@ -96,6 +96,7 @@ const PATTERNS: Readonly<Record<string, string>> = {
   "^([a-z0-9][a-z0-9-]*:)?\\d{4}$": "ADR reference",
   "^[A-Z0-9]{1,3}$": "Team code",
   "^[^/\\s](?:[^/]*[^/\\s])?(?:\\/[^/\\s](?:[^/]*[^/\\s])?)*$": "folder path",
+  "^[^\\r\\n]*$": "one line",
 };
 
 /** What each named type means, said once on every page that uses it, in this order. */
@@ -105,6 +106,7 @@ const TYPES: Readonly<Record<string, string>> = {
   "ADR reference": "an ADR's four-digit number in the same Project, or `project:NNNN` for an ADR in another Project",
   "Team code": "1 to 3 uppercase letters or digits, such as `PAY`",
   "folder path": "folder names separated by `/`, each non-empty with no space at either end, such as `Providers/Sync`",
+  "one line": "text with no line break",
   URL: "a full URL with its scheme, such as `https://shop.example.com`",
   date: "a calendar date written `YYYY-MM-DD`",
 };

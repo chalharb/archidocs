@@ -5,8 +5,9 @@ import { load, loadDetailed } from "../../src/core/load.ts";
 import { nodeFileSystem } from "../../src/core/index.ts";
 import type { ParsedYaml } from "../../src/core/yaml.ts";
 import { serializeBundle } from "../../src/revisions/index.ts";
-import { loadWorkspace, writeWorkspace } from "../support/workspace.ts";
-import { validWorkspace } from "../support/fixtures.ts";
+import { Bundle } from "../../src/schema/bundle.ts";
+import { loadWorkspace, writeWorkspace, type Files } from "../support/workspace.ts";
+import { relationshipWorkspace, validWorkspace } from "../support/fixtures.ts";
 
 describe("Load of a valid Workspace", () => {
   it("builds a Bundle with qualified ids and source locations, and no issues", async () => {
@@ -60,7 +61,7 @@ describe("Bundle stability", () => {
       "schemaVersion", "commit", "builtAt", "teams", "environments", "viewer", "projects", "elements", "relationships", "targets", "deployments", "views", "adrs", "tours",
     ]);
     expect(Object.keys(json.elements[0])).toEqual([
-      "id", "kind", "parent", "name", "description", "owner", "tags", "links", "metadata", "type", "technology", "external", "repository", "source",
+      "id", "kind", "parent", "name", "summary", "description", "owner", "tags", "links", "metadata", "type", "technology", "external", "repository", "source",
     ]);
   });
 });
@@ -152,6 +153,97 @@ describe("URL fields", () => {
   });
 });
 
+describe("an Element's summary", () => {
+  it("is carried in the Bundle, and null when absent", async () => {
+    const { bundle, issues } = await loadWorkspace({ ...validWorkspace, "shop/more.yaml": "services:\n  docs:\n    name: Docs\n    summary: Serves the developer docs\n" });
+
+    expect(issues).toEqual([]);
+    expect(bundle.elements.find((e) => e.id === "shop:docs")?.summary).toBe("Serves the developer docs");
+    expect(bundle.elements.find((e) => e.id === "shop:web")?.summary).toBeNull();
+  });
+
+  it("is an error when it has a line break", async () => {
+    const { issues } = await loadWorkspace({ ...validWorkspace, "shop/more.yaml": "services:\n  docs:\n    name: Docs\n    summary: |\n      Two\n      lines\n" });
+
+    expect(issues.map((i) => [i.file, i.line, i.rule, i.message])).toEqual([["archidocs/shop/more.yaml", 4, "invalid-value", 'Invalid value for "summary": must be one line, with no line break']]);
+  });
+
+  it("defaults to null in a Bundle written before it existed", async () => {
+    const { bundle } = await loadWorkspace(validWorkspace);
+    const old = JSON.parse(serializeBundle(bundle));
+    for (const e of old.elements) delete e.summary;
+
+    expect(Bundle.parse(old).elements.every((e) => e.summary === null)).toBe(true);
+  });
+});
+
+describe("a Team's, Environment's, View's and Tour's summary", () => {
+  const summaryOf = (files: Files) =>
+    loadWorkspace({ ...validWorkspace, "shop/services.yaml": validWorkspace["shop/services.yaml"]!.replace("    tags: [frontend]\n", "    tags: [frontend]\n    relationships:\n      - to: orders-db\n"), ...files });
+  /** `summary: <text>` at an indent; a block scalar's lines go two deeper. */
+  const line = (indent: number, text: string) => `${" ".repeat(indent)}summary: ${text.startsWith("|") ? `|\n${" ".repeat(indent + 2)}Two\n${" ".repeat(indent + 2)}lines` : text}\n`;
+  const views = (text: string) =>
+    `views:\n  structural:\n    all:\n      title: All\n      level: c1\n${line(6, text)}  dynamic:\n    walk:\n      title: Walk\n${line(6, text)}      steps:\n        - from: web\n          to: orders-db\n`;
+  const tours = (text: string) => `tours:\n  t:\n    title: T\n${line(4, text)}    stops:\n      - place: c1\n        say: Look.\n`;
+  const workspaceYaml = (text: string) =>
+    validWorkspace["workspace.yaml"]!.replace("    name: Payments\n", `    name: Payments\n${line(4, text)}`).replace("    name: Staging\n", `    name: Staging\n${line(4, text)}`);
+
+  it("is carried in the Bundle for each kind, and null when absent", async () => {
+    const { bundle, issues } = await summaryOf({
+      "workspace.yaml": workspaceYaml("One line"),
+      "shop/views.yaml": views("One line"),
+      "shop/tours.yaml": tours("One line"),
+    });
+
+    expect(issues).toEqual([]);
+    expect(bundle.teams.map((t) => [t.id, t.summary])).toEqual([["payments-team", "One line"], ["storefront-team", null]]);
+    expect(bundle.environments.map((e) => [e.id, e.summary])).toEqual([["prod", null], ["staging", "One line"]]);
+    expect(bundle.views.map((v) => [v.id, v.summary])).toEqual([["shop:all", "One line"], ["shop:walk", "One line"]]);
+    expect(bundle.tours.map((t) => t.summary)).toEqual(["One line"]);
+  });
+
+  it("is an error with a line break, for each kind", async () => {
+    const { issues } = await summaryOf({ "workspace.yaml": workspaceYaml("|"), "shop/views.yaml": views("|"), "shop/tours.yaml": tours("|") });
+    const summaryErrors = issues.filter((i) => /summary": must be one line, with no line break$/.test(i.message));
+
+    expect(summaryErrors.map((i) => i.file).sort()).toEqual(["archidocs/shop/tours.yaml", "archidocs/shop/views.yaml", "archidocs/shop/views.yaml", "archidocs/workspace.yaml", "archidocs/workspace.yaml"]);
+  });
+
+  it("defaults to null in a Bundle written before it existed", async () => {
+    const { bundle } = await summaryOf({ "shop/views.yaml": views("x"), "shop/tours.yaml": tours("x") });
+    const old = JSON.parse(serializeBundle(bundle));
+    for (const kind of ["teams", "environments", "views", "tours"]) for (const x of old[kind]) delete x.summary;
+    const parsed = Bundle.parse(old);
+
+    expect([...parsed.teams, ...parsed.environments, ...parsed.views, ...parsed.tours].every((x) => x.summary === null)).toBe(true);
+  });
+});
+
+describe("a Relationship's summary", () => {
+  const rel = (fields: string) => ({ ...relationshipWorkspace, "shop/people.yaml": `people:\n  shopper:\n    name: Shopper\n    relationships:\n      - to: web\n${fields}` });
+
+  it("is carried in the Bundle, and null when absent", async () => {
+    const { bundle, issues } = await loadWorkspace(rel("        summary: Browses\n        description: Long write-up\n"));
+
+    expect(issues).toEqual([]);
+    expect(bundle.relationships.find((r) => r.from === "shop:shopper")).toMatchObject({ summary: "Browses", description: "Long write-up" });
+    expect(bundle.relationships.find((r) => r.from === "shop:cart")?.summary).toBeNull();
+  });
+
+  it("is an error when it has a line break", async () => {
+    const { issues } = await loadWorkspace(rel("        summary: |\n          Two\n          lines\n"));
+
+    expect(issues.map((i) => [i.rule, i.message])).toEqual([["invalid-value", 'Invalid value for "relationships.0.summary": must be one line, with no line break']]);
+  });
+
+  it("defaults to null in a Bundle written before it existed", async () => {
+    const { bundle } = await loadWorkspace(relationshipWorkspace);
+    const old = JSON.parse(serializeBundle(bundle));
+    for (const r of old.relationships) delete r.summary;
+
+    expect(Bundle.parse(old).relationships.every((r) => r.summary === null)).toBe(true);
+  });
+});
 
 describe("the Workspace's viewer settings", () => {
   const files = (viewer: string) => ({ ...validWorkspace, "workspace.yaml": `${validWorkspace["workspace.yaml"]}${viewer}` });

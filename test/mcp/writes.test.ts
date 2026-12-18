@@ -189,6 +189,42 @@ systems:
   });
 });
 
+describe("upsert_element summary", () => {
+  it("writes a summary", async () => {
+    const { call, read } = await setup();
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "cart-db", fields: { summary: "Holds carts" } });
+    expect(result.isError).toBeFalsy();
+    expect(await read("shop/systems.yaml")).toContain("        type: datastore\n        summary: Holds carts\n");
+  });
+
+  it("refuses a summary with a line break, leaving the file unchanged", async () => {
+    const { call, read } = await setup();
+    const before = await read("shop/systems.yaml");
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "cart-db", fields: { summary: "Holds\ncarts" } });
+    expect(result.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "invalid-value", message: 'Invalid value for "summary": must be one line, with no line break' }] });
+    expect(await read("shop/systems.yaml")).toBe(before);
+  });
+});
+
+describe("summary on a Team, an Environment and a View", () => {
+  it.each([
+    ["upsert_team", { id: "storefront-team", fields: { summary: "Runs the platform" } }, "workspace.yaml"],
+    ["upsert_environment", { id: "prod", fields: { summary: "Real customers" } }, "workspace.yaml"],
+    ["upsert_view", { project: "shop", id: "front", definition: { title: "Front", level: "c1", summary: "The front door" }, file: "views.yaml" }, "shop/views.yaml"],
+  ])("%s writes a summary, and refuses a line break", async (tool, args, file) => {
+    const { call, read } = await setup();
+    const written = await call(tool, args);
+    expect(written.isError).toBeFalsy();
+    expect(await read(file)).toMatch(/summary: (Runs the platform|Real customers|The front door)\n/);
+
+    const before = await read(file);
+    const field = "fields" in args ? { fields: { summary: "Two\nlines" } } : { definition: { ...args.definition, summary: "Two\nlines" } };
+    const refused = await call(tool, { ...args, ...field });
+    expect(refused.isError).toBe(true);
+    expect(await read(file)).toBe(before);
+  });
+});
+
 describe("upsert_element file argument", () => {
   it.each([".hidden.yaml", "../x.yaml"])("refuses %s and writes nothing", async (file) => {
     const { call, read } = await setup();
@@ -373,6 +409,18 @@ systems:
 `);
   });
 
+  it("writes a summary, and refuses one with a line break", async () => {
+    const { call, read } = await setup();
+    const before = await read("shop/systems.yaml");
+    const bad = await call("upsert_relationship", { project: "shop", from: "cart", to: "cart-db", fields: { summary: "Two\nlines" } });
+    expect(bad.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "invalid-value", message: 'Invalid value for "relationships.0.summary": must be one line, with no line break' }] });
+    expect(await read("shop/systems.yaml")).toBe(before);
+
+    const good = await call("upsert_relationship", { project: "shop", from: "cart", to: "cart-db", fields: { summary: "Stores carts" } });
+    expect(good.isError).toBeFalsy();
+    expect(await read("shop/systems.yaml")).toContain("          - to: cart-db\n            description: Reads and writes carts\n            summary: Stores carts\n");
+  });
+
   it("updates the one Relationship on a pair", async () => {
     const { call, read } = await setup();
     const result = await call("upsert_relationship", { project: "shop", from: "shop:cart", to: "cart-db", fields: { technology: "SQL", description: null } });
@@ -397,6 +445,16 @@ systems:
     });
     expect(text(result)).toContain("archidocs/shop/web.yaml:6");
     expect(await read("shop/web.yaml")).toBe(before);
+  });
+
+  it("names each ambiguous candidate by its short text", async () => {
+    const web = commented["shop/web.yaml"]!.replace("description: Adds items", "description: |\n          Adds **items**.\n\n          Then refreshes the cart.").replace("description: Reads the cart", "summary: Reads the cart");
+    const { call } = await setup({ ...commented, "shop/web.yaml": web });
+    const result = await call("upsert_relationship", { project: "shop", from: "web", to: "cart", fields: { technology: "HTTPS" } });
+    expect(result.structuredContent).toMatchObject({
+      code: "ambiguous",
+      candidates: [{ what: "Relationship shop:web -> shop:cart: Adds items." }, { what: "Relationship shop:web -> shop:cart: Reads the cart" }],
+    });
   });
 
   it("matches by id when one is given, and adds a new one with that id otherwise", async () => {

@@ -14,7 +14,11 @@ export const ViewKind = z.enum(["c1", "c2", "c3", "infrastructure", "networking"
 export const ScopeKind = z.enum(["element", "team", "project"]).describe("What `scope` names, when a Team and a Project share the id");
 export const ChangeKind = z.enum(changeKinds);
 
-export const ViewSummary = z.object({ id: z.string(), kind: ViewKind, title: z.string(), folder: z.string().nullable().optional().describe("A Saved View's folder, `/`-separated; null at the top level") });
+export const ViewSummary = z.object({
+  id: z.string(), kind: ViewKind, title: z.string(), folder: z.string().nullable().optional().describe("A Saved View's folder, `/`-separated; null at the top level"),
+  summary: z.string().optional().describe("A Saved View's one-line summary, when it has one"),
+  description: z.string().optional().describe("A Saved View's full write-up, in Markdown, when it has one"),
+});
 export const ElementSummary = z.object({ id: z.string(), kind: ElementKind, name: z.string() });
 
 export const ChangeRecord = z.object({
@@ -48,7 +52,7 @@ export const IssueRecord = z.object({
 
 /** A Deployment as tools return it: its Service is implied by the question. */
 export const DeploymentResult = BundleDeployment.omit({ service: true }).extend({
-  targetPath: z.array(BundleTarget.pick({ id: true, name: true, category: true, kind: true, size: true, os: true, scaling: true })),
+  targetPath: z.array(BundleTarget.pick({ id: true, name: true, category: true, kind: true, summary: true, description: true, size: true, os: true, scaling: true })),
 });
 
 export const AdrSummary = BundleAdr.pick({ id: true, title: true, status: true, effectiveStatus: true, date: true, elements: true, views: true, supersedes: true, supersededBy: true, tags: true }).extend({

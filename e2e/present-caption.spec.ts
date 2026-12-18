@@ -100,6 +100,26 @@ test.describe("Presentation mode: the caption and Details", () => {
     await expect(live).not.toHaveAttribute("aria-live", /.*/);
   });
 
+  test("a caption shows an Element's summary, and the Panel heads with the summary over the description", async ({ page }) => {
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const bundle = await (await route.fetch()).json();
+      const cart = bundle.elements.find((el: { id: string }) => el.id === "shop:cart");
+      cart.summary = "Holds the *open* baskets in cart_store";
+      cart.description = "Keeps **every** open basket.\n\nSecond paragraph about expiry.";
+      await route.fulfill({ json: bundle });
+    });
+    await present(page, `${SITES.landscape}#/view/c2?sel=shop:cart`);
+    // The short text is plain: its Markdown-like characters show as written.
+    await expect(caption(page)).toContainText("Holds the *open* baskets in cart_store");
+    await expect(caption(page)).not.toContainText("Second paragraph");
+    await page.keyboard.press("i");
+    // The Summary heads the Panel, under the Team; the Overview tab keeps the description alone.
+    await expect(panel(page).locator(".arc-panel-head")).toContainText("Holds the *open* baskets in cart_store");
+    await expect(panel(page).getByRole("tabpanel")).not.toContainText("Holds the *open* baskets");
+    await expect(panel(page)).toContainText("Second paragraph about expiry.");
+    await expect(panel(page).locator("strong", { hasText: "every" })).toBeVisible();
+  });
+
   test("a changed Element in a Compare says so", async ({ page }) => {
     await present(page, `${SITES.history}#/view/c2?vs=v1&sel=shop:wishlist`);
     await expect(caption(page)).toContainText("Added in this comparison");
