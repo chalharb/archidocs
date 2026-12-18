@@ -20,9 +20,9 @@ The five default triage roles, recorded in the Project's `Status` field. See `do
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
-Grill, spec and explore against `origin/beta` (`git show origin/beta:<path>`, `git grep <pattern> origin/beta`), not a checkout behind it. A SessionStart hook warns when this one is.
-
 ## Agent workflow
+
+Grill, spec and explore against a current `origin/beta`. A SessionStart hook warns when the checkout is behind beta.
 
 Two skill packs, one owner each: Matt Pocock's skills orchestrate, ponytail sets the coding style. `.claude/settings.json` starts ponytail at `lite` in the main session.
 
@@ -53,8 +53,8 @@ Start the subagent brief with the worktree's absolute path and "work only there,
 
 - When a worktree's branch is merged or abandoned, the orchestrator removes it in the same session: `git worktree remove <path>`, `git branch -d <branch>`, `git worktree prune`.
 - At the start and end of each chief-of-staff session, run `git worktree list`. Remove any worktree that is clean and whose pull request is merged (`gh pr list --state merged --head <branch>`): a squash merge hides the merge from git.
-- A squash merge makes `git branch -d` refuse a merged branch. Delete it with `git branch -D` once `gh pr list --state merged --head <branch>` lists its PR.
-- Hold everything else back and ask first. Never `--force`, and never `git branch -D` on any other branch, without the user's OK: either one can delete uncommitted work or unmerged commits.
+- A squash merge makes `git branch -d` refuse a merged branch. Delete it with `git branch -D` when its tip is the merged PR's head: `git rev-parse <branch>` equals `gh pr list --state merged --head <branch> --json headRefOid -q '.[0].headRefOid'`.
+- Ask the user first for everything else, and before any `--force` or other `git branch -D`: either one can delete uncommitted work or unmerged commits.
 
 ### Catching up with beta
 

@@ -25,7 +25,7 @@ When a skill says **spec** (or PRD), it means a `Feature` issue; **ticket** mean
 
 Before 2026-11-27, specs and tickets were Markdown files under `.scratch/`, then briefly a Notion board. Open work and every spec moved to GitHub issues. Finished tickets and research notes weren't moved: they're in git at [`.scratch/` @ 2ada153](https://github.com/chalharb/archidocs/tree/2ada153/.scratch). Feature bodies still link there; a ticket's old number survives only in those links, and every live reference uses the issue number.
 
-## Project ids
+## Project fields
 
 Set a field by name: `gh project item-edit 8 --owner chalharb --url <issue url> --field Status --value in-progress`, one field per call. Scripts can pass ids instead (`--id`, `--project-id`, `--field-id`, `--single-select-option-id`):
 
