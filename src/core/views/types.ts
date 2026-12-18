@@ -149,4 +149,7 @@ export interface ViewSummary {
   title: string;
   /** Only a Saved View has one: its folder, `/`-separated, or null at the top level. */
   folder?: string | null;
+  /** Only a Saved View has them, and only when written: its one-line summary and its full write-up. */
+  summary?: string;
+  description?: string;
 }

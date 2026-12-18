@@ -53,6 +53,7 @@ describe("Saved Views in the Bundle", () => {
         kind: "structural",
         title: "Checkout flow",
         folder: null,
+        summary: null,
         description: "How a purchase reaches Payments",
         tags: ["checkout"],
         level: "c2",

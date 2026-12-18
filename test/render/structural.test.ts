@@ -98,6 +98,14 @@ describe("structuralDrawing's boxes", () => {
     expect((await draw(described, "c1")).boxes.get("shop:web")?.description).toBe(text);
   });
 
+  it("writes a Deployment Target's short text in its box: its summary, else its description", async () => {
+    const targets = infrastructureWorkspace["platform/targets.yaml"]!.replace("name: EKS us\n        kind: cluster\n", "name: EKS us\n        kind: cluster\n        summary: Serves the US\n        description: Long write-up.\n").replace("name: EKS eu\n        kind: cluster\n", "name: EKS eu\n        kind: cluster\n        description: Serves the *EU*.\n");
+    const drawing = await draw({ ...infrastructureWorkspace, "platform/targets.yaml": targets }, "infrastructure/prod");
+
+    expect(drawing.boxes.get("platform:eks-us")?.description).toBe("Serves the US");
+    expect(drawing.boxes.get("platform:eks-eu")?.description).toBe("Serves the EU.");
+  });
+
   it("gives each box its Owner's Team", async () => {
     const drawing = await draw(workspace, "c1");
 

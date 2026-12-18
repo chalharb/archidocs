@@ -105,10 +105,10 @@ export class Workspace {
     return this.views.find((v) => v.id === view)?.title;
   }
 
-  /** A Dynamic View's description as written, if it has one. */
-  description(view: string): string | null {
+  /** A Saved View's summary and description as written. */
+  texts(view: string): { summary: string | null; description: string | null } {
     const def = this.bundle.views.find((v) => v.id === view);
-    return def?.description ?? null;
+    return { summary: def?.summary ?? null, description: def?.description ?? null };
   }
 
   name(id: string): string {

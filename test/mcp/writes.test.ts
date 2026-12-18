@@ -206,6 +206,25 @@ describe("upsert_element summary", () => {
   });
 });
 
+describe("summary on a Team, an Environment and a View", () => {
+  it.each([
+    ["upsert_team", { id: "storefront-team", fields: { summary: "Runs the platform" } }, "workspace.yaml"],
+    ["upsert_environment", { id: "prod", fields: { summary: "Real customers" } }, "workspace.yaml"],
+    ["upsert_view", { project: "shop", id: "front", definition: { title: "Front", level: "c1", summary: "The front door" }, file: "views.yaml" }, "shop/views.yaml"],
+  ])("%s writes a summary, and refuses a line break", async (tool, args, file) => {
+    const { call, read } = await setup();
+    const written = await call(tool, args);
+    expect(written.isError).toBeFalsy();
+    expect(await read(file)).toMatch(/summary: (Runs the platform|Real customers|The front door)\n/);
+
+    const before = await read(file);
+    const field = "fields" in args ? { fields: { summary: "Two\nlines" } } : { definition: { ...args.definition, summary: "Two\nlines" } };
+    const refused = await call(tool, { ...args, ...field });
+    expect(refused.isError).toBe(true);
+    expect(await read(file)).toBe(before);
+  });
+});
+
 describe("upsert_element file argument", () => {
   it.each([".hidden.yaml", "../x.yaml"])("refuses %s and writes nothing", async (file) => {
     const { call, read } = await setup();

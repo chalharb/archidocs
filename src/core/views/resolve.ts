@@ -87,7 +87,7 @@ export function listViews(bundle: Bundle, filter: { kind?: ListedKind; element?:
       if (v.kind === "dynamic") return takesPart(resolveDynamic(bundle, v).view, element);
       return shows(resolveSaved(bundle, model, v).view, element);
     })
-    .map(({ v, kind }) => ({ id: v.id, kind, title: v.title, folder: v.folder }));
+    .map(({ v, kind }) => ({ id: v.id, kind, title: v.title, folder: v.folder, ...(v.summary === null ? {} : { summary: v.summary }), ...(v.description === null ? {} : { description: v.description }) }));
   return [...generated, ...saved];
 }
 

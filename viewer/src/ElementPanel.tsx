@@ -197,6 +197,7 @@ export function targetContent(workspace: Workspace, target: BundleTarget): Panel
     id: target.id,
     body: (
       <div className="arc-panel-body">
+        {target.summary && <p className="arc-summary">{target.summary}</p>}
         {target.description && (
           <section className="arc-markdown arc-description" role="region" aria-label="Description">
             <Markdown source={target.description} shift={2} />

@@ -28,6 +28,12 @@ export const Link = z
   })
   .meta({ id: "Link", title: "Link", description: "A link to a page about the thing it is declared on, such as a runbook or a dashboard." });
 
+/** A thing's Summary (ADR 0018): one line of plain text, shown wherever space is short. */
+export const Summary = z
+  .string()
+  .regex(/^[^\r\n]*$/, "must be one line, with no line break")
+  .describe("One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed.");
+
 export const Team = z
   .strictObject({
     name: z.string().describe("The Team's display name."),
@@ -36,7 +42,8 @@ export const Team = z
       .regex(/^[A-Z0-9]{1,3}$/, "must be 1 to 3 uppercase letters or digits")
       .optional()
       .describe("The short tag shown beside the Team's Elements on diagrams: 1 to 3 uppercase letters or digits, such as `PAY`. Default: the initials of a name of two or more words, else its first three letters, uppercased."),
-    description: z.string().optional().describe("A short description of the Team."),
+    summary: Summary.optional(),
+    description: z.string().optional().describe("The full write-up of the Team, in Markdown."),
     links: z.array(Link).optional().describe("Links to pages about the Team."),
   })
   .describe("A Team: a group that can own Elements and Deployment Targets. Its key is the Team's id.");
@@ -44,7 +51,8 @@ export const Team = z
 export const Environment = z
   .strictObject({
     name: z.string().describe("The Environment's display name, such as `Production`."),
-    description: z.string().optional().describe("A short description of the Environment."),
+    summary: Summary.optional(),
+    description: z.string().optional().describe("The full write-up of the Environment, in Markdown."),
   })
   .describe("An Environment: a named stage that Services run in, such as prod or staging. Its key is the Environment's id.");
 
@@ -79,12 +87,6 @@ export const Ref = z
   .string()
   .regex(/^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$/, "must be an id, or `project:id` for one in another Project")
   .describe("An id in this Project, or `project:id` for one in another Project.");
-
-/** A thing's Summary (ADR 0018): one line of plain text, shown wherever space is short. */
-export const Summary = z
-  .string()
-  .regex(/^[^\r\n]*$/, "must be one line, with no line break")
-  .describe("One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed.");
 
 /**
  * A dependency of the Element it is declared under (the consumer) on the
@@ -201,7 +203,8 @@ const Connection = z
   .strictObject({
     to: Ref.describe("The Network Target it joins: an id in this Project, or `project:id`."),
     kind: z.string().describe("What the connection is, in a short word you choose, printed on its line: `peering`, `hub`, `private-link`, `vpn` or `dedicated`."),
-    description: z.string().optional().describe("What the connection is for, in a sentence or two."),
+    summary: Summary.optional(),
+    description: z.string().optional().describe("The full write-up of what the connection is for, shown wherever there is room for it. Markdown."),
   })
   .meta({ id: "NetworkConnection", title: "Network Connection", description: "A Network Connection: a line between two Network Targets, owned by the Target that declares it." });
 const WHOLE = "must be a whole number of at least 1";
@@ -251,7 +254,8 @@ const targetFields = {
   size: z.string().optional().describe("For a `hosting` Target only: its size or SKU as the platform names it, such as `P1v3` or `Standard_D4s_v5`."),
   os: z.string().optional().describe("For a `hosting` Target only: the operating system it runs, such as `linux` or `windows`."),
   scaling: Scaling.optional(),
-  description: z.string().optional().describe("What the Deployment Target is, in a sentence or two."),
+  summary: Summary.optional(),
+  description: z.string().optional().describe("The full write-up of the Deployment Target, shown wherever there is room for it, such as the side panel. Markdown."),
   address: z
     .string()
     .refine(isCidr, "must be a CIDR range, such as `10.0.0.0/16`")
@@ -432,7 +436,8 @@ export const FolderPath = z
 const viewFields = {
   title: z.string().describe("The View's display title."),
   folder: FolderPath.optional(),
-  description: z.string().optional().describe("What the View shows, or the question it answers."),
+  summary: Summary.optional(),
+  description: z.string().optional().describe("The full write-up of what the View shows, or the question it answers, in Markdown."),
   tags: z.array(z.string()).optional().describe("Free-form labels for the View."),
   level: z
     .enum(levels, { error: (issue) => (issue.input === "deployment" ? "`deployment` is no longer a level; use `infrastructure` for where Deployments run, or `networking` for the subnets they attach to" : undefined) })
@@ -618,7 +623,8 @@ export function dynamicViewIssues(definition: unknown): z.core.$ZodIssue[] {
 const dynamicViewFields = {
   title: z.string().describe("The View's display title."),
   folder: FolderPath.optional(),
-  description: z.string().optional().describe("What the scenario is."),
+  summary: Summary.optional(),
+  description: z.string().optional().describe("The full write-up of the scenario, in Markdown."),
   tags: z.array(z.string()).optional().describe("Free-form labels for the View."),
   participants: z
     .array(Ref)
@@ -664,7 +670,8 @@ export const Stop = z
 export const Tour = z
   .strictObject({
     title: z.string().describe("The Tour's display title."),
-    description: z.string().optional().describe("Who the Tour is for and what it covers."),
+    summary: Summary.optional(),
+    description: z.string().optional().describe("The full write-up of who the Tour is for and what it covers, in Markdown."),
     stops: z.array(Stop).min(1).describe("The Stops, in the order the Tour plays them."),
   })
   .describe("A Tour: a guided walk through the viewer, Stop by Stop, each with a note. Its key is the Tour's id, unique among the Project's Tours; other Projects name it as `project:id`.");

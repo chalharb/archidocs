@@ -4,9 +4,9 @@ import { listAdrs } from "../core/adrs.ts";
 import { formatGaps, gapNames, listGaps } from "../core/gaps.ts";
 import { listOwned } from "../core/ownership.ts";
 import { deriveEdges, levelOf } from "../core/query.ts";
-import { shortText } from "../core/short-text.ts";
 import { listViews } from "../core/views/index.ts";
 import { search } from "../core/search.ts";
+import { shortText } from "../core/short-text.ts";
 import { suggest } from "../core/suggest.ts";
 import { teamCode } from "../core/team-code.ts";
 import { BundleElement, BundleRelationship } from "../schema/bundle.ts";
@@ -254,17 +254,17 @@ export function registerModelTools(host: ToolHost): void {
       output: z.object({
         total: z.number(),
         truncated: z.boolean(),
-        teams: z.array(z.object({ id: z.string(), name: z.string(), code: z.string(), description: z.string().nullable(), links: z.array(z.object({ label: z.string(), url: z.string() })), elements: z.number() })),
+        teams: z.array(z.object({ id: z.string(), name: z.string(), code: z.string(), summary: z.string().nullable(), description: z.string().nullable(), links: z.array(z.object({ label: z.string(), url: z.string() })), elements: z.number() })),
       }),
     },
     ({ limit }, { bundle }) => {
-      const teams = bundle.teams.map((t) => ({ id: t.id, name: t.name, code: teamCode(t), description: t.description, links: t.links, elements: bundle.elements.filter((e) => e.owner === t.id).length }));
+      const teams = bundle.teams.map((t) => ({ id: t.id, name: t.name, code: teamCode(t), summary: t.summary, description: t.description, links: t.links, elements: bundle.elements.filter((e) => e.owner === t.id).length }));
       const { items, total, truncated } = page(teams, limit);
       return ok(
         { total, truncated, teams: items },
         [
           listHead(total, "Team", truncated, limit),
-          ...items.map((t) => `- ${label(t)}, code ${t.code}: owns ${count(t.elements, "Element")}${t.description ? `; ${t.description}` : ""}`),
+          ...items.map((t) => `- ${label(t)}, code ${t.code}: owns ${count(t.elements, "Element")}${shortText(t) ? `; ${shortText(t)}` : ""}`),
         ].join("\n"),
       );
     },
@@ -281,15 +281,15 @@ export function registerModelTools(host: ToolHost): void {
       output: z.object({
         total: z.number(),
         truncated: z.boolean(),
-        environments: z.array(z.object({ id: z.string(), name: z.string(), description: z.string().nullable() })),
+        environments: z.array(z.object({ id: z.string(), name: z.string(), summary: z.string().nullable(), description: z.string().nullable() })),
       }),
     },
     ({ limit }, { bundle }) => {
-      const environments = bundle.environments.map((e) => ({ id: e.id, name: e.name, description: e.description }));
+      const environments = bundle.environments.map((e) => ({ id: e.id, name: e.name, summary: e.summary, description: e.description }));
       const { items, total, truncated } = page(environments, limit);
       return ok(
         { total, truncated, environments: items },
-        [listHead(total, "Environment", truncated, limit), ...items.map((e) => `- ${label(e)}${e.description ? `: ${e.description}` : ""}`)].join("\n"),
+        [listHead(total, "Environment", truncated, limit), ...items.map((e) => `- ${label(e)}${shortText(e) ? `: ${shortText(e)}` : ""}`)].join("\n"),
       );
     },
   );

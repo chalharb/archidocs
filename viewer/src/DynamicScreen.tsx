@@ -16,6 +16,7 @@ import { Glyph } from "./DynamicKey.tsx";
 import { Markdown } from "./markdown.tsx";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
+import { Markdown } from "./markdown.tsx";
 import type { PanelContent, PanelLinks } from "./Panel.tsx";
 
 /** Playback advances one Step this often. */
@@ -314,11 +315,16 @@ export function walkthroughContent({ workspace, view, onSelectStep }: { workspac
 }
 
 function Walkthrough({ workspace, view, onSelectStep }: { workspace: Workspace; view: ResolvedDynamicView; onSelectStep: (n: number) => void }) {
-  const description = workspace.description(view.id);
+  const { summary, description } = workspace.texts(view.id);
   const { shortcuts } = usePreferences();
   return (
     <div className="arc-panel-body">
-      {description && <p className="arc-description">{description}</p>}
+      {summary && <p className="arc-summary">{summary}</p>}
+      {description && (
+        <section className="arc-markdown arc-description" role="region" aria-label="Description">
+          <Markdown source={description} shift={2} />
+        </section>
+      )}
       <p className="arc-muted">
         {view.steps.length} Steps across {view.participants.length} participants. Press Space to play, {shortcuts ? "J and K" : "the up and down arrows"} to step, Esc to clear.
       </p>

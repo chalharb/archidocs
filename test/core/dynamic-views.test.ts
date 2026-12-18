@@ -103,6 +103,7 @@ describe("Dynamic Views in the Bundle", () => {
         kind: "dynamic",
         title: "Place an order",
         folder: null,
+        summary: null,
         description: "From the basket to the receipt",
         tags: ["checkout"],
         participants: ["shop:shopper", "shop:web"],
