@@ -160,7 +160,7 @@ _Avoid_: Delta, diff entry
 
 **Summary**:
 A one-line, plain-text account of a thing in the **Model**, shown wherever space is short; where a thing has no Summary, its **Description** stands in.
-_Avoid_: Short description, tagline, label
+_Avoid_: Short description, tagline, blurb
 
 **Description**:
 The full write-up of a thing in the **Model**, in Markdown, shown wherever there is room for it.
