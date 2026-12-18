@@ -88,12 +88,6 @@ export const Ref = z
   .regex(/^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$/, "must be an id, or `project:id` for one in another Project")
   .describe("An id in this Project, or `project:id` for one in another Project.");
 
-/** A thing's Summary (ADR 0018): one line of plain text, shown wherever space is short. */
-export const Summary = z
-  .string()
-  .regex(/^[^\r\n]*$/, "must be one line, with no line break")
-  .describe("One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed.");
-
 /**
  * A dependency of the Element it is declared under (the consumer) on the
  * Element `to` names (the provider). An async one may run through a broker

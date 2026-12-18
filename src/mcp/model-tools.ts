@@ -4,7 +4,6 @@ import { listAdrs } from "../core/adrs.ts";
 import { formatGaps, gapNames, listGaps } from "../core/gaps.ts";
 import { listOwned } from "../core/ownership.ts";
 import { deriveEdges, levelOf } from "../core/query.ts";
-import { shortText } from "../core/short-text.ts";
 import { listViews } from "../core/views/index.ts";
 import { search } from "../core/search.ts";
 import { shortText } from "../core/short-text.ts";
