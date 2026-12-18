@@ -100,6 +100,23 @@ test.describe("Presentation mode: the caption and Details", () => {
     await expect(live).not.toHaveAttribute("aria-live", /.*/);
   });
 
+  test("a caption shows an Element's summary, and the Panel shows the summary and the description", async ({ page }) => {
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const bundle = await (await route.fetch()).json();
+      const cart = bundle.elements.find((el: { id: string }) => el.id === "shop:cart");
+      cart.summary = "Holds the open baskets";
+      cart.description = "Keeps **every** open basket.\n\nSecond paragraph about expiry.";
+      await route.fulfill({ json: bundle });
+    });
+    await present(page, `${SITES.landscape}#/view/c2?sel=shop:cart`);
+    await expect(caption(page)).toContainText("Holds the open baskets");
+    await expect(caption(page)).not.toContainText("Second paragraph");
+    await page.keyboard.press("i");
+    await expect(panel(page)).toContainText("Holds the open baskets");
+    await expect(panel(page)).toContainText("Second paragraph about expiry.");
+    await expect(panel(page).locator("strong", { hasText: "every" })).toBeVisible();
+  });
+
   test("a changed Element in a Compare says so", async ({ page }) => {
     await present(page, `${SITES.history}#/view/c2?vs=v1&sel=shop:wishlist`);
     await expect(caption(page)).toContainText("Added in this comparison");

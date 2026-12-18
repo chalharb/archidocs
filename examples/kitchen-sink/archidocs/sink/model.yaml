@@ -17,8 +17,9 @@ systems:
     services:
       web:
         name: Web
+        summary: A web Service.
         description: |
-          A web Service.
+          A web Service, with a Markdown table and a task list.
 
           | Route | Auth | Cache |
           |:------|:----:|------:|
@@ -50,6 +51,7 @@ systems:
             technology: JSON/HTTPS
       api:
         name: API
+        summary: An app Service with Components.
         description: |
           An app Service with Components. Its description is **Markdown**:
 

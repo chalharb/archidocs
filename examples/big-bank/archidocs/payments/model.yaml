@@ -6,7 +6,13 @@ systems:
       #region payments-service
       payments-service:
         name: Payments Service
-        description: Validates, posts and settles customer payments.
+        summary: Validates, posts and settles customer payments.
+        description: |
+          Takes a payment from the apps and **validates** it, then posts it to the
+          ledger in the mainframe and settles card payments through the card network.
+
+          - Holds every payment's state in `payments-db`
+          - Holds a payment back when Fraud Detection flags it
         technology: Java, Spring Boot
         relationships:
           - to: payments-db
@@ -16,7 +22,11 @@ systems:
             description: Posts payments to the ledger in
             technology: XML/HTTPS
           - to: card-gateway
-            description: Settles card payments through
+            summary: Settles card payments through
+            description: |
+              Settles each card payment with the card scheme over **ISO 8583**.
+
+              A payment the scheme declines is marked failed and never retried.
             technology: ISO 8583
       #endregion
       payments-db:
