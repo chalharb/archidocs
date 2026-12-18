@@ -8,6 +8,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - After a merge or rebase that changes `pnpm-lock.yaml`, run `pnpm install --frozen-lockfile` before reading a failure as a regression.
 - Write a full test run to a file and grep it, rather than piping it to `tail`, which loses the names of the failures. When failures are timeouts that change from run to run, check `uptime`: on a busy machine run `pnpm vitest run --maxWorkers=2`, and Playwright with `--workers=1`.
 - `e2e/serve.ts` builds the viewer and the fixture sites once, at start-up. Restart it after a CSS or TSX edit, or screenshots and e2e show the old build. Run it on your own `E2E_PORT`, so Playwright does not reuse another session's server.
+- On macOS, `sed -i` needs an empty suffix (`sed -i ''`); without it the edit fails and a `&&` chain skips the rest. Use the Edit tool for multi-line changes.
 - Stop a server by the pid you started, never with `pkill -f`: every worktree's server has the same command line, so the pattern also ends another session's test run.
 
 - Commit edits to `examples/` before `pnpm docs:test`: a `dry_run` test in `test/reference.test.ts` asserts a clean `git status` there.

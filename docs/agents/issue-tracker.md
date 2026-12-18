@@ -27,7 +27,7 @@ Before 2026-11-27, specs and tickets were Markdown files under `.scratch/`, then
 
 ## Project ids
 
-`gh project item-edit` needs ids, not names:
+Set a field by name: `gh project item-edit 8 --owner chalharb --url <issue url> --field Status --value in-progress`, one field per call. Scripts can pass ids instead (`--id`, `--project-id`, `--field-id`, `--single-select-option-id`):
 
 | What             | Id                               |
 | ---------------- | -------------------------------- |
