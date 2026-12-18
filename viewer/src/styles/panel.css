@@ -214,6 +214,9 @@
 .arc-panel-summary {
   margin: 12px 0 0;
   max-width: 65ch;
+  /* The head never scrolls, so a long Summary scrolls itself rather than squeeze the phone sheet's body. No line clamp: see #477. */
+  max-height: 4.5em;
+  overflow-y: auto;
 }
 
 .arc-panel-body h3 {
