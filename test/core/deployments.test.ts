@@ -20,6 +20,7 @@ describe("Deployment Targets", () => {
         connections: [],
         owner: "platform-team",
         tags: ["aws"],
+        summary: null,
         size: null,
         os: null,
         scaling: null,

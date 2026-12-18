@@ -19,8 +19,8 @@ describe("getDeployments", () => {
       environment: "prod",
       target: "platform:eks-prod",
       targetPath: [
-        { id: "platform:aws-eu", name: "AWS eu-west-1", category: "location", kind: "region", size: null, os: null, scaling: null },
-        { id: "platform:eks-prod", name: "EKS prod", category: "hosting", kind: "cluster", size: null, os: null, scaling: null },
+        { id: "platform:aws-eu", name: "AWS eu-west-1", category: "location", kind: "region", summary: null, description: null, size: null, os: null, scaling: null },
+        { id: "platform:eks-prod", name: "EKS prod", category: "hosting", kind: "cluster", summary: null, description: null, size: null, os: null, scaling: null },
       ],
       url: "https://shop.example.com",
       endpoints: [{ name: "health", url: "https://shop.example.com/healthz" }],

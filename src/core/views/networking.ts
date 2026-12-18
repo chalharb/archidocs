@@ -1,4 +1,5 @@
 import type { Bundle, BundleDeployment } from "../../schema/bundle.ts";
+import { shortText } from "../short-text.ts";
 import type { ModelIndex } from "../model-index.ts";
 import { cmp } from "../sort.ts";
 import { addDeployment, addTargetChain, deploymentsIn, usedIn, type DeploymentScope } from "./environment.ts";
@@ -26,7 +27,7 @@ export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id:
     for (const network of attachedNetworks(model, d)) if (isNetwork(network) && inScope(network)) addDeployment(model, nodes, d, network);
   }
 
-  // A connection has no direction: one line per pair, however many sides declare it, with its kinds and descriptions merged.
+  // A connection has no direction: one line per pair, however many sides declare it, with its kinds and short texts merged.
   const pairs = new Map<string, { from: string; to: string; kinds: Set<string>; descriptions: Set<string> }>();
   for (const t of bundle.targets) {
     for (const c of t.connections) {
@@ -34,7 +35,8 @@ export function resolveNetworking(bundle: Bundle, model: ModelIndex, head: { id:
       const key = [t.id, c.to].sort().join("\0");
       const pair = pairs.get(key) ?? pairs.set(key, { from: t.id, to: c.to, kinds: new Set(), descriptions: new Set() }).get(key)!;
       pair.kinds.add(c.kind);
-      if (c.description !== undefined) pair.descriptions.add(c.description);
+      const label = shortText(c);
+      if (label !== undefined) pair.descriptions.add(label);
     }
   }
   const edges: ViewEdge[] = [...pairs.values()].map(({ from, to, kinds, descriptions }) => ({

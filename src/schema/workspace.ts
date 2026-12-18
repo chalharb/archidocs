@@ -195,7 +195,8 @@ const Connection = z
   .strictObject({
     to: Ref.describe("The Network Target it joins: an id in this Project, or `project:id`."),
     kind: z.string().describe("What the connection is, in a short word you choose, printed on its line: `peering`, `hub`, `private-link`, `vpn` or `dedicated`."),
-    description: z.string().optional().describe("What the connection is for, in a sentence or two."),
+    summary: Summary.optional(),
+    description: z.string().optional().describe("The full write-up of what the connection is for, shown wherever there is room for it. Markdown."),
   })
   .meta({ id: "NetworkConnection", title: "Network Connection", description: "A Network Connection: a line between two Network Targets, owned by the Target that declares it." });
 const WHOLE = "must be a whole number of at least 1";
@@ -245,7 +246,8 @@ const targetFields = {
   size: z.string().optional().describe("For a `hosting` Target only: its size or SKU as the platform names it, such as `P1v3` or `Standard_D4s_v5`."),
   os: z.string().optional().describe("For a `hosting` Target only: the operating system it runs, such as `linux` or `windows`."),
   scaling: Scaling.optional(),
-  description: z.string().optional().describe("What the Deployment Target is, in a sentence or two."),
+  summary: Summary.optional(),
+  description: z.string().optional().describe("The full write-up of the Deployment Target, shown wherever there is room for it, such as the side panel. Markdown."),
   address: z
     .string()
     .refine(isCidr, "must be a CIDR range, such as `10.0.0.0/16`")

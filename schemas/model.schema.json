@@ -871,8 +871,13 @@
           ],
           "description": "How many instances a Hosting Target runs, such as the workers of an App Service plan or the nodes of a node pool: a whole number for a fixed count, or `{ min, max, rules? }` for an autoscale range. It applies to every Deployment on the Target. Only a `hosting` Target takes it."
         },
+        "summary": {
+          "type": "string",
+          "pattern": "^[^\\r\\n]*$",
+          "description": "One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed."
+        },
         "description": {
-          "description": "What the Deployment Target is, in a sentence or two.",
+          "description": "The full write-up of the Deployment Target, shown wherever there is room for it, such as the side panel. Markdown.",
           "type": "string"
         },
         "address": {
@@ -938,8 +943,13 @@
           "type": "string",
           "description": "What the connection is, in a short word you choose, printed on its line: `peering`, `hub`, `private-link`, `vpn` or `dedicated`."
         },
+        "summary": {
+          "type": "string",
+          "pattern": "^[^\\r\\n]*$",
+          "description": "One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed."
+        },
         "description": {
-          "description": "What the connection is for, in a sentence or two.",
+          "description": "The full write-up of what the connection is for, shown wherever there is room for it. Markdown.",
           "type": "string"
         }
       },
