@@ -61,7 +61,8 @@ const empty = (value: string | null | undefined) => value === null || value === 
  * - An `app` or `web` Service you run that a non-Person calls: `api-docs` when
  *   no `links` label and no Deployment `endpoints` name matches api, openapi
  *   or swagger.
- * - A Relationship: `description`, `technology`; an async one also `channel`.
+ * - A Relationship: `description`, unless it has a `summary`; `technology`; an
+ *   async one also `channel`.
  * - A Deployment of an `app` or `web` Service you run: `url`.
  *
  * Ordered by Project, then Owner Team; within a Team, Elements, then

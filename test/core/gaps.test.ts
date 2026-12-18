@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { formatGaps, listGaps, type Gap } from "../../src/core/index.ts";
+import { readFile } from "node:fs/promises";
+import { formatGaps, gapNames, listGaps, type Gap } from "../../src/core/index.ts";
 import type { Bundle } from "../../src/schema/bundle.ts";
 import { landscapeWorkspace } from "../support/fixtures.ts";
 import { loadWorkspace, type Files } from "../support/workspace.ts";
@@ -186,5 +187,18 @@ describe("formatGaps", () => {
 
   it("prints nothing for no gaps", () => {
     expect(formatGaps([], { elements: [] } as unknown as Bundle)).toBe("");
+  });
+});
+
+describe("the fill-gaps guide's gap table", () => {
+  it("names exactly the gaps listGaps reports", async () => {
+    const guide = await readFile("guide/fill-gaps/SKILL.md", "utf8");
+    const table = guide.split("## What counts as a gap")[1]!.split("\n\n").find((block) => block.startsWith("|"))!;
+    const named = table
+      .split("\n")
+      .slice(2)
+      .flatMap((row) => row.split("|")[2]!.split(","))
+      .map((field) => field.replaceAll("`", "").trim().toLowerCase().replaceAll(" ", "-"));
+    expect(new Set(named)).toEqual(new Set(gapNames));
   });
 });

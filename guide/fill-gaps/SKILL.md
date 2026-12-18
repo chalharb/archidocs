@@ -36,12 +36,13 @@ What `list_gaps` and `archidocs gaps` report:
 
 | Where | Field | A gap when |
 | --- | --- | --- |
-| Every Element | `description` | empty |
+| Every Element | `description` | empty, and no `summary` |
 | Service, Component | `technology` | empty |
 | Service you run (not `external`) of type `app`, `web` or `mobile` | `repository` | empty |
 | Service you run, bar `mobile` | Deployments | it has none in any Environment |
 | `app` or `web` Service you run that another Element calls | API docs | no `links` label and no Deployment `endpoints` name mentions api, openapi or swagger |
-| Relationship | `description`, `technology` | empty |
+| Relationship | `description` | empty, and no `summary` |
+| Relationship | `technology` | empty |
 | async Relationship | `channel` | empty |
 | Deployment of an `app` or `web` Service you run | `url` | empty |
 
