@@ -134,6 +134,16 @@ describe("sequence layout of the 46-Step full checkout", () => {
     expect(sequenceMessages(dynamicView(two, "shop:stream")!).map((m) => m.style)).toEqual(["bidirectional", "bidirectional"]);
   });
 
+  it("labels a Step by its summary, or by plain text from a long Markdown description", async () => {
+    const { bundle: two } = await loadWorkspace({
+      ...checkoutScenarioWorkspace,
+      "shop/live.yaml": "services:\n  live:\n    name: Live\n    relationships:\n      - to: payments:payments-api\n",
+      "shop/stream.yaml":
+        'views:\n  dynamic:\n    stream:\n      title: Stream\n      steps:\n        - { from: live, to: payments:payments-api, summary: Streams }\n        - { from: live, to: payments:payments-api, description: "# Stream\\n\\nA **long** write-up.\\n\\n| a | b |" }\n',
+    });
+    expect(sequenceMessages(dynamicView(two, "shop:stream")!).map((m) => m.label)).toEqual(["Streams", "Stream"]);
+  });
+
   it("is a pure function: the same View gives the same layout", () => {
     expect(layoutSequence(view, { name: names })).toEqual(layoutSequence(view, { name: names }));
   });

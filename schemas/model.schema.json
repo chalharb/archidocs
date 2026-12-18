@@ -1164,8 +1164,13 @@
               "type": "string",
               "pattern": "^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$"
             },
+            "summary": {
+              "type": "string",
+              "pattern": "^[^\\r\\n]*$",
+              "description": "The text on the Step's arrow. One line of plain text, shown wherever space is short. Default: the first paragraph of `description`, else the `channel` for an event, else the Relationship's short text."
+            },
             "description": {
-              "description": "The text on the Step's arrow. Default: the Relationship's `description`, or its `channel` for an event.",
+              "description": "The full write-up of the Step, in Markdown, shown in the Step's detail. Without a `summary` its first paragraph, with the Markdown removed, is the text on the arrow.",
               "type": "string"
             },
             "note": {

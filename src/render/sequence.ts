@@ -23,7 +23,7 @@ export interface SequenceMessage {
   from: string;
   to: string;
   style: MessageStyle;
-  /** The Step's description. */
+  /** The Step's label. */
   label: string;
   /** For an event Step: the broker it runs via, and its channel. */
   via?: string;

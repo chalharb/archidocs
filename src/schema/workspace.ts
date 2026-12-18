@@ -493,7 +493,8 @@ export const Step = z
     from: Ref.describe("The Element the Step starts at: the consumer of a call, the Publisher of an event, or the sender of a reply. An id in this Project, or `project:id`."),
     to: Ref.describe("The Element the Step reaches: the provider of a call, the Subscriber of an event, or the receiver of a reply. An id in this Project, or `project:id`."),
     relationship: Ref.optional().describe("The `id` of the Relationship the Step takes, as an id in this Project or `project:id`. Needed only when several Relationships match the two Elements."),
-    description: z.string().optional().describe("The text on the Step's arrow. Default: the Relationship's `description`, or its `channel` for an event."),
+    summary: Summary.describe("The text on the Step's arrow. One line of plain text, shown wherever space is short. Default: the first paragraph of `description`, else the `channel` for an event, else the Relationship's short text.").optional(),
+    description: z.string().optional().describe("The full write-up of the Step, in Markdown, shown in the Step's detail. Without a `summary` its first paragraph, with the Markdown removed, is the text on the arrow."),
     note: z.string().optional().describe("A note shown under the Step."),
     return: z.boolean().optional().describe("`true` makes the Step the reply to a sync Relationship declared from `to` to `from`. An async Relationship has no reply. Default: `false`."),
   })

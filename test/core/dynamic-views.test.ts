@@ -107,9 +107,9 @@ describe("Dynamic Views in the Bundle", () => {
         tags: ["checkout"],
         participants: ["shop:shopper", "shop:web"],
         steps: [
-          { from: "shop:shopper", to: "shop:web", relationship: null, description: null, note: null, return: false },
-          { from: "shop:web", to: "shop:api", relationship: "shop:place-order", description: "Submits the basket", note: "Retries once", return: false },
-          { from: "shop:api", to: "shop:web", relationship: null, description: null, note: null, return: true },
+          { from: "shop:shopper", to: "shop:web", relationship: null, summary: null, description: null, note: null, return: false },
+          { from: "shop:web", to: "shop:api", relationship: "shop:place-order", summary: null, description: "Submits the basket", note: "Retries once", return: false },
+          { from: "shop:api", to: "shop:web", relationship: null, summary: null, description: null, note: null, return: true },
         ],
         source: { file: "archidocs/shop/views.yaml", line: 3 },
       },
@@ -173,6 +173,29 @@ describe("Step resolution", () => {
   it("lets an author's description win over the default label", async () => {
     const { view } = await resolved("flow:\n  title: Flow\n  steps:\n    - { from: orders, to: mailer, description: Order confirmed }");
     expect(steps(view)).toEqual([[1, "event", "shop:orders", "shop:mailer", "Order confirmed"]]);
+  });
+
+  it("labels a Step by its summary, then its description as plain text, then the channel, then the Relationship's short text", async () => {
+    const md = "# Order\n\nA **long** write-up.";
+    const { view } = await resolved(
+      [
+        "flow:",
+        "  title: Flow",
+        "  steps:",
+        "    - { from: web, to: api, summary: Sends the order, description: Places the order in full }",
+        `    - { from: web, to: api, description: "${md.replace(/\n/g, "\\n")}" }`,
+        "    - { from: orders, to: mailer, summary: Mails it }",
+        "    - { from: orders, to: ledger }",
+      ].join("\n"),
+    );
+    expect(steps(view)?.map((s) => s[4])).toEqual(["Sends the order", "Order", "Mails it", "Books the sale"]);
+    expect(view?.steps[0]).toMatchObject({ summary: "Sends the order", fullDescription: "Places the order in full" });
+  });
+
+  it("lets a Step description win over a Relationship summary, and a channel over it too", async () => {
+    const withSummary = { "shop/model.yaml": scenario["shop/model.yaml"]!.replace("description: Places an order\n", "description: Places an order\n            summary: Orders\n") };
+    const { view } = await resolved("flow:\n  title: Flow\n  steps:\n    - { from: web, to: api }\n    - { from: web, to: api, description: Own text }", withSummary);
+    expect(steps(view)?.map((s) => s[4])).toEqual(["Orders", "Own text"]);
   });
 
   it("resolves a Step between higher-level Elements over the derived edge beneath them", async () => {

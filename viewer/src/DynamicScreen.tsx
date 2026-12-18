@@ -13,6 +13,7 @@ import { useReducedMotion } from "./motion.ts";
 import { usePreferences } from "./preferences.ts";
 import { usePresent } from "./present.ts";
 import { Glyph } from "./DynamicKey.tsx";
+import { Markdown } from "./markdown.tsx";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
 import type { PanelContent, PanelLinks } from "./Panel.tsx";
@@ -218,7 +219,14 @@ export function stepContent({ workspace, view, step, onSelectElement, onOpenStep
     kind: KIND_NAME[step.kind],
     body: (
       <div className="arc-panel-body">
-        <p className="arc-description">{step.description}</p>
+        {step.summary && <p className="arc-summary">{step.summary}</p>}
+        {step.fullDescription ? (
+          <section className="arc-markdown arc-description" role="region" aria-label="Description">
+            <Markdown source={step.fullDescription} shift={3} />
+          </section>
+        ) : (
+          !step.summary && <p className="arc-description">{step.description}</p>
+        )}
         <p className="arc-outline-ends">
           {end(step.from)} <Glyph style={messageStyle(step)} /> {end(step.to)}
         </p>
@@ -237,7 +245,9 @@ export function stepContent({ workspace, view, step, onSelectElement, onOpenStep
           {r.description && (
             <>
               <dt>Description</dt>
-              <dd>{r.description}</dd>
+              <dd>
+                <Markdown source={r.description} shift={3} />
+              </dd>
             </>
           )}
           <dt>Interaction</dt>

@@ -145,6 +145,7 @@ export const BundleStep = z.object({
   from: z.string(),
   to: z.string(),
   relationship: z.string().nullable(),
+  summary: z.string().nullable().default(null),
   description: z.string().nullable(),
   note: z.string().nullable(),
   return: z.boolean(),

@@ -481,6 +481,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
           from: ref(e.from),
           to: ref(e.to),
           relationship: e.relationship === undefined ? null : ref(e.relationship),
+          summary: e.summary ?? null,
           description: e.description ?? null,
           note: e.note ?? null,
           return: e.return === true,
