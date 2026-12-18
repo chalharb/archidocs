@@ -10,6 +10,9 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - `e2e/serve.ts` builds the viewer and the fixture sites once, at start-up. Restart it after a CSS or TSX edit, or screenshots and e2e show the old build. Run it on your own `E2E_PORT`, so Playwright does not reuse another session's server.
 - Stop a server by the pid you started, never with `pkill -f`: every worktree's server has the same command line, so the pattern also ends another session's test run.
 
+- Commit edits to `examples/` before `pnpm docs:test`: a `dry_run` test in `test/reference.test.ts` asserts a clean `git status` there.
+- Docs screenshots are shot at docs-build time from the example Workspaces (`website/src/screenshots.ts`) and never committed. To change one, change the example it shoots.
+
 ## Changing the schema
 
 - A new required Target field breaks inline YAML in tests, the failing and passing example Workspaces each rule in `src/core/rules/` carries, and `website/samples/`, not only `*.yaml`. A new Bundle field breaks every test asserting a whole target, deployment or Element object, or a Bundle's key order (`test/core/load.test.ts`, `test/core/elements.test.ts`, `test/mcp/server.test.ts`). A new Target field shown in `get_deployments` changes `TargetStep` and `chain()` in `src/core/deployments.ts`, the `targetPath` pick in `src/mcp/schemas.ts` and the whole-object `targetPath` expectations together, or MCP output validation fails. Grep `kind:` and a known Bundle field (`address: null`, `instances: 1`) across `test/`, `examples/`, `website/samples/` and `src/core/rules/`.
