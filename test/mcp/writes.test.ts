@@ -447,6 +447,16 @@ systems:
     expect(await read("shop/web.yaml")).toBe(before);
   });
 
+  it("names each ambiguous candidate by its short text", async () => {
+    const web = commented["shop/web.yaml"]!.replace("description: Adds items", "description: |\n          Adds **items**.\n\n          Then refreshes the cart.").replace("description: Reads the cart", "summary: Reads the cart");
+    const { call } = await setup({ ...commented, "shop/web.yaml": web });
+    const result = await call("upsert_relationship", { project: "shop", from: "web", to: "cart", fields: { technology: "HTTPS" } });
+    expect(result.structuredContent).toMatchObject({
+      code: "ambiguous",
+      candidates: [{ what: "Relationship shop:web -> shop:cart: Adds items." }, { what: "Relationship shop:web -> shop:cart: Reads the cart" }],
+    });
+  });
+
   it("matches by id when one is given, and adds a new one with that id otherwise", async () => {
     const files = { ...commented, "shop/web.yaml": commented["shop/web.yaml"]!.replace("      - to: cart\n        description: Adds items", "      - to: cart\n        id: add-item\n        description: Adds items") };
     const { call, read } = await setup(files);

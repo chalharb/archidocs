@@ -4,6 +4,7 @@ import { loadDetailed } from "../core/load.ts";
 import type { ElementDecl, Issue, LoadedWorkspace, Project, RelationshipDecl } from "../core/model.ts";
 import type { ParsedYaml } from "../core/yaml.ts";
 import { qualified, qualify, referenceResolver } from "../core/refs.ts";
+import { shortText } from "../core/short-text.ts";
 import { suggest } from "../core/suggest.ts";
 import { collectionOf, kindOfCollection, Ref, parentKindOf, type ElementKind } from "../schema/workspace.ts";
 import { removeDeployment, removeTarget, upsertDeployment, upsertTarget, type DeploymentRequest, type TargetRequest } from "./deployments.ts";
@@ -311,8 +312,9 @@ async function findRelationship(edit: Edit, project: Project, request: { from: s
 
 function describeRelationship(r: RelationshipDecl, project: Project): string {
   const id = typeof r.data.id === "string" ? ` (${project.id}:${r.data.id})` : "";
-  const description = typeof r.data.description === "string" ? `: ${r.data.description}` : "";
-  return `Relationship ${r.from.project.id}:${r.from.id} -> ${qualify(r.data.to, r.from.project) ?? String(r.data.to)}${id}${description}`;
+  const text = (v: unknown) => (typeof v === "string" ? v : undefined);
+  const short = shortText({ summary: text(r.data.summary), description: text(r.data.description) });
+  return `Relationship ${r.from.project.id}:${r.from.id} -> ${qualify(r.data.to, r.from.project) ?? String(r.data.to)}${id}${short ? `: ${short}` : ""}`;
 }
 
 /**
