@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { shortText } from "../../src/core/short-text.ts";
 import { drawnEnds, type ResolvedStep, type ResolvedView, type ViewEdge } from "../../src/core/views/index.ts";
 import { Markdown } from "./markdown.tsx";
 import { keepSpace } from "./PresentControls.tsx";
@@ -30,7 +31,6 @@ const NAMES = 4;
 /** The most lines an edge's caption lists of what it carries before it says how many more. */
 const CARRIES = 3;
 
-const firstParagraph = (s: string | null | undefined) => s?.split(/\n\s*\n/)[0]?.trim() || undefined;
 const unique = (xs: string[]) => [...new Set(xs)];
 
 interface Source {
@@ -62,7 +62,7 @@ function connections(edges: Pick<ViewEdge, "from" | "to" | "drawn">[], self: str
 export function captionFor({ workspace, view, selected, element, edge, step, nodeName, steps }: Source): CaptionModel | undefined {
   if (element !== undefined && selected !== null) {
     const target = workspace.targets.get(element);
-    if (target) return { name: target.name, kind: "Deployment Target", description: firstParagraph(target.description) };
+    if (target) return { name: target.name, kind: "Deployment Target", description: shortText(target) };
     const el = workspace.byId.get(element);
     if (el) {
       const node = view?.nodes.find((n) => n.id === selected);
@@ -76,7 +76,7 @@ export function captionFor({ workspace, view, selected, element, edge, step, nod
         technology: "technology" in el ? (el.technology ?? undefined) : undefined,
         owner: el.owner ? { code: team?.code, name: workspace.name(el.owner), color: team?.color } : undefined,
         change: node?.change && node.change !== "unchanged" ? CHANGE[node.change] : undefined,
-        description: firstParagraph(el.description),
+        description: shortText(el),
         calls,
         usedBy,
       };

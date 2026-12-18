@@ -381,6 +381,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         // A parent `invalid-nesting` rejects is dropped.
         parent: e.parent && parentKindOf[e.kind] === e.parent.kind ? `${e.parent.project.id}:${e.parent.id}` : null,
         name: str(d.name) ?? e.id,
+        summary: str(d.summary),
         description: str(d.description),
         owner: str(d.owner) ?? e.project.owner ?? "",
         tags: Array.isArray(d.tags) ? d.tags.map(String) : [],

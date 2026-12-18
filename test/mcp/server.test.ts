@@ -70,6 +70,7 @@ describe("get_element", () => {
         kind: "service",
         parent: "shop:checkout",
         name: "Cart",
+        summary: null,
         description: null,
         owner: "storefront-team",
         tags: [],
@@ -105,6 +106,14 @@ describe("get_element", () => {
     const { call } = await connect(elementTreeWorkspace);
     const { structuredContent } = await call("get_element", { id: "shop:shopper" });
     expect(structuredContent).toMatchObject({ element: { kind: "person", tags: ["customer"] }, parent: null, children: [] });
+  });
+
+  it("carries an Element's summary and description, the summary first in the text", async () => {
+    const files = { ...elementTreeWorkspace, "shop/people.yaml": elementTreeWorkspace["shop/people.yaml"]!.replace("    description:", "    summary: A shopper\n    description:") };
+    const { call, text } = await connect(files);
+    const result = await call("get_element", { id: "shop:shopper" });
+    expect(result.structuredContent).toMatchObject({ element: { summary: "A shopper", description: "Buys things online." } });
+    expect(text(result)).toContain("- summary: A shopper\n- description: Buys things online.\n");
   });
 
   it("links to the viewer when a viewer base URL is configured", async () => {

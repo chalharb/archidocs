@@ -200,9 +200,14 @@
   overflow: auto;
 }
 
+.arc-summary,
 .arc-description {
   margin: 4px 0 12px;
   max-width: 65ch;
+}
+
+.arc-summary {
+  font-weight: 700;
 }
 
 .arc-panel-body h3 {

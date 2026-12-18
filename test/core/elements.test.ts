@@ -31,6 +31,7 @@ describe("Element tree", () => {
       kind: "person",
       parent: null,
       name: "Shopper",
+      summary: null,
       description: "Buys things online.",
       owner: "storefront-team",
       tags: ["customer"],

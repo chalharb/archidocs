@@ -54,7 +54,7 @@ const empty = (value: string | null | undefined) => value === null || value === 
  * empty, as the table under "What counts as a gap" in the fill-gaps guide
  * sets them out.
  *
- * - Every Element: `description`.
+ * - Every Element: `description`, unless it has a `summary`.
  * - A Service or Component: `technology`.
  * - A Service you run (not External) of type `app`, `web` or `mobile`: `repository`.
  * - A Service you run, bar `mobile`: `deployments` when it has none.
@@ -86,7 +86,7 @@ export function listGaps(bundle: Bundle, filter: GapFilter = {}): Gap[] {
     const runs = deploymentsOf.get(e.id) ?? [];
     const documented = () => [...e.links.map((l) => l.label), ...runs.flatMap((d) => d.endpoints.map((p) => p.name))].some((name) => API_DOCS.test(name));
     add(projectOf(e.id), e.owner, "element", e.id, [
-      empty(e.description) && "description",
+      empty(e.summary) && empty(e.description) && "description",
       (e.kind === "service" || e.kind === "component") && empty(e.technology) && "technology",
       hasRepository(e) && empty(e.repository) && "repository",
       isDeployed(e) && runs.length === 0 && "deployments",

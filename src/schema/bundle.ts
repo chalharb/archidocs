@@ -11,6 +11,8 @@ const elementFields = {
   id: z.string(),
   parent: z.string().nullable(),
   name: z.string(),
+  /** Defaulted, so a Bundle written before Summaries existed still parses. */
+  summary: z.string().nullable().default(null),
   description: z.string().nullable(),
   owner: z.string(),
   tags: z.array(z.string()),

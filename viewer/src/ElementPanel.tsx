@@ -90,6 +90,7 @@ function ElementBody({ workspace, id, element, logical, onLens, onConnect, links
         {tab === "Overview" && (
           <>
             {comparison && <Compared comparison={comparison} id={id} />}
+            {element.summary && <p className="arc-summary">{element.summary}</p>}
             {element.description && (
               <section className="arc-markdown arc-description" role="region" aria-label="Description">
                 <Markdown source={element.description} shift={2} />

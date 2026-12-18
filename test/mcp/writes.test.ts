@@ -189,6 +189,23 @@ systems:
   });
 });
 
+describe("upsert_element summary", () => {
+  it("writes a summary", async () => {
+    const { call, read } = await setup();
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "cart-db", fields: { summary: "Holds carts" } });
+    expect(result.isError).toBeFalsy();
+    expect(await read("shop/systems.yaml")).toContain("        type: datastore\n        summary: Holds carts\n");
+  });
+
+  it("refuses a summary with a line break, leaving the file unchanged", async () => {
+    const { call, read } = await setup();
+    const before = await read("shop/systems.yaml");
+    const result = await call("upsert_element", { project: "shop", kind: "service", id: "cart-db", fields: { summary: "Holds\ncarts" } });
+    expect(result.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "invalid-value", message: 'Invalid value for "summary": must be one line, with no line break' }] });
+    expect(await read("shop/systems.yaml")).toBe(before);
+  });
+});
+
 describe("upsert_element file argument", () => {
   it.each([".hidden.yaml", "../x.yaml"])("refuses %s and writes nothing", async (file) => {
     const { call, read } = await setup();

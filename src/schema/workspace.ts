@@ -114,13 +114,25 @@ export const Metadata = z
     "Free-form facts about the Element that the Model has no field for, such as `tier: 1` or `on-call: payments-oncall`. Keys are labels, shown as written; values are strings, numbers or booleans. Nothing in the Model reads them: they are shown in the viewer and returned by the MCP server.",
   );
 
+/** A thing's Summary (ADR 0018): one line of plain text, shown wherever space is short. */
+export const Summary = z
+  .string()
+  .regex(/^[^\r\n]*$/, "must be one line, with no line break")
+  .describe("One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed.");
+
 /** A link to the source code repository of a System, Service or Component. */
 const Repository = httpUrl().describe("The full web URL of the source code repository the Element is built from. Shown as a link in the viewer.");
 
 /** The fields every kind of Element takes. */
 const elementFields = {
   name: z.string().describe("The Element's display name."),
-  description: z.string().optional().describe("What the Element is or does, in a sentence or two. Markdown, as GitHub renders it: tables, task lists, strikethrough and nested lists work; raw HTML does not, and an image shows as a link."),
+  summary: Summary.optional(),
+  description: z
+    .string()
+    .optional()
+    .describe(
+      "The full write-up of the Element, shown wherever there is room for it, such as the side panel. Markdown, as GitHub renders it: headings, tables, task lists, strikethrough and nested lists work; raw HTML does not, and an image shows as a link.",
+    ),
   owner: Id.optional().describe(
     "The Team that owns the Element: the id of a Team in `workspace.yaml`. Set it only when it differs from the Project's; nothing is inherited from the parent Element. Default: the Project's `owner`.",
   ),

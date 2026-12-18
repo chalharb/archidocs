@@ -88,6 +88,16 @@ describe("structuralDrawing's boxes", () => {
     expect(rows(await draw(infrastructureWorkspace, "infrastructure/prod"))).not.toContain("scaled");
   });
 
+  it.each([
+    ["a summary", "    summary: Sells things online\n    description: |\n      # Web\n\n      Long write-up.\n", "Sells things online"],
+    ["only a short description", "    description: Sells   things\n      online.\n", "Sells things online."],
+    ["only a long Markdown description", "    description: |\n      The **storefront**, see [the runbook](https://wiki.example.com/web).\n\n      | Port | Use |\n      | --- | --- |\n      | 443 | HTTPS |\n", "The storefront, see the runbook."],
+  ])("writes the short text of an Element with %s in its box", async (_, fields, text) => {
+    const described = { ...workspace, "shop/web.yaml": workspace["shop/web.yaml"]!.replace("    name: Web\n", `    name: Web\n${fields}`) };
+
+    expect((await draw(described, "c1")).boxes.get("shop:web")?.description).toBe(text);
+  });
+
   it("gives each box its Owner's Team", async () => {
     const drawing = await draw(workspace, "c1");
 

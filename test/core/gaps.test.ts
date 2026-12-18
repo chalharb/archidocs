@@ -43,6 +43,11 @@ describe("listGaps: what counts as a gap", () => {
     expect(missingOf(gaps, "element", "shop:checkout")).toEqual(["description"]);
   });
 
+  it("an Element with only a summary has no description gap", async () => {
+    const gaps = await gapsOf(shop(`people:\n  shopper:\n    name: Shopper\n    summary: Buys things\n`));
+    expect(missingOf(gaps, "element", "shop:shopper")).toEqual([]);
+  });
+
   it("Service and Component: an empty technology, but not for a Person or System", async () => {
     const gaps = await gapsOf(
       shop(
