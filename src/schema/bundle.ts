@@ -50,11 +50,13 @@ export const BundleTarget = z.object({
   size: z.string().nullable(),
   os: z.string().nullable(),
   scaling: z.union([z.number(), z.object({ min: z.number(), max: z.number(), rules: z.string().optional() })]).nullable(),
+  /** Defaulted, so a Bundle written before Summaries existed still parses. */
+  summary: z.string().nullable().default(null),
   description: z.string().nullable(),
   /** A Network Target's CIDR range. */
   address: z.string().nullable(),
   /** A Network Target's Network Connections (`to` a qualified id); each is owned by this Target's `owner`. */
-  connections: z.array(z.object({ to: z.string(), kind: z.string(), description: z.string().optional() })),
+  connections: z.array(z.object({ to: z.string(), kind: z.string(), summary: z.string().optional(), description: z.string().optional() })),
   owner: z.string(),
   tags: z.array(z.string()),
   links: z.array(Link),

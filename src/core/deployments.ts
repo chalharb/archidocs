@@ -2,7 +2,7 @@ import type { Bundle, BundleDeployment, BundleTarget } from "../schema/bundle.ts
 import { ModelIndex } from "./model-index.ts";
 
 /** One Deployment Target in a chain: enough to name it. */
-export interface TargetStep extends Pick<BundleTarget, "category" | "size" | "os" | "scaling"> {
+export interface TargetStep extends Pick<BundleTarget, "category" | "summary" | "description" | "size" | "os" | "scaling"> {
   id: string;
   name: string;
   kind: string;
@@ -30,6 +30,6 @@ function chain(model: ModelIndex, id: string): TargetStep[] {
   if (!model.targetById.has(id)) return [];
   return model.ancestry(id).reverse().map((x) => {
     const t = model.targetById.get(x)!;
-    return { id: x, name: t.name, category: t.category, kind: t.kind, size: t.size, os: t.os, scaling: t.scaling };
+    return { id: x, name: t.name, category: t.category, kind: t.kind, summary: t.summary, description: t.description, size: t.size, os: t.os, scaling: t.scaling };
   });
 }
