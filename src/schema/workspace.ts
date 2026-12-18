@@ -80,6 +80,12 @@ export const Ref = z
   .regex(/^([a-z0-9][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*$/, "must be an id, or `project:id` for one in another Project")
   .describe("An id in this Project, or `project:id` for one in another Project.");
 
+/** A thing's Summary (ADR 0018): one line of plain text, shown wherever space is short. */
+export const Summary = z
+  .string()
+  .regex(/^[^\r\n]*$/, "must be one line, with no line break")
+  .describe("One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed.");
+
 /**
  * A dependency of the Element it is declared under (the consumer) on the
  * Element `to` names (the provider). An async one may run through a broker
@@ -91,7 +97,13 @@ export const Relationship = z
       "The provider: the Element this one depends on. An id in this Project, or `project:id` for an Element in another Project. It can't be a Person, this Element itself, or an ancestor or descendant of this Element.",
     ),
     id: Id.optional().describe("An id for the Relationship, unique among the Project's Relationships. Needed only when several Relationships connect the same two Elements, so that a Dynamic View Step can name one."),
-    description: z.string().optional().describe("What the consumer uses the provider for, as a verb phrase that reads from consumer to provider, such as `Reads prices from`."),
+    summary: Summary.describe("What the consumer uses the provider for, as a verb phrase that reads from consumer to provider, such as `Reads prices from`. One line of plain text, shown wherever space is short, such as the label on the edge. Default: the first paragraph of `description`, with its Markdown removed.").optional(),
+    description: z
+      .string()
+      .optional()
+      .describe(
+        "The full write-up of the Relationship, shown wherever there is room for it, such as the side panel. Markdown, as GitHub renders it: headings, tables, task lists, strikethrough and nested lists work; raw HTML does not, and an image shows as a link. Without a `summary`, the first paragraph is also the label on the edge, so a short phrase that reads from consumer to provider, such as `Reads prices from`, still works.",
+      ),
     technology: z.string().optional().describe("How the consumer reaches the provider: a protocol, a driver or a format, such as `JSON/HTTPS`, `gRPC` or `SQL`."),
     interaction: Interaction.optional()
       .describe("`sync`: a call that waits for an answer. `async`: an event or message that gets no reply, such as an event through a broker or a webhook. `bidirectional`: a connection both ends send on, such as a WebSocket or gRPC stream; declare it on the client that opens it, pointing `to` the server. Default: `sync`."),
@@ -113,12 +125,6 @@ export const Metadata = z
   .describe(
     "Free-form facts about the Element that the Model has no field for, such as `tier: 1` or `on-call: payments-oncall`. Keys are labels, shown as written; values are strings, numbers or booleans. Nothing in the Model reads them: they are shown in the viewer and returned by the MCP server.",
   );
-
-/** A thing's Summary (ADR 0018): one line of plain text, shown wherever space is short. */
-export const Summary = z
-  .string()
-  .regex(/^[^\r\n]*$/, "must be one line, with no line break")
-  .describe("One line of plain text, shown wherever space is short, such as in a box or an MCP list line. Default: the first paragraph of `description`, with its Markdown removed.");
 
 /** A link to the source code repository of a System, Service or Component. */
 const Repository = httpUrl().describe("The full web URL of the source code repository the Element is built from. Shown as a link in the viewer.");

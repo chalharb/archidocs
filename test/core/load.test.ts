@@ -7,7 +7,7 @@ import type { ParsedYaml } from "../../src/core/yaml.ts";
 import { serializeBundle } from "../../src/revisions/index.ts";
 import { Bundle } from "../../src/schema/bundle.ts";
 import { loadWorkspace, writeWorkspace } from "../support/workspace.ts";
-import { validWorkspace } from "../support/fixtures.ts";
+import { relationshipWorkspace, validWorkspace } from "../support/fixtures.ts";
 
 describe("Load of a valid Workspace", () => {
   it("builds a Bundle with qualified ids and source locations, and no issues", async () => {
@@ -174,6 +174,32 @@ describe("an Element's summary", () => {
     for (const e of old.elements) delete e.summary;
 
     expect(Bundle.parse(old).elements.every((e) => e.summary === null)).toBe(true);
+  });
+});
+
+describe("a Relationship's summary", () => {
+  const rel = (fields: string) => ({ ...relationshipWorkspace, "shop/people.yaml": `people:\n  shopper:\n    name: Shopper\n    relationships:\n      - to: web\n${fields}` });
+
+  it("is carried in the Bundle, and null when absent", async () => {
+    const { bundle, issues } = await loadWorkspace(rel("        summary: Browses\n        description: Long write-up\n"));
+
+    expect(issues).toEqual([]);
+    expect(bundle.relationships.find((r) => r.from === "shop:shopper")).toMatchObject({ summary: "Browses", description: "Long write-up" });
+    expect(bundle.relationships.find((r) => r.from === "shop:cart")?.summary).toBeNull();
+  });
+
+  it("is an error when it has a line break", async () => {
+    const { issues } = await loadWorkspace(rel("        summary: |\n          Two\n          lines\n"));
+
+    expect(issues.map((i) => [i.rule, i.message])).toEqual([["invalid-value", 'Invalid value for "relationships.0.summary": must be one line, with no line break']]);
+  });
+
+  it("defaults to null in a Bundle written before it existed", async () => {
+    const { bundle } = await loadWorkspace(relationshipWorkspace);
+    const old = JSON.parse(serializeBundle(bundle));
+    for (const r of old.relationships) delete r.summary;
+
+    expect(Bundle.parse(old).relationships.every((r) => r.summary === null)).toBe(true);
   });
 });
 

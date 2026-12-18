@@ -85,6 +85,8 @@ export const BundleRelationship = z.object({
   id: z.string().nullable(),
   from: z.string(),
   to: z.string(),
+  /** Defaulted, so a Bundle written before Summaries existed still parses. */
+  summary: z.string().nullable().default(null),
   description: z.string().nullable(),
   technology: z.string().nullable(),
   interaction: Interaction,

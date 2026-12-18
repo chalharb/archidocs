@@ -147,6 +147,17 @@ describe("edgeWords", () => {
     expect(edgeWords(shopper)).toEqual({ title: "Browses and buys", detail: "HTTPS" });
   });
 
+  it.each([
+    ["a summary", "        summary: Browses\n        description: |\n          # Browsing\n\n          Long write-up.\n", "Browses"],
+    ["only a short description", "        description: Browses   and\n          buys\n", "Browses and buys"],
+    ["only a long Markdown description", "        description: |\n          Browses **and** buys, see [docs](https://x.example.com).\n\n          | A | B |\n          | - | - |\n", "Browses and buys, see docs."],
+  ])("says the short text of a Relationship with %s", async (_, fields, title) => {
+    const files = { ...landscapeWorkspace, "shop/people.yaml": landscapeWorkspace["shop/people.yaml"]!.replace(/ {8}description: Browses and buys\n/, fields) };
+    const shopper = (await edges(files, "c2")).find((e) => e.from === "shop:shopper")!;
+
+    expect(edgeWords(shopper)?.title).toBe(title);
+  });
+
   it("says an event's broker and channel before its technology, so a cut detail line keeps them", async () => {
     const event = (await edges(relationshipWorkspace, "c3/payments:payments-api")).find((e) => e.kind === "event")!;
 
@@ -167,7 +178,7 @@ describe("edgeWords", () => {
   });
 
   it("says nothing for a Relationship with neither description nor technology", async () => {
-    const bare = { from: "a", to: "b", kind: "call" as const, relationships: [{ id: null, from: "a", to: "b", description: null, technology: null, interaction: "sync" as const, via: null, channel: null, tags: [], source: { file: "x", line: 1 } }] };
+    const bare = { from: "a", to: "b", kind: "call" as const, relationships: [{ id: null, from: "a", to: "b", summary: null, description: null, technology: null, interaction: "sync" as const, via: null, channel: null, tags: [], source: { file: "x", line: 1 } }] };
 
     expect(edgeWords(bare)).toBeUndefined();
   });

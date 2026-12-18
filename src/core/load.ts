@@ -416,6 +416,7 @@ function toBundle(ws: LoadedWorkspace, options: LoadOptions): Bundle {
         id: typeof d.id === "string" ? `${r.from.project.id}:${d.id}` : null,
         from: qualified(r.from),
         to: qualified(to.element),
+        summary: str(d.summary),
         description: str(d.description),
         technology: str(d.technology),
         interaction: Interaction.catch("sync").parse(d.interaction),

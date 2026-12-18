@@ -3,6 +3,7 @@ import { listAdrs } from "../../src/core/adrs.ts";
 import { getDeployments } from "../../src/core/deployments.ts";
 import { scopeMatcher } from "../../src/core/history-scope.ts";
 import { getImpact, type ImpactRing } from "../../src/core/impact.ts";
+import { shortText } from "../../src/core/short-text.ts";
 import { ownViewId } from "../../src/core/views/index.ts";
 import { touching } from "../../src/revisions/index.ts";
 import type { BundleElement, BundleRelationship, BundleTarget } from "../../src/schema/bundle.ts";
@@ -348,10 +349,10 @@ function Links({ workspace, id, onFocus }: { workspace: Workspace; id: string; o
     <li key={i} className="arc-link-row">
       <span aria-label={r.from === id ? "to" : "from"}>{r.from === id ? "→" : "←"}</span>
       {link(r.from === id ? r.to : r.from)}
-      {(r.description || r.technology) && (
+      {(shortText(r) || r.technology) && (
         <span className="arc-muted arc-link-what">
-          {r.description}
-          {r.description && r.technology && " · "}
+          {shortText(r)}
+          {shortText(r) && r.technology && " · "}
           {r.technology}
         </span>
       )}

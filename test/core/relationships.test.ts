@@ -12,6 +12,7 @@ describe("declared Relationships", () => {
       id: null,
       from: "shop:shopper",
       to: "shop:web",
+      summary: null,
       description: "Browses and buys",
       technology: "HTTPS",
       interaction: "sync",

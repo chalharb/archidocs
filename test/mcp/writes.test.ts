@@ -390,6 +390,18 @@ systems:
 `);
   });
 
+  it("writes a summary, and refuses one with a line break", async () => {
+    const { call, read } = await setup();
+    const before = await read("shop/systems.yaml");
+    const bad = await call("upsert_relationship", { project: "shop", from: "cart", to: "cart-db", fields: { summary: "Two\nlines" } });
+    expect(bad.structuredContent).toMatchObject({ code: "validation_failed", issues: [{ rule: "invalid-value", message: 'Invalid value for "relationships.0.summary": must be one line, with no line break' }] });
+    expect(await read("shop/systems.yaml")).toBe(before);
+
+    const good = await call("upsert_relationship", { project: "shop", from: "cart", to: "cart-db", fields: { summary: "Stores carts" } });
+    expect(good.isError).toBeFalsy();
+    expect(await read("shop/systems.yaml")).toContain("          - to: cart-db\n            description: Reads and writes carts\n            summary: Stores carts\n");
+  });
+
   it("updates the one Relationship on a pair", async () => {
     const { call, read } = await setup();
     const result = await call("upsert_relationship", { project: "shop", from: "shop:cart", to: "cart-db", fields: { technology: "SQL", description: null } });
