@@ -13,7 +13,6 @@ import { useReducedMotion } from "./motion.ts";
 import { usePreferences } from "./preferences.ts";
 import { usePresent } from "./present.ts";
 import { Glyph } from "./DynamicKey.tsx";
-import { Markdown } from "./markdown.tsx";
 import type { Workspace } from "./workspace.ts";
 import { Icon } from "./Icon.tsx";
 import { Markdown } from "./markdown.tsx";
