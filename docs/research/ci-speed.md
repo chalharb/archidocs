@@ -110,14 +110,14 @@ What it takes in `ci.yml`:
 
 ### Concurrency limit
 
-`chalharb` is a personal account on the Free plan: 20 concurrent standard jobs, at most 5 of them macOS ([limits](https://docs.github.com/en/actions/reference/limits#job-concurrency-limits-for-github-hosted-runners)). The limit is for the account, so other repositories and CodeQL share it.
+`chalharb` is a personal account on the Free plan: 20 concurrent standard jobs, at most 5 of them macOS ([limits](https://docs.github.com/en/actions/reference/limits#job-concurrency-limits-for-github-hosted-runners)). The limit is for the account, so other repositories, CodeQL and `sites.yml` (up to three deploy jobs at once on a PR) share it. The table counts `ci.yml` only.
 
 | | Today | With A | With A and F |
 |---|---|---|---|
 | Jobs at once, PR run | 10 | 12 | 10 |
 | Jobs at once, push run | 11 | 13 | 11 |
 
-Two PR runs started together need 24 slots with A, against 20 today. The overflow would be the short jobs waiting roughly one job length. Do F only if queueing shows up.
+Two PR runs started together need 24 slots with A for `ci.yml` alone, against 20 today. The overflow would be the short jobs waiting roughly one job length. Do F only if queueing shows up.
 
 ### B. Workers
 

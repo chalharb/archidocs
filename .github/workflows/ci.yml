@@ -126,20 +126,26 @@ jobs:
       - run: pnpm docs:test ${{ matrix.args }}
 
   e2e:
-    # Playwright: the Viewer seam against fixture sites written by `archidocs build --out`.
+    # Playwright: the Viewer seam against fixture sites written by `archidocs build --out`,
+    # split in three (why three in docs/research/ci-speed.md).
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    name: e2e (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           chromium: "true"
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/3
         env:
           E2E_PROJECT: chromium
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
