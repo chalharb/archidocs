@@ -8,25 +8,37 @@ export class YamlSyntaxError extends Error {
   }
 }
 
+const BOM = "\uFEFF";
+
+/** `text` as the writer works on it: no byte order mark, LF line endings. */
+export const plainText = (text: string) => (text.startsWith(BOM) ? text.slice(1) : text).replaceAll("\r\n", "\n");
+
 /**
  * One YAML file being edited. Edits go through the parsed document, which
  * keeps comments, key order, quoting and flow style; the file's own indent,
- * sequence indent and flow padding are detected so untouched lines come back
- * as they were.
+ * sequence indent, flow padding, line ending and byte order mark are detected
+ * so untouched lines come back as they were. A file with mixed line endings is
+ * written with the majority one (LF on a tie).
  */
 export class YamlFile {
   readonly #doc: Document;
   readonly #style: ToStringOptions;
+  readonly #mark: string;
+  readonly #eol: "\n" | "\r\n";
 
   /** The text before any edit; null for a file that does not exist yet. */
   readonly original: string | null;
 
   constructor(original: string | null, repoPath: string, startLine = 1) {
     this.original = original;
-    this.#doc = original === null ? new Document({}) : parseDocument(original);
+    const text = plainText(original ?? "");
+    this.#mark = original?.startsWith(BOM) ? BOM : "";
+    const crlfLines = (original?.split("\r\n").length ?? 1) - 1;
+    this.#eol = crlfLines * 2 > text.split("\n").length - 1 ? "\r\n" : "\n";
+    this.#doc = original === null ? new Document({}) : parseDocument(text);
     const [error] = this.#doc.errors;
     if (error) throw new YamlSyntaxError(`${repoPath}:${(error.linePos?.[0].line ?? 1) + startLine - 1}`, error.message.split("\n")[0]!.replace(/ at line \d+, column \d+:?$/, ""));
-    this.#style = detectStyle(original ?? "");
+    this.#style = detectStyle(text);
   }
 
   has(path: Path): boolean {
@@ -62,7 +74,7 @@ export class YamlFile {
 
   toString(): string {
     const text = this.#doc.toString(this.#style);
-    return text === "{}\n" ? "" : text;
+    return this.#mark + (text === "{}\n" ? "" : text.replaceAll("\n", this.#eol));
   }
 }
 

@@ -3,7 +3,7 @@ import { FRONTMATTER_LINE_OFFSET, fillTemplate, MADR_MINIMAL, PROJECT_TEMPLATE, 
 import type { LoadedWorkspace } from "../core/model.ts";
 import { qualify } from "../core/refs.ts";
 import { AdrRef } from "../schema/adr.ts";
-import { YamlFile } from "./document.ts";
+import { plainText, YamlFile } from "./document.ts";
 import { fail, findProject, written, type Edit, type Planned, type SourceRef } from "./edit.ts";
 
 export type AdrRequest = {
@@ -53,7 +53,7 @@ export async function proposeAdr(edit: Edit, request: AdrRequest): Promise<Plann
   let text: string;
   let frontmatterFile = file;
   if (request.body !== undefined) {
-    const body = request.body.trimEnd() + "\n";
+    const body = plainText(request.body).trimEnd() + "\n";
     text = /^# /m.test(body) ? body : `# ${title}\n\n${body}`;
   } else {
     let template = MADR_MINIMAL;
@@ -67,7 +67,8 @@ export async function proposeAdr(edit: Edit, request: AdrRequest): Promise<Plann
     text = fillTemplate(template, { title, date, elements: links.elements, views: links.views });
   }
 
-  const { yaml, body } = splitFrontmatter(text);
+  // A new file is LF with no mark, whatever its template has.
+  const { yaml, body } = splitFrontmatter(plainText(text));
   const frontmatter = new YamlFile(yaml ?? null, relative(edit.repoRoot, frontmatterFile).split(sep).join("/"), 2);
   frontmatter.set(["status"], "proposed");
   frontmatter.set(["date"], date);
