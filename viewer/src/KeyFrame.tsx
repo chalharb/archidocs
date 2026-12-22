@@ -23,6 +23,8 @@ export function KeyFrame({ children }: { children: ReactNode }) {
       }}
     >
       <summary
+        // React Flow cancels Space in a canvas, to pan while it is held; a button is spared, but not a summary.
+        onKeyDown={(e) => e.key === " " && e.stopPropagation()}
         onClick={(e) => {
           // Remembered here, as the click lands: the toggle event comes a task later, and a reload can beat it.
           writeKeyOpen(!(e.currentTarget.parentElement as HTMLDetailsElement).open);

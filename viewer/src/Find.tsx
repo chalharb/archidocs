@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { search } from "../../src/core/search.ts";
+import { ReturnFocus } from "./dismiss.ts";
 import { GLYPH_ICON, Icon } from "./Icon.tsx";
 import { Close } from "./Rail.tsx";
 import { GLYPHS, type Workspace } from "./workspace.ts";
@@ -28,14 +29,32 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
   const active = Math.min(cursor, results.length - 1);
 
   useEffect(() => input.current?.focus(), []);
+  // In braces: Chrome's scrollIntoView returns a promise, which React would call as the effect's cleanup.
+  useEffect(() => {
+    document.getElementById(`arc-find-opt-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, results]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  const pick = (id: string) => {
+    // An open Panel shows the pick, and may show it already, so its heading takes the focus here.
+    const heading = document.querySelector<HTMLElement>(".arc-panel h2");
+    if (heading) heading.focus();
+    // A closed one takes it as it opens, but not from a Tour's card, so the card must not get it back first.
+    else if (document.querySelector("[data-keeps-focus]")) (document.activeElement as HTMLElement | null)?.blur();
+    onPick(id);
+  };
+  const pickOnEnter = (e: ReactKeyboardEvent, id: string | undefined) => {
+    if (e.key !== "Enter" || id === undefined) return;
+    // The focus moves during this key press, which would then also press the button it moves to.
+    e.preventDefault();
+    pick(id);
+  };
 
   return (
-    <>
+    <ReturnFocus>
       <div className="arc-scrim" onClick={onClose} />
       <section className="arc-flyout arc-find" role="dialog" aria-label="Find">
         <header className="arc-flyout-head">
@@ -57,8 +76,8 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
             setActive(0);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && results[active]) onPick(results[active].element.id);
-            else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            pickOnEnter(e, results[active]?.element.id);
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
               setMovedByArrowKeys(true);
               setActive(Math.max(0, Math.min(results.length - 1, active + (e.key === "ArrowDown" ? 1 : -1))));
@@ -69,7 +88,7 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
           {results.map(({ element, deployment }, i) => {
             const team = workspace.teams.get(element.owner);
             return (
-              <li key={element.id} id={`arc-find-opt-${i}`} role="option" aria-selected={i === active} tabIndex={-1} onClick={() => onPick(element.id)} onKeyDown={(e) => e.key === "Enter" && onPick(element.id)}>
+              <li key={element.id} id={`arc-find-opt-${i}`} role="option" aria-selected={i === active} tabIndex={-1} onClick={() => pick(element.id)} onKeyDown={(e) => pickOnEnter(e, element.id)}>
                 <span className="arc-result-name">
                   <Icon name={GLYPH_ICON[GLYPHS[element.kind]]!} className="arc-row-icon" />
                   {element.name}
@@ -92,6 +111,6 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
           {query.trim() && results.length === 0 && <li className="arc-empty">No matches</li>}
         </ul>
       </section>
-    </>
+    </ReturnFocus>
   );
 }

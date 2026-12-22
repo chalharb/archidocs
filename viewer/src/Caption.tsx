@@ -2,7 +2,6 @@ import type { CSSProperties } from "react";
 import { shortText } from "../../src/core/short-text.ts";
 import { drawnEnds, type ResolvedStep, type ResolvedView, type ViewEdge } from "../../src/core/views/index.ts";
 import { Markdown } from "./markdown.tsx";
-import { keepSpace } from "./PresentControls.tsx";
 import { useNoteFocus } from "./PresentNote.tsx";
 import type { PresentTour } from "./PresentTour.ts";
 import type { Workspace } from "./workspace.ts";
@@ -192,7 +191,7 @@ export function Caption({ model, tour, canDetails, shortcut, onDetails }: Captio
         )}
       </div>
       {model && canDetails && (
-        <button type="button" className="arc-tool arc-caption-details" aria-keyshortcuts={shortcut ? "I" : undefined} onClick={onDetails} onKeyDown={keepSpace}>
+        <button type="button" className="arc-tool arc-caption-details" aria-keyshortcuts={shortcut ? "I" : undefined} onClick={onDetails}>
           Details
           {shortcut && <kbd aria-hidden="true">I</kbd>}
         </button>
