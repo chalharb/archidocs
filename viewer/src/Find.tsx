@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { search } from "../../src/core/search.ts";
+import { ReturnFocus } from "./dismiss.ts";
 import { GLYPH_ICON, Icon } from "./Icon.tsx";
 import { Close } from "./Rail.tsx";
 import { GLYPHS, type Workspace } from "./workspace.ts";
@@ -28,14 +29,23 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
   const active = Math.min(cursor, results.length - 1);
 
   useEffect(() => input.current?.focus(), []);
+  // In braces: Chrome's scrollIntoView returns a promise, which React would call as the effect's cleanup.
+  useEffect(() => {
+    document.getElementById(`arc-find-opt-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [active, results]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  const pick = (id: string) => {
+    // The Panel doesn't take the focus from a Tour's card, so the card must not get it back first.
+    if (document.querySelector("[data-keeps-focus]")) (document.activeElement as HTMLElement | null)?.blur();
+    onPick(id);
+  };
 
   return (
-    <>
+    <ReturnFocus>
       <div className="arc-scrim" onClick={onClose} />
       <section className="arc-flyout arc-find" role="dialog" aria-label="Find">
         <header className="arc-flyout-head">
@@ -57,7 +67,7 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
             setActive(0);
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && results[active]) onPick(results[active].element.id);
+            if (e.key === "Enter" && results[active]) pick(results[active].element.id);
             else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();
               setMovedByArrowKeys(true);
@@ -69,7 +79,7 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
           {results.map(({ element, deployment }, i) => {
             const team = workspace.teams.get(element.owner);
             return (
-              <li key={element.id} id={`arc-find-opt-${i}`} role="option" aria-selected={i === active} tabIndex={-1} onClick={() => onPick(element.id)} onKeyDown={(e) => e.key === "Enter" && onPick(element.id)}>
+              <li key={element.id} id={`arc-find-opt-${i}`} role="option" aria-selected={i === active} tabIndex={-1} onClick={() => pick(element.id)} onKeyDown={(e) => e.key === "Enter" && pick(element.id)}>
                 <span className="arc-result-name">
                   <Icon name={GLYPH_ICON[GLYPHS[element.kind]]!} className="arc-row-icon" />
                   {element.name}
@@ -92,6 +102,6 @@ export function Find({ workspace, prompt, onPick, onClose }: FindProps) {
           {query.trim() && results.length === 0 && <li className="arc-empty">No matches</li>}
         </ul>
       </section>
-    </>
+    </ReturnFocus>
   );
 }

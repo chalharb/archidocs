@@ -1,4 +1,4 @@
-import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef } from "react";
 import { Icon } from "./Icon.tsx";
 import { canFullscreen, setPresentKey, startPresenting, stopPresenting, takeFocusTarget, toggleFullscreen, usePresent } from "./present.ts";
 import { PointingTools } from "./PointingTools.tsx";
@@ -8,9 +8,6 @@ import { PresentRow } from "./PresentRow.tsx";
 import type { PresentTour } from "./PresentTour.ts";
 import { useControlsShown } from "./present-controls-shown.ts";
 
-/** Space presses the focused button; it must not reach a Dynamic View's window handler, which plays on it. */
-export const keepSpace = (e: ReactKeyboardEvent) => e.key === " " && e.stopPropagation();
-
 /** The quiet button on the Location plate, beside Copy link; the plate hides it at 640px and narrower. */
 export function PresentButton() {
   const button = useRef<HTMLButtonElement>(null);
@@ -18,7 +15,7 @@ export function PresentButton() {
     if (takeFocusTarget() === "present") button.current?.focus();
   }, []);
   return (
-    <button ref={button} type="button" className="arc-tool arc-present" aria-label="Present" title="Show only the diagram, for sharing your screen" onClick={startPresenting} onKeyDown={keepSpace}>
+    <button ref={button} type="button" className="arc-tool arc-present" aria-label="Present" title="Show only the diagram, for sharing your screen" onClick={startPresenting}>
       <Icon name="present" />
       <span className="arc-tool-label">Present</span>
     </button>
@@ -62,7 +59,6 @@ export function PresentControls({ onFind, tour }: PresentControlsProps) {
       aria-label="Presenting"
       tabIndex={-1}
       onMouseDown={(e) => e.preventDefault()}
-      onKeyDown={(e) => e.target !== e.currentTarget && keepSpace(e)}
       onFocus={onFocus}
       onBlur={onBlur}
     >

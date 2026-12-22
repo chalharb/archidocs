@@ -229,7 +229,7 @@
   text-transform: uppercase;
 }
 
-.arc-tour-foot .arc-tool:disabled {
+.arc-tour-foot .arc-tool[aria-disabled="true"] {
   color: var(--faint);
   border-color: var(--rule);
   background: var(--paper);

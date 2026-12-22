@@ -119,7 +119,7 @@ export function TourCard({ workspace, place }: { workspace: Workspace; place: Pl
               <span>Next stop</span> {names[n]}
             </p>
           )}
-          <button type="button" className="arc-tool" disabled={n === 1} onClick={() => move(n - 1)}>
+          <button type="button" className="arc-tool" aria-disabled={n === 1} onClick={() => n > 1 && move(n - 1)}>
             Back
           </button>
           <PresentButton />

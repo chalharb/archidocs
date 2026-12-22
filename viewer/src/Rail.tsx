@@ -2,9 +2,9 @@ import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "reac
 import { shortText } from "../../src/core/short-text.ts";
 import { parseViewId } from "../../src/core/views/index.ts";
 import { isEnvironmentLevel } from "../../src/schema/workspace.ts";
+import { ReturnFocus } from "./dismiss.ts";
 import { GLYPH_ICON, Icon, type IconName } from "./Icon.tsx";
 import { FlyoutResizer } from "./panel-width.tsx";
-import { keepSpace } from "./PresentControls.tsx";
 import { toggleAssistant, useAssistant } from "./assistant.ts";
 import { setPreferences, usePreferences } from "./preferences.ts";
 import { focusOf, type TreeRow, type Workspace } from "./workspace.ts";
@@ -184,7 +184,7 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
 
   return (
     <>
-      <nav className="arc-rail" aria-label="Rail" onKeyDown={keepSpace}>
+      <nav className="arc-rail" aria-label="Rail">
         {/* The Archidocs mark, "Doorway tile": the tile takes the rail's ink, so it follows light and dark mode. */}
         {/* It goes home: the C1 Landscape with nothing selected, opened or filtered, as an ordinary link. */}
         <a className="arc-logo-link" href={home} aria-label="Archidocs home" title="Archidocs home">
@@ -237,10 +237,10 @@ export function Rail({ workspace, view, selected, home, mcp, onPickElement, onPi
         ))}
       </nav>
       {panel && (
-        <>
+        <ReturnFocus key={panel}>
           <div className="arc-scrim" onClick={() => setPanel(null)} />
           {flyout(panel)}
-        </>
+        </ReturnFocus>
       )}
     </>
   );
@@ -307,7 +307,7 @@ const singleKeyHint = (assistant: boolean) =>
 /** The keys the Single-key shortcuts switch turns off (WCAG 2.2 SC 2.1.4); the others always work. */
 const SINGLE_KEYS = new Set(["/", "J", "K", "F", "I", "N", "R", "D", "A"]);
 
-/** Every key the viewer answers to, for the Preferences list; keep in step with the handlers in App, DynamicScreen, PresentTour, PointingTools, Find and panel-width. */
+/** Every key the viewer answers to, for the Preferences list; keep in step with the handlers in App, Canvas, DynamicScreen, PresentTour, PointingTools, Find and panel-width. */
 const SHORTCUTS = [
   {
     where: "Anywhere",
@@ -322,6 +322,13 @@ const SHORTCUTS = [
     rows: [
       { keys: ["↑", "↓"], what: "Move through results" },
       { keys: ["Enter"], what: "Open the result" },
+    ],
+  },
+  {
+    where: "On a box or an edge",
+    rows: [
+      { keys: ["Enter", "Space"], what: "Select it" },
+      { keys: ["Shift+Enter", "Shift+Space"], what: "Pick the box for export, or drop it" },
     ],
   },
   {

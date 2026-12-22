@@ -13,7 +13,7 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { Fragment, memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type SVGProps } from "react";
+import { Fragment, memo, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type SVGProps } from "react";
 import { shortText } from "../../src/core/short-text.ts";
 import { edgeId, type DrawnEnds, type EdgeKind, type CompareMark, type ImpactSide, type NodeMark, type ResolvedView, type ViewEdge, type ViewNode } from "../../src/core/views/index.ts";
 import { SERVICE_TYPES, type BundleRelationship } from "../../src/schema/bundle.ts";
@@ -319,6 +319,22 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
   // node moved between a press and its release gets no click.
   const edges = useMemo(() => drawn.map((e) => (e.id === hoveredId ? { ...e, zIndex: edgeZ + 1, data: { ...e.data!, hovered: true as const } } : e)), [drawn, hoveredId, edgeZ]);
 
+  const selectEdge = (edge: Edge<RouteData>) => onSelectEdge({ from: edge.source, to: edge.target, kind: edge.data!.kind });
+  // React Flow makes boxes and edges focusable, but its own Enter and Space work only when it holds the selection.
+  // A box's buttons keep their keys: there the target is the button.
+  const onKeyDown = (e: KeyboardEvent) => {
+    if ((e.key !== "Enter" && e.key !== " ") || e.altKey || e.ctrlKey || e.metaKey) return;
+    const focused = e.target as Element;
+    const id = focused.getAttribute("data-id");
+    const node = focused.matches(".react-flow__node") && nodes.find((n) => n.id === id);
+    const edge = focused.matches(".react-flow__edge") && edges.find((x) => x.id === id);
+    if (!node && !edge) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (edge) selectEdge(edge);
+    else if (node) (e.shiftKey ? onPick : onSelect)(node.id);
+  };
+
   return (
     <ReactFlow
       className={["arc-flow", animate ? "arc-animate" : "", zoomedOut ? "arc-zoomed-out" : "", hovered ? "arc-hovering" : ""].filter(Boolean).join(" ")}
@@ -342,7 +358,8 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
       proOptions={{ hideAttribution: true }}
       onNodeClick={(event, node) => (event.shiftKey ? onPick(node.id) : onSelect(node.id))}
       onNodeDoubleClick={(_, node) => onOpenView(node.id)}
-      onEdgeClick={(_, edge) => onSelectEdge({ from: edge.source, to: edge.target, kind: edge.data!.kind })}
+      onEdgeClick={(_, edge) => selectEdge(edge)}
+      onKeyDown={onKeyDown}
       onPaneClick={() => onSelect(null)}
     >
       <Panel position="bottom-left" className="arc-key-panel">
