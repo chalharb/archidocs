@@ -3,7 +3,7 @@ import { FRONTMATTER_LINE_OFFSET, fillTemplate, MADR_MINIMAL, PROJECT_TEMPLATE, 
 import type { LoadedWorkspace } from "../core/model.ts";
 import { qualify } from "../core/refs.ts";
 import { AdrRef } from "../schema/adr.ts";
-import { YamlFile } from "./document.ts";
+import { plainText, YamlFile } from "./document.ts";
 import { fail, findProject, written, type Edit, type Planned, type SourceRef } from "./edit.ts";
 
 export type AdrRequest = {
@@ -50,17 +50,18 @@ export async function proposeAdr(edit: Edit, request: AdrRequest): Promise<Plann
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   const file = join(folder, `${number}-${slug}.md`);
+  // LF with no mark, whatever the body or template has.
   let text: string;
   let frontmatterFile = file;
   if (request.body !== undefined) {
-    const body = request.body.trimEnd() + "\n";
+    const body = plainText(request.body).trimEnd() + "\n";
     text = /^# /m.test(body) ? body : `# ${title}\n\n${body}`;
   } else {
     let template = MADR_MINIMAL;
     for (const path of [join(folder, PROJECT_TEMPLATE), join(edit.root, WORKSPACE_TEMPLATE)]) {
       const found = await edit.read(path);
       if (found === undefined) continue;
-      template = found;
+      template = plainText(found);
       frontmatterFile = path;
       break;
     }
