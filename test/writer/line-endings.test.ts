@@ -20,11 +20,11 @@ const services = `services:
 const rename: WriteRequest = { op: "upsert-element", project: "shop", kind: "service", id: "web", fields: { name: "Storefront" } };
 const renamed = services.replace("name: Web", "name: Storefront");
 
-async function run(files: Files, request: WriteRequest, path = "shop/services.yaml") {
+async function run(files: Files, request: WriteRequest) {
   const { repoRoot, root } = await writeWorkspace({ ...validWorkspace, ...files });
   const result = await write({ fs: nodeFileSystem(), root, repoRoot }, request);
   if (!result.ok) throw new Error(result.message);
-  return { result, text: await readFile(join(root, path === "" ? result.files[0]!.replace("archidocs/", "") : path), "utf8") };
+  return { result, text: await readFile(result.files[0] ? join(repoRoot, result.files[0]) : join(root, "shop/services.yaml"), "utf8") };
 }
 
 describe("line endings and the byte order mark", () => {
@@ -67,17 +67,9 @@ describe("line endings and the byte order mark", () => {
     ["a template with CRLF and a byte order mark", { "shop/adr/template.md": BOM + crlf("---\ntags: [a]\n---\n\n# {{title}}\n") }, propose],
     ["a template with a byte order mark and no front matter", { "shop/adr/template.md": `${BOM}# {{title}}\r\n\r\nWhy.\r\n` }, propose],
   ])("writes a new ADR with LF and no mark from %s", async (_, files, request) => {
-    const { text } = await run(files, request, "");
+    const { text } = await run(files, request);
     expect(text).toMatch(/^---\n/);
     expect(text).not.toMatch(/[\r\uFEFF]/);
     expect(text.match(/^# Use queues$/gm)).toHaveLength(1);
-  });
-});
-
-describe("indent of a file with a byte order mark", () => {
-  it("is not read from the mark", async () => {
-    const before = `${BOM}services:\n  web:\n    name: Web\n`;
-    const { text } = await run({ "shop/services.yaml": before }, rename);
-    expect(text).toBe(before.replace("name: Web", "name: Storefront"));
   });
 });

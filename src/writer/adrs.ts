@@ -50,6 +50,7 @@ export async function proposeAdr(edit: Edit, request: AdrRequest): Promise<Plann
   const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
 
   const file = join(folder, `${number}-${slug}.md`);
+  // LF with no mark, whatever the body or template has.
   let text: string;
   let frontmatterFile = file;
   if (request.body !== undefined) {
@@ -60,15 +61,14 @@ export async function proposeAdr(edit: Edit, request: AdrRequest): Promise<Plann
     for (const path of [join(folder, PROJECT_TEMPLATE), join(edit.root, WORKSPACE_TEMPLATE)]) {
       const found = await edit.read(path);
       if (found === undefined) continue;
-      template = found;
+      template = plainText(found);
       frontmatterFile = path;
       break;
     }
     text = fillTemplate(template, { title, date, elements: links.elements, views: links.views });
   }
 
-  // A new file is LF with no mark, whatever its template has.
-  const { yaml, body } = splitFrontmatter(plainText(text));
+  const { yaml, body } = splitFrontmatter(text);
   const frontmatter = new YamlFile(yaml ?? null, relative(edit.repoRoot, frontmatterFile).split(sep).join("/"), 2);
   frontmatter.set(["status"], "proposed");
   frontmatter.set(["date"], date);
