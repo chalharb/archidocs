@@ -141,10 +141,12 @@ jobs:
         env:
           VERSION: ${{ needs.release.outputs.version }}
         run: |
-          # The registry can take a minute to serve a new version, and until it does the install fails
+          # The registry can take minutes to serve a new version, and until it does the install fails
           # (ETARGET), so the install itself is retried. A failing attempt must not end the step.
+          # The registry's CDN can serve a version list from before the publish for 5 minutes (its max-age),
+          # so wait about 10.
           errfile="$(mktemp)"
-          for attempt in $(seq 1 30); do
+          for attempt in $(seq 1 60); do
             if actual="$(npx -y "archidocs@$VERSION" version --format json 2>"$errfile" | jq -r .version)" && [ "$actual" = "$VERSION" ]; then
               break
             fi
