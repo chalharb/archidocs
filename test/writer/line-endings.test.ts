@@ -50,12 +50,13 @@ describe("line endings and the byte order mark", () => {
     expect(text).toBe(crlf(services.replace("owner: storefront-team\n", "owner: storefront-team\n    description: |-\n      One.\n      Two.\n")));
   });
 
+  const head = "services:\n";
+  const rest = services.slice(head.length);
   it.each([
-    ["CRLF", crlf(services), crlf(renamed)],
-    ["LF", services, renamed],
-  ])("gives a file with mixed line endings the majority one, here %s", async (_, majority, expected) => {
-    const odd = majority.includes("\r\n") ? majority.replace("\r\n", "\n") : majority.replace("\n", "\r\n");
-    const { text } = await run({ "shop/services.yaml": odd }, rename);
+    ["CRLF", head + crlf(rest), crlf(renamed)],
+    ["LF", crlf(head) + rest, renamed],
+  ])("gives a file with mixed line endings the majority one, here %s", async (_, mixed, expected) => {
+    const { text } = await run({ "shop/services.yaml": mixed }, rename);
     expect(text).toBe(expected);
   });
 
