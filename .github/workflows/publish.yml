@@ -1,9 +1,10 @@
 name: Release
 
 # CI's last job: ci.yml calls this workflow (`workflow_call`) for a push to `main` or `beta` once
-# every other CI job has passed, on the commit CI tested; why in docs/adr/0003-release-gated-on-ci.md
-# and docs/adr/0007-release-is-ci-last-job.md. CI is the gate, so this workflow only builds and
-# releases. It runs with the pushed branch's own ref: `github.ref_name` is the branch being released.
+# every other CI job except test-macos has passed, on the commit CI tested; why in
+# docs/adr/0003-release-gated-on-ci.md and docs/adr/0007-release-is-ci-last-job.md. CI is the gate, so
+# this workflow only builds and releases. It runs with the pushed branch's own ref:
+# `github.ref_name` is the branch being released.
 # semantic-release (release.config.mjs; why in docs/adr/0002-beta-branch-with-semantic-release.md)
 # reads the Conventional Commit titles since the branch's last release (fix → patch, feat → minor,
 # `!` or BREAKING CHANGE → major) and, if any calls for one, releases:

@@ -1,10 +1,12 @@
 # The release is CI's last job
 
-`publish.yml` is a reusable workflow (`on: workflow_call`), and `ci.yml` calls it as its last job, which `needs` every other CI job and runs only for a push to `main` or `beta`. This replaces ADR 0003's trigger, `workflow_run` when CI completes, and keeps its gate: nothing releases unless all of CI passed on the pushed commit.
+`publish.yml` is a reusable workflow (`on: workflow_call`), and `ci.yml` calls it as its last job, which `needs` every other CI job except `test-macos` (below) and runs only for a push to `main` or `beta`. This replaces ADR 0003's trigger, `workflow_run` when CI completes, and keeps its gate: nothing releases unless all of CI but `test-macos` passed on the pushed commit.
 
 A `workflow_run` workflow runs as the default branch, `beta`. To release `main` the job set `GITHUB_REF` and `GITHUB_REF_NAME` to `main` itself, and npm then refused a provenance statement whose ref disagreed with the OIDC token, so stable releases were published with provenance turned off: 1.4.0 and 1.5.0 have no attestations, while their betas do. Called from CI, the release runs with the pushed branch's real ref and commit, so `github.ref_name` and `GITHUB_REF_NAME` are `main` or `beta` without an override, and every release, beta or stable, carries provenance (automatic with trusted publishing from a public repository).
 
 ADR 0003 kept the release out of `ci.yml` because npm's Trusted Publisher named `publish.yml`. That no longer holds us back: a package can have up to ten Trusted Publishers, so the one for `ci.yml` is added beside it.
+
+The exception is `test-macos`, the macOS tests, which run on a push but which the release doesn't need. Of the 30 most recent failed push runs (2026-12-06 to 2026-12-18), 18 failed only because GitHub gave the macOS leg no runner: the job was cancelled after 15 minutes with no steps run, the release was skipped and its commits waited for a later push. In those runs macOS never failed alone on a real test. The cost: a golden SVG that differs only on macOS shows as a failed job after the release, not before it.
 
 ## Consequences
 

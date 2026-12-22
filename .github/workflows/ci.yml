@@ -6,8 +6,8 @@ name: CI
 # templates, and root files such as AGENTS.md, CONTRIBUTING.md and SECURITY.md) skips CI: nothing in the
 # build, tests or docs reads them. No status check is required on main, so such a PR never waits on a
 # check that didn't run.
-# On a push to main or beta, the last job is the release (publish.yml), once every other job has
-# passed; why in docs/adr/0003-release-gated-on-ci.md and docs/adr/0007-release-is-ci-last-job.md.
+# On a push to main or beta, the last job is the release (publish.yml), once every other job except
+# test-macos has passed; why in docs/adr/0003-release-gated-on-ci.md and docs/adr/0007-release-is-ci-last-job.md.
 # So pushes run on every path: a skipped push could strand an unreleased commit behind it (#277).
 on:
   push:
@@ -27,21 +27,16 @@ concurrency:
 
 jobs:
   test:
-    # macOS proves golden SVGs byte-identical across runners. It runs only on pushes to beta and main,
-    # because macOS runner queues often fail PR runs. Every run also has the minimum Node
-    # (package.json engines) on ubuntu.
+    # Node 24 and the minimum Node (package.json engines), on ubuntu; macOS is test-macos.
     permissions:
       contents: read
       pull-requests: write
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ github.event_name == 'push' && fromJSON('["ubuntu-latest","macos-latest"]') || fromJSON('["ubuntu-latest"]') }}
-        node: ["24"]
-        include:
-          - { os: ubuntu-latest, node: "22.18" }
-    name: test (${{ matrix.os }}, node ${{ matrix.node }})
-    runs-on: ${{ matrix.os }}
+        node: ["24", "22.18"]
+    name: test (ubuntu-latest, node ${{ matrix.node }})
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
@@ -57,7 +52,27 @@ jobs:
       - run: pnpm test --coverage.enabled true
       - name: Report coverage on the PR
         uses: davelosert/vitest-coverage-report-action@74c2d9210b4fc44c84d8213f61d7ec99837b7aa0 # v2.13.2
-        if: (!cancelled()) && matrix.os == 'ubuntu-latest' && matrix.node == '24'
+        if: (!cancelled()) && matrix.node == '24'
+      - run: pnpm build
+
+  test-macos:
+    # macOS proves golden SVGs byte-identical across runners. It runs only on pushes to beta and main,
+    # because macOS runner queues often fail PR runs, and `release` doesn't need it, because a push run
+    # often gets no macOS runner at all (docs/adr/0007-release-is-ci-last-job.md).
+    if: github.event_name == 'push'
+    name: test (macos-latest, node 24)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # As in `test`: `pnpm typecheck` reads the git history.
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          node-version: "24"
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test --coverage.enabled true
       - run: pnpm build
 
   docs:
@@ -227,7 +242,8 @@ jobs:
           test "$(jq -c '[.revisions[].subject]' "$SITE/bundles/index.json")" = '["Add Gift cards","Add Wishlist, rename Web, retire Legacy"]'
 
   release:
-    # Every other job above, so nothing releases unless all of CI passed; never from a PR.
+    # Every other job above except test-macos, so nothing releases unless all of CI but the macOS tests
+    # passed; never from a PR.
     needs: [test, docs, docs-test, e2e, walkthroughs, formal, actionlint, action]
     if: github.event_name == 'push' && (github.ref_name == 'main' || github.ref_name == 'beta')
     uses: ./.github/workflows/publish.yml
