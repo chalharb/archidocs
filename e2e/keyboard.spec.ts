@@ -140,21 +140,80 @@ test.describe("closing Find or a flyout gives the focus back", () => {
 
     await railButton(page, "Find").press("Enter");
     await expect(dialog(page, "Find").getByRole("searchbox")).toBeFocused();
-    await dialog(page, "Find").getByRole("button", { name: "Close" }).press("Enter");
+    for (const key of ["Enter", "Space"]) {
+      await dialog(page, "Find").getByRole("button", { name: "Close" }).press(key);
+      await expect(railButton(page, "Find")).toBeFocused();
+      await expect(dialog(page, "Find")).toHaveCount(0);
+      await railButton(page, "Find").press("Enter");
+    }
+  });
+
+  for (const key of ["Enter", "Space"])
+    test(`${key} on a row of a flyout picks it, and does not open the flyout again`, async ({ page }) => {
+      await open(page, "#/view/c2");
+      await railButton(page, "Teams").press("Enter");
+      await dialog(page, "Teams").getByRole("button", { name: /Payments/ }).press(key);
+      await expect(railButton(page, "Teams")).toBeFocused();
+      await expect(dialog(page, "Teams")).toHaveCount(0);
+      expect(hash(page)).toBe("#/view/c2?team=payments-team");
+
+      await railButton(page, "Views").press("Enter");
+      await dialog(page, "Views").getByRole("button", { name: "C1 Landscape" }).press(key);
+      await expect(railButton(page, "Views")).toBeFocused();
+      await expect(dialog(page, "Views")).toHaveCount(0);
+      await expect.poll(() => hash(page)).toContain("#/view/c1");
+
+      await railButton(page, "Model").press("Enter");
+      await dialog(page, "Model").getByRole("button", { name: "Expand People" }).press(key);
+      await dialog(page, "Model").getByRole("button", { name: "Shopper" }).press(key);
+      await expect(panel(page).getByRole("heading", { level: 2, name: "Shopper" })).toBeFocused();
+      await expect(dialog(page, "Model")).toHaveCount(0);
+    });
+
+  test("Enter on a result does not press the button on the canvas that had the focus", async ({ page }) => {
+    await open(page, "#/view/c2");
+    await tabTo(page, page.getByRole("button", { name: "Collapse Checkout" }));
+    await page.keyboard.press("/");
+    await page.keyboard.type("Cart DB");
+    await page.keyboard.press("Enter");
+    await expect(panel(page).getByRole("heading", { level: 2, name: "Cart DB" })).toBeFocused();
+    expect(hash(page)).toBe("#/view/c2?sel=shop:cart-db");
+  });
+
+  test("Enter on a result while presenting does not open Find again", async ({ page }) => {
+    await open(page, "#/view/c2");
+    await startPresenting(page);
+    const button = controls(page).getByRole("button", { name: "Find" });
+    await tabTo(page, button);
+    await page.keyboard.press("Enter");
+    await expect(dialog(page, "Find").getByRole("searchbox")).toBeFocused();
+    await page.keyboard.type("Cart DB");
+    await page.keyboard.press("Enter");
+    await expect(node(page, "shop:cart-db")).toHaveAttribute("aria-selected", "true");
+    await expect(button).toBeFocused();
     await expect(dialog(page, "Find")).toHaveCount(0);
-    await expect(railButton(page, "Find")).toBeFocused();
+  });
+
+  test("a pick of what the Tour's Stop already shows moves the focus to the Panel's heading", async ({ page }) => {
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.bigBank}#/view/c2/digital:internet-banking?sel=digital:api&tour=digital:first-day&stop=2`);
+    await page.getByRole("region", { name: "Tour: Your first day at Big Bank" }).focus();
+    await page.keyboard.press("/");
+    await page.keyboard.type("API Application");
+    await page.keyboard.press("Enter");
+    await expect(dialog(page, "Find")).toHaveCount(0);
+    await expect(panel(page).getByRole("heading", { level: 2, name: "API Application" })).toBeFocused();
   });
 
   for (const name of ["Model", "Teams", "Views", "Connect an agent", "Preferences"])
     test(`${name}, to its Rail button`, async ({ page }) => {
       await open(page, "#/view/c2");
       const close = dialog(page, name).getByRole("button", { name: "Close", exact: true });
-      for (const key of ["Enter", "Escape"]) {
+      for (const key of ["Enter", "Space", "Escape"]) {
         await railButton(page, name).press("Enter");
         await tabTo(page, close);
         await page.keyboard.press(key);
-        await expect(dialog(page, name)).toHaveCount(0);
         await expect(railButton(page, name)).toBeFocused();
+        await expect(dialog(page, name)).toHaveCount(0);
       }
     });
 
@@ -175,6 +234,7 @@ test.describe("closing Find or a flyout gives the focus back", () => {
     await page.keyboard.press("Enter");
     await expect(heading).toHaveText("Cart DB");
     await expect(heading).toBeFocused();
+    await expect(dialog(page, "Find")).toHaveCount(0);
 
     await page.goto(`http://127.0.0.1:${PORT}${SITES.bigBank}#/view/c1`);
     await railButton(page, "Views").press("Enter");

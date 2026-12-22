@@ -49,6 +49,8 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - A length inside an element with CSS `zoom` is zoomed as well, viewport units included: divide `100vh` or `100vw` by the zoom.
   A percentage is already in the element's own units, so don't divide `100%`. Dragging inside a zoomed box does the pointer maths wrong.
 - While presenting, what sits below the controls starts at `--controls-end` (`viewer/src/styles/present-tour.css`), never at a fixed offset. A new row of controls adds its height there.
+- React Flow cancels Space for any focused control in a canvas except a button, a link or a field. A `<summary>` or a custom control there stops the key from propagating (`viewer/src/KeyFrame.tsx`).
+- To give the focus back when something closes, use a layout effect's cleanup in a component that unmounts with it (`ReturnFocus` in `viewer/src/dismiss.ts`): a parent's cleanup runs after the focused node is gone. If a `keydown` closes it, call `preventDefault`, or the same Enter also presses the button that gets the focus.
 - Never change a hovered or pressed element's place in a keyed list, such as to draw it on top: React moves its DOM node, and a node moved between a press and its release gets no click. Use `zIndex`.
 - Presentation mode lives in session storage, so a second `page.goto` in one test is still presenting and has no Present button. Split the test.
 - A Saved View's own Lens is turned on by the Views tree (`viewFromRail`), not by its bare link `#/view/<project>:<id>`. A link that must show the Lens, such as a Tour Stop's `place`, writes it in the query.
@@ -85,6 +87,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - `browser.newPage()` makes a new context with its own storage, so it can't show state leaking between tabs. Use `context.newPage()`.
 - `startPresenting` returns while the refit is still moving the diagram. Wait until the viewport's `transform` holds still before you compare geometry (`still` in `e2e/present-pointing.spec.ts`).
 - After `page.clock.pauseAt()`, `settled()` never returns, and timers started before `page.clock.install()` still run on the real clock. Present and settle first, then freeze the clock and start what you time.
+- A Playwright file filter matches the whole path, the worktree's name included: in `fix-553-viewer-keyboard`, `playwright test keyboard` runs every spec. Pass `e2e/keyboard.spec.ts`.
 - Playwright counts an element at `opacity: 0` as visible. Assert what fades, such as the presenting controls, with `toHaveCSS("opacity", …)`.
 - After Present the camera moves twice: the fit, then a refit 250ms after fullscreen settles. Before a click at measured coordinates, check they hold still for 400ms, not for two reads.
 - The presenting controls hide after 3 seconds and then take no click. Click one with `press(page, button)` (`e2e/support.ts`), which brings them back first.

@@ -102,7 +102,7 @@ export function DynamicScreen({ workspace, view, place, playing, setPlaying, key
       // A scrolling box with focus, such as the Stop's note, keeps ↑ and ↓ for scrolling.
       if ((e.key === "ArrowUp" || e.key === "ArrowDown") && e.target instanceof Element && e.target.closest("[data-scrolls]")) return;
       // Space presses a focused control instead.
-      if (e.key === " " && e.target instanceof Element && e.target.closest("button, a")) return;
+      if (e.key === " " && e.target instanceof Element && e.target.closest("button, a, summary")) return;
       if (e.key === " ") play();
       else if ((e.key === "j" && shortcuts) || e.key === "ArrowDown") next();
       else if ((e.key === "k" && shortcuts) || e.key === "ArrowUp") previous();
