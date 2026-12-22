@@ -13,7 +13,7 @@ The exception is `test-macos`, the macOS tests, which run on a push but which th
 - npm's Trusted Publisher must name the calling workflow, `ci.yml`: with a reusable workflow, npm checks the caller's file name, not the file that runs `npm publish`. It names repository chalharb/archidocs and environment `npm`. Until one exists, every release job fails in semantic-release's verify step, before it tags or commits anything. The old one for `publish.yml` can be removed once a release has gone out through `ci.yml`.
 - `id-token: write` is granted on both the calling job and the release job; the calling job grants the most any of `publish.yml`'s jobs needs, since a called workflow can't exceed its caller.
 - The calling job passes only the secrets `publish.yml` reads (`RELEASE_TOKEN` and the two Cloudflare secrets), not `secrets: inherit`.
-- A `needs` on a failed, cancelled or skipped job skips the release, as a failed CI run did before. Re-running failed CI jobs re-runs the release with them.
+- A `needs` on a failed, cancelled or skipped job skips the release, as a failed CI run did before. Re-running a failed job the release needs re-runs the release with it.
 - The release, smoke check, `v1` tag and production deploys are now jobs of the CI run, so a failed release shows as a failed CI run on that commit.
 - Each branch releases from its own copy of `publish.yml`: a change to it governs `main` once it is promoted, as before.
 - The `npm` environment's branch rule now sees the real branch, `beta` or `main`.

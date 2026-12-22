@@ -10,7 +10,7 @@ name: Sites
 #     that touches only agent, planning and contributor files (the same list as ci.yml's pull_request)
 #   - closing the PR deletes its Previews
 # Production (archidocs.dev, big-bank.archidocs.dev, kitchen-sink.archidocs.dev) deploys from `main`,
-# which holds only released code, in publish.yml, once CI passes and any release it made is published.
+# which holds only released code, in publish.yml, once CI (all but the macOS tests) passes and any release it made is published.
 #
 # Needs two repository secrets: CLOUDFLARE_API_TOKEN (Account › Workers Scripts › Edit,
 # Zone › Workers Routes › Edit and Zone › DNS › Edit on archidocs.dev) and
