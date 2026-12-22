@@ -36,9 +36,17 @@ runs:
     - name: Install Chromium
       if: inputs.chromium == 'true' && steps.chromium-cache.outputs.cache-hit != 'true'
       shell: bash
-      run: pnpm exec playwright install --with-deps chromium
-    # The browser comes from the cache, but the system libraries it needs don't.
+      run: pnpm exec playwright install chromium
+    # Never cached. It takes about 14 seconds, but a slow apt mirror has held it for 10 minutes, so the
+    # first two tries stop after 2 minutes; the last has no limit (0). As root, so `timeout` can stop apt.
     - name: Install Chromium's system dependencies
-      if: inputs.chromium == 'true' && steps.chromium-cache.outputs.cache-hit == 'true'
+      if: inputs.chromium == 'true'
       shell: bash
-      run: pnpm exec playwright install-deps chromium
+      run: |
+        for limit in 120 120 0; do
+          if sudo env "PATH=$PATH" timeout --kill-after=10 "$limit" node_modules/.bin/playwright install-deps chromium; then exit 0; fi
+          echo "::warning::Installing Chromium's system dependencies failed or hit its limit (${limit}s, 0 for none)"
+          sleep 5 # apt may still be shutting down, with its lock held
+          sudo dpkg --configure -a || true # finishes an install that was stopped halfway
+        done
+        exit 1
