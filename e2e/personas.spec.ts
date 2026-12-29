@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PORT, SITES } from "./sites.ts";
 import { hash, node, open, settled } from "./support.ts";
 
 /** The Panel, shown while something is selected. */
@@ -125,6 +126,11 @@ test.describe("Developer: what does my Team own?", () => {
     await page.locator(".arc-key summary").click();
     await expect(page.getByTestId("key-team")).toHaveCount(0);
     await expect(page.locator(".arc-key")).toContainText("Arrow tile: goes a level down");
+
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/shop:pay`);
+    await settled(page);
+    await expect(page.locator(".arc-seq-header").first()).toBeVisible();
+    await expect(page.locator(".arc-seq-header").locator(".arc-team, .arc-stripe")).toHaveCount(0);
   });
 
   test("the Owner chip in the Panel opens the Team Lens", async ({ page }) => {
