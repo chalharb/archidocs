@@ -45,6 +45,16 @@ describe("renderSequenceSvg", () => {
     for (const n of ["1", "2", "3", "4"]) expect(seen).toContain(n);
   });
 
+  it("draws no Owner label in its headers with `viewer: owners: false`", () => {
+    const off = { ...bundle, viewer: { ...bundle.viewer, owners: false } };
+    const labelled = texts(render("shop:pay"));
+    const bare = texts(renderSequenceSvg({ bundle: off, view: dynamicView(off, "shop:pay")!, source }));
+    const codes = ["FUL", "GRO", "IDE", "ORD", "PAY"];
+
+    expect(labelled.some((t) => codes.includes(t))).toBe(true);
+    expect(bare).toEqual(labelled.filter((t) => !codes.includes(t)));
+  });
+
   it("draws sync calls solid with a filled head, async solid with an open head and returns dashed with an open head", () => {
     const byKey = new Map(arrows(render("shop:full-checkout")).map((a) => [a.key, a.attrs]));
 

@@ -97,6 +97,8 @@ interface BoxData extends Record<string, unknown> {
   /** The whole description, as a tooltip, when its lines cut it. */
   fullDescription: string | undefined;
   team: TeamStyle | undefined;
+  /** The Owner label, when the Workspace shows them. */
+  tile: TeamStyle | undefined;
   /** A scaled Deployment's count chip; set, the box draws its stack. */
   chip: string | undefined;
   container: boolean;
@@ -217,7 +219,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
 
   const boxes = useMemo<Node<BoxData>[]>(() => {
     return layout.nodes.map((box) => {
-      const { node, container, kind, sublabel, description, type, team, chip, targetDepth } = drawing.boxes.get(box.id)!;
+      const { node, container, kind, sublabel, description, type, team, tile, chip, targetDepth } = drawing.boxes.get(box.id)!;
       const element = workspace.byId.get(node.element ?? box.id);
       const canOpen = view.kind !== "c1" && !isEnvironmentLevel(view.kind) && node.collapsed && (node.kind === "system" || node.kind === "service");
       const wayIn = element && workspace.wayIn(element.id);
@@ -245,6 +247,7 @@ function Flow({ workspace, laidOut, selected, selectedEdge, open, fitKey, lensed
           description: lines,
           fullDescription: lines.at(-1)?.endsWith("…") ? description : undefined,
           team,
+          tile,
           chip,
           container,
           targetStep: targetDepth === undefined ? undefined : targetStep(targetDepth),
@@ -426,6 +429,12 @@ function Key({ rows, icons }: { rows: KeyRow[]; icons: { icon: IconName; label: 
       <ul>
         {rows.map((r) => (
           <Fragment key={r.row}>
+            {r.row === "external" && (
+              <li>
+                <span className="arc-key-swatch arc-key-way-in" aria-hidden="true" />
+                Arrow tile: goes a level down
+              </li>
+            )}
             <li data-testid={`key-${r.row}`}>
               {SWATCH[r.row] && (
                 <span className={`arc-key-swatch ${SWATCH[r.row]}`} aria-hidden="true">
@@ -434,12 +443,6 @@ function Key({ rows, icons }: { rows: KeyRow[]; icons: { icon: IconName; label: 
               )}
               {r.label}
             </li>
-            {r.row === "team" && (
-              <li>
-                <span className="arc-key-swatch arc-key-way-in" aria-hidden="true" />
-                Arrow tile: goes a level down
-              </li>
-            )}
           </Fragment>
         ))}
       </ul>
@@ -573,7 +576,7 @@ function descLines(person: boolean, twoLine: boolean, footItem: boolean, descrip
 }
 
 const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
-  const { node, type, kind, sublabel, description, fullDescription, team, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
+  const { node, type, kind, sublabel, description, fullDescription, team, tile, chip, container, targetStep, twoLine, toggle, onToggle, wayIn, onOpenView, mark: lensMark, ring, picked, change, hover } = data;
   // A hovered edge's ends light, and everything else fades, over a Lens's marks.
   const mark = hover ? undefined : lensMark;
   const stop = (e: MouseEvent) => e.stopPropagation();
@@ -614,9 +617,9 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
       {chip}
     </span>
   );
-  const teamTile = team && (
-    <span className="arc-team" data-testid="team" title={`Owner: ${team.code}`}>
-      {team.code}
+  const teamTile = tile && (
+    <span className="arc-team" data-testid="team" title={`Owner: ${tile.code}`}>
+      {tile.code}
     </span>
   );
   const classes = [
@@ -668,7 +671,7 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
               {headLabel}
             </span>
             {chip !== undefined && instances}
-            {team && teamTile}
+            {teamTile}
             {wayInButton}
           </div>
         ) : (
@@ -679,7 +682,7 @@ const Box = memo(function Box({ data, selected }: NodeProps<Node<BoxData>>) {
               <span className="arc-kind-word" data-testid="kind">
                 {kind}
               </span>
-              {team && teamTile}
+              {teamTile}
             </div>
             <span className="arc-name" data-testid="name">
               {node.name}

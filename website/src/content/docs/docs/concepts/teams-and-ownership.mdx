@@ -1,6 +1,6 @@
 ---
 title: Teams and ownership
-description: Every Element has exactly one Owner Team, shown on every node.
+description: Every Element has exactly one Owner Team, shown on every node unless the Workspace turns the labels off.
 sidebar:
   order: 5
 ---
@@ -30,7 +30,17 @@ An `owner` that names no Team is an error. `archidocs check` reports it as [`unk
 
 ## Ownership in the viewer and MCP
 
-Every node in the viewer and in an exported diagram carries its Owner: a colored stripe with the Team's short code. The **Team** Lens highlights what one Team owns, and the Teams tree lists each Team's Elements. The code is made from the Team's name unless you set `code` on the Team. Two Teams with the same code get a [`duplicate-team-code`](/docs/reference/rules/duplicate-team-code/) warning.
+Every node in the viewer and in an exported diagram carries its Owner by default: a colored stripe with the Team's short code. The **Team** Lens highlights what one Team owns, and the Teams tree lists each Team's Elements. The code is made from the Team's name unless you set `code` on the Team, 1 to 3 capital letters or digits that need not come from the name. Under `teams` in `workspace.yaml`:
+
+```yaml
+homelab:
+  name: Homelab
+  code: LAB
+```
+
+Two Teams with the same code get a [`duplicate-team-code`](/docs/reference/rules/duplicate-team-code/) warning.
+
+A Workspace can turn these labels off with `viewer: owners: false` in `workspace.yaml`. The stripe, the code and their Key row then leave every diagram, in the viewer and in `archidocs export`. The Panel, Find, the Teams tree and the Team Lens still show the Owner.
 
 Over MCP, [`list_owned`](/docs/reference/mcp/list_owned/) answers "what does my Team own?". A Saved View can select one Team's Elements, or open with the Team Lens.
 
@@ -41,7 +51,7 @@ Over MCP, [`list_owned`](/docs/reference/mcp/list_owned/) answers "what does my 
 - **Nothing inherited from the parent.** A System often spans Teams. Inheriting its Owner would hand every Service in it to one Team by accident.
 - **The consumer's Team owns a Relationship.** The Team that depends on something is the one that declares it, in its own Project. So ownership of the edge follows who wrote it.
 - **Teams are flat and have no members.** A Team has a name, a description and links, but no sub-Teams and no member list. The Workspace holds no staff data, and a Developer just picks their Team.
-- **Color never works alone.** The Team's code sits on every stripe, so ownership reads the same for people who can't tell the colors apart.
+- **Color never works alone.** The Team's code sits beside every stripe, so ownership reads the same for people who can't tell the colors apart.
 
 ## Related
 

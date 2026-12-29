@@ -249,17 +249,26 @@ describe("the Workspace's viewer settings", () => {
   const files = (viewer: string) => ({ ...validWorkspace, "workspace.yaml": `${validWorkspace["workspace.yaml"]}${viewer}` });
 
   it("default to brokers off, and read `viewer: brokers`", async () => {
-    expect((await loadWorkspace(validWorkspace)).bundle.viewer).toEqual({ brokers: false, chat: true });
+    expect((await loadWorkspace(validWorkspace)).bundle.viewer).toEqual({ brokers: false, chat: true, owners: true });
     const on = await loadWorkspace(files("viewer:\n  brokers: true\n"));
     expect(on.issues).toEqual([]);
-    expect(on.bundle.viewer).toEqual({ brokers: true, chat: true });
+    expect(on.bundle.viewer).toEqual({ brokers: true, chat: true, owners: true });
   });
 
   it("read `viewer: chat: false`, and reject a non-boolean", async () => {
     const off = await loadWorkspace(files("viewer:\n  chat: false\n"));
     expect(off.issues).toEqual([]);
-    expect(off.bundle.viewer).toEqual({ brokers: false, chat: false });
+    expect(off.bundle.viewer).toEqual({ brokers: false, chat: false, owners: true });
     expect((await loadWorkspace(files("viewer:\n  chat: nope\n"))).issues).not.toEqual([]);
+  });
+
+  it("read `viewer: owners: false`, and default it to true in a Bundle written before it existed", async () => {
+    const off = await loadWorkspace(files("viewer:\n  owners: false\n"));
+    expect(off.issues).toEqual([]);
+    expect(off.bundle.viewer.owners).toBe(false);
+    const old = JSON.parse(serializeBundle(off.bundle));
+    delete old.viewer.owners;
+    expect(Bundle.parse(old).viewer.owners).toBe(true);
   });
 
   it("reject an unknown setting", async () => {

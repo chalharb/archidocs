@@ -87,6 +87,10 @@
         "chat": {
           "description": "Set `false` to keep the Assistant out of the viewer, even when the host serves a chat endpoint. The viewer then never asks for it; the endpoint and `archidocs dev` are not affected. Default: `true`.",
           "type": "boolean"
+        },
+        "owners": {
+          "description": "Set `false` to hide the Owner label (the Team's color swatch and code) on diagrams, in the viewer and in `archidocs export`, with the Key row that explains it. The Panel, Find, the Teams tree and the Team Lens still show the Owner. Default: `true`.",
+          "type": "boolean"
         }
       },
       "additionalProperties": false,

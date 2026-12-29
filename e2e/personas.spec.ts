@@ -111,6 +111,22 @@ test.describe("Developer: what does my Team own?", () => {
     await expect(node(page, "payments:payments")).toHaveClass(/arc-ringed/);
   });
 
+  test("`viewer: owners: false` hides the Owner labels and their Key row, and the Team Lens still rings", async ({ page }) => {
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const bundle = await (await route.fetch()).json();
+      bundle.viewer.owners = false;
+      await route.fulfill({ json: bundle });
+    });
+    await open(page, "#/view/c2?closed=shop:checkout,payments:payments&team=payments-team");
+
+    await expect(node(page, "payments:payments")).toHaveClass(/arc-ringed/);
+    await expect(node(page, "payments:payments")).not.toHaveCSS("box-shadow", "none");
+    await expect(page.getByTestId("team")).toHaveCount(0);
+    await page.locator(".arc-key summary").click();
+    await expect(page.getByTestId("key-team")).toHaveCount(0);
+    await expect(page.locator(".arc-key")).toContainText("Arrow tile: goes a level down");
+  });
+
   test("the Owner chip in the Panel opens the Team Lens", async ({ page }) => {
     await open(page, "#/view/c2?sel=shop:fraud-check");
     await panel(page).getByRole("button", { name: "Team lens: Payments" }).click();

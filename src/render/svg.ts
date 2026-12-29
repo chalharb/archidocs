@@ -197,7 +197,7 @@ function badge(c: Palette, n: ViewNode, box: LaidOutNode): string[] {
   ];
 }
 
-function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel, description }: DrawnBox, box: LaidOutNode, ringLens: boolean, clip: string): string {
+function drawNode(c: Palette, { node: n, kind, type, team, tile: owner, chip, sublabel, description }: DrawnBox, box: LaidOutNode, ringLens: boolean, clip: string): string {
   const { x, y, width: w, height: h } = box;
   const l = look(c, n, team, ringLens);
   const person = n.kind === "person";
@@ -214,8 +214,8 @@ function drawNode(c: Palette, { node: n, kind, type, team, chip, sublabel, descr
   const right = x + w - pad;
   const room = right - left;
   const bandTop = y + h - BAND;
-  const tile = team ? codeTile(c, team, right, top, { bg: l.on, fg: l.fill, band: SWATCH }) : "";
-  const tileRoom = team ? tileWidth(team.code, SWATCH) + 8 : 0;
+  const tile = owner ? codeTile(c, owner, right, top, { bg: l.on, fg: l.fill, band: SWATCH }) : "";
+  const tileRoom = owner ? tileWidth(owner.code, SWATCH) + 8 : 0;
   // The band's technology runs from the card's padding to 8px short of its right edge, less the count chip and a 4px gap.
   const techRoom = w - CARD_PAD - 8 - (chip === undefined ? 0 : chipWidth(chip) + 4);
   const word = cut(kind.toUpperCase(), 10, room - tileRoom - KIND_SPACING * kind.length, 700);
@@ -287,7 +287,7 @@ function openLook(c: Palette, n: ViewNode): { frame: string; wash: string } {
  * Deployment Target is a quiet frame on its Target Depth ground.
  */
 function drawContainer(c: Palette, drawn: DrawnBox, box: LaidOutNode, under: string): string {
-  const { node: n, team, kind, sublabel } = drawn;
+  const { node: n, tile, kind, sublabel } = drawn;
   const { x, y, width: w, height: h } = box;
   const ground = targetGround(c, drawn);
   const dimmed = n.mark && !n.mark.hit;
@@ -295,7 +295,7 @@ function drawContainer(c: Palette, drawn: DrawnBox, box: LaidOutNode, under: str
   const frame = ground || dimmed ? c.line : look.frame;
   const fill = ground || !dimmed ? containerFill(c, drawn, under) : "none";
   const dash = n.external && !ground ? ` stroke-dasharray="6 4"` : "";
-  const tileRoom = team ? tileWidth(team.code, SWATCH) + 8 : 0;
+  const tileRoom = tile ? tileWidth(tile.code, SWATCH) + 8 : 0;
   const left = x + 12;
   const ink = dimmed ? c.faint : ground ? c.ink : look.frame;
   const label = [n.name, [kind, sublabel].filter(Boolean).join(" · ")].join(" · ");
@@ -303,7 +303,7 @@ function drawContainer(c: Palette, drawn: DrawnBox, box: LaidOutNode, under: str
     `<g>`,
     `<rect x="${fmt(x)}" y="${fmt(y)}" width="${fmt(w)}" height="${fmt(h)}" fill="${fill}" stroke="${frame}" stroke-width="${FRAME}"${dash}/>`,
     text(left, y + 22, cut(label, 13, x + w - 10 - left - tileRoom, 700), { size: 13, fill: ink, weight: 700 }),
-    ...(team ? [codeTile(c, team, x + w - 10, y + 9, { band: SWATCH })] : []),
+    ...(tile ? [codeTile(c, tile, x + w - 10, y + 9, { band: SWATCH })] : []),
     ...badge(c, n, box),
     `</g>`,
   ].join("");

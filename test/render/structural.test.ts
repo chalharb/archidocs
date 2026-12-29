@@ -114,6 +114,18 @@ describe("structuralDrawing's boxes", () => {
   });
 });
 
+describe("structuralDrawing with `viewer: owners: false`", () => {
+  it("drops every box's Owner label and the Team row, and keeps the Team for the Lens ring", async () => {
+    const off = { ...workspace, "workspace.yaml": `${workspace["workspace.yaml"]}viewer:\n  owners: false\n` };
+    const drawing = await draw(off, "c1");
+
+    expect([...drawing.boxes.values()].filter((b) => b.tile)).toEqual([]);
+    expect(drawing.boxes.get("shop:events")?.team?.code).toBe("STO");
+    expect(rows(drawing)).not.toContain("team");
+    expect((await draw(workspace, "c1")).boxes.get("shop:events")?.tile?.code).toBe("STO");
+  });
+});
+
 describe("structuralDrawing's edges", () => {
   it("draws a call with one head", async () => {
     const drawing = await draw(workspace, "c3/shop:cart");
