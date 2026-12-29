@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { PORT, SITES } from "./sites.ts";
 import { hash, node, open, settled } from "./support.ts";
 
 /** The Panel, shown while something is selected. */
@@ -109,6 +110,27 @@ test.describe("Developer: what does my Team own?", () => {
     await expect(page.getByRole("region", { name: "Lens" })).toContainText("Team Payments");
     expect(await hits(page)).toEqual(["payments:payments", "shop:checkout"]);
     await expect(node(page, "payments:payments")).toHaveClass(/arc-ringed/);
+  });
+
+  test("`viewer: owners: false` hides the Owner labels and their Key row, and the Team Lens still rings", async ({ page }) => {
+    await page.route("**/workspace.bundle.json", async (route) => {
+      const bundle = await (await route.fetch()).json();
+      bundle.viewer.owners = false;
+      await route.fulfill({ json: bundle });
+    });
+    await open(page, "#/view/c2?closed=shop:checkout,payments:payments&team=payments-team");
+
+    await expect(node(page, "payments:payments")).toHaveClass(/arc-ringed/);
+    await expect(node(page, "payments:payments")).not.toHaveCSS("box-shadow", "none");
+    await expect(page.getByTestId("team")).toHaveCount(0);
+    await page.locator(".arc-key summary").click();
+    await expect(page.getByTestId("key-team")).toHaveCount(0);
+    await expect(page.locator(".arc-key")).toContainText("Arrow tile: goes a level down");
+
+    await page.goto(`http://127.0.0.1:${PORT}${SITES.checkout}#/view/shop:pay`);
+    await settled(page);
+    await expect(page.locator(".arc-seq-header").first()).toBeVisible();
+    await expect(page.locator(".arc-seq-header").locator(".arc-team, .arc-stripe")).toHaveCount(0);
   });
 
   test("the Owner chip in the Panel opens the Team Lens", async ({ page }) => {

@@ -236,7 +236,7 @@ export const Bundle = z.object({
     z.object({ id: z.string(), name: z.string(), summary: Summary, description: z.string().nullable(), source: Source }),
   ),
   /** `workspace.yaml`'s `viewer:` settings; an older Bundle has none. */
-  viewer: z.object({ brokers: z.boolean(), chat: z.boolean().default(true) }).default({ brokers: false, chat: true }),
+  viewer: z.object({ brokers: z.boolean(), chat: z.boolean().default(true), owners: z.boolean().default(true) }).default({ brokers: false, chat: true, owners: true }),
   projects: z.array(
     z.object({ id: z.string(), name: z.string(), owner: z.string(), folder: z.string(), source: Source }),
   ),

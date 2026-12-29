@@ -61,7 +61,7 @@ export async function loadDetailed(options: LoadOptions): Promise<LoadResult & {
       .filter((p) => (strict ? dir.startsWith(p + sep) : dir === p || dir.startsWith(p + sep)))
       .sort((a, b) => b.length - a.length)[0];
 
-  const ws: LoadedWorkspace = { files: [], projects: [], teams: [], environments: [], viewer: { brokers: false, chat: true }, elements: [], relationships: [], targets: [], deployments: [], views: [], tours: [], adrs: [] };
+  const ws: LoadedWorkspace = { files: [], projects: [], teams: [], environments: [], viewer: { brokers: false, chat: true, owners: true }, elements: [], relationships: [], targets: [], deployments: [], views: [], tours: [], adrs: [] };
   const projectByDir = new Map<string, Project>();
 
   const isProjectFile = (path: string) => basename(path) === PROJECT_FILE;
@@ -193,6 +193,7 @@ function readWorkspaceFile(file: SourceFile, ws: LoadedWorkspace) {
   const viewer = asRecord(data.viewer);
   ws.viewer.brokers = viewer.brokers === true;
   ws.viewer.chat = viewer.chat !== false;
+  ws.viewer.owners = viewer.owners !== false;
 }
 
 function readProjectFile(file: SourceFile, folder: string): Project {

@@ -18,7 +18,7 @@
 ## Why
 
 - **Diagrams that don't go stale.** Every diagram is generated from the validated Model at a commit, never drawn by hand.
-- **Ownership is first-class.** Every Element has exactly one Owner Team, shown on every node.
+- **Ownership is first-class.** Every Element has exactly one Owner Team, shown on every node by default.
 - **One answer, many Teams.** Each Team keeps its own Project folder in one Workspace repo. Archidocs merges them, so nobody has to ask around.
 - **Every screen is a link.** Any view in the viewer can be shared by URL and saved as View YAML.
 - **Same answers for people and agents.** What the viewer shows, the MCP server can answer, and agents can edit the Model through it.

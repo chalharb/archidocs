@@ -219,7 +219,7 @@ function Headers({ workspace, layout }: { workspace: Workspace; layout: Sequence
     <div className="arc-seq-headers" style={style}>
       {layout.columns.map((c) => {
         const element = workspace.byId.get(c.id);
-        const team = element ? workspace.teams.get(element.owner) : undefined;
+        const team = element && workspace.bundle.viewer.owners ? workspace.teams.get(element.owner) : undefined;
         const external = element !== undefined && "external" in element && element.external;
         return (
           <div

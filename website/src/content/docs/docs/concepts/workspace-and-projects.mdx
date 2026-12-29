@@ -26,7 +26,7 @@ A [Workspace](/docs/reference/glossary/#term-workspace) is the whole architectur
 
 `workspace.yaml` marks the Workspace's folder, `archidocs/` by default. It defines what every Project shares: the [Teams](/docs/concepts/teams-and-ownership/) that own things and the [Environments](/docs/concepts/deployments/) that Services run in. Each is defined once, so `prod` means the same thing in every Project.
 
-It can also set the viewer's defaults for the whole Workspace. `viewer: brokers: true` opens every Dynamic View with its event Steps drawn through their brokers, in the viewer and in `archidocs export`.
+It can also set the viewer's defaults for the whole Workspace. `viewer: brokers: true` opens every Dynamic View with its event Steps drawn through their brokers, in the viewer and in `archidocs export`. `viewer: owners: false` hides the [Owner labels](/docs/concepts/teams-and-ownership/#ownership-in-the-viewer-and-mcp) on both.
 
 Elements, Deployments and Views always belong to a Project, never to this file. The [`workspace.yaml` reference](/docs/reference/model/workspace-yaml/) lists its fields.
 
@@ -53,7 +53,7 @@ To name something in another Project, write its [Qualified id](/docs/reference/g
 
 `archidocs check` and every other command read all the Projects together as one [Model](/docs/reference/glossary/#term-model), every Element and Relationship in the Workspace. They check every reference across Projects.
 
-The viewer and the MCP server never show Projects as separate diagrams. They show the whole Workspace, with each Element marked with the Team that owns it.
+The viewer and the MCP server never show Projects as separate diagrams. They show the whole Workspace, with each Element's Owner Team.
 
 ## Why it works this way
 

@@ -63,7 +63,7 @@ export function renderSequenceSvg({ bundle, view, source, brokers = false, theme
       return `<rect x="${fmt(x)}" y="${fmt(a.top - 6)}" width="${SEQUENCE.bar}" height="${fmt(a.bottom - a.top + 12)}" fill="${c.tint}" stroke="${c.faint}"/>`;
     }),
     ...layout.frames.map((f) => frame(c, f)),
-    ...layout.columns.map((col) => header(c, col.id, col.x, col.width, elements.get(col.id), teams.get(elements.get(col.id)?.owner ?? ""))),
+    ...layout.columns.map((col) => header(c, col.id, col.x, col.width, elements.get(col.id), bundle.viewer.owners ? teams.get(elements.get(col.id)?.owner ?? "") : undefined)),
     ...layout.rows.map((r) => arrow(c, r, name)),
     `</g>`,
     `<g transform="translate(${PAD},${fmt(TITLE + layout.height)})">`,

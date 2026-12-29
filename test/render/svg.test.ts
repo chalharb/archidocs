@@ -100,6 +100,16 @@ describe("renderSvg", () => {
     expect(seen).toContain("DATASTORE");
   });
 
+  it("draws no Owner label and no Key row for it with `viewer: owners: false`", async () => {
+    const off = { ...workspace, "workspace.yaml": `${workspace["workspace.yaml"]}viewer:\n  owners: false\n` };
+    for (const viewId of ["c1", "c2/shop:checkout"]) {
+      const seen = texts(await render(off, viewId));
+      expect(seen).not.toContain("Swatch and code: owning Team");
+      expect(seen.filter((t) => ["STO", "PAY", "ABC"].includes(t))).toEqual([]);
+      expect(seen).toContain("Striped band: broker");
+    }
+  });
+
   it("orients arrowheads with plain `auto`, which every viewer supports", async () => {
     // Some browsers ignore `auto-start-reverse` and point every head east, half hidden under the box it reaches.
     const svg = await render(workspace, "c2/shop:checkout");

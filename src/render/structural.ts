@@ -25,6 +25,8 @@ export interface DrawnBox {
   /** A Service's (or its Deployment's) type when it isn't a plain app: drawn as its own shape. */
   type: Exclude<ServiceType, "app"> | undefined;
   team: TeamStyle | undefined;
+  /** The Owner label to draw: `team`, or undefined when the Workspace sets `viewer: owners: false`. `team` still colors the Team Lens ring. */
+  tile: TeamStyle | undefined;
   /** A scaled Deployment's count chip, `×3` or `2–10`; set, the box also draws its stack. */
   chip: string | undefined;
   /** A Deployment Target's Target Depth: 1 for an outermost Target, one more per Target it nests in. */
@@ -127,6 +129,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
       const owner = element?.owner ?? (n.kind === "target" ? targets.get(n.id)?.owner : undefined);
       const container = containers.has(n.id);
       const type = element?.kind === "service" && element.type !== "app" ? element.type : undefined;
+      const team = teams.get(owner ?? "");
       return [
         n.id,
         {
@@ -136,7 +139,8 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
           sublabel: sublabel(n, container),
           description: shortText(n.kind === "target" ? targets.get(n.id) : element) ?? "",
           type,
-          team: teams.get(owner ?? ""),
+          team,
+          tile: bundle.viewer.owners ? team : undefined,
           chip: n.instances === undefined ? undefined : instancesChip(n.instances),
           targetDepth: n.kind === "target" ? targetDepth(n) : undefined,
         },
@@ -149,7 +153,7 @@ export function structuralDrawing(view: ResolvedView, bundle: Bundle): Structura
   const kinds = new Set(view.edges.map((e) => e.kind));
   const lens = view.lens;
   const key: KeyRow[] = [
-    { row: "team", label: "Swatch and code: owning Team" },
+    ...(bundle.viewer.owners ? [{ row: "team" as const, label: "Swatch and code: owning Team" }] : []),
     { row: "external", label: "Grey, hatched: External" },
     { row: "broker", label: "Striped band: broker" },
     ...(["call", "event", "bidirectional"] as const).filter((k) => kinds.has(k)).map((k) => ({ row: k, label: EDGE_STYLE[k].key })),

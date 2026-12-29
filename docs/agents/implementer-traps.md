@@ -12,6 +12,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - Stop a server by the pid you started, never with `pkill -f`: every worktree's server has the same command line, so the pattern also ends another session's test run.
 
 - Commit edits to `examples/` before `pnpm docs:test`: a `dry_run` test in `test/reference.test.ts` asserts a clean `git status` there.
+- YAML typed inline on a docs page fails `website/test/samples.test.ts` when it has a top-level Model key (`teams:`, `services:`). Use `file=`, or a fragment without that key.
 - Docs screenshots are shot at docs-build time from the example Workspaces (`website/src/screenshots.ts`) and never committed. To change one, change the example it shoots.
 
 ## Changing the schema
@@ -68,7 +69,7 @@ Traps an implementer hits again unless the brief names them. Each is the thing t
 - A module a `test/viewer/` unit test imports must not reach `viewer/src/Rail.tsx` (it touches `document` at load): shared navigation helpers live in `viewer/src/navigate.ts`, not in a component file such as `Tour.tsx`.
 - An Assistant answer's text is the model's: `Markdown` takes `places` for it, which turns known ids into Place links and shows every other link and image as text (ADR 0017). Never pass `places` for an ADR body or any text a Team wrote.
 - A new single-key shortcut goes in `SINGLE_KEYS`, `SHORTCUTS` and the switch's hint text (`viewer/src/Rail.tsx`). List it only when the thing it opens exists.
-- A viewer feature that a `viewer:` setting turns off starts from the latest Bundle, in an effect in `App`, as `setAssistantAllowed` does. Not at module load, and not from the Revision on screen.
+- A viewer feature that a `viewer:` setting turns off starts from the latest Bundle, in an effect in `App`, as `setAssistantAllowed` does. Not at module load, and not from the Revision on screen. A setting that changes how a diagram is drawn (`brokers`, `owners`) is the opposite: it comes from the Bundle of the Revision on screen, so the viewer and an export of that commit match.
 
 ## Rules
 
